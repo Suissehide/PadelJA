@@ -1,0 +1,111 @@
+import { z } from 'zod'
+import { tournamentCodeSchema } from '../tournament-code'
+import {
+  dataSourceSchema,
+  genderSchema,
+  matchStatusSchema,
+  playerSexSchema,
+  registrationStatusSchema,
+  tournamentStatusSchema,
+} from './enums'
+
+const isoDate = z.iso.date()
+
+export const courtSchema = z.object({
+  id: z.string(),
+  name: z.string().min(1).max(40),
+  position: z.number().int().min(0),
+  indoor: z.boolean(),
+  isCentral: z.boolean(),
+  active: z.boolean(),
+})
+
+export const clubSchema = z.object({
+  id: z.string(),
+  name: z.string().min(1).max(120),
+  city: z.string().nullable(),
+  color: z
+    .string()
+    .regex(/^#[0-9A-Fa-f]{6}$/)
+    .nullable(),
+})
+
+export const tournamentSchema = z.object({
+  id: z.string(),
+  code: tournamentCodeSchema,
+  clubId: z.string(),
+  name: z.string().min(1).max(120),
+  homologationNumber: z.string().nullable(),
+  startsOn: isoDate,
+  endsOn: isoDate,
+  status: tournamentStatusSchema,
+  source: dataSourceSchema,
+})
+
+export const eventSchema = z.object({
+  id: z.string(),
+  tournamentId: z.string(),
+  category: z.string(),
+  gender: genderSchema,
+  ageGroup: z.string(),
+  matchFormat: z.string(),
+  drawFormat: z.string(),
+  maxTeams: z.number().int().min(2).max(128),
+  priceCents: z.number().int().min(0),
+})
+
+export const playerSchema = z.object({
+  id: z.string(),
+  licence: z.string().regex(/^\d{7,8}$/),
+  firstName: z.string(),
+  lastName: z.string(),
+  sex: playerSexSchema,
+  birthYear: z.number().int().min(1900).max(2100).nullable(),
+  ranking: z.number().int().positive().nullable(),
+  points: z.number().int().min(0).nullable(),
+  source: dataSourceSchema,
+})
+
+export const registrationSchema = z.object({
+  id: z.string(),
+  eventId: z.string(),
+  teamId: z.string(),
+  status: registrationStatusSchema,
+  weight: z.number().int().nullable(),
+  seed: z.number().int().positive().nullable(),
+  wildcardNumber: z.number().int().positive().nullable(),
+  source: dataSourceSchema,
+})
+
+/** Un set : jeux de chaque paire, et points du jeu décisif s'il y en a eu un. */
+export const setScoreSchema = z.object({
+  a: z.number().int().min(0).max(99),
+  b: z.number().int().min(0).max(99),
+  tbA: z.number().int().min(0).optional(),
+  tbB: z.number().int().min(0).optional(),
+})
+export const matchScoreSchema = z.array(setScoreSchema).max(5)
+
+export const matchSchema = z.object({
+  id: z.string(),
+  stageId: z.string(),
+  round: z.number().int().min(1),
+  order: z.number().int().min(0),
+  teamAId: z.string().nullable(),
+  teamBId: z.string().nullable(),
+  courtId: z.string().nullable(),
+  status: matchStatusSchema,
+  score: matchScoreSchema.nullable(),
+  winnerId: z.string().nullable(),
+  version: z.number().int().min(0),
+})
+
+export type Court = z.infer<typeof courtSchema>
+export type Club = z.infer<typeof clubSchema>
+export type Tournament = z.infer<typeof tournamentSchema>
+export type TournamentEvent = z.infer<typeof eventSchema>
+export type Player = z.infer<typeof playerSchema>
+export type Registration = z.infer<typeof registrationSchema>
+export type SetScore = z.infer<typeof setScoreSchema>
+export type MatchScore = z.infer<typeof matchScoreSchema>
+export type Match = z.infer<typeof matchSchema>

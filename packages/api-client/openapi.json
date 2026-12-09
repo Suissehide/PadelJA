@@ -18,10 +18,17 @@
                       "enum": [
                         "ok"
                       ]
+                    },
+                    "database": {
+                      "type": "string",
+                      "enum": [
+                        "up"
+                      ]
                     }
                   },
                   "required": [
-                    "status"
+                    "status",
+                    "database"
                   ]
                 }
               }

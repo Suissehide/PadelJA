@@ -35,10 +35,21 @@ Les packages purs (`shared`, `fft-rules`, `scheduler`, `moja`, `fft-connectors`)
 ```bash
 pnpm install          # installe tout + les hooks Git
 cp .env.example .env  # variables locales (ne jamais committer .env)
+pnpm db:up            # PostgreSQL dans Docker (port 5470)
+pnpm db:migrate       # applique les migrations
+pnpm db:seed          # club démo, 4 pistes, saison 2026-2027, tournoi K7M2QP
 pnpm dev              # API + app Expo (web : touche w, iOS : i, Android : a)
 ```
 
-Une seule app : `pnpm dev:api` ou `pnpm dev:app`. Vérifier : http://localhost:3000/health répond `{"status":"ok"}`.
+Une seule app : `pnpm dev:api` ou `pnpm dev:app`. Vérifier : http://localhost:3000/health répond `{"status":"ok","database":"up"}`.
+
+## Base de données
+
+- Schéma : `apps/api/prisma/schema.prisma` ; client Prisma généré dans `apps/api/src/generated/` (non versionné, `pnpm db:generate`).
+- Toute modification du schéma passe par une migration committée : `pnpm db:migrate --name ma_modif`.
+- `Match.version` : concurrence optimiste, toute écriture passe par `updateMatchVersioned` (409 si version obsolète). `MatchEvent` est en ajout seul.
+- Toute donnée importée porte `source` (MANUAL, MOJA, TENUP, ONLINE) et `fetchedAt`.
+- Les tests d'intégration utilisent la base de `DATABASE_URL` (un service Postgres en CI) et sont sautés sans elle.
 
 ## Commandes
 
@@ -48,6 +59,8 @@ Une seule app : `pnpm dev:api` ou `pnpm dev:app`. Vérifier : http://localhost:3
 | `pnpm typecheck` | TypeScript strict sur tous les workspaces |
 | `pnpm test` | Tests Vitest |
 | `pnpm build` | Build de tout le monorepo (dont l'export web de l'app) |
+| `pnpm db:reset` | Repartir d'une base vide (migrations + seed) |
+| `pnpm db:studio` | Explorer la base |
 | `pnpm api:generate` | Régénère l'OpenAPI et le client typé après un changement de route (la CI vérifie qu'il est à jour) |
 
 ## App mobile (EAS)

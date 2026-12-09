@@ -1,0 +1,485 @@
+// Modèle de données v1 Padel JA (PJA-12). Voir Notion « Architecture technique ».
+// Après modification : `pnpm db:migrate --name ma_modif` puis commit du dossier migrations/.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Origine d'une donnée : toute donnée importée porte `source` et `fetchedAt`.
+enum DataSource {
+  MANUAL
+  MOJA
+  TENUP
+  ONLINE
+}
+
+// ---------- Utilisateurs et clubs ----------
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  memberships Membership[]
+  referees    TournamentReferee[]
+  pushTokens  PushToken[]
+  matchEvents MatchEvent[]
+}
+
+enum ClubRole {
+  /// Administre le club : pistes, membres, facturation.
+  ADMIN
+  /// Juge-arbitre rattaché au club : crée et dirige des tournois.
+  JAP
+}
+
+model Club {
+  id        String   @id @default(cuid())
+  name      String
+  /// Numéro d'affiliation FFT (facultatif).
+  fftNumber String?  @unique
+  city      String?
+  /// Couleur d'aplat du club (remplace le bleu piste), #RRGGBB.
+  color     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  courts      Court[]
+  memberships Membership[]
+  tournaments Tournament[]
+  players     Player[]
+}
+
+model Court {
+  id        String  @id @default(cuid())
+  clubId    String
+  club      Club    @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  name      String
+  /// Ordre d'affichage (planning, TV).
+  position  Int
+  indoor    Boolean @default(false)
+  /// Court central : finales en priorité.
+  isCentral Boolean @default(false)
+  active    Boolean @default(true)
+
+  matches Match[]
+
+  @@unique([clubId, name])
+}
+
+model Membership {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clubId    String
+  club      Club     @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  role      ClubRole
+  createdAt DateTime @default(now())
+
+  @@unique([userId, clubId, role])
+}
+
+// ---------- Saisons et tournois ----------
+
+/// Saison FFT et version des règles appliquées (le tournoi fige celle qu'il utilise).
+model Season {
+  id           String   @id @default(cuid())
+  /// Ex. « 2026-2027 ».
+  label        String   @unique
+  rulesVersion String
+  startsOn     DateTime @db.Date
+  endsOn       DateTime @db.Date
+
+  events Event[]
+}
+
+enum TournamentStatus {
+  DRAFT
+  REGISTRATION_OPEN
+  REGISTRATION_CLOSED
+  DRAWS_PUBLISHED
+  IN_PROGRESS
+  FINISHED
+  ARCHIVED
+}
+
+model Tournament {
+  id         String           @id @default(cuid())
+  /// Code court, unique, sans caractères ambigus (QR, champ « code du tournoi »).
+  code       String           @unique
+  clubId     String
+  club       Club             @relation(fields: [clubId], references: [id], onDelete: Restrict)
+  name       String
+  /// Numéro d'homologation FFT (MOJA / Ten'Up).
+  homologationNumber String?
+  startsOn   DateTime         @db.Date
+  endsOn     DateTime         @db.Date
+  status     TournamentStatus @default(DRAFT)
+  source     DataSource       @default(MANUAL)
+  fetchedAt  DateTime         @default(now())
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+  /// Archivage : point de départ de la purge RGPD (24 mois).
+  archivedAt DateTime?
+
+  events      Event[]
+  referees    TournamentReferee[]
+  importJobs  ImportJob[]
+  convocations Convocation[]
+  external    ExternalTournament?
+
+  @@index([endsOn])
+  @@index([clubId, startsOn])
+}
+
+enum RefereeRole {
+  /// Juge-arbitre principal : tous les droits sur le tournoi, tranche les conflits.
+  JAP
+  /// Adjoint : lance les matchs et saisit les scores, ne touche ni aux tableaux ni aux inscriptions.
+  ASSISTANT
+}
+
+/// Arbitres d'un tournoi : chaque tournoi a les siens (guards par tournoi).
+model TournamentReferee {
+  id           String      @id @default(cuid())
+  tournamentId String
+  tournament   Tournament  @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role         RefereeRole
+  createdAt    DateTime    @default(now())
+
+  @@unique([tournamentId, userId])
+}
+
+enum Gender {
+  MEN
+  WOMEN
+  MIXED
+}
+
+/// Épreuve d'un tournoi : P25 à P2000, genre, âge, formats.
+model Event {
+  id           String     @id @default(cuid())
+  tournamentId String
+  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  seasonId     String
+  season       Season     @relation(fields: [seasonId], references: [id], onDelete: Restrict)
+  /// P25, P100, P250, P500, P1000, P1500, P2000 (référentiel @padelja/fft-rules).
+  category     String
+  gender       Gender
+  /// Tranche d'âge (« SENIOR », « +45 », « U18 »…).
+  ageGroup     String     @default("SENIOR")
+  /// Format de match (clé du référentiel FFT, ex. « A1 »).
+  matchFormat  String
+  /// Format de tableau (TDL, TEE, TMC, POULES…).
+  drawFormat   String
+  maxTeams     Int
+  /// Prix d'inscription par paire, en centimes.
+  priceCents   Int        @default(0)
+  startsAt     DateTime?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  registrations Registration[]
+  stages        Stage[]
+
+  @@index([tournamentId])
+}
+
+// ---------- Joueurs, paires, inscriptions ----------
+
+enum PlayerSex {
+  M
+  F
+}
+
+/// Joueur scopé au club (pas d'annuaire national). Classement = instantané à la date de l'import.
+model Player {
+  id         String     @id @default(cuid())
+  clubId     String
+  club       Club       @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  licence    String
+  firstName  String
+  lastName   String
+  sex        PlayerSex
+  /// Année de naissance seulement (minimisation RGPD).
+  birthYear  Int?
+  ranking    Int?
+  points     Int?
+  /// Club d'appartenance déclaré dans MOJA (texte libre).
+  clubName   String?
+  /// Opposition à l'affichage public du nom.
+  hideName   Boolean    @default(false)
+  source     DataSource @default(MANUAL)
+  fetchedAt  DateTime   @default(now())
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+
+  teamMembers TeamMember[]
+
+  @@unique([clubId, licence])
+}
+
+model Team {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+
+  members       TeamMember[]
+  registrations Registration[]
+  matchesAsA    Match[]        @relation("teamA")
+  matchesAsB    Match[]        @relation("teamB")
+  matchesWon    Match[]        @relation("winner")
+  convocations  Convocation[]
+}
+
+model TeamMember {
+  teamId   String
+  team     Team   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  playerId String
+  player   Player @relation(fields: [playerId], references: [id], onDelete: Restrict)
+  /// 1 ou 2.
+  position Int
+
+  @@id([teamId, playerId])
+  @@unique([teamId, position])
+}
+
+enum RegistrationStatus {
+  CONFIRMED
+  WAITLIST
+  WITHDRAWN
+  WILDCARD
+  PENDING_VALIDATION
+}
+
+model Registration {
+  id             String             @id @default(cuid())
+  eventId        String
+  event          Event              @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  teamId         String
+  team           Team               @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  status         RegistrationStatus @default(CONFIRMED)
+  /// Poids de la paire (somme des classements) au moment du calcul.
+  weight         Int?
+  seed           Int?
+  /// Numéro de wild card (WC1, WC2…).
+  wildcardNumber Int?
+  waitlistRank   Int?
+  /// Montant restant à payer sur place, en centimes.
+  balanceCents   Int                @default(0)
+  checkedInAt    DateTime?
+  source         DataSource         @default(MANUAL)
+  fetchedAt      DateTime           @default(now())
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  payments Payment[]
+
+  @@unique([eventId, teamId])
+  @@index([eventId, status])
+}
+
+// ---------- Tableaux et matchs ----------
+
+enum StageType {
+  POOL
+  BRACKET
+  QUALIFYING
+  CONSOLATION
+}
+
+/// Phase d'une épreuve : poule, tableau, qualification, consolante.
+model Stage {
+  id        String    @id @default(cuid())
+  eventId   String
+  event     Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  type      StageType
+  name      String
+  position  Int
+  /// Positions, exempts, graine du tirage : structure propre au moteur de tableaux.
+  layout    Json?
+  createdAt DateTime  @default(now())
+
+  matches Match[]
+
+  @@unique([eventId, position])
+}
+
+enum MatchStatus {
+  PENDING
+  READY
+  CALLED
+  IN_PROGRESS
+  FINISHED
+  WALKOVER
+  NOT_PLAYED
+}
+
+model Match {
+  id           String      @id @default(cuid())
+  stageId      String
+  stage        Stage       @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  /// Tour (1 = premier tour) et ordre dans le tour.
+  round        Int
+  order        Int
+  teamAId      String?
+  teamA        Team?       @relation("teamA", fields: [teamAId], references: [id])
+  teamBId      String?
+  teamB        Team?       @relation("teamB", fields: [teamBId], references: [id])
+  courtId      String?
+  court        Court?      @relation(fields: [courtId], references: [id], onDelete: SetNull)
+  scheduledAt  DateTime?
+  startedAt    DateTime?
+  finishedAt   DateTime?
+  status       MatchStatus @default(PENDING)
+  /// Score par set : [{ a: 6, b: 4 }, { a: 7, b: 6, tbA: 7, tbB: 5 }].
+  score        Json?
+  winnerId     String?
+  winner       Team?       @relation("winner", fields: [winnerId], references: [id])
+  walkoverReason String?
+  /// Concurrence optimiste : chaque écriture passe `version` et l'incrémente.
+  version      Int         @default(0)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  events MatchEvent[]
+
+  @@unique([stageId, round, order])
+  @@index([courtId, scheduledAt])
+}
+
+/// Journal en ajout seul de toutes les actions sur un match (audit et synchro hors ligne).
+model MatchEvent {
+  id          String   @id @default(cuid())
+  /// UUID de l'opération côté app : rend le rejeu idempotent.
+  operationId String   @unique
+  matchId     String
+  match       Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  /// LAUNCH, SCORE, WALKOVER, CANCEL, COURT_CHANGE…
+  type        String
+  payload     Json
+  createdAt   DateTime @default(now())
+
+  @@index([matchId, createdAt])
+}
+
+// ---------- Import, convocations, paiements, notifications ----------
+
+enum ImportStatus {
+  PENDING
+  PREVIEWED
+  APPLIED
+  REJECTED
+  FAILED
+}
+
+model ImportJob {
+  id           String       @id @default(cuid())
+  tournamentId String
+  tournament   Tournament   @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  fileName     String
+  /// Clé du fichier dans le stockage objet.
+  fileKey      String?
+  /// Gabarit MOJA détecté (version).
+  template     String?
+  status       ImportStatus @default(PENDING)
+  /// Différences calculées avec l'existant, présentées au JAP.
+  diff         Json?
+  errors       Json?
+  decidedAt    DateTime?
+  createdAt    DateTime     @default(now())
+}
+
+enum ConvocationChannel {
+  EMAIL
+  SMS
+  WHATSAPP
+  PUSH
+}
+
+model Convocation {
+  id           String             @id @default(cuid())
+  tournamentId String
+  tournament   Tournament         @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  teamId       String
+  team         Team               @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  convokedAt   DateTime
+  channel      ConvocationChannel
+  sentAt       DateTime?
+  readAt       DateTime?
+  createdAt    DateTime           @default(now())
+
+  @@index([tournamentId, convokedAt])
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+  DISPUTED
+}
+
+enum PaymentMethod {
+  ONLINE
+  CASH
+  CARD_ON_SITE
+  CHECK
+  TRANSFER
+}
+
+model Payment {
+  id               String        @id @default(cuid())
+  registrationId   String
+  registration     Registration  @relation(fields: [registrationId], references: [id], onDelete: Restrict)
+  amountCents      Int
+  /// Commission plateforme, en centimes.
+  feeCents         Int           @default(0)
+  method           PaymentMethod
+  status           PaymentStatus @default(PENDING)
+  stripePaymentIntentId String?  @unique
+  refundedCents    Int           @default(0)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+}
+
+/// Jeton d'appareil (push natif). Sans compte : lié à une paire suivie, purgé à la fin du tournoi.
+model PushToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Paire suivie sans compte.
+  teamId    String?
+  platform  String
+  createdAt DateTime @default(now())
+  expiresAt DateTime?
+}
+
+/// Tournoi lu sur une source externe (connecteur Ten'Up, option désactivée par défaut). Aucun champ joueur.
+model ExternalTournament {
+  id           String      @id @default(cuid())
+  source       DataSource
+  externalId   String
+  /// Données publiques minimisées : date, club, ville, épreuves, catégorie, limite d'inscription.
+  data         Json
+  sourceUrl    String
+  hash         String
+  fetchedAt    DateTime
+  tournamentId String?     @unique
+  tournament   Tournament? @relation(fields: [tournamentId], references: [id], onDelete: SetNull)
+
+  @@unique([source, externalId])
+}

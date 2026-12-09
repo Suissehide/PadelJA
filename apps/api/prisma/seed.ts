@@ -1,0 +1,109 @@
+import { config } from 'dotenv'
+
+// Lit apps/api/.env s'il existe, sinon le .env à la racine du monorepo
+config({ path: ['.env', '../../.env'], quiet: true })
+
+import { PrismaPg } from '@prisma/adapter-pg'
+import { PrismaClient } from '../src/generated/prisma/client'
+
+// Données de développement (fictives), rejouables : `pnpm db:seed` remet tout à l'identique.
+
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+})
+
+const day = (offset: number) => {
+  const d = new Date()
+  d.setUTCHours(0, 0, 0, 0)
+  d.setUTCDate(d.getUTCDate() + offset)
+  return d
+}
+
+async function main() {
+  const club = await prisma.club.upsert({
+    where: { id: 'club-demo' },
+    update: {},
+    create: { id: 'club-demo', name: 'Padel Club Bordeaux Lac', city: 'Bordeaux' },
+  })
+  for (const [position, name] of ['P1', 'P2', 'P3', 'Central'].entries()) {
+    await prisma.court.upsert({
+      where: { clubId_name: { clubId: club.id, name } },
+      update: { position },
+      create: {
+        clubId: club.id,
+        name,
+        position,
+        isCentral: name === 'Central',
+        indoor: position < 2,
+      },
+    })
+  }
+
+  const jap = await prisma.user.upsert({
+    where: { email: 'jap@padelja.dev' },
+    update: {},
+    create: { id: 'jap-demo', email: 'jap@padelja.dev', name: 'Juge-arbitre démo' },
+  })
+  await prisma.membership.upsert({
+    where: { userId_clubId_role: { userId: jap.id, clubId: club.id, role: 'JAP' } },
+    update: {},
+    create: { userId: jap.id, clubId: club.id, role: 'JAP' },
+  })
+
+  const season = await prisma.season.upsert({
+    where: { label: '2026-2027' },
+    update: {},
+    create: {
+      label: '2026-2027',
+      rulesVersion: '2026-09',
+      startsOn: new Date('2026-09-01'),
+      endsOn: new Date('2027-08-31'),
+    },
+  })
+
+  const tournament = await prisma.tournament.upsert({
+    where: { code: 'K7M2QP' },
+    update: { startsOn: day(3), endsOn: day(4) },
+    create: {
+      code: 'K7M2QP',
+      clubId: club.id,
+      name: 'Open du Lac',
+      startsOn: day(3),
+      endsOn: day(4),
+      status: 'REGISTRATION_OPEN',
+    },
+  })
+  await prisma.tournamentReferee.upsert({
+    where: { tournamentId_userId: { tournamentId: tournament.id, userId: jap.id } },
+    update: {},
+    create: { tournamentId: tournament.id, userId: jap.id, role: 'JAP' },
+  })
+  for (const [id, category, gender] of [
+    ['event-p100-m', 'P100', 'MEN'],
+    ['event-p25-d', 'P25', 'WOMEN'],
+  ] as const) {
+    await prisma.event.upsert({
+      where: { id },
+      update: {},
+      create: {
+        id,
+        tournamentId: tournament.id,
+        seasonId: season.id,
+        category,
+        gender,
+        matchFormat: 'A1',
+        drawFormat: 'POULES',
+        maxTeams: 16,
+        priceCents: 4000,
+      },
+    })
+  }
+  console.log('Seed : club démo, 4 pistes, saison 2026-2027, tournoi K7M2QP')
+}
+
+main()
+  .finally(() => prisma.$disconnect())
+  .catch((error) => {
+    console.error(error)
+    process.exit(1)
+  })

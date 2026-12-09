@@ -1,0 +1,44 @@
+import { z } from 'zod'
+
+// Miroir des enums Prisma (apps/api/prisma/schema.prisma) : l'app et l'API parlent le même vocabulaire.
+
+export const dataSourceSchema = z.enum(['MANUAL', 'MOJA', 'TENUP', 'ONLINE'])
+export const clubRoleSchema = z.enum(['ADMIN', 'JAP'])
+export const refereeRoleSchema = z.enum(['JAP', 'ASSISTANT'])
+export const tournamentStatusSchema = z.enum([
+  'DRAFT',
+  'REGISTRATION_OPEN',
+  'REGISTRATION_CLOSED',
+  'DRAWS_PUBLISHED',
+  'IN_PROGRESS',
+  'FINISHED',
+  'ARCHIVED',
+])
+export const genderSchema = z.enum(['MEN', 'WOMEN', 'MIXED'])
+export const playerSexSchema = z.enum(['M', 'F'])
+export const registrationStatusSchema = z.enum([
+  'CONFIRMED',
+  'WAITLIST',
+  'WITHDRAWN',
+  'WILDCARD',
+  'PENDING_VALIDATION',
+])
+export const stageTypeSchema = z.enum(['POOL', 'BRACKET', 'QUALIFYING', 'CONSOLATION'])
+export const matchStatusSchema = z.enum([
+  'PENDING',
+  'READY',
+  'CALLED',
+  'IN_PROGRESS',
+  'FINISHED',
+  'WALKOVER',
+  'NOT_PLAYED',
+])
+
+export type DataSource = z.infer<typeof dataSourceSchema>
+export type ClubRole = z.infer<typeof clubRoleSchema>
+export type RefereeRole = z.infer<typeof refereeRoleSchema>
+export type TournamentStatus = z.infer<typeof tournamentStatusSchema>
+export type Gender = z.infer<typeof genderSchema>
+export type RegistrationStatus = z.infer<typeof registrationStatusSchema>
+export type StageType = z.infer<typeof stageTypeSchema>
+export type MatchStatus = z.infer<typeof matchStatusSchema>

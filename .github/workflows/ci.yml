@@ -13,6 +13,18 @@ jobs:
   ci:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: padelja
+          POSTGRES_PASSWORD: padelja
+          POSTGRES_DB: padelja
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U padelja" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://padelja:padelja@localhost:5432/padelja
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
@@ -29,6 +41,8 @@ jobs:
           restore-keys: turbo-${{ runner.os }}-
       - name: Lint et format (Biome)
         run: pnpm lint:ci
+      - name: Migrations Prisma
+        run: pnpm --filter @padelja/api db:deploy
       - name: Client API à jour
         run: pnpm api:generate && git diff --exit-code packages/api-client
       - run: pnpm typecheck --cache-dir=.turbo

@@ -1,0 +1,28 @@
+# Padel JA — stack Docker LOCALE
+#   pnpm db:up   → PostgreSQL (l'API et l'app tournent avec `pnpm dev`)
+#   pnpm db:down
+name: padelja
+
+services:
+  postgres:
+    container_name: padelja-postgres
+    image: postgres:17-alpine
+    profiles: [db]
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: padelja
+      POSTGRES_PASSWORD: padelja
+      POSTGRES_DB: padelja
+    # Port de l'hôte modifiable si déjà pris : POSTGRES_PORT=5471 pnpm db:up
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5470}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U padelja -d padelja"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres-data:

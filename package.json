@@ -16,7 +16,14 @@
     "check:fix": "biome check --write .",
     "lint:ci": "biome ci .",
     "api:generate": "pnpm --filter @padelja/api openapi && pnpm --filter @padelja/api-client generate",
-    "prepare": "lefthook install || exit 0"
+    "prepare": "lefthook install || exit 0",
+    "db:up": "docker compose -f deploy/compose.yaml --profile db up -d",
+    "db:down": "docker compose -f deploy/compose.yaml --profile db down",
+    "db:generate": "pnpm --filter @padelja/api db:generate",
+    "db:migrate": "pnpm --filter @padelja/api db:migrate",
+    "db:seed": "pnpm --filter @padelja/api db:seed",
+    "db:studio": "pnpm --filter @padelja/api db:studio",
+    "db:reset": "pnpm --filter @padelja/api db:reset"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",
