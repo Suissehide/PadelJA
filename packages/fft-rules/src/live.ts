@@ -1,6 +1,6 @@
-import { getMatchFormat } from './rules'
+import { getMatchFormat, setsToWin } from './rules'
 import type { SetInput } from './score'
-import type { MatchFormatCode } from './types'
+import type { AnyMatchFormat } from './types'
 
 export type Side = 'a' | 'b'
 export type LiveScore = {
@@ -17,9 +17,9 @@ const LABEL = ['0', '15', '30', '40']
 const other = (s: Side): Side => (s === 'a' ? 'b' : 'a')
 
 /** Score en direct reconstruit à partir de la suite des points gagnés, selon le format FFT du match. */
-export function liveScore(code: MatchFormatCode, points: readonly Side[]): LiveScore {
-  const f = getMatchFormat(code)
-  const toWin = f.sets <= 1 ? 1 : 2
+export function liveScore(code: AnyMatchFormat, points: readonly Side[]): LiveScore {
+  const f = typeof code === 'string' ? getMatchFormat(code) : code
+  const toWin = setsToWin(f)
   const done: SetInput[] = []
   const won = { a: 0, b: 0 }
   let games = { a: 0, b: 0 }
@@ -29,7 +29,7 @@ export function liveScore(code: MatchFormatCode, points: readonly Side[]): LiveS
   const mode = (): LiveScore['mode'] =>
     isSuper()
       ? 'superTieBreak'
-      : games.a === games.b && games.a === (f.tieBreakAt ?? f.gamesPerSet)
+      : f.tieBreakAt !== null && games.a === games.b && games.a === f.tieBreakAt
         ? 'tieBreak'
         : 'game'
   const closeSet = (s: SetInput, w: Side) => {

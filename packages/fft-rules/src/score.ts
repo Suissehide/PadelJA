@@ -1,5 +1,5 @@
-import { getMatchFormat } from './rules'
-import type { MatchFormatCode } from './types'
+import { getMatchFormat, setsToWin } from './rules'
+import type { AnyMatchFormat } from './types'
 
 export type SetInput = { a: number; b: number; tbA?: number; tbB?: number }
 export type ScoreCheck =
@@ -39,10 +39,17 @@ function setError(s: SetInput, games: number, tieBreakAt: number, n: number): st
   return `${label} : score impossible en ${games} jeux`
 }
 
+/** Set à l'avantage, sans jeu décisif (format libre) : G jeux avec 2 d'écart, puis 2 jeux d'écart exactement. */
+function advantageSetError(s: SetInput, games: number, n: number): string | null {
+  const [w, l] = s.a > s.b ? [s.a, s.b] : [s.b, s.a]
+  if ((w === games && l <= games - 2) || (w > games && w - l === 2)) return null
+  return `Set ${n} (${s.a}-${s.b}) : score impossible en ${games} jeux à l'avantage`
+}
+
 /** Contrôle d'un score final selon le format de match FFT ; renvoie le vainqueur. */
-export function validateScore(code: MatchFormatCode, score: readonly SetInput[]): ScoreCheck {
-  const f = getMatchFormat(code)
-  const toWin = f.sets === 0 ? 1 : f.sets === 1 ? 1 : 2
+export function validateScore(code: AnyMatchFormat, score: readonly SetInput[]): ScoreCheck {
+  const f = typeof code === 'string' ? getMatchFormat(code) : code
+  const toWin = setsToWin(f)
   const won = { a: 0, b: 0 }
   const rankingSets: { a: number; b: number }[] = []
   for (const [i, s] of score.entries()) {
@@ -58,7 +65,9 @@ export function validateScore(code: MatchFormatCode, score: readonly SetInput[])
           f.sets === 0 ? 'Super jeu décisif' : `Super jeu décisif (${s.a}-${s.b})`,
         )
       : i < f.sets
-        ? setError(s, f.gamesPerSet, f.tieBreakAt ?? f.gamesPerSet, i + 1)
+        ? f.tieBreakAt === null
+          ? advantageSetError(s, f.gamesPerSet, i + 1)
+          : setError(s, f.gamesPerSet, f.tieBreakAt, i + 1)
         : `Set ${i + 1} en trop`
     if (err) return { ok: false, error: err }
     won[s.a > s.b ? 'a' : 'b']++

@@ -1,5 +1,13 @@
 import { RULES_2026_2027 } from './season-2026-2027'
-import type { AgeGroup, FftRules, Gender, JapLevel, MatchFormat, MatchFormatCode } from './types'
+import type {
+  AgeGroup,
+  CustomMatchFormat,
+  FftRules,
+  Gender,
+  JapLevel,
+  MatchFormat,
+  MatchFormatCode,
+} from './types'
 
 /** Toutes les versions publiées. Une nouvelle saison s'ajoute ici, les anciennes ne bougent plus. */
 export const RULES_VERSIONS: Record<string, FftRules> = { '2026-2027': RULES_2026_2027 }
@@ -43,6 +51,10 @@ export const MATCH_FORMATS: readonly MatchFormatCode[] = [
 ]
 export const isMatchFormat = (value: string): value is MatchFormatCode =>
   (MATCH_FORMATS as readonly string[]).includes(value)
+
+/** Sets à gagner : meilleur des 3 pour 2 sets + super jeu décisif, des 5 pour 5 sets, etc. */
+export const setsToWin = (f: Pick<MatchFormat, 'sets' | 'superTieBreak'>) =>
+  f.sets === 0 ? 1 : Math.ceil((f.sets + (f.superTieBreak ? 1 : 0)) / 2)
 
 export function getMatchFormat(code: MatchFormatCode, version?: string): MatchFormat {
   return getRules(version).formats[code]
@@ -253,4 +265,44 @@ export function entryIssues(
  */
 export function registerRules(version: string, rules: FftRules) {
   RULES_VERSIONS[version] = { ...rules, version }
+}
+
+/** Réglages d'un format libre hors FFT (PJA-110). */
+export type CustomFormatSpec = {
+  /** Meilleur des 1, 3 ou 5 sets. */
+  bestOf: 1 | 3 | 5
+  /** Jeux par set (4 à 9). */
+  games: number
+  /** Jeu décisif à égalité de jeux ; sinon set à l'avantage. */
+  tieBreak: boolean
+  /** Dernier set remplacé par un super jeu décisif à 10 (meilleur des 3 ou 5). */
+  superTieBreak: boolean
+  /** Point décisif à 40-40 ; sinon avantage. */
+  decidingPoint: boolean
+}
+
+/** Format libre : mêmes moteurs de score en direct et de contrôle que les formats FFT. */
+export function customFormat(s: CustomFormatSpec): CustomMatchFormat {
+  const games = Math.min(9, Math.max(4, Math.round(s.games)))
+  const superTieBreak = s.bestOf > 1 && s.superTieBreak
+  const sets = superTieBreak ? s.bestOf - 1 : s.bestOf
+  const parts = [
+    s.bestOf === 1 ? '1 set' : `Meilleur des ${s.bestOf} sets`,
+    `à ${games} jeux`,
+    s.tieBreak ? `jeu décisif à ${games}-${games}` : 'sets à l’avantage',
+    superTieBreak ? 'super jeu décisif au dernier set' : '',
+    s.decidingPoint ? 'point décisif' : 'avantage',
+  ].filter(Boolean)
+  return {
+    code: 'CUSTOM',
+    label: parts.join(', '),
+    sets,
+    gamesPerSet: games,
+    tieBreakAt: s.tieBreak ? games : null,
+    decidingPoint: s.decidingPoint,
+    superTieBreak,
+    // ponytail: estimation grossière (≈ 4,5 min par jeu joué), réglable par le JAP dans la programmation
+    durationMin: Math.round((s.bestOf === 1 ? 1 : (s.bestOf + 1) / 2) * games * 1.6 * 4.5),
+    restMin: 20,
+  }
 }

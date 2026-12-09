@@ -21,6 +21,11 @@ export type MatchFormat = {
   restMin: number
 }
 
+/** Format libre hors FFT (PJA-110) : jamais pour une épreuve homologuée. */
+export type CustomMatchFormat = Omit<MatchFormat, 'code'> & { code: 'CUSTOM' }
+/** Format accepté par les moteurs de score : code FFT ou format complet. */
+export type AnyMatchFormat = MatchFormatCode | Omit<MatchFormat, 'code'>
+
 export type AgeGroupRule = { group: AgeGroup; minAge: number; maxAge: number | null }
 
 /** Règles d'une saison FFT, figées sur un tournoi à sa création (champ `rulesVersion`). */
