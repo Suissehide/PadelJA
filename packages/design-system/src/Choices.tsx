@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { colors, fonts } from './tokens'
+import { useTheme } from './theme'
+import { fonts, touch } from './tokens'
 
 type Props<T extends string> = {
   options: readonly { value: T; label: string }[]
@@ -9,6 +10,7 @@ type Props<T extends string> = {
 
 /** Choix exclusif (onglets PJ-Onglets) : cases cadrées 2 px, la case choisie passe à l'encre. */
 export function Choices<T extends string>({ options, value, onChange }: Props<T>) {
+  const c = useTheme()
   return (
     <View style={styles.row} accessibilityRole="radiogroup">
       {options.map((o) => {
@@ -19,9 +21,9 @@ export function Choices<T extends string>({ options, value, onChange }: Props<T>
             accessibilityRole="radio"
             accessibilityState={{ selected: on }}
             onPress={() => onChange(o.value)}
-            style={[styles.choice, on && styles.on]}
+            style={[styles.choice, { borderColor: c.encre }, on && { backgroundColor: c.encre }]}
           >
-            <Text style={[styles.text, on && styles.textOn]} numberOfLines={1}>
+            <Text style={[styles.text, { color: on ? c.papier : c.encre }]} numberOfLines={1}>
               {o.label}
             </Text>
           </Pressable>
@@ -35,14 +37,11 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   choice: {
     flexGrow: 1,
-    minHeight: 48,
+    minHeight: touch,
     paddingHorizontal: 12,
     borderWidth: 2,
-    borderColor: colors.encre,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  on: { backgroundColor: colors.encre },
-  text: { fontFamily: fonts.display, fontSize: 20, color: colors.encre },
-  textOn: { color: colors.blanc },
+  text: { fontFamily: fonts.display, fontSize: 20 },
 })

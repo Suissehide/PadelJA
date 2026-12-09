@@ -21,6 +21,10 @@ export const colorsNuit = {
   piste: '#5eaceb', // oklch(0.72 0.12 245)
   encre: '#F2EFE8',
   papier: '#111111',
+  /** Surface (champs, cartes) : gris nuit, pas blanc. */
+  blanc: '#1E1E1E',
+  grisFond: '#2E2E2E',
+  grisTexte: '#B5B1A8',
   alerte: '#f88f4f', // oklch(0.75 0.15 50)
 } as const
 
@@ -66,4 +70,43 @@ function luminance(hex: string): number {
 export function contrastRatio(a: string, b: string): number {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number]
   return (hi + 0.05) / (lo + 0.05)
+}
+
+/** Cible tactile minimale (une main, au bord des pistes). */
+export const touch = 48
+
+/**
+ * Thème TV (écran 50 pouces à 10 m) : corps minimal de 40 px, soit environ 25 mm de capitale en 1080p.
+ * ponytail: valeurs tirées de la règle « 25 mm de hauteur de caractère par 10 m » ; à valider sur l'écran du club pilote.
+ */
+export const typeTV = {
+  page: 160,
+  heure: 96,
+  paire: 64,
+  score: 96,
+  texte: 40,
+  libelle: 32,
+} as const
+
+/** Assombrit (ou éclaircit) une couleur #RRGGBB d'un facteur 0 à 1. */
+function shade(hex: string, f: number) {
+  const n = Number.parseInt(hex.slice(1), 16)
+  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) =>
+    Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f),
+  )
+  return `#${c.map((v) => v.toString(16).padStart(2, '0')).join('')}`
+}
+
+/**
+ * Couleur du club injectée à la place du bleu piste, ajustée jusqu'à garder ≥ 4,5:1 avec le blanc (aplat)
+ * et avec le fond (texte) : une couleur claire est assombrie, jamais refusée.
+ */
+export function clubPalette(base: Palette, club?: string | null): Palette {
+  if (!club || !/^#[0-9a-fA-F]{6}$/.test(club)) return base
+  const night = luminance(base.papier) < 0.2
+  const ok = (c: string) =>
+    contrastRatio(c, base.papier) >= 4.5 && (night || contrastRatio(c, base.blanc) >= 4.5)
+  let piste = club
+  for (let i = 1; i <= 20 && !ok(piste); i++) piste = shade(club, night ? i / 20 : -i / 20)
+  return { ...base, piste, pisteHover: shade(piste, night ? 0.1 : -0.1) }
 }

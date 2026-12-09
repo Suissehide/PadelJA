@@ -4,7 +4,7 @@ import {
   IBMPlexMono_500Medium,
   IBMPlexMono_600SemiBold,
 } from '@expo-google-fonts/ibm-plex-mono'
-import { colors } from '@padelja/design-system'
+import { colors, ThemeProvider } from '@padelja/design-system'
 import { useFonts } from 'expo-font'
 import { Stack } from 'expo-router'
 
@@ -16,9 +16,12 @@ export default function RootLayout() {
     IBMPlexMono_600SemiBold,
   })
   if (!loaded) return null
+  // ponytail: thème clair imposé tant que les écrans lisent `colors` en dur ; passer `mode` au système une fois migrés vers useTheme
   return (
-    <Stack
-      screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.papier } }}
-    />
+    <ThemeProvider mode="clair">
+      <Stack
+        screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.papier } }}
+      />
+    </ThemeProvider>
   )
 }
