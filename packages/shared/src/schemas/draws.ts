@@ -2,7 +2,11 @@ import { z } from 'zod'
 import { matchStatusSchema } from './enums'
 import { matchScoreSchema } from './models'
 
-export const generateDrawSchema = z.object({ format: z.enum(['TDL', 'TEE', 'TMC']) })
+export const generateDrawSchema = z.object({
+  format: z.enum(['TDL', 'TEE', 'TMC']),
+  /** Le JAP confirme un format qui ne garantit pas le minimum de matchs du règlement (PJA-117). */
+  confirm: z.boolean().default(false),
+})
 
 export const setMatchScoreSchema = z.object({
   score: matchScoreSchema.min(1),

@@ -79,7 +79,7 @@ describe.skipIf(!hasDatabase)('Forfaits, abandons et W.O. (base du seed)', () =>
   })
 
   it('abandon (score partiel conservé), match non disputé, annulation', async () => {
-    const d = (await ev('/draw', 'POST', { format: 'TMC' })).body as DrawView
+    const d = (await ev('/draw', 'POST', { format: 'TMC', confirm: true })).body as DrawView
     const [m1, m2] = d.matches.filter((m) => m.round === 1)
     if (!m1 || !m2) throw new Error('premier tour vide')
     const retired = await req(`/matches/${m1.id}/walkover`, 'POST', {
@@ -120,7 +120,7 @@ describe.skipIf(!hasDatabase)('Forfaits, abandons et W.O. (base du seed)', () =>
   })
 
   it('forfait : W.O. en poule et en cascade dans le tableau, chacun annulable', async () => {
-    await ev('/draw', 'POST', { format: 'TMC' }) // tableau neuf
+    await ev('/draw', 'POST', { format: 'TMC', confirm: true }) // tableau neuf
     await ev('/pools', 'POST', {})
     const d = await draw()
     const r1 = d.matches.filter((m) => m.round === 1)

@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { formatScore, ScoreEntry } from '@/components/ScoreEntry'
 import { ShareButton } from '@/components/ShareButton'
 import { api, errorMessage } from '@/lib/api'
+import { confirm } from '@/lib/confirm'
 import { useLive } from '@/lib/live'
 
 type Format = 'TMC' | 'TDL' | 'TEE'
@@ -44,11 +45,17 @@ export default function DrawScreen() {
   // Scores saisis sur un autre appareil
   useLive(tournamentId, 'ja', load)
 
-  async function generate() {
+  async function generate(confirmed = false) {
     const res = await api.POST('/tournaments/{tournamentId}/events/{eventId}/draw', {
       params: { path: { tournamentId, eventId: id } },
-      body: { format },
+      body: { format, confirm: confirmed },
     })
+    const err = res.error as { code?: string; message?: string } | undefined
+    // Format qui ne garantit pas le minimum de matchs du règlement : le JAP confirme explicitement
+    if (err?.code === 'FORMAT_NOT_COMPLIANT') {
+      if (await confirm('Format non conforme', err.message ?? '')) return generate(true)
+      return setError(err.message ?? null)
+    }
     if (res.data) {
       setView(res.data)
       setError(null)

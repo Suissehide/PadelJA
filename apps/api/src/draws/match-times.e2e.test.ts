@@ -100,7 +100,7 @@ describe.skipIf(!hasDatabase)('Durées réelles des matchs (base du seed)', () =
         })),
       })
     await ev('/registrations/seeding', 'POST', { ncRankMen: 13_026, ncRankWomen: 4_501 })
-    await ev('/draw', 'POST', { format: 'TDL' })
+    await ev('/draw', 'POST', { format: 'TDL', confirm: true })
   })
 
   afterAll(async () => {

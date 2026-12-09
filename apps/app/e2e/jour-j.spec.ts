@@ -41,7 +41,7 @@ test.beforeAll(async () => {
       })),
     })
   await call(`${ev}/registrations/seeding`, 'POST', { ncRankMen: 13_026, ncRankWomen: 4_501 })
-  const draw = await call(`${ev}/draw`, 'POST', { format: 'TMC' })
+  const draw = await call(`${ev}/draw`, 'POST', { format: 'TMC', confirm: true })
   // Matchs du jour programmés : le pointage n'affiche que les paires attendues
   const day = new Date()
   day.setHours(9, 0, 0, 0)

@@ -79,7 +79,7 @@ describe.skipIf(!hasDatabase)('Placement manuel du tableau (base du seed)', () =
     eventId = t.events[0]?.id ?? ''
     for (let i = 0; i < 7; i++) await register(i)
     await ev('/registrations/seeding', 'POST', { ncRankMen: 13_026, ncRankWomen: 4_501 })
-    expect((await ev('/draw', 'POST', { format: 'TDL' })).status).toBe(201)
+    expect((await ev('/draw', 'POST', { format: 'TDL', confirm: true })).status).toBe(201)
   })
 
   afterAll(async () => {

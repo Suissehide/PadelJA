@@ -30,6 +30,14 @@ export const playerInputSchema = z.object({
 /** Opposition d'un joueur à l'affichage public de son nom (« Joueur masqué »), à tout moment. */
 export const hideNameSchema = z.object({ hideName: z.boolean() })
 
+/** Étiquettes de couleur du JA sur une paire (PJA-117), jamais publiées. */
+export const REGISTRATION_TAGS = ['rouge', 'orange', 'jaune', 'vert', 'bleu', 'violet'] as const
+export const registrationTagsSchema = z.object({
+  tags: z
+    .array(z.object({ color: z.enum(REGISTRATION_TAGS), label: z.string().trim().max(30) }))
+    .max(6),
+})
+
 /** Statuts qu'un JAP donne à la main ; « désisté » passe par le désistement. */
 export const manualStatusSchema = z.enum(['CONFIRMED', 'QUALIFYING', 'WILDCARD', 'WAITLIST'])
 
@@ -68,6 +76,7 @@ export const registrationDetailSchema = z.object({
   teamId: z.string(),
   /** Forfait déclaré le jour J (W.O. sur la suite de l'épreuve). */
   forfeited: z.boolean(),
+  tags: registrationTagsSchema.shape.tags,
   /** Paiements en ligne de la paire (PJA-56/57). */
   payments: z.array(
     z.object({

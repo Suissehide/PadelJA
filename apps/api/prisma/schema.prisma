@@ -472,6 +472,8 @@ model Registration {
   status            RegistrationStatus @default(CONFIRMED)
   /// Poids de la paire (somme des classements) au moment du calcul.
   weight            Int?
+  /// Étiquettes de couleur du JA [{ color, label }] (PJA-117), jamais publiées.
+  tags              Json               @default("[]")
   seed              Int?
   /// Forfait déclaré le jour J : W.O. sur tous ses matchs suivants (annulables un par un).
   forfeitedAt       DateTime?

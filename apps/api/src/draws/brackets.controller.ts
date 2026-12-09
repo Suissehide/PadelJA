@@ -133,7 +133,7 @@ export class BracketsController {
     @CurrentUser() user: AuthUser,
     @ZodBody(generateDrawSchema) body: z.infer<typeof generateDrawSchema>,
   ) {
-    return this.brackets.generate(tournamentId, eventId, user.id, body.format)
+    return this.brackets.generate(tournamentId, eventId, user.id, body.format, body.confirm)
   }
 
   @Get()

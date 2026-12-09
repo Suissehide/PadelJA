@@ -11,6 +11,13 @@ import { useCallback, useEffect, useState } from 'react'
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { CutSettings } from '@/components/CutSettings'
+import {
+  ColorPicker,
+  type Tag,
+  TagChips,
+  type TagColor,
+  TagEditor,
+} from '@/components/RegistrationTags'
 import { api, errorMessage } from '@/lib/api'
 
 type Sex = 'M' | 'F'
@@ -156,6 +163,7 @@ export default function EventScreen() {
   const [tournament, setTournament] = useState<TournamentDetail | null>(null)
   const [list, setList] = useState<EventRegistrations | null>(null)
   const [open, setOpen] = useState<string | null>(null)
+  const [tagFilter, setTagFilter] = useState<TagColor | null>(null)
   const [edit, setEdit] = useState<PlayerForm[]>([])
   const [status, setStatus] = useState<ManualStatus>('CONFIRMED')
   const [pair, setPair] = useState<PlayerForm[]>([empty('M'), empty('M')])
@@ -310,6 +318,17 @@ export default function EventScreen() {
       ),
     )
 
+  const setTags = async (registrationId: string, tags: Tag[]) =>
+    apply(
+      await api.PUT(
+        '/tournaments/{tournamentId}/events/{eventId}/registrations/{registrationId}/tags',
+        {
+          params: { path: { ...path, registrationId } },
+          body: { tags },
+        },
+      ),
+    )
+
   const savePlayer = async (registrationId: string, position: 1 | 2) =>
     apply(
       await api.PUT(
@@ -388,7 +407,10 @@ export default function EventScreen() {
     )
 
   const active = list.registrations.filter(
-    (r) => r.status !== 'WITHDRAWN' && r.status !== 'PENDING_VALIDATION',
+    (r) =>
+      r.status !== 'WITHDRAWN' &&
+      r.status !== 'PENDING_VALIDATION' &&
+      (!tagFilter || r.tags.some((t) => t.color === tagFilter)),
   )
   const pending = list.registrations.filter((r) => r.status === 'PENDING_VALIDATION')
   const withdrawn = list.registrations.filter((r) => r.status === 'WITHDRAWN')
@@ -577,6 +599,15 @@ export default function EventScreen() {
         ))}
 
         <Text style={styles.section}>INSCRITS</Text>
+        {list.registrations.some((r) => r.tags.length) ? (
+          <View style={styles.inline}>
+            <Text style={styles.meta}>Filtrer par étiquette</Text>
+            <ColorPicker
+              selected={tagFilter}
+              onPick={(c) => setTagFilter(tagFilter === c ? null : c)}
+            />
+          </View>
+        ) : null}
         {active.map((r) => (
           <View key={r.id}>
             <Pressable accessibilityRole="button" onPress={() => toggle(r)} style={styles.row}>
@@ -601,8 +632,10 @@ export default function EventScreen() {
                 {r.seed ? <Text style={styles.meta}>n° {r.seed}</Text> : null}
               </View>
             </Pressable>
+            {r.tags.length ? <TagChips tags={r.tags} /> : null}
             {open === r.id ? (
               <View style={styles.panel}>
+                <TagEditor tags={r.tags} onChange={(tags) => setTags(r.id, tags)} />
                 <Choices
                   options={STATUSES}
                   value={r.status as ManualStatus}

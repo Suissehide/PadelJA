@@ -30,7 +30,7 @@ export type DrawTemplate = {
 
 export const DRAW_ENGINE_VERSION = 1
 export const MIN_TEAMS = 4
-export const MAX_TEAMS = 48
+export const MAX_TEAMS = 64
 
 export const drawSize = (teams: number) => 2 ** Math.ceil(Math.log2(Math.max(2, teams)))
 
@@ -215,4 +215,21 @@ export function generateDraw(format: DrawFormat, orderedIds: readonly string[], 
     placement,
   }
   return { template, placement, serialized }
+}
+
+/**
+ * Contrôle avant tirage (PJA-117) : nombre de matchs garantis à chaque paire par le format du tableau,
+ * comparé au minimum du règlement pour le format de match. Vide : conforme.
+ */
+export function bracketFormatIssues(
+  format: DrawFormat,
+  teams: number,
+  minMatches: number,
+): string[] {
+  const guaranteed = minMatchesPerTeam(drawTemplate(format, drawSize(teams)), teams)
+  return guaranteed < minMatches
+    ? [
+        `${format} à ${teams} paires : ${guaranteed} match${guaranteed > 1 ? 's' : ''} garanti${guaranteed > 1 ? 's' : ''} par paire, le règlement en demande ${minMatches}`,
+      ]
+    : []
 }

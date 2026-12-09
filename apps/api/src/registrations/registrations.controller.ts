@@ -9,6 +9,7 @@ import {
   hideNameSchema,
   type PlayerInput,
   playerInputSchema,
+  registrationTagsSchema,
   type SeedingInput,
   seedingSchema,
   swapSeedsSchema,
@@ -109,6 +110,18 @@ export class RegistrationsController {
       user.id,
       body.hideName,
     )
+  }
+
+  /** Étiquettes de couleur du JA (PJA-117). */
+  @Put(':registrationId/tags')
+  @ZodResponse(eventRegistrationsSchema)
+  setTags(
+    @Param('tournamentId') tournamentId: string,
+    @Param('eventId') eventId: string,
+    @Param('registrationId') registrationId: string,
+    @ZodBody(registrationTagsSchema) body: z.infer<typeof registrationTagsSchema>,
+  ) {
+    return this.registrations.setTags(tournamentId, eventId, registrationId, body.tags)
   }
 
   /** Corriger le joueur 1 ou 2, ou le remplacer (changement de partenaire). */

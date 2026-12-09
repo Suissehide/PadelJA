@@ -1,10 +1,15 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common'
 import {
+  bracketFormatIssues,
   type DrawFormat,
   type DrawTemplate,
   drawTemplate,
   generateDraw,
+  MAX_TEAMS,
+  type MatchFormatCode,
+  MIN_TEAMS,
+  minMatchesPerPair,
   potSlots,
   roundLabel,
 } from '@padelja/fft-rules'
@@ -103,7 +108,13 @@ export class BracketsService {
     private readonly live: LiveGateway,
   ) {}
 
-  async generate(tournamentId: string, eventId: string, userId: string, format: DrawFormat) {
+  async generate(
+    tournamentId: string,
+    eventId: string,
+    userId: string,
+    format: DrawFormat,
+    confirm = false,
+  ) {
     const event = await this.prisma.event.findFirst({
       where: { id: eventId, tournamentId },
       include: { tournament: true },
@@ -130,6 +141,21 @@ export class BracketsService {
       throw new ConflictException({
         code: 'DRAW_STARTED',
         message: 'Des matchs du tableau sont joués : régénération impossible',
+      })
+    // Contrôle du format (PJA-117) quand le tableau est la seule phase de l'épreuve
+    const pools = await this.prisma.stage.count({ where: { eventId, type: 'POOL' } })
+    const issues =
+      pools || regs.length < MIN_TEAMS || regs.length > MAX_TEAMS
+        ? []
+        : bracketFormatIssues(
+            format,
+            regs.length,
+            minMatchesPerPair(event.matchFormat as MatchFormatCode),
+          )
+    if (issues.length && !confirm)
+      throw new ConflictException({
+        code: 'FORMAT_NOT_COMPLIANT',
+        message: `${issues.join(' ; ')}. Confirmer quand même ?`,
       })
     let draw: ReturnType<typeof generateDraw>
     try {
@@ -536,7 +562,7 @@ export class BracketsService {
     const seed = randomBytes(6).toString('hex')
     await this.prisma.event.update({ where: { id: eventId }, data: { drawSeed: seed } })
     try {
-      await this.generate(tournamentId, eventId, userId, layout.format)
+      await this.generate(tournamentId, eventId, userId, layout.format, true)
     } catch (e) {
       await this.prisma.event.update({ where: { id: eventId }, data: { drawSeed: oldSeed } })
       throw e

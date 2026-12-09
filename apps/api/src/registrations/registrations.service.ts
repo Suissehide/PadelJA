@@ -13,6 +13,7 @@ import {
   type ManualStatus,
   type PlayerInput,
   pairWeight,
+  type REGISTRATION_TAGS,
   type SeedingInput,
   wildcardNumbers,
 } from '@padelja/shared'
@@ -131,6 +132,7 @@ export class RegistrationsService implements OnModuleInit {
         source: r.source,
         teamId: r.teamId,
         forfeited: !!r.forfeitedAt,
+        tags: r.tags as { color: (typeof REGISTRATION_TAGS)[number]; label: string }[],
         payments: r.payments
           .filter((x) => x.status !== 'FAILED')
           .map((x) => ({
@@ -218,6 +220,17 @@ export class RegistrationsService implements OnModuleInit {
     await this.prisma.player.update({ where: { id: member.playerId }, data: { hideName } })
     await this.log(tournamentId, userId, 'player.hide_name', { registrationId, position, hideName })
     this.live.publish(tournamentId, 'schedule.changed')
+    return this.list(tournamentId, eventId)
+  }
+
+  async setTags(
+    tournamentId: string,
+    eventId: string,
+    registrationId: string,
+    tags: { color: (typeof REGISTRATION_TAGS)[number]; label: string }[],
+  ) {
+    await this.registration(tournamentId, eventId, registrationId)
+    await this.prisma.registration.update({ where: { id: registrationId }, data: { tags } })
     return this.list(tournamentId, eventId)
   }
 

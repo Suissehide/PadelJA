@@ -103,7 +103,7 @@ describe.skipIf(!hasDatabase)('Plusieurs arbitres (base du seed)', () => {
     expect((await asAdjoint('/referees', 'POST', { email: 'x@padelja.dev' })).status).toBe(403)
 
     // L'adjoint saisit les scores, mais ne touche ni aux réglages ni au tirage
-    const draw = (await ev('/draw', 'POST', { format: 'TMC' })).body
+    const draw = (await ev('/draw', 'POST', { format: 'TMC', confirm: true })).body
     const m = draw.matches.find((x: { status: string }) => x.status === 'READY')
     const scored = await asAdjoint(`/matches/${m.id}/score`, 'PUT', {
       score: [{ a: 9, b: 5 }],
@@ -112,7 +112,9 @@ describe.skipIf(!hasDatabase)('Plusieurs arbitres (base du seed)', () => {
     })
     expect(scored.body).toMatchObject({ status: 'FINISHED' })
     expect((await asAdjoint('', 'PATCH', { name: 'Piraté' })).status).toBe(403)
-    expect((await asAdjoint(`/events/${eventId}/draw`, 'POST', { format: 'TMC' })).status).toBe(403)
+    expect(
+      (await asAdjoint(`/events/${eventId}/draw`, 'POST', { format: 'TMC', confirm: true })).status,
+    ).toBe(403)
 
     // Journal : qui a fait quoi
     const log = (await req('/log')).body as { action: string; userName: string }[]

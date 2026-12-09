@@ -82,7 +82,7 @@ describe.skipIf(!hasDatabase)('Convocations (base du seed)', () => {
   })
 
   it('convoque, accusé de lecture, re-convocation quand l’horaire change', async () => {
-    await ev('/draw', 'POST', { format: 'TMC' })
+    await ev('/draw', 'POST', { format: 'TMC', confirm: true })
     const view = (await req('/schedule')).body as ScheduleView
     const sf = view.matches.find((m) => m.after.length === 0)
     const court = await prisma.court.findFirstOrThrow({ where: { club: { id: 'club-demo' } } })

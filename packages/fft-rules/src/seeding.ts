@@ -171,11 +171,21 @@ export function bracketPlacement<T>(
 export function poolPlacement<T>(
   ordered: readonly T[],
   pools: number,
-  method: 'serpentine' | 'byRank',
+  method: 'serpentine' | 'byRank' | 'draw',
   seed: string,
 ): T[][] {
   const random = rng(`poules:${seed}`)
   const out: T[][] = Array.from({ length: pools }, () => [])
+  if (method === 'draw') {
+    // Une tête de série par poule, les autres paires tirées au sort sans tenir compte du rang
+    ordered.slice(0, pools).forEach((t, i) => {
+      out[i]?.push(t)
+    })
+    shuffle(ordered.slice(pools), random).forEach((t, i) => {
+      out[i % pools]?.push(t)
+    })
+    return out
+  }
   for (let r = 0; r * pools < ordered.length; r++) {
     const group = ordered.slice(r * pools, (r + 1) * pools)
     const order =

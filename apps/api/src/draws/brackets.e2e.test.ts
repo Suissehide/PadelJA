@@ -83,7 +83,10 @@ describe.skipIf(!hasDatabase)('Tableau et saisie du score (base du seed)', () =>
   })
 
   it('TMC de 8 pour 7 paires : exempt franchi, score contrôlé, progression, correction et journal', async () => {
-    const created = await ev('/draw', 'POST', { format: 'TMC' })
+    // TMC de 8 pour 7 paires : l'exemptée ne joue que 2 matchs, le règlement en demande 3 (PJA-117)
+    const refused = await ev('/draw', 'POST', { format: 'TMC' })
+    expect(refused.body.code).toBe('FORMAT_NOT_COMPLIANT')
+    const created = await ev('/draw', 'POST', { format: 'TMC', confirm: true })
     expect(created.status).toBe(201)
     expect(created.body.size).toBe(8)
     // L'exempt fait face à la tête de série 1 : match non joué, elle passe au tour suivant
@@ -204,6 +207,8 @@ describe.skipIf(!hasDatabase)('Tableau et saisie du score (base du seed)', () =>
 
     const log = (await req(`/matches/${first.id}/events`)).body as unknown as { type: string }[]
     expect(log.map((e) => e.type)).toEqual(['SCORE_CORRECTED', 'SCORE_CORRECTED', 'SCORE'])
-    expect((await ev('/draw', 'POST', { format: 'TDL' })).body.code).toBe('DRAW_STARTED')
+    expect((await ev('/draw', 'POST', { format: 'TDL', confirm: true })).body.code).toBe(
+      'DRAW_STARTED',
+    )
   })
 })

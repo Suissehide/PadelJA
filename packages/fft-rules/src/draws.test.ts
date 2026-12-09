@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  bracketFormatIssues,
   drawSize,
   drawTemplate,
   generateDraw,
@@ -71,5 +72,14 @@ describe('moteur de tableaux', () => {
     expect(drawSize(48)).toBe(64)
     expect(generateDraw('TMC', ids(48), a.serialized.seed).serialized).toEqual(a.serialized)
     expect(() => generateDraw('TDL', ids(3), 'x')).toThrow()
+  })
+})
+
+describe('contrôle du format (PJA-117)', () => {
+  it('TDL ne garantit qu’un match, TMC 16 paires en garantit 4 ; 64 paires acceptées', () => {
+    expect(bracketFormatIssues('TDL', 16, 3)).toHaveLength(1)
+    expect(bracketFormatIssues('TMC', 16, 3)).toEqual([])
+    expect(bracketFormatIssues('TMC', 16, 5)[0]).toContain('4 matchs garantis')
+    expect(generateDraw('TMC', ids(64), 'g').placement).toHaveLength(64)
   })
 })

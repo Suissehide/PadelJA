@@ -128,3 +128,13 @@ describe('zones des têtes de série (PJA-88)', () => {
     expect(slotLevel(16, 1)).toBe(3)
   })
 })
+
+describe('poules par tirage au sort (PJA-117)', () => {
+  it('une tête de série par poule, le reste tiré, tailles équilibrées, reproductible', () => {
+    const ids = Array.from({ length: 14 }, (_, i) => `p${i + 1}`)
+    const pools = poolPlacement(ids, 4, 'draw', 's')
+    expect(pools.map((p) => p[0])).toEqual(['p1', 'p2', 'p3', 'p4'])
+    expect(pools.map((p) => p.length).sort()).toEqual([3, 3, 4, 4])
+    expect(poolPlacement(ids, 4, 'draw', 's')).toEqual(pools)
+  })
+})

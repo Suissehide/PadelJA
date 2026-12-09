@@ -41,7 +41,8 @@ export class PoolsService {
     tournamentId: string,
     eventId: string,
     userId: string,
-    method: 'serpentine' | 'byRank',
+    method: 'serpentine' | 'byRank' | 'draw' | 'manual',
+    manual?: string[][],
   ) {
     const event = await this.prisma.event.findFirst({
       where: { id: eventId, tournamentId },
@@ -78,7 +79,22 @@ export class PoolsService {
         message: 'Des matchs de poule sont joués : régénération impossible',
       })
 
-    const pools = poolPlacement(regs, poolCount(regs.length), method, event.drawSeed)
+    let pools: (typeof regs)[]
+    if (method === 'manual') {
+      // Placement du JAP : chaque paire confirmée exactement une fois
+      const byId = new Map(regs.map((r) => [r.id, r]))
+      const ids = manual?.flat() ?? []
+      if (
+        ids.length !== regs.length ||
+        new Set(ids).size !== ids.length ||
+        ids.some((id) => !byId.has(id))
+      )
+        throw new ConflictException({
+          code: 'BAD_PLACEMENT',
+          message: 'Placement manuel incomplet : chaque paire doit figurer dans une seule poule',
+        })
+      pools = (manual ?? []).map((p) => p.map((id) => byId.get(id) as (typeof regs)[number]))
+    } else pools = poolPlacement(regs, poolCount(regs.length), method, event.drawSeed)
     const layout: Layout = {
       kind: 'pools',
       seed: event.drawSeed,

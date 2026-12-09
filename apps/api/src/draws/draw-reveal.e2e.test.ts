@@ -84,7 +84,7 @@ describe.skipIf(!hasDatabase)('Tirage en direct (base du seed)', () => {
         })),
       })
     await ev('/registrations/seeding', 'POST', { ncRankMen: 13_026, ncRankWomen: 4_501 })
-    await ev('/draw', 'POST', { format: 'TDL' })
+    await ev('/draw', 'POST', { format: 'TDL', confirm: true })
     // Tournoi visible du public (inscriptions ouvertes), tableau encore modifiable
     await req('/status', 'POST', { status: 'REGISTRATION_OPEN' })
   })

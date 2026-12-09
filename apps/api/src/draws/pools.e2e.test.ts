@@ -75,8 +75,29 @@ describe.skipIf(!hasDatabase)('Poules (base du seed)', () => {
     expect(body.pools.map((p) => p.teams[0]?.seed)).toEqual([1, 2])
     expect(body.pools.map((p) => p.matches.length)).toEqual([3, 6])
 
+    // Tirage au sort et placement manuel (PJA-117), puis retour au serpentin
+    const drawn = (await call('/pools', 'POST', { method: 'draw' })).body
+    expect(drawn.pools.map((p) => p.teams[0]?.seed)).toEqual([1, 2])
+    const ids = body.pools.flatMap((p) => p.teams.map((t) => t.registrationId))
+    const manual = [ids.slice(0, 4), ids.slice(4)]
+    const placed = (await call('/pools', 'POST', { method: 'manual', pools: manual })).body
+    expect(placed.pools.map((p) => p.teams.map((t) => t.registrationId))).toEqual(manual)
+    expect(
+      (await call('/pools', 'POST', { method: 'manual', pools: [ids.slice(0, 3), ids.slice(4)] }))
+        .body.code,
+    ).toBe('BAD_PLACEMENT')
+    // Étiquettes du JA
+    const tagged = (await call(`/registrations/${ids[0]}/tags`, 'PUT', {
+      tags: [{ color: 'orange', label: 'arrive tard' }],
+    })) as unknown as { body: { registrations: { id: string; tags: unknown[] }[] } }
+    expect(tagged.body.registrations.find((r) => r.id === ids[0])?.tags).toEqual([
+      { color: 'orange', label: 'arrive tard' },
+    ])
+    const again = await call('/pools', 'POST', { method: 'serpentine' })
+    expect(again.status).toBe(201)
+
     // Dernier de la poule B bat la tête de série 2 sets à 0
-    const pool = body.pools[1] as PoolsView['pools'][number]
+    const pool = again.body.pools[1] as PoolsView['pools'][number]
     const [top, , , last] = pool.teams
     const match = pool.matches.find(
       (m) =>

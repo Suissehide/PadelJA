@@ -5341,8 +5341,20 @@
                     "type": "string",
                     "enum": [
                       "serpentine",
-                      "byRank"
+                      "byRank",
+                      "draw",
+                      "manual"
                     ]
+                  },
+                  "pools": {
+                    "type": "array",
+                    "items": {
+                      "minItems": 2,
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
                   }
                 }
               }
@@ -7623,6 +7635,10 @@
                       "TEE",
                       "TMC"
                     ]
+                  },
+                  "confirm": {
+                    "default": false,
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -19886,6 +19902,34 @@
                           "forfeited": {
                             "type": "boolean"
                           },
+                          "tags": {
+                            "maxItems": 6,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "color": {
+                                  "type": "string",
+                                  "enum": [
+                                    "rouge",
+                                    "orange",
+                                    "jaune",
+                                    "vert",
+                                    "bleu",
+                                    "violet"
+                                  ]
+                                },
+                                "label": {
+                                  "type": "string",
+                                  "maxLength": 30
+                                }
+                              },
+                              "required": [
+                                "color",
+                                "label"
+                              ]
+                            }
+                          },
                           "payments": {
                             "type": "array",
                             "items": {
@@ -20011,6 +20055,7 @@
                           "source",
                           "teamId",
                           "forfeited",
+                          "tags",
                           "payments",
                           "players",
                           "contactEmail",
@@ -20305,6 +20350,34 @@
                           "forfeited": {
                             "type": "boolean"
                           },
+                          "tags": {
+                            "maxItems": 6,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "color": {
+                                  "type": "string",
+                                  "enum": [
+                                    "rouge",
+                                    "orange",
+                                    "jaune",
+                                    "vert",
+                                    "bleu",
+                                    "violet"
+                                  ]
+                                },
+                                "label": {
+                                  "type": "string",
+                                  "maxLength": 30
+                                }
+                              },
+                              "required": [
+                                "color",
+                                "label"
+                              ]
+                            }
+                          },
                           "payments": {
                             "type": "array",
                             "items": {
@@ -20430,6 +20503,7 @@
                           "source",
                           "teamId",
                           "forfeited",
+                          "tags",
                           "payments",
                           "players",
                           "contactEmail",
@@ -20737,6 +20811,34 @@
                           "forfeited": {
                             "type": "boolean"
                           },
+                          "tags": {
+                            "maxItems": 6,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "color": {
+                                  "type": "string",
+                                  "enum": [
+                                    "rouge",
+                                    "orange",
+                                    "jaune",
+                                    "vert",
+                                    "bleu",
+                                    "violet"
+                                  ]
+                                },
+                                "label": {
+                                  "type": "string",
+                                  "maxLength": 30
+                                }
+                              },
+                              "required": [
+                                "color",
+                                "label"
+                              ]
+                            }
+                          },
                           "payments": {
                             "type": "array",
                             "items": {
@@ -20862,6 +20964,7 @@
                           "source",
                           "teamId",
                           "forfeited",
+                          "tags",
                           "payments",
                           "players",
                           "contactEmail",
@@ -21034,6 +21137,34 @@
                           "forfeited": {
                             "type": "boolean"
                           },
+                          "tags": {
+                            "maxItems": 6,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "color": {
+                                  "type": "string",
+                                  "enum": [
+                                    "rouge",
+                                    "orange",
+                                    "jaune",
+                                    "vert",
+                                    "bleu",
+                                    "violet"
+                                  ]
+                                },
+                                "label": {
+                                  "type": "string",
+                                  "maxLength": 30
+                                }
+                              },
+                              "required": [
+                                "color",
+                                "label"
+                              ]
+                            }
+                          },
                           "payments": {
                             "type": "array",
                             "items": {
@@ -21159,6 +21290,7 @@
                           "source",
                           "teamId",
                           "forfeited",
+                          "tags",
                           "payments",
                           "players",
                           "contactEmail",
@@ -21337,6 +21469,34 @@
                           "forfeited": {
                             "type": "boolean"
                           },
+                          "tags": {
+                            "maxItems": 6,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "color": {
+                                  "type": "string",
+                                  "enum": [
+                                    "rouge",
+                                    "orange",
+                                    "jaune",
+                                    "vert",
+                                    "bleu",
+                                    "violet"
+                                  ]
+                                },
+                                "label": {
+                                  "type": "string",
+                                  "maxLength": 30
+                                }
+                              },
+                              "required": [
+                                "color",
+                                "label"
+                              ]
+                            }
+                          },
                           "payments": {
                             "type": "array",
                             "items": {
@@ -21462,6 +21622,356 @@
                           "source",
                           "teamId",
                           "forfeited",
+                          "tags",
+                          "payments",
+                          "players",
+                          "contactEmail",
+                          "contactPhone",
+                          "availability",
+                          "validationReasons",
+                          "offerExpiresAt"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "eventId",
+                    "maxTeams",
+                    "blockedSpots",
+                    "freeSpots",
+                    "drawSeed",
+                    "seededAt",
+                    "registrations"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "registrations"
+        ]
+      }
+    },
+    "/tournaments/{tournamentId}/events/{eventId}/registrations/{registrationId}/tags": {
+      "put": {
+        "operationId": "RegistrationsController_setTags",
+        "parameters": [
+          {
+            "name": "tournamentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "registrationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tags": {
+                    "maxItems": 6,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "color": {
+                          "type": "string",
+                          "enum": [
+                            "rouge",
+                            "orange",
+                            "jaune",
+                            "vert",
+                            "bleu",
+                            "violet"
+                          ]
+                        },
+                        "label": {
+                          "type": "string",
+                          "maxLength": 30
+                        }
+                      },
+                      "required": [
+                        "color",
+                        "label"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "tags"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "eventId": {
+                      "type": "string"
+                    },
+                    "maxTeams": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "blockedSpots": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "freeSpots": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "drawSeed": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "seededAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "registrations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "CONFIRMED",
+                              "QUALIFYING",
+                              "WAITLIST",
+                              "WITHDRAWN",
+                              "WILDCARD",
+                              "PENDING_VALIDATION"
+                            ]
+                          },
+                          "weight": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "wildcardNumber": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "waitlistRank": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "seed": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "MANUAL",
+                              "MOJA",
+                              "TENUP",
+                              "ONLINE",
+                              "EXTENSION"
+                            ]
+                          },
+                          "teamId": {
+                            "type": "string"
+                          },
+                          "forfeited": {
+                            "type": "boolean"
+                          },
+                          "tags": {
+                            "maxItems": 6,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "color": {
+                                  "type": "string",
+                                  "enum": [
+                                    "rouge",
+                                    "orange",
+                                    "jaune",
+                                    "vert",
+                                    "bleu",
+                                    "violet"
+                                  ]
+                                },
+                                "label": {
+                                  "type": "string",
+                                  "maxLength": 30
+                                }
+                              },
+                              "required": [
+                                "color",
+                                "label"
+                              ]
+                            }
+                          },
+                          "payments": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "amountCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "refundedCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "status": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "amountCents",
+                                "refundedCents",
+                                "status"
+                              ]
+                            }
+                          },
+                          "players": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "licence": {
+                                  "type": "string"
+                                },
+                                "firstName": {
+                                  "type": "string"
+                                },
+                                "lastName": {
+                                  "type": "string"
+                                },
+                                "sex": {
+                                  "type": "string",
+                                  "enum": [
+                                    "M",
+                                    "F"
+                                  ]
+                                },
+                                "birthYear": {
+                                  "nullable": true,
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "ranking": {
+                                  "nullable": true,
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "email": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "phone": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "hideName": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "licence",
+                                "firstName",
+                                "lastName",
+                                "sex",
+                                "birthYear",
+                                "ranking",
+                                "email",
+                                "phone",
+                                "hideName"
+                              ]
+                            }
+                          },
+                          "contactEmail": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "contactPhone": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "availability": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "validationReasons": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "offerExpiresAt": {
+                            "nullable": true,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "status",
+                          "weight",
+                          "wildcardNumber",
+                          "waitlistRank",
+                          "seed",
+                          "source",
+                          "teamId",
+                          "forfeited",
+                          "tags",
                           "payments",
                           "players",
                           "contactEmail",
@@ -21688,6 +22198,34 @@
                           "forfeited": {
                             "type": "boolean"
                           },
+                          "tags": {
+                            "maxItems": 6,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "color": {
+                                  "type": "string",
+                                  "enum": [
+                                    "rouge",
+                                    "orange",
+                                    "jaune",
+                                    "vert",
+                                    "bleu",
+                                    "violet"
+                                  ]
+                                },
+                                "label": {
+                                  "type": "string",
+                                  "maxLength": 30
+                                }
+                              },
+                              "required": [
+                                "color",
+                                "label"
+                              ]
+                            }
+                          },
                           "payments": {
                             "type": "array",
                             "items": {
@@ -21813,6 +22351,7 @@
                           "source",
                           "teamId",
                           "forfeited",
+                          "tags",
                           "payments",
                           "players",
                           "contactEmail",
@@ -21989,6 +22528,34 @@
                           "forfeited": {
                             "type": "boolean"
                           },
+                          "tags": {
+                            "maxItems": 6,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "color": {
+                                  "type": "string",
+                                  "enum": [
+                                    "rouge",
+                                    "orange",
+                                    "jaune",
+                                    "vert",
+                                    "bleu",
+                                    "violet"
+                                  ]
+                                },
+                                "label": {
+                                  "type": "string",
+                                  "maxLength": 30
+                                }
+                              },
+                              "required": [
+                                "color",
+                                "label"
+                              ]
+                            }
+                          },
                           "payments": {
                             "type": "array",
                             "items": {
@@ -22114,6 +22681,7 @@
                           "source",
                           "teamId",
                           "forfeited",
+                          "tags",
                           "payments",
                           "players",
                           "contactEmail",
@@ -22289,6 +22857,34 @@
                           "forfeited": {
                             "type": "boolean"
                           },
+                          "tags": {
+                            "maxItems": 6,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "color": {
+                                  "type": "string",
+                                  "enum": [
+                                    "rouge",
+                                    "orange",
+                                    "jaune",
+                                    "vert",
+                                    "bleu",
+                                    "violet"
+                                  ]
+                                },
+                                "label": {
+                                  "type": "string",
+                                  "maxLength": 30
+                                }
+                              },
+                              "required": [
+                                "color",
+                                "label"
+                              ]
+                            }
+                          },
                           "payments": {
                             "type": "array",
                             "items": {
@@ -22414,6 +23010,7 @@
                           "source",
                           "teamId",
                           "forfeited",
+                          "tags",
                           "payments",
                           "players",
                           "contactEmail",
@@ -22582,6 +23179,34 @@
                           "forfeited": {
                             "type": "boolean"
                           },
+                          "tags": {
+                            "maxItems": 6,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "color": {
+                                  "type": "string",
+                                  "enum": [
+                                    "rouge",
+                                    "orange",
+                                    "jaune",
+                                    "vert",
+                                    "bleu",
+                                    "violet"
+                                  ]
+                                },
+                                "label": {
+                                  "type": "string",
+                                  "maxLength": 30
+                                }
+                              },
+                              "required": [
+                                "color",
+                                "label"
+                              ]
+                            }
+                          },
                           "payments": {
                             "type": "array",
                             "items": {
@@ -22707,6 +23332,7 @@
                           "source",
                           "teamId",
                           "forfeited",
+                          "tags",
                           "payments",
                           "players",
                           "contactEmail",

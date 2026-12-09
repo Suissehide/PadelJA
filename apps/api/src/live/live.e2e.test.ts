@@ -102,7 +102,7 @@ describe.skipIf(!hasDatabase)('Temps réel (base du seed)', () => {
     expect(b.seq).toBe(a.seq)
 
     // Pointage : canal JA seulement
-    await ev('/draw', 'POST', { format: 'TMC' })
+    await ev('/draw', 'POST', { format: 'TMC', confirm: true })
     const list = (await req('/convocations')).body as { teams: { teamId: string }[] }
     let publicGot = false
     pub.once(LIVE.EVENT, () => {

@@ -22,7 +22,7 @@ export class PoolsController {
     @CurrentUser() user: AuthUser,
     @ZodBody(generatePoolsSchema) body: z.infer<typeof generatePoolsSchema>,
   ) {
-    return this.pools.generate(tournamentId, eventId, user.id, body.method)
+    return this.pools.generate(tournamentId, eventId, user.id, body.method, body.pools)
   }
 
   /** Poules, grille des matchs et classement FFT à jour. */

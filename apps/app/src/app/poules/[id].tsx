@@ -18,7 +18,8 @@ const score = (m: Pool['matches'][number]) => (m.score ?? []).map((s) => `${s.a}
 export default function PoolsScreen() {
   const { id, tournamentId } = useLocalSearchParams<{ id: string; tournamentId: string }>()
   const [view, setView] = useState<PoolsView | null>(null)
-  const [method, setMethod] = useState<'serpentine' | 'byRank'>('serpentine')
+  const [method, setMethod] = useState<'serpentine' | 'byRank' | 'draw'>('serpentine')
+  const [picked, setPicked] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [open, setOpen] = useState<string | null>(null)
   const path = { tournamentId, eventId: id }
@@ -36,10 +37,29 @@ export default function PoolsScreen() {
   // Scores saisis sur un autre appareil
   useLive(tournamentId, 'ja', load)
 
-  async function generate() {
+  /** Placement manuel : toucher une paire puis une autre pour les échanger. */
+  async function pick(registrationId: string) {
+    if (!view || !picked || picked === registrationId)
+      return setPicked(picked ? null : registrationId)
+    const pools = view.pools.map((p) =>
+      p.teams.map((t) =>
+        t.registrationId === picked
+          ? registrationId
+          : t.registrationId === registrationId
+            ? picked
+            : t.registrationId,
+      ),
+    )
+    setPicked(null)
+    await generate({ method: 'manual', pools })
+  }
+
+  async function generate(
+    body: { method: 'serpentine' | 'byRank' | 'draw' | 'manual'; pools?: string[][] } = { method },
+  ) {
     const res = await api.POST('/tournaments/{tournamentId}/events/{eventId}/pools', {
       params: { path },
-      body: { method },
+      body,
     })
     if (res.data) {
       setView(res.data)
@@ -55,13 +75,14 @@ export default function PoolsScreen() {
           <Text style={styles.title}>POULES</Text>
           <Text style={styles.meta}>
             {view
-              ? `${view.pools.length} poules · ${view.method === 'serpentine' ? 'serpentin' : 'tirage par rang'} · graine ${view.seed}`
+              ? `${view.pools.length} poules · ${METHODS[view.method] ?? view.method} · graine ${view.seed}`
               : 'Pas encore générées. Calcule d’abord l’ordre d’entrée dans l’épreuve.'}
           </Text>
         </View>
 
         {view?.pools.map((pool) => {
           const name = new Map(pool.teams.map((t) => [t.teamId, t.label]))
+          const reg = new Map(pool.teams.map((t) => [t.teamId, t.registrationId]))
           return (
             <View key={pool.name} style={styles.pool}>
               <Text style={styles.section}>POULE {pool.name}</Text>
@@ -73,7 +94,13 @@ export default function PoolsScreen() {
                 <Text style={[styles.th, styles.num]}>JEUX</Text>
               </View>
               {pool.standings.map((s) => (
-                <View key={s.teamId} style={styles.row}>
+                <Pressable
+                  key={s.teamId}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Échanger ${name.get(s.teamId)}`}
+                  onPress={() => pick(reg.get(s.teamId) ?? '')}
+                  style={[styles.row, picked === reg.get(s.teamId) && styles.picked]}
+                >
                   <Text style={[styles.big, styles.rank]}>{s.rank}</Text>
                   <Text style={[styles.name, styles.grow]}>
                     {name.get(s.teamId)}
@@ -86,7 +113,7 @@ export default function PoolsScreen() {
                   <Text style={[styles.cell, styles.num]}>
                     {s.gameDiff > 0 ? `+${s.gameDiff}` : s.gameDiff}
                   </Text>
-                </View>
+                </Pressable>
               ))}
               <Text style={styles.sub}>ORDRE DES MATCHS</Text>
               {pool.matches.map((m) => (
@@ -149,19 +176,20 @@ export default function PoolsScreen() {
           options={[
             { value: 'serpentine', label: 'Serpentin' },
             { value: 'byRank', label: 'Tirage par rang' },
+            { value: 'draw', label: 'Tirage au sort' },
           ]}
           value={method}
           onChange={setMethod}
         />
         <Text style={styles.meta}>
-          Poules de 4 et de 3, une tête de série par poule. Impossible dès qu’un match de poule est
-          joué.
+          Poules de 4 et de 3, une tête de série par poule. Placement manuel : touche une paire puis
+          une autre pour les échanger. Impossible dès qu’un match de poule est joué.
         </Text>
         {error ? <Text style={styles.error}>{error}</Text> : null}
         <Button
           label={view ? 'Régénérer les poules' : 'Générer les poules'}
           arrow
-          onPress={generate}
+          onPress={() => generate()}
         />
         {view ? (
           <ShareButton
@@ -183,7 +211,15 @@ export default function PoolsScreen() {
   )
 }
 
+const METHODS: Record<string, string> = {
+  serpentine: 'serpentin',
+  byRank: 'tirage par rang',
+  draw: 'tirage au sort',
+  manual: 'placement manuel',
+}
+
 const styles = StyleSheet.create({
+  picked: { backgroundColor: colors.grisFond },
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, maxWidth: 720, width: '100%' },
   header: {

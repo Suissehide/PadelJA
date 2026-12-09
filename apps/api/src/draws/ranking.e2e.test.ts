@@ -76,7 +76,7 @@ describe.skipIf(!hasDatabase)('Classement final et export MOJA (base du seed)', 
   })
 
   it('contrôles bloquants, classement 1 à 4 avec points, export CSV et statut « exporté »', async () => {
-    let d = (await ev('/draw', 'POST', { format: 'TMC' })).body as DrawView
+    let d = (await ev('/draw', 'POST', { format: 'TMC', confirm: true })).body as DrawView
     let ranking = (await req('/ranking')).body as TournamentRanking
     expect(ranking.events[0]?.problems).toContain('4 matchs non terminés')
 

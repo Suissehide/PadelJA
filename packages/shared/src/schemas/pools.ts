@@ -3,8 +3,12 @@ import { matchStatusSchema } from './enums'
 import { matchScoreSchema } from './models'
 
 export const generatePoolsSchema = z.object({
-  /** Serpentin (placement imposé) ou répartition par rang (tirage par groupe). */
-  method: z.enum(['serpentine', 'byRank']).default('serpentine'),
+  /**
+   * Serpentin (placement imposé), répartition par rang (tirage par groupe), tirage au sort (une tête de
+   * série par poule, le reste tiré) ou placement manuel (`pools`, ids d'inscription par poule).
+   */
+  method: z.enum(['serpentine', 'byRank', 'draw', 'manual']).default('serpentine'),
+  pools: z.array(z.array(z.string()).min(2)).optional(),
 })
 
 const poolTeamSchema = z.object({

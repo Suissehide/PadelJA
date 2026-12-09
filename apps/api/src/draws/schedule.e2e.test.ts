@@ -75,7 +75,7 @@ describe.skipIf(!hasDatabase)('Planning (base du seed)', () => {
   })
 
   it('matchs avec dépendances et finale, enregistrement des créneaux et verrous', async () => {
-    await ev('/draw', 'POST', { format: 'TMC' })
+    await ev('/draw', 'POST', { format: 'TMC', confirm: true })
     const view = (await req('/schedule')).body as ScheduleView
     expect(view.dayStartsAt).toBe('09:00')
     expect(view.matches).toHaveLength(4)
