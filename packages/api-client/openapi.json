@@ -6856,6 +6856,393 @@
         ]
       }
     },
+    "/tournaments/{tournamentId}/schedule": {
+      "get": {
+        "operationId": "ScheduleController_get",
+        "parameters": [
+          {
+            "name": "tournamentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "startsOn": {
+                      "type": "string"
+                    },
+                    "endsOn": {
+                      "type": "string"
+                    },
+                    "dayStartsAt": {
+                      "type": "string"
+                    },
+                    "dayEndsAt": {
+                      "type": "string"
+                    },
+                    "courts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "central": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "central"
+                        ]
+                      }
+                    },
+                    "matches": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "eventId": {
+                            "type": "string"
+                          },
+                          "eventLabel": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "teamAId": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "teamBId": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "teamA": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "teamB": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "PENDING",
+                              "READY",
+                              "CALLED",
+                              "IN_PROGRESS",
+                              "FINISHED",
+                              "WALKOVER",
+                              "NOT_PLAYED"
+                            ]
+                          },
+                          "courtId": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "scheduledAt": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "locked": {
+                            "type": "boolean"
+                          },
+                          "after": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "final": {
+                            "type": "boolean"
+                          },
+                          "durationMin": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "restMin": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "eventId",
+                          "eventLabel",
+                          "label",
+                          "teamAId",
+                          "teamBId",
+                          "teamA",
+                          "teamB",
+                          "status",
+                          "courtId",
+                          "scheduledAt",
+                          "locked",
+                          "after",
+                          "final",
+                          "durationMin",
+                          "restMin"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "startsOn",
+                    "endsOn",
+                    "dayStartsAt",
+                    "dayEndsAt",
+                    "courts",
+                    "matches"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "draws"
+        ]
+      },
+      "put": {
+        "operationId": "ScheduleController_save",
+        "parameters": [
+          {
+            "name": "tournamentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "slots": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "matchId": {
+                          "type": "string"
+                        },
+                        "courtId": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "scheduledAt": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "locked": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "matchId",
+                        "courtId",
+                        "scheduledAt",
+                        "locked"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "slots"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "startsOn": {
+                      "type": "string"
+                    },
+                    "endsOn": {
+                      "type": "string"
+                    },
+                    "dayStartsAt": {
+                      "type": "string"
+                    },
+                    "dayEndsAt": {
+                      "type": "string"
+                    },
+                    "courts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "central": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "central"
+                        ]
+                      }
+                    },
+                    "matches": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "eventId": {
+                            "type": "string"
+                          },
+                          "eventLabel": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "teamAId": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "teamBId": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "teamA": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "teamB": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "PENDING",
+                              "READY",
+                              "CALLED",
+                              "IN_PROGRESS",
+                              "FINISHED",
+                              "WALKOVER",
+                              "NOT_PLAYED"
+                            ]
+                          },
+                          "courtId": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "scheduledAt": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "locked": {
+                            "type": "boolean"
+                          },
+                          "after": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "final": {
+                            "type": "boolean"
+                          },
+                          "durationMin": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "restMin": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "eventId",
+                          "eventLabel",
+                          "label",
+                          "teamAId",
+                          "teamBId",
+                          "teamA",
+                          "teamB",
+                          "status",
+                          "courtId",
+                          "scheduledAt",
+                          "locked",
+                          "after",
+                          "final",
+                          "durationMin",
+                          "restMin"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "startsOn",
+                    "endsOn",
+                    "dayStartsAt",
+                    "dayEndsAt",
+                    "courts",
+                    "matches"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "draws"
+        ]
+      }
+    },
     "/tournaments/{tournamentId}/events/{eventId}/imports/preview": {
       "post": {
         "operationId": "ImportsController_preview",

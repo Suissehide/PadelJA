@@ -1,0 +1,151 @@
+import { Injectable, NotFoundException } from '@nestjs/common'
+import {
+  drawTemplate,
+  getMatchFormat,
+  type MatchFormatCode,
+  minRest,
+  roundLabel,
+  type Source,
+} from '@padelja/fft-rules'
+import type { ScheduleMatch } from '@padelja/shared'
+import { PrismaService } from '../prisma/prisma.service'
+import { type BracketLayout, templateKeys } from './brackets.service'
+import { ORDER_STEP } from './pools.service'
+
+const GENDER = { MEN: 'M', WOMEN: 'D', MIXED: 'X' } as const
+const day = (d: Date) => d.toISOString().slice(0, 10)
+
+/** Données du planning (toutes épreuves) : le calcul se fait côté app avec @padelja/scheduler, hors ligne. */
+@Injectable()
+export class ScheduleService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async view(tournamentId: string) {
+    const t = await this.prisma.tournament.findUnique({
+      where: { id: tournamentId },
+      include: {
+        courts: { where: { active: true }, orderBy: { position: 'asc' } },
+        events: {
+          orderBy: { createdAt: 'asc' },
+          include: { stages: { orderBy: { position: 'asc' }, include: { matches: true } } },
+        },
+      },
+    })
+    if (!t) throw new NotFoundException({ code: 'NOT_FOUND', message: 'Tournoi introuvable' })
+    const teamIds = t.events.flatMap((e) =>
+      e.stages.flatMap((s) => s.matches.flatMap((m) => [m.teamAId, m.teamBId])),
+    )
+    const teams = await this.prisma.team.findMany({
+      where: { id: { in: teamIds.filter((x): x is string => !!x) } },
+      include: { members: { include: { player: true }, orderBy: { position: 'asc' } } },
+    })
+    const name = new Map(
+      teams.map((tm) => [tm.id, tm.members.map((m) => m.player.lastName).join(' / ')]),
+    )
+
+    const matches: ScheduleMatch[] = []
+    for (const event of t.events) {
+      const code = event.matchFormat as MatchFormatCode
+      const timing = { durationMin: getMatchFormat(code).durationMin, restMin: minRest(code) }
+      const eventLabel = `${event.category} ${GENDER[event.gender]}`
+      const poolIds: string[] = []
+      for (const stage of event.stages) {
+        const base = (m: (typeof stage.matches)[number]) => ({
+          id: m.id,
+          eventId: event.id,
+          eventLabel,
+          teamAId: m.teamAId,
+          teamBId: m.teamBId,
+          teamA: m.teamAId ? (name.get(m.teamAId) ?? null) : null,
+          teamB: m.teamBId ? (name.get(m.teamBId) ?? null) : null,
+          status: m.status,
+          courtId: m.courtId,
+          scheduledAt: m.scheduledAt?.toISOString() ?? null,
+          locked: m.scheduleLocked,
+          ...timing,
+        })
+        if (stage.type === 'POOL') {
+          for (const m of stage.matches) {
+            poolIds.push(m.id)
+            const pool = String.fromCharCode(65 + Math.floor(m.order / ORDER_STEP))
+            matches.push({
+              ...base(m),
+              label: `Poule ${pool} · T${m.round}`,
+              after: [],
+              final: false,
+            })
+          }
+          continue
+        }
+        if (stage.type !== 'BRACKET' || !stage.layout) continue
+        const layout = stage.layout as unknown as BracketLayout
+        const template = drawTemplate(layout.format, layout.size)
+        const byKey = new Map(stage.matches.map((m) => [`${m.round}:${m.order}`, m]))
+        const keys = templateKeys(template)
+        const dbId = (tid: string) => {
+          const k = keys.get(tid)
+          return k ? byKey.get(`${k.round}:${k.order}`)?.id : undefined
+        }
+        const from = (s: Source) =>
+          'winnerOf' in s ? dbId(s.winnerOf) : 'loserOf' in s ? dbId(s.loserOf) : undefined
+        for (const { round, order, match: tm } of keys.values()) {
+          const m = byKey.get(`${round}:${order}`)
+          // Exempts : rien à programmer
+          if (!m || (m.status === 'NOT_PLAYED' && (!m.teamAId || !m.teamBId) && m.winnerId))
+            continue
+          const deps = [from(tm.a), from(tm.b)].filter((x): x is string => !!x)
+          matches.push({
+            ...base(m),
+            label: roundLabel(template, tm),
+            // Premier tour après poules : attend la fin de toutes les poules
+            after: deps.length ? deps : poolIds,
+            final: tm.winnerPlace === 1,
+          })
+        }
+      }
+    }
+    return {
+      startsOn: day(t.startsOn),
+      endsOn: day(t.endsOn),
+      dayStartsAt: t.dayStartsAt,
+      dayEndsAt: t.dayEndsAt,
+      courts: t.courts.map((c) => ({ id: c.id, name: c.name, central: c.isCentral })),
+      matches,
+    }
+  }
+
+  /** Enregistre le planning validé par le JAP (créneaux, pistes, verrous), journalisé. */
+  async save(
+    tournamentId: string,
+    userId: string,
+    slots: {
+      matchId: string
+      courtId: string | null
+      scheduledAt: string | null
+      locked: boolean
+    }[],
+  ) {
+    const own = await this.prisma.match.findMany({
+      where: { id: { in: slots.map((s) => s.matchId) }, stage: { event: { tournamentId } } },
+      select: { id: true },
+    })
+    const ok = new Set(own.map((m) => m.id))
+    const mine = slots.filter((s) => ok.has(s.matchId))
+    await this.prisma.$transaction([
+      ...mine.map((s) =>
+        this.prisma.match.update({
+          where: { id: s.matchId },
+          data: {
+            courtId: s.courtId,
+            scheduledAt: s.scheduledAt ? new Date(s.scheduledAt) : null,
+            scheduleLocked: s.locked,
+          },
+        }),
+      ),
+      this.prisma.tournamentLog.create({
+        data: { tournamentId, userId, action: 'schedule.saved', details: { matches: mine.length } },
+      }),
+    ])
+    return this.view(tournamentId)
+  }
+}

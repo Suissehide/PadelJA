@@ -469,6 +469,8 @@ model Match {
   courtId        String?
   court          Court?      @relation(fields: [courtId], references: [id], onDelete: SetNull)
   scheduledAt    DateTime?
+  /// Créneau verrouillé par le JAP (finale à 17 h, piste réservée) : jamais déplacé par un recalcul.
+  scheduleLocked Boolean     @default(false)
   startedAt      DateTime?
   finishedAt     DateTime?
   status         MatchStatus @default(PENDING)

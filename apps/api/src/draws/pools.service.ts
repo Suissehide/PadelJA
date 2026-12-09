@@ -16,7 +16,7 @@ import { walkoverLabel } from './brackets.service'
 type Layout = { kind: 'pools'; seed: string; method: string; pools: string[][] }
 const NAMES = 'ABCDEFGHIJKLMNOP'
 /** Numéro d’ordre d’un match de poule : poule × 100 + rang dans le tour (unique par tour). */
-const ORDER_STEP = 100
+export const ORDER_STEP = 100
 
 /** Sets comptés au classement : super jeu décisif = 1 jeu à 0 (score déjà contrôlé à la saisie). */
 function rankingSets(format: MatchFormatCode, score: unknown) {

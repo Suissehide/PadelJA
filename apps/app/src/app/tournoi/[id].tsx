@@ -167,6 +167,11 @@ export default function TournamentScreen() {
         {!canEditEvents(t.status) ? (
           <Text style={styles.meta}>Tableaux publiés : les épreuves ne se modifient plus.</Text>
         ) : null}
+        <Button
+          label="Planning des matchs"
+          variant="contour"
+          onPress={() => router.push({ pathname: '/planning/[id]', params: { id: t.id } })}
+        />
         {t.status === 'FINISHED' || t.status === 'EXPORTED' || t.status === 'IN_PROGRESS' ? (
           <Button
             label="Classement final et export MOJA"

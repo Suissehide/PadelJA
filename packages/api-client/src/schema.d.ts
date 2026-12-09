@@ -580,6 +580,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tournaments/{tournamentId}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ScheduleController_get"];
+        put: operations["ScheduleController_save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tournaments/{tournamentId}/events/{eventId}/imports/preview": {
         parameters: {
             query?: never;
@@ -2810,6 +2826,120 @@ export interface operations {
                     "application/json": {
                         fileName: string;
                         content: string;
+                    };
+                };
+            };
+        };
+    };
+    ScheduleController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        startsOn: string;
+                        endsOn: string;
+                        dayStartsAt: string;
+                        dayEndsAt: string;
+                        courts: {
+                            id: string;
+                            name: string;
+                            central: boolean;
+                        }[];
+                        matches: {
+                            id: string;
+                            eventId: string;
+                            eventLabel: string;
+                            label: string;
+                            teamAId: string | null;
+                            teamBId: string | null;
+                            teamA: string | null;
+                            teamB: string | null;
+                            /** @enum {string} */
+                            status: "PENDING" | "READY" | "CALLED" | "IN_PROGRESS" | "FINISHED" | "WALKOVER" | "NOT_PLAYED";
+                            courtId: string | null;
+                            /** Format: date-time */
+                            scheduledAt: string | null;
+                            locked: boolean;
+                            after: string[];
+                            final: boolean;
+                            durationMin: number;
+                            restMin: number;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    ScheduleController_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    slots: {
+                        matchId: string;
+                        courtId: string | null;
+                        /** Format: date-time */
+                        scheduledAt: string | null;
+                        locked: boolean;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        startsOn: string;
+                        endsOn: string;
+                        dayStartsAt: string;
+                        dayEndsAt: string;
+                        courts: {
+                            id: string;
+                            name: string;
+                            central: boolean;
+                        }[];
+                        matches: {
+                            id: string;
+                            eventId: string;
+                            eventLabel: string;
+                            label: string;
+                            teamAId: string | null;
+                            teamBId: string | null;
+                            teamA: string | null;
+                            teamB: string | null;
+                            /** @enum {string} */
+                            status: "PENDING" | "READY" | "CALLED" | "IN_PROGRESS" | "FINISHED" | "WALKOVER" | "NOT_PLAYED";
+                            courtId: string | null;
+                            /** Format: date-time */
+                            scheduledAt: string | null;
+                            locked: boolean;
+                            after: string[];
+                            final: boolean;
+                            durationMin: number;
+                            restMin: number;
+                        }[];
                     };
                 };
             };
