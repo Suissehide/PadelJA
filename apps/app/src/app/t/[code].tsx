@@ -5,7 +5,9 @@ import Head from 'expo-router/head'
 import { useCallback, useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { ShareButton } from '@/components/ShareButton'
 import { api, errorMessage } from '@/lib/api'
+import { API_URL } from '@/lib/auth'
 import { useLive } from '@/lib/live'
 
 const TABS = ['Ordre de jeu', 'Tableaux', 'Poules'] as const
@@ -60,6 +62,11 @@ export default function PublicTournamentScreen() {
             property="og:description"
             content={`${t.clubName}, du ${t.startsOn} au ${t.endsOn} : ordre de jeu et résultats en direct`}
           />
+          <meta
+            property="og:image"
+            content={`${API_URL}/public/tournaments/${t.code}/share.png?kind=schedule`}
+          />
+          <meta name="twitter:card" content="summary_large_image" />
         </Head>
       ) : null}
       <ScrollView contentContainerStyle={styles.content}>
@@ -100,6 +107,17 @@ export default function PublicTournamentScreen() {
           ))}
         </View>
 
+        {view ? (
+          <ShareButton
+            code={view.tournament.code}
+            kind={tab === 'Ordre de jeu' ? 'schedule' : tab === 'Tableaux' ? 'draw' : 'pools'}
+            eventId={
+              tab === 'Ordre de jeu'
+                ? undefined
+                : view.events.find((e) => (tab === 'Tableaux' ? e.draw : e.pools))?.id
+            }
+          />
+        ) : null}
         {tab === 'Ordre de jeu'
           ? view?.matches.map((m) => (
               <View key={m.id} style={styles.row}>

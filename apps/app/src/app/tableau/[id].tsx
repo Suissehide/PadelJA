@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { formatScore, ScoreEntry } from '@/components/ScoreEntry'
+import { ShareButton } from '@/components/ShareButton'
 import { api, errorMessage } from '@/lib/api'
 import { useLive } from '@/lib/live'
 
@@ -159,6 +160,14 @@ export default function DrawScreen() {
             onPress={() =>
               router.push({ pathname: '/placement/[id]', params: { id, tournamentId } })
             }
+          />
+        ) : null}
+        {view ? (
+          <ShareButton
+            tournamentId={tournamentId}
+            kind="draw"
+            eventId={id}
+            label="Partager le tableau"
           />
         ) : null}
         {view ? (

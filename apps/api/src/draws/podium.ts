@@ -62,3 +62,42 @@ export function podiumPng(p: PodiumInput, format: PodiumFormat) {
     .render()
     .asPng()
 }
+
+/** Carte de partage (PJA-91) : titre et lignes (poules, tableau, ordre de jeu), même charte que le podium. */
+export function listPng(p: {
+  title: string
+  subtitle: string
+  club: string
+  color: string | null
+  lines: string[]
+}) {
+  const W = 1080
+  const lines = p.lines.slice(0, 22)
+  const H = Math.max(1080, 330 + lines.length * 56 + 120)
+  const accent = p.color && /^#[0-9a-f]{6}$/i.test(p.color) ? p.color : '#111111'
+  const body = lines
+    .map((l, i) => {
+      const bold = /^\*.*\*$/.test(l)
+      const text = esc(clip(l.replace(/\*/g, ''), 52))
+      return `<text x="80" y="${330 + i * 56}" font-family="${bold ? 'Anton' : 'IBM Plex Mono'}" font-size="${bold ? 40 : 30}" fill="${bold ? accent : '#111111'}">${text}</text>`
+    })
+    .join('\n')
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+<rect width="${W}" height="${H}" fill="#f3f0e8"/>
+<rect x="0" y="0" width="${W}" height="24" fill="${accent}"/>
+<text x="80" y="110" font-family="IBM Plex Mono" font-size="32" fill="#555555">${esc(clip(p.club.toUpperCase(), 44))}</text>
+<text x="80" y="200" font-family="Anton" font-size="64" fill="#111111">${esc(clip(p.title, 30))}</text>
+<text x="80" y="260" font-family="Anton" font-size="44" fill="${accent}">${esc(clip(p.subtitle.toUpperCase(), 40))}</text>
+${body}
+<text x="80" y="${H - 60}" font-family="IBM Plex Mono" font-size="26" fill="#555555">Résultats en direct sur padelja.fr</text>
+</svg>`
+  return new Resvg(svg, {
+    font: {
+      fontFiles: [join(FONTS, 'Anton-Regular.ttf'), join(FONTS, 'IBMPlexMono-Medium.ttf')],
+      loadSystemFonts: false,
+      defaultFontFamily: 'IBM Plex Mono',
+    },
+  })
+    .render()
+    .asPng()
+}

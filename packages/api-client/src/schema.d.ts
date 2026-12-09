@@ -1492,6 +1492,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/tournaments/{code}/share": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicController_share"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/tournaments/{code}/share.png": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicController_sharePng"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/tournaments/{code}": {
         parameters: {
             query?: never;
@@ -7513,6 +7545,60 @@ export interface operations {
             query?: {
                 event?: string;
                 format?: "square" | "story";
+            };
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicController_share: {
+        parameters: {
+            query: {
+                event?: string;
+                match?: string;
+                kind: "schedule" | "pools" | "draw" | "match";
+            };
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        title: string;
+                        lines: string[];
+                        text: string;
+                        url: string;
+                        imagePath: string;
+                    };
+                };
+            };
+        };
+    };
+    PublicController_sharePng: {
+        parameters: {
+            query: {
+                event?: string;
+                match?: string;
+                kind: "schedule" | "pools" | "draw" | "match";
             };
             header?: never;
             path: {

@@ -19,6 +19,8 @@ import {
   publicLiveSchema,
   publicTournamentSchema,
   registrationPageSchema,
+  shareKindSchema,
+  shareSchema,
   tournamentCodeSchema,
   updateManagedRegistrationSchema,
 } from '@padelja/shared'
@@ -60,6 +62,38 @@ export class PublicController {
     return new StreamableFile(
       await this.podium.png(code, event, format === 'story' ? 'story' : 'square'),
     )
+  }
+
+  /** Partage en un geste (PJA-91) : texte WhatsApp, lien de la page publique et chemin de l'image. */
+  @Get('tournaments/:code/share')
+  @ZodResponse(shareSchema)
+  @ApiQuery({ name: 'kind', enum: ['schedule', 'pools', 'draw', 'match'] })
+  @ApiQuery({ name: 'event', required: false })
+  @ApiQuery({ name: 'match', required: false })
+  share(
+    @Param('code', new ZodValidationPipe(tournamentCodeSchema)) code: string,
+    @Query('kind', new ZodValidationPipe(shareKindSchema)) kind: z.infer<typeof shareKindSchema>,
+    @Query('event') event?: string,
+    @Query('match') match?: string,
+  ) {
+    return this.live.share(code, kind, event, match)
+  }
+
+  /** Image du partage (PJA-91), même charte que le podium. */
+  @Get('tournaments/:code/share.png')
+  @Header('Content-Type', 'image/png')
+  @Header('Cache-Control', 'public, max-age=60')
+  @ApiProduces('image/png')
+  @ApiQuery({ name: 'kind', enum: ['schedule', 'pools', 'draw', 'match'] })
+  @ApiQuery({ name: 'event', required: false })
+  @ApiQuery({ name: 'match', required: false })
+  async sharePng(
+    @Param('code', new ZodValidationPipe(tournamentCodeSchema)) code: string,
+    @Query('kind', new ZodValidationPipe(shareKindSchema)) kind: z.infer<typeof shareKindSchema>,
+    @Query('event') event?: string,
+    @Query('match') match?: string,
+  ) {
+    return new StreamableFile(await this.live.sharePng(code, kind, event, match))
   }
 
   @Get('tournaments/:code')

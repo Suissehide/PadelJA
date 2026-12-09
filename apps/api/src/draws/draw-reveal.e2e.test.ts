@@ -133,4 +133,33 @@ describe.skipIf(!hasDatabase)('Tirage en direct (base du seed)', () => {
     expect(log.details).toMatchObject({ oldSeed: before.seed, seed: reseeded.body.seed })
     expect((await ev('/draw/reveal', 'POST', { action: 'stop' })).body.reveal).toBeNull()
   })
+
+  it('partage en un geste : texte WhatsApp, lien public, image PNG (PJA-91)', async () => {
+    const code = (await prisma.tournament.findUniqueOrThrow({ where: { id: tournamentId } })).code
+    const draw = (await ev('/draw')).body
+    const m = draw.matches.find((x: AnyBody) => x.status === 'READY')
+    await req(`/matches/${m.id}/score`, 'PUT', {
+      score: [
+        { a: 2, b: 6 },
+        { a: 3, b: 6 },
+      ],
+      version: m.version,
+      operationId: crypto.randomUUID(),
+    })
+    const res = await fetch(`${base}/public/tournaments/${code}/share?kind=match&match=${m.id}`)
+    expect(res.status).toBe(200)
+    const share = (await res.json()) as AnyBody
+    expect(share.text).toMatch(
+      /^\*Test tirage direct · P100 .* · .*\*\n\n.* bat .* 6-2 6-3\n\nhttp.*\/t\//,
+    )
+    expect(share.url).toContain(`/t/${code}`)
+    const draws = (await (
+      await fetch(`${base}/public/tournaments/${code}/share?kind=draw&event=${eventId}`)
+    ).json()) as AnyBody
+    expect(draws.lines.some((l: string) => l.includes(' bat '))).toBe(true)
+    const png = await fetch(`${base}${draws.imagePath}`)
+    expect(png.headers.get('content-type')).toBe('image/png')
+    expect((await png.arrayBuffer()).byteLength).toBeGreaterThan(5000)
+    expect((await fetch(`${base}/public/tournaments/${code}/share?kind=nope`)).status).toBe(400)
+  })
 })

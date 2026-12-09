@@ -1,6 +1,14 @@
 import { Injectable } from '@nestjs/common'
-import { type PublicLive, tvConfigSchema } from '@padelja/shared'
+import {
+  type PublicLive,
+  type ShareKind,
+  shareLines,
+  shareText,
+  tvConfigSchema,
+} from '@padelja/shared'
+import { loadEnv } from '../config/env'
 import { BracketsService } from '../draws/brackets.service'
+import { listPng } from '../draws/podium'
 import { PoolsService } from '../draws/pools.service'
 import { ScheduleService } from '../draws/schedule.service'
 import { LiveGateway } from '../live/live.gateway'
@@ -89,5 +97,41 @@ export class PublicService {
         })),
       ),
     }
+  }
+
+  /** Partage en un geste (PJA-91) : texte WhatsApp, lien public et image, noms de la vue publique (PJA-52). */
+  async share(code: string, kind: ShareKind, eventId?: string, matchId?: string) {
+    const live = await this.view(code)
+    const { title, lines } = shareLines(live, kind, eventId, matchId)
+    const env = loadEnv()
+    const url = `${env.APP_URL}/t/${live.tournament.code}`
+    const q = new URLSearchParams({
+      kind,
+      ...(eventId ? { event: eventId } : {}),
+      ...(matchId ? { match: matchId } : {}),
+    })
+    return {
+      title,
+      lines,
+      text: shareText(title, lines, url),
+      url,
+      imagePath: `/public/tournaments/${live.tournament.code}/share.png?${q}`,
+    }
+  }
+
+  async sharePng(code: string, kind: ShareKind, eventId?: string, matchId?: string) {
+    const { title, lines } = await this.share(code, kind, eventId, matchId)
+    const club = await this.prisma.tournament.findUniqueOrThrow({
+      where: { code: code.toUpperCase() },
+      select: { club: { select: { name: true, color: true } } },
+    })
+    const [name, ...rest] = title.split(' · ')
+    return listPng({
+      title: name ?? title,
+      subtitle: rest.join(' · '),
+      club: club.club.name,
+      color: club.club.color,
+      lines,
+    })
   }
 }

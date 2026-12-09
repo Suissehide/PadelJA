@@ -11,6 +11,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { ShareButton } from '@/components/ShareButton'
 import { api, errorMessage } from '@/lib/api'
 
 type Placement = { courtId: string; start: number; locked: boolean }
@@ -334,6 +335,7 @@ export default function PlanningScreen() {
         </View>
         <View style={styles.panel}>
           <Text style={styles.label}>En direct</Text>
+          <ShareButton tournamentId={id} kind="schedule" label="Partager l’ordre de jeu" />
           {view.durations
             .filter((d) => d.realMin !== null)
             .map((d) => (

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { ScoreEntry } from '@/components/ScoreEntry'
+import { ShareButton } from '@/components/ShareButton'
 import { api, errorMessage } from '@/lib/api'
 import { useLive } from '@/lib/live'
 
@@ -162,6 +163,14 @@ export default function PoolsScreen() {
           arrow
           onPress={generate}
         />
+        {view ? (
+          <ShareButton
+            tournamentId={tournamentId}
+            kind="pools"
+            eventId={id}
+            label="Partager les poules"
+          />
+        ) : null}
         <Button
           label="Retour à l’épreuve"
           variant="discret"
