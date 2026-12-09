@@ -29,6 +29,10 @@ export const scheduleMatchSchema = z.object({
   final: z.boolean(),
   durationMin: z.number().int(),
   restMin: z.number().int(),
+  /** Places en jeu dans le tableau (« 1-4 » = demi-finale), null en poule (règle des balles, PJA-93). */
+  section: z.string().nullable().optional(),
+  /** Boîtes de balles ouvertes sur ce match (PJA-93). */
+  ballBoxes: z.number().int().optional(),
 })
 
 export const scheduleViewSchema = z.object({
@@ -265,3 +269,24 @@ export const pushSubscriptionSchema = z.object({
   token: z.string().regex(/^Expo(nent)?PushToken\[.+\]$/),
   platform: z.enum(['ios', 'android']).default('android'),
 })
+
+/** Suivi des balles (PJA-93) : estimation réglementaire par épreuve, boîtes ouvertes, coût. */
+export const ballsViewSchema = z.object({
+  priceCents: z.number().int().nullable(),
+  estimate: z.number().int(),
+  opened: z.number().int(),
+  costCents: z.number().int().nullable(),
+  events: z.array(
+    z.object({
+      eventId: z.string(),
+      label: z.string(),
+      estimate: z.number().int(),
+      opened: z.number().int(),
+    }),
+  ),
+})
+export const setBallBoxesSchema = z.object({ count: z.number().int().min(0).max(50) })
+export const ballPriceSchema = z.object({
+  priceCents: z.number().int().min(0).max(100_000).nullable(),
+})
+export type BallsView = z.infer<typeof ballsViewSchema>

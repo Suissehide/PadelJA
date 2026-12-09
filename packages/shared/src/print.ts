@@ -210,7 +210,7 @@ export function jaReportHtml(r: JaReport) {
   return page(
     `Rapport du JA · ${r.tournament}`,
     head,
-    `<h2>INCIDENTS ET LITIGES</h2>${incidents}<h2>FORFAITS</h2>${forfeits}<h2>SIGNATURE DU JA</h2><p style="height:20mm"></p>`,
+    `<h2>INCIDENTS ET LITIGES</h2>${incidents}<h2>FORFAITS</h2>${forfeits}${r.balls ? `<h2>BALLES</h2><p>${r.balls.opened} boîte(s) ouverte(s), estimation réglementaire ${r.balls.estimate}${r.balls.costCents === null ? '' : ` · coût ${(r.balls.costCents / 100).toFixed(2).replace('.', ',')} €`}</p>` : ''}<h2>SIGNATURE DU JA</h2><p style="height:20mm"></p>`,
   )
 }
 

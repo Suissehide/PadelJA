@@ -101,6 +101,7 @@ export class ScheduleService {
           version: m.version,
           locked: m.scheduleLocked,
           ...timing,
+          ballBoxes: m.ballBoxes,
         })
         if (stage.type === 'POOL') {
           for (const m of stage.matches) {
@@ -111,6 +112,7 @@ export class ScheduleService {
               label: `Poule ${pool} · T${m.round}`,
               after: [],
               final: false,
+              section: null,
             })
           }
           continue
@@ -138,6 +140,7 @@ export class ScheduleService {
             // Premier tour après poules : attend la fin de toutes les poules
             after: deps.length ? deps : poolIds,
             final: tm.winnerPlace === 1,
+            section: tm.section,
           })
         }
       }

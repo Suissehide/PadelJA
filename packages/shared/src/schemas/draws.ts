@@ -251,6 +251,14 @@ export const jaReportSchema = z.object({
     }),
   ),
   expenses: jaExpensesSchema,
+  /** Balles (PJA-93) : estimation réglementaire, boîtes ouvertes, coût. */
+  balls: z
+    .object({
+      estimate: z.number().int(),
+      opened: z.number().int(),
+      costCents: z.number().int().nullable(),
+    })
+    .optional(),
 })
 export type JaReport = z.infer<typeof jaReportSchema>
 

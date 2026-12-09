@@ -9,6 +9,7 @@ import type { z } from 'zod'
 import type { Prisma } from '../generated/prisma/client'
 import { PrismaService } from '../prisma/prisma.service'
 import { eventLabel } from '../public/registration.mails'
+import { BallsService } from './balls.service'
 import { ScheduleService } from './schedule.service'
 
 const day = (d: Date) => d.toLocaleDateString('fr-FR', { timeZone: 'UTC' })
@@ -19,6 +20,7 @@ export class ReportService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly schedule: ScheduleService,
+    private readonly balls: BallsService,
   ) {}
 
   async addIncident(
@@ -103,6 +105,9 @@ export class ReportService {
         )
         .sort((a, b) => a.at.localeCompare(b.at)),
       expenses: parsed.success ? parsed.data : DEFAULT_JA_EXPENSES,
+      balls: await this.balls
+        .view(tournamentId)
+        .then(({ estimate, opened, costCents }) => ({ estimate, opened, costCents })),
     }
   }
 }

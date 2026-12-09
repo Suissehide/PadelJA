@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common'
+import { BallsService } from './balls.service'
 import { BracketsController, MatchesController } from './brackets.controller'
 import { BracketsService } from './brackets.service'
 import { ConvocationsController } from './convocations.controller'
@@ -33,6 +34,7 @@ import { ScoresService } from './scores.service'
     PoolsService,
     BracketsService,
     DrawMovesService,
+    BallsService,
     MatchesService,
     RankingService,
     ScheduleService,

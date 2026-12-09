@@ -270,6 +270,8 @@ model Tournament {
   archivedAt         DateTime?
   /// Purge RGPD (PJA-48) : données personnelles effacées, résultats gardés anonymisés.
   anonymizedAt       DateTime?
+  /// Prix d'une boîte de balles (3 balles), en centimes (PJA-93).
+  ballBoxPriceCents  Int?
 
   events       Event[]
   referees     TournamentReferee[]
@@ -525,6 +527,8 @@ model Match {
   /// Tour (1 = premier tour) et ordre dans le tour.
   round          Int
   order          Int
+  /// Boîtes de balles neuves ouvertes sur ce match (PJA-93).
+  ballBoxes      Int         @default(0)
   teamAId        String?
   teamA          Team?       @relation("teamA", fields: [teamAId], references: [id])
   teamBId        String?

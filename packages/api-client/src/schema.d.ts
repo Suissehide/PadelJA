@@ -1364,6 +1364,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tournaments/{tournamentId}/balls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReportController_ballsView"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tournaments/{tournamentId}/matches/{matchId}/balls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["ReportController_setBalls"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tournaments/{tournamentId}/balls/price": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["ReportController_ballPrice"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tournaments/{tournamentId}/incidents": {
         parameters: {
             query?: never;
@@ -6700,6 +6748,8 @@ export interface operations {
                             final: boolean;
                             durationMin: number;
                             restMin: number;
+                            section?: string | null;
+                            ballBoxes?: number;
                         }[];
                         durations: {
                             format: string;
@@ -6776,6 +6826,8 @@ export interface operations {
                             final: boolean;
                             durationMin: number;
                             restMin: number;
+                            section?: string | null;
+                            ballBoxes?: number;
                         }[];
                         durations: {
                             format: string;
@@ -7159,6 +7211,115 @@ export interface operations {
             };
         };
     };
+    ReportController_ballsView: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        priceCents: number | null;
+                        estimate: number;
+                        opened: number;
+                        costCents: number | null;
+                        events: {
+                            eventId: string;
+                            label: string;
+                            estimate: number;
+                            opened: number;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    ReportController_setBalls: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                matchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    count: number;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        priceCents: number | null;
+                        estimate: number;
+                        opened: number;
+                        costCents: number | null;
+                        events: {
+                            eventId: string;
+                            label: string;
+                            estimate: number;
+                            opened: number;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    ReportController_ballPrice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    priceCents: number | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        priceCents: number | null;
+                        estimate: number;
+                        opened: number;
+                        costCents: number | null;
+                        events: {
+                            eventId: string;
+                            label: string;
+                            estimate: number;
+                            opened: number;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
     ReportController_add: {
         parameters: {
             query?: never;
@@ -7280,6 +7441,11 @@ export interface operations {
                                 quantity: number;
                                 unitCents: number;
                             }[];
+                        };
+                        balls?: {
+                            estimate: number;
+                            opened: number;
+                            costCents: number | null;
                         };
                     };
                 };
