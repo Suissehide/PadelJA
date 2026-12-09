@@ -404,6 +404,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/tournaments/{code}/events/{eventId}/draw-proof": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DrawProofController_proof"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tournaments/{tournamentId}/matches/{matchId}/score": {
         parameters: {
             query?: never;
@@ -4137,6 +4153,44 @@ export interface operations {
                                 slot: number;
                             }[];
                         } | null;
+                    };
+                };
+            };
+        };
+    };
+    DrawProofController_proof: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        event: string;
+                        eventId: string;
+                        format: string;
+                        size: number;
+                        drawSeed: string;
+                        generatedAt: string;
+                        fingerprint: string;
+                        pairs: {
+                            seed: number;
+                            teamId: string;
+                            label: string;
+                            weight: number | null;
+                        }[];
+                        placement: (string | null)[];
+                        currentFingerprint: string;
                     };
                 };
             };

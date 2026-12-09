@@ -309,3 +309,46 @@ export const matchTimesSchema = z
     message: 'La fin précède le début',
     path: ['finishedAt'],
   })
+
+// ---------- Tirage certifié (PJA-114) ----------
+
+export const drawProofPairSchema = z.object({
+  seed: z.number().int(),
+  teamId: z.string(),
+  label: z.string(),
+  weight: z.number().int().nullable(),
+})
+export type DrawProofPair = z.infer<typeof drawProofPairSchema>
+export type DrawProofInput = {
+  eventId: string
+  format: string
+  size: number
+  drawSeed: string
+  generatedAt: string
+  pairs: DrawProofPair[]
+}
+/** Texte canonique dont l'empreinte SHA-256 certifie le tirage : mêmes entrées, même texte, partout. */
+export const drawProofText = (p: DrawProofInput) =>
+  JSON.stringify([
+    p.eventId,
+    p.format,
+    p.size,
+    p.drawSeed,
+    p.generatedAt,
+    [...p.pairs].sort((a, b) => a.seed - b.seed).map((x) => [x.seed, x.teamId, x.label, x.weight]),
+  ])
+export const drawProofSchema = z.object({
+  event: z.string(),
+  eventId: z.string(),
+  format: z.string(),
+  size: z.number().int(),
+  drawSeed: z.string(),
+  generatedAt: z.string(),
+  fingerprint: z.string(),
+  pairs: z.array(drawProofPairSchema),
+  /** Placement publié aujourd'hui (identifiants de paires, null = exempt). */
+  placement: z.array(z.string().nullable()),
+  /** Empreinte recalculée sur les paires actuelles : différente si une paire a changé après le tirage. */
+  currentFingerprint: z.string(),
+})
+export type DrawProof = z.infer<typeof drawProofSchema>

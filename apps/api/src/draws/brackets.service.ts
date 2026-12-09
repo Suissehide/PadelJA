@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from 'node:crypto'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common'
 import {
   type DrawFormat,
@@ -8,10 +8,20 @@ import {
   potSlots,
   roundLabel,
 } from '@padelja/fft-rules'
-import { canEditEvents, printName, WALKOVER_KIND_LABEL } from '@padelja/shared'
+import {
+  canEditEvents,
+  type DrawProof,
+  type DrawProofPair,
+  drawProofText,
+  printName,
+  WALKOVER_KIND_LABEL,
+} from '@padelja/shared'
 import type { Prisma } from '../generated/prisma/client'
 import { LiveGateway } from '../live/live.gateway'
 import { PrismaService } from '../prisma/prisma.service'
+import { eventLabel } from '../public/registration.mails'
+
+const sha256 = (text: string) => createHash('sha256').update(text).digest('hex')
 
 type Tx = Prisma.TransactionClient
 export type BracketLayout = {
@@ -22,6 +32,8 @@ export type BracketLayout = {
   placement: (string | null)[]
   /** Tirage en direct (PJA-90) : paires dans l'ordre d'entrée et nombre déjà révélé. */
   reveal?: { order: string[]; shown: number } | null
+  /** Tirage certifié (PJA-114) : paires au moment du tirage, horodatage et empreinte SHA-256. */
+  proof?: { generatedAt: string; fingerprint: string; pairs: DrawProofPair[] }
 }
 type Value = { team: string } | { bye: true } | { pending: true }
 type MatchRow = { status: string; teamAId: string | null; teamBId: string | null }
@@ -129,12 +141,25 @@ export class BracketsService {
     } catch (e) {
       throw new ConflictException({ code: 'TEAM_COUNT', message: (e as Error).message })
     }
+    const generatedAt = new Date().toISOString()
+    const pairs = await this.proofPairs(eventId)
+    const fingerprint = sha256(
+      drawProofText({
+        eventId,
+        format,
+        size: draw.template.size,
+        drawSeed: event.drawSeed,
+        generatedAt,
+        pairs,
+      }),
+    )
     const layout: BracketLayout = {
       kind: 'bracket',
       format,
       size: draw.template.size,
       seed: event.drawSeed,
       placement: draw.placement,
+      proof: { generatedAt, fingerprint, pairs },
     }
     const keys = templateKeys(draw.template)
     const last = await this.prisma.stage.aggregate({ where: { eventId }, _max: { position: true } })
@@ -160,11 +185,68 @@ export class BracketsService {
           tournamentId,
           userId,
           action: 'draw.generated',
-          details: { eventId, format, size: draw.template.size, seed: event.drawSeed },
+          details: {
+            eventId,
+            format,
+            size: draw.template.size,
+            seed: event.drawSeed,
+            fingerprint,
+            generatedAt,
+          },
         },
       })
     })
     return this.view(tournamentId, eventId)
+  }
+
+  /** Paires entrées dans le tableau, telles qu'affichées au public (noms masqués compris), par ordre d'entrée. */
+  async proofPairs(eventId: string): Promise<DrawProofPair[]> {
+    const regs = await this.prisma.registration.findMany({
+      where: { eventId, status: { in: ['CONFIRMED', 'WILDCARD'] }, seed: { not: null } },
+      orderBy: { seed: 'asc' },
+      include: {
+        team: { include: { members: { include: { player: true }, orderBy: { position: 'asc' } } } },
+      },
+    })
+    return regs.map((r) => ({
+      seed: r.seed as number,
+      teamId: r.teamId,
+      label: r.team.members.map((m) => printName(m.player)).join(' / '),
+      weight: r.weight,
+    }))
+  }
+
+  /** Preuve publique du tirage (PJA-114) : de quoi recalculer l'empreinte et rejouer le tirage. */
+  async proof(code: string, eventId: string): Promise<DrawProof> {
+    const stage = await this.prisma.stage.findFirst({
+      where: {
+        type: 'BRACKET',
+        eventId,
+        event: { tournament: { code: code.toUpperCase(), status: { not: 'DRAFT' } } },
+      },
+      include: { event: true },
+    })
+    const layout = stage?.layout as BracketLayout | undefined
+    if (!stage || !layout?.proof)
+      throw new NotFoundException({
+        code: 'NOT_FOUND',
+        message: 'Pas de tirage certifié pour cette épreuve',
+      })
+    const base = {
+      eventId,
+      format: layout.format,
+      size: layout.size,
+      drawSeed: layout.seed,
+      generatedAt: layout.proof.generatedAt,
+    }
+    return {
+      ...base,
+      event: eventLabel(stage.event),
+      fingerprint: layout.proof.fingerprint,
+      pairs: layout.proof.pairs,
+      placement: layout.placement,
+      currentFingerprint: sha256(drawProofText({ ...base, pairs: await this.proofPairs(eventId) })),
+    }
   }
 
   /**

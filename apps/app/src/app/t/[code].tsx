@@ -161,6 +161,17 @@ export default function PublicTournamentScreen() {
               <View key={e.id} style={styles.block}>
                 <Text style={styles.section}>{e.label}</Text>
                 {!e.draw ? <Text style={styles.meta}>{tr('public.drawNotPublished')}</Text> : null}
+                {e.draw && view ? (
+                  <Link
+                    href={{
+                      pathname: '/verification/[code]',
+                      params: { code: view.tournament.code, event: e.id },
+                    }}
+                    style={styles.meta}
+                  >
+                    {tr('public.verifyDraw')} →
+                  </Link>
+                ) : null}
                 {e.draw?.matches.map((m) => (
                   <View key={m.id} style={styles.row}>
                     <View style={styles.grow}>

@@ -22,6 +22,7 @@ export const es: Messages = {
   'public.status.inProgress': 'EN JUEGO',
   'public.status.finished': 'TERMINADO',
   'public.drawNotPublished': 'Cuadro aún no publicado',
+  'public.verifyDraw': 'Verificar el sorteo',
   'public.pool': '{event} · Grupo {name}',
   'public.poolPoints': '{points} pts · {won}/{played}',
   'public.simulators': 'Mis puntos y categorías →',

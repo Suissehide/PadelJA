@@ -6800,6 +6800,122 @@
         ]
       }
     },
+    "/public/tournaments/{code}/events/{eventId}/draw-proof": {
+      "get": {
+        "operationId": "DrawProofController_proof",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "event": {
+                      "type": "string"
+                    },
+                    "eventId": {
+                      "type": "string"
+                    },
+                    "format": {
+                      "type": "string"
+                    },
+                    "size": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "drawSeed": {
+                      "type": "string"
+                    },
+                    "generatedAt": {
+                      "type": "string"
+                    },
+                    "fingerprint": {
+                      "type": "string"
+                    },
+                    "pairs": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "seed": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "teamId": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "weight": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "seed",
+                          "teamId",
+                          "label",
+                          "weight"
+                        ]
+                      }
+                    },
+                    "placement": {
+                      "type": "array",
+                      "items": {
+                        "nullable": true,
+                        "type": "string"
+                      }
+                    },
+                    "currentFingerprint": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "event",
+                    "eventId",
+                    "format",
+                    "size",
+                    "drawSeed",
+                    "generatedAt",
+                    "fingerprint",
+                    "pairs",
+                    "placement",
+                    "currentFingerprint"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
     "/tournaments/{tournamentId}/matches/{matchId}/score": {
       "put": {
         "operationId": "MatchesController_setScore",

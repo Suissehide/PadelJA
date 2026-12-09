@@ -24,6 +24,7 @@ export const fr = {
   'public.status.inProgress': 'EN COURS',
   'public.status.finished': 'TERMINÉ',
   'public.drawNotPublished': 'Tableau pas encore publié',
+  'public.verifyDraw': 'Vérifier le tirage',
   'public.pool': '{event} · Poule {name}',
   'public.poolPoints': '{points} pts · {won}/{played}',
   'public.simulators': 'Mes points et catégories →',

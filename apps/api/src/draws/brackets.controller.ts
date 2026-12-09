@@ -4,6 +4,7 @@ import {
   drawMoveLogSchema,
   drawMoveResultSchema,
   drawMoveSchema,
+  drawProofSchema,
   drawRevealSchema,
   drawUndoSchema,
   drawViewSchema,
@@ -20,7 +21,7 @@ import {
 } from '@padelja/shared'
 import type { Request } from 'express'
 import { z } from 'zod'
-import { CurrentUser, TournamentRoles } from '../auth/auth.decorators'
+import { CurrentUser, Public, TournamentRoles } from '../auth/auth.decorators'
 import type { AuthUser } from '../auth/auth.types'
 import { ZodBody, ZodResponse } from '../common/zod'
 import { BracketsService } from './brackets.service'
@@ -230,5 +231,19 @@ export class MatchesController {
   @ZodResponse(z.array(matchEventSchema))
   events(@Param('tournamentId') tournamentId: string, @Param('matchId') matchId: string) {
     return this.matches.events(tournamentId, matchId)
+  }
+}
+
+/** Tirage certifié (PJA-114) : preuve publique, rejouable par n'importe qui. */
+@ApiTags('public')
+@Public()
+@Controller('public/tournaments/:code/events/:eventId/draw-proof')
+export class DrawProofController {
+  constructor(private readonly brackets: BracketsService) {}
+
+  @Get()
+  @ZodResponse(drawProofSchema)
+  proof(@Param('code') code: string, @Param('eventId') eventId: string) {
+    return this.brackets.proof(code, eventId)
   }
 }

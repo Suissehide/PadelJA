@@ -1,5 +1,8 @@
+import { createHash } from 'node:crypto'
 import type { INestApplication } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
+import { generateDraw } from '@padelja/fft-rules'
+import { drawProofText } from '@padelja/shared'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { hasDatabase, testPrisma } from '../test/db'
 
@@ -161,5 +164,30 @@ describe.skipIf(!hasDatabase)('Tirage en direct (base du seed)', () => {
     expect(png.headers.get('content-type')).toBe('image/png')
     expect((await png.arrayBuffer()).byteLength).toBeGreaterThan(5000)
     expect((await fetch(`${base}/public/tournaments/${code}/share?kind=nope`)).status).toBe(400)
+  })
+
+  it('tirage certifié : empreinte vérifiable, tirage rejoué identique, paire modifiée visible (PJA-114)', async () => {
+    const code = (await prisma.tournament.findUniqueOrThrow({ where: { id: tournamentId } })).code
+    const get = async () =>
+      (await (
+        await fetch(`${base}/public/tournaments/${code}/events/${eventId}/draw-proof`)
+      ).json()) as AnyBody
+    const proof = await get()
+    expect(proof.pairs).toHaveLength(8)
+    expect(proof.currentFingerprint).toBe(proof.fingerprint)
+    const text = drawProofText(proof)
+    expect(createHash('sha256').update(text).digest('hex')).toBe(proof.fingerprint)
+    const ordered = [...proof.pairs]
+      .sort((a: AnyBody, b: AnyBody) => a.seed - b.seed)
+      .map((p: AnyBody) => p.teamId)
+    expect(generateDraw(proof.format, ordered, proof.drawSeed).placement).toEqual(proof.placement)
+    // Une paire modifiée après le tirage change l'empreinte
+    const player = await prisma.player.findFirstOrThrow({
+      where: { clubId: CLUB, lastName: 'TIRAGE00' },
+    })
+    await prisma.player.update({ where: { id: player.id }, data: { lastName: 'AUTRE' } })
+    const after = await get()
+    expect(after.fingerprint).toBe(proof.fingerprint)
+    expect(after.currentFingerprint).not.toBe(proof.fingerprint)
   })
 })

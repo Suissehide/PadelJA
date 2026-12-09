@@ -22,6 +22,7 @@ export const en: Messages = {
   'public.status.inProgress': 'LIVE',
   'public.status.finished': 'FINISHED',
   'public.drawNotPublished': 'Draw not published yet',
+  'public.verifyDraw': 'Verify the draw',
   'public.pool': '{event} · Group {name}',
   'public.poolPoints': '{points} pts · {won}/{played}',
   'public.simulators': 'My points and categories →',
