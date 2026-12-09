@@ -26,8 +26,8 @@ export class MeController {
 
   @Get()
   @ZodResponse(meSchema)
-  get(@CurrentUser() user: AuthUser) {
-    return this.me.get(user.id)
+  async get(@CurrentUser() user: AuthUser) {
+    return { ...(await this.me.get(user.id)), impersonatedBy: user.impersonatedBy ?? null }
   }
 
   @Patch()

@@ -2,7 +2,14 @@ import { Injectable } from '@nestjs/common'
 import type { UpdateMeInput } from '@padelja/shared'
 import { PrismaService } from '../prisma/prisma.service'
 
-const ME = { id: true, email: true, name: true, licence: true, japLevel: true } as const
+const ME = {
+  id: true,
+  email: true,
+  name: true,
+  licence: true,
+  japLevel: true,
+  platformAdmin: true,
+} as const
 
 @Injectable()
 export class MeService {

@@ -2790,6 +2790,809 @@
         ]
       }
     },
+    "/platform/search": {
+      "get": {
+        "operationId": "PlatformController_search",
+        "parameters": [
+          {
+            "name": "q",
+            "required": true,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "clubs": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "city": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "pro": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "city",
+                          "pro"
+                        ]
+                      }
+                    },
+                    "users": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "email": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "email",
+                          "name"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "clubs",
+                    "users"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/platform/clubs/{id}": {
+      "get": {
+        "operationId": "PlatformController_club",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "city": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "pro": {
+                      "type": "boolean"
+                    },
+                    "organization": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "tournaments": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "members": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "userId": {
+                            "type": "string"
+                          },
+                          "email": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "userId",
+                          "email",
+                          "name",
+                          "role"
+                        ]
+                      }
+                    },
+                    "onlineCents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "commissionCents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "city",
+                    "pro",
+                    "organization",
+                    "createdAt",
+                    "tournaments",
+                    "members",
+                    "onlineCents",
+                    "commissionCents"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "platform"
+        ]
+      },
+      "patch": {
+        "operationId": "PlatformController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "pro": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "pro"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "city": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "pro": {
+                      "type": "boolean"
+                    },
+                    "organization": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "tournaments": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "members": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "userId": {
+                            "type": "string"
+                          },
+                          "email": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "userId",
+                          "email",
+                          "name",
+                          "role"
+                        ]
+                      }
+                    },
+                    "onlineCents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "commissionCents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "city",
+                    "pro",
+                    "organization",
+                    "createdAt",
+                    "tournaments",
+                    "members",
+                    "onlineCents",
+                    "commissionCents"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/platform/impersonate/{userId}": {
+      "post": {
+        "operationId": "PlatformController_impersonate",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "userId": {
+                      "type": "string"
+                    },
+                    "email": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "userId",
+                    "email"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/platform/moja-templates": {
+      "get": {
+        "operationId": "PlatformController_templates",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9-]{3,60}$"
+                      },
+                      "layout": {
+                        "type": "string",
+                        "enum": [
+                          "pair-per-row",
+                          "player-per-row"
+                        ]
+                      },
+                      "columns": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "minItems": 1,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        }
+                      },
+                      "active": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "layout",
+                      "columns",
+                      "active"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "platform"
+        ]
+      },
+      "put": {
+        "operationId": "PlatformController_saveTemplate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9-]{3,60}$"
+                  },
+                  "layout": {
+                    "type": "string",
+                    "enum": [
+                      "pair-per-row",
+                      "player-per-row"
+                    ]
+                  },
+                  "columns": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    }
+                  },
+                  "active": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "id",
+                  "layout",
+                  "columns",
+                  "active"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9-]{3,60}$"
+                      },
+                      "layout": {
+                        "type": "string",
+                        "enum": [
+                          "pair-per-row",
+                          "player-per-row"
+                        ]
+                      },
+                      "columns": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "minItems": 1,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        }
+                      },
+                      "active": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "layout",
+                      "columns",
+                      "active"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/platform/rules": {
+      "put": {
+        "operationId": "PlatformController_saveRules",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{4}$"
+                  },
+                  "rules": {
+                    "type": "object",
+                    "properties": {
+                      "sportingYear": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "categories": {
+                        "minItems": 1,
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "formats": {
+                        "type": "object",
+                        "additionalProperties": {}
+                      },
+                      "points": {
+                        "type": "object",
+                        "additionalProperties": {}
+                      }
+                    },
+                    "required": [
+                      "sportingYear",
+                      "categories",
+                      "formats",
+                      "points"
+                    ],
+                    "additionalProperties": {}
+                  }
+                },
+                "required": [
+                  "version",
+                  "rules"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "version": {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{4}$"
+                      },
+                      "rules": {
+                        "type": "object",
+                        "properties": {
+                          "sportingYear": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "categories": {
+                            "minItems": 1,
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "formats": {
+                            "type": "object",
+                            "additionalProperties": {}
+                          },
+                          "points": {
+                            "type": "object",
+                            "additionalProperties": {}
+                          }
+                        },
+                        "required": [
+                          "sportingYear",
+                          "categories",
+                          "formats",
+                          "points"
+                        ],
+                        "additionalProperties": {}
+                      }
+                    },
+                    "required": [
+                      "version",
+                      "rules"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/platform/audit": {
+      "get": {
+        "operationId": "PlatformController_audit",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "actorId": {
+                        "type": "string"
+                      },
+                      "action": {
+                        "type": "string"
+                      },
+                      "target": {
+                        "type": "string"
+                      },
+                      "before": {
+                        "nullable": true
+                      },
+                      "after": {
+                        "nullable": true
+                      },
+                      "createdAt": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "actorId",
+                      "action",
+                      "target",
+                      "before",
+                      "after",
+                      "createdAt"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/referential/moja-templates": {
+      "get": {
+        "operationId": "ReferentialController_templates",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9-]{3,60}$"
+                      },
+                      "layout": {
+                        "type": "string",
+                        "enum": [
+                          "pair-per-row",
+                          "player-per-row"
+                        ]
+                      },
+                      "columns": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "minItems": 1,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        }
+                      },
+                      "active": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "layout",
+                      "columns",
+                      "active"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/referential/rules": {
+      "get": {
+        "operationId": "ReferentialController_rules",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "version": {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{4}$"
+                      },
+                      "rules": {
+                        "type": "object",
+                        "properties": {
+                          "sportingYear": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "categories": {
+                            "minItems": 1,
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "formats": {
+                            "type": "object",
+                            "additionalProperties": {}
+                          },
+                          "points": {
+                            "type": "object",
+                            "additionalProperties": {}
+                          }
+                        },
+                        "required": [
+                          "sportingYear",
+                          "categories",
+                          "formats",
+                          "points"
+                        ],
+                        "additionalProperties": {}
+                      }
+                    },
+                    "required": [
+                      "version",
+                      "rules"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "platform"
+        ]
+      }
+    },
     "/me/tournaments": {
       "get": {
         "operationId": "MeController_tournaments",
@@ -2971,6 +3774,13 @@
                         "JAP2",
                         "JAP3"
                       ]
+                    },
+                    "platformAdmin": {
+                      "type": "boolean"
+                    },
+                    "impersonatedBy": {
+                      "nullable": true,
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -2978,7 +3788,8 @@
                     "email",
                     "name",
                     "licence",
-                    "japLevel"
+                    "japLevel",
+                    "platformAdmin"
                   ]
                 }
               }
@@ -3052,6 +3863,13 @@
                         "JAP2",
                         "JAP3"
                       ]
+                    },
+                    "platformAdmin": {
+                      "type": "boolean"
+                    },
+                    "impersonatedBy": {
+                      "nullable": true,
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -3059,7 +3877,8 @@
                     "email",
                     "name",
                     "licence",
-                    "japLevel"
+                    "japLevel",
+                    "platformAdmin"
                   ]
                 }
               }

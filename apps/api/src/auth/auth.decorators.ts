@@ -23,3 +23,7 @@ export const CurrentUser = createParamDecorator(
   (_data: unknown, context: ExecutionContext) =>
     context.switchToHttp().getRequest<AuthRequest>().user,
 )
+
+export const PLATFORM_ONLY = 'platformOnly'
+/** Back-office plateforme (PJA-78) : équipe Padel JA (User.platformAdmin), jamais en « en tant que ». */
+export const PlatformOnly = () => SetMetadata(PLATFORM_ONLY, true)

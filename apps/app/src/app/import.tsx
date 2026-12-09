@@ -34,8 +34,11 @@ const STATUS_LABEL = {
 } as const
 const GENDER = { MEN: 'Messieurs', WOMEN: 'Dames', MIXED: 'Mixte' } as const
 
+/** Gabarits du club (appareil) puis ceux du back-office (PJA-78), essayés avant ceux du code. */
 async function savedTemplates(): Promise<Template[]> {
-  return JSON.parse((await storage.get(MOJA_TEMPLATES)) ?? '[]')
+  const local: Template[] = JSON.parse((await storage.get(MOJA_TEMPLATES)) ?? '[]')
+  const { data } = await api.GET('/referential/moja-templates').catch(() => ({ data: undefined }))
+  return [...local, ...(data ?? [])]
 }
 
 /**
@@ -105,9 +108,9 @@ export default function ImportScreen() {
       layout: 'pair-per-row',
       columns: Object.fromEntries(Object.entries(mapping).map(([field, h]) => [field, [h]])),
     }
-    const templates = [template, ...(await savedTemplates())]
-    await storage.set(MOJA_TEMPLATES, JSON.stringify(templates))
-    read(file.bytes, templates)
+    const local: Template[] = JSON.parse((await storage.get(MOJA_TEMPLATES)) ?? '[]')
+    await storage.set(MOJA_TEMPLATES, JSON.stringify([template, ...local]))
+    read(file.bytes, await savedTemplates())
   }
 
   // Tournois du club qui ressemblent au fichier : même n° d'homologation ou même date

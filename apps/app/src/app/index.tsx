@@ -18,6 +18,7 @@ export default function Home() {
   const [codeError, setCodeError] = useState<string | null>(null)
   const [mine, setMine] = useState<Tournament[] | null>(null)
   const [mineError, setMineError] = useState<string | null>(null)
+  const [platformAdmin, setPlatformAdmin] = useState(false)
 
   // Retour de connexion avec une invitation en attente : on la reprend
   useEffect(() => {
@@ -25,6 +26,13 @@ export default function Home() {
     storage.get(PENDING_INVITATION).then((token) => {
       if (token) router.replace({ pathname: '/invitation', params: { token } })
     })
+  }, [session])
+
+  useEffect(() => {
+    if (session)
+      api
+        .GET('/me')
+        .then(({ data }) => setPlatformAdmin(!!data?.platformAdmin && !data.impersonatedBy))
   }, [session])
 
   useEffect(() => {
@@ -92,6 +100,13 @@ export default function Home() {
               variant="contour"
               onPress={() => router.push('/compte')}
             />
+            {platformAdmin ? (
+              <Button
+                label="Back-office plateforme"
+                variant="discret"
+                onPress={() => router.push('/plateforme')}
+              />
+            ) : null}
           </>
         ) : (
           <Button label="Se connecter" onPress={() => router.push('/connexion')} />

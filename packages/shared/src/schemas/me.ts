@@ -8,6 +8,10 @@ export const meSchema = z.object({
   name: z.string(),
   licence: z.string().nullable(),
   japLevel: japLevelSchema.nullable(),
+  /** Équipe Padel JA : accès au back-office plateforme (PJA-78). */
+  platformAdmin: z.boolean(),
+  /** Session de support « en tant que » : id de l'admin plateforme, sinon null. */
+  impersonatedBy: z.string().nullable().optional(),
 })
 
 export const updateMeSchema = z

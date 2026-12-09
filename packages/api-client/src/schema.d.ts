@@ -180,6 +180,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/platform/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PlatformController_search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/clubs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PlatformController_club"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["PlatformController_update"];
+        trace?: never;
+    };
+    "/platform/impersonate/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PlatformController_impersonate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/moja-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PlatformController_templates"];
+        put: operations["PlatformController_saveTemplate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["PlatformController_saveRules"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PlatformController_audit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/referential/moja-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReferentialController_templates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/referential/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReferentialController_rules"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/tournaments": {
         parameters: {
             query?: never;
@@ -2363,6 +2491,347 @@ export interface operations {
             };
         };
     };
+    PlatformController_search: {
+        parameters: {
+            query: {
+                q: unknown;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        clubs: {
+                            id: string;
+                            name: string;
+                            city: string | null;
+                            pro: boolean;
+                        }[];
+                        users: {
+                            id: string;
+                            email: string;
+                            name: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    PlatformController_club: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        name: string;
+                        city: string | null;
+                        pro: boolean;
+                        organization: string | null;
+                        createdAt: string;
+                        tournaments: number;
+                        members: {
+                            userId: string;
+                            email: string;
+                            name: string;
+                            role: string;
+                        }[];
+                        onlineCents: number;
+                        commissionCents: number;
+                    };
+                };
+            };
+        };
+    };
+    PlatformController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    pro: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        name: string;
+                        city: string | null;
+                        pro: boolean;
+                        organization: string | null;
+                        createdAt: string;
+                        tournaments: number;
+                        members: {
+                            userId: string;
+                            email: string;
+                            name: string;
+                            role: string;
+                        }[];
+                        onlineCents: number;
+                        commissionCents: number;
+                    };
+                };
+            };
+        };
+    };
+    PlatformController_impersonate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        userId: string;
+                        email: string;
+                    };
+                };
+            };
+        };
+    };
+    PlatformController_templates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        /** @enum {string} */
+                        layout: "pair-per-row" | "player-per-row";
+                        columns: {
+                            [key: string]: string[];
+                        };
+                        active: boolean;
+                    }[];
+                };
+            };
+        };
+    };
+    PlatformController_saveTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                    /** @enum {string} */
+                    layout: "pair-per-row" | "player-per-row";
+                    columns: {
+                        [key: string]: string[];
+                    };
+                    active: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        /** @enum {string} */
+                        layout: "pair-per-row" | "player-per-row";
+                        columns: {
+                            [key: string]: string[];
+                        };
+                        active: boolean;
+                    }[];
+                };
+            };
+        };
+    };
+    PlatformController_saveRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: string;
+                    rules: {
+                        sportingYear: number;
+                        categories: string[];
+                        formats: {
+                            [key: string]: unknown;
+                        };
+                        points: {
+                            [key: string]: unknown;
+                        };
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        version: string;
+                        rules: {
+                            sportingYear: number;
+                            categories: string[];
+                            formats: {
+                                [key: string]: unknown;
+                            };
+                            points: {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    }[];
+                };
+            };
+        };
+    };
+    PlatformController_audit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        actorId: string;
+                        action: string;
+                        target: string;
+                        before: unknown;
+                        after: unknown;
+                        createdAt: string;
+                    }[];
+                };
+            };
+        };
+    };
+    ReferentialController_templates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        /** @enum {string} */
+                        layout: "pair-per-row" | "player-per-row";
+                        columns: {
+                            [key: string]: string[];
+                        };
+                        active: boolean;
+                    }[];
+                };
+            };
+        };
+    };
+    ReferentialController_rules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        version: string;
+                        rules: {
+                            sportingYear: number;
+                            categories: string[];
+                            formats: {
+                                [key: string]: unknown;
+                            };
+                            points: {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    }[];
+                };
+            };
+        };
+    };
     MeController_tournaments: {
         parameters: {
             query?: never;
@@ -2430,6 +2899,8 @@ export interface operations {
                         licence: string | null;
                         /** @enum {string|null} */
                         japLevel: "JAP1" | "JAP2" | "JAP3" | null;
+                        platformAdmin: boolean;
+                        impersonatedBy?: string | null;
                     };
                 };
             };
@@ -2482,6 +2953,8 @@ export interface operations {
                         licence: string | null;
                         /** @enum {string|null} */
                         japLevel: "JAP1" | "JAP2" | "JAP3" | null;
+                        platformAdmin: boolean;
+                        impersonatedBy?: string | null;
                     };
                 };
             };

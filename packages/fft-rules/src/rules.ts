@@ -238,3 +238,11 @@ export function entryIssues(
   }
   return issues
 }
+
+/**
+ * Référentiel saisi au back-office (PJA-78) : ajoute une saison ou remplace une version publiée,
+ * sans redéployer. Appelé au démarrage de l'API et à chaque modification, et par l'app après lecture.
+ */
+export function registerRules(version: string, rules: FftRules) {
+  RULES_VERSIONS[version] = { ...rules, version }
+}

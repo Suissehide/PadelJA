@@ -10,7 +10,7 @@ import { Reflector } from '@nestjs/core'
 import { clubRolesOf } from '../clubs/club-roles'
 import type { ClubRole, RefereeRole } from '../generated/prisma/client'
 import { PrismaService } from '../prisma/prisma.service'
-import { CLUB_ROLES, IS_PUBLIC, TOURNAMENT_ROLES } from './auth.decorators'
+import { CLUB_ROLES, IS_PUBLIC, PLATFORM_ONLY, TOURNAMENT_ROLES } from './auth.decorators'
 import { AuthService } from './auth.service'
 import type { AuthRequest } from './auth.types'
 import { canActOnTournament } from './permissions'
@@ -37,6 +37,12 @@ export class AuthGuard implements CanActivate {
     if (this.reflector.getAllAndOverride<boolean>(IS_PUBLIC, targets)) return true
     if (!user)
       throw new UnauthorizedException({ code: 'AUTH_REQUIRED', message: 'Connexion requise' })
+
+    if (
+      this.reflector.getAllAndOverride<boolean>(PLATFORM_ONLY, targets) &&
+      (!user.platformAdmin || user.impersonatedBy)
+    )
+      throw new ForbiddenException({ code: 'FORBIDDEN', message: 'Réservé à l’équipe Padel JA' })
 
     const clubRoles = this.reflector.getAllAndOverride<ClubRole[] | undefined>(CLUB_ROLES, targets)
     if (clubRoles?.length) {

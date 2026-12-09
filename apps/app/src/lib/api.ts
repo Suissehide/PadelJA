@@ -1,6 +1,7 @@
 import { createApiClient } from '@padelja/api-client'
 import { eventFor, track } from './analytics'
 import { API_URL, authHeaders } from './auth'
+import { impersonation } from './impersonation'
 import { offlineMiddleware } from './offline'
 
 /** Dev : compte du seed utilisé comme connexion quand aucune session n'existe. */
@@ -13,6 +14,8 @@ api.use({
     for (const [name, value] of Object.entries(await authHeaders()))
       request.headers.set(name, value)
     if (devUserId) request.headers.set('x-dev-user-id', devUserId)
+    const as = await impersonation()
+    if (as) request.headers.set('x-impersonate', as.userId)
     return new Request(request, { credentials: 'include' })
   },
   onResponse({ request, response }) {
@@ -24,6 +27,7 @@ api.use(
   offlineMiddleware(async () => ({
     ...(await authHeaders()),
     ...(devUserId && { 'x-dev-user-id': devUserId }),
+    ...(await impersonation().then((i) => i && { 'x-impersonate': i.userId })),
   })),
 )
 

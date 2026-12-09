@@ -85,6 +85,8 @@ model User {
   /// Profil JA : licence FFT et niveau d'arbitre.
   licence       String?
   japLevel      JapLevel?
+  /// Back-office plateforme (PJA-78) : équipe Padel JA uniquement, posé en base.
+  platformAdmin Boolean   @default(false)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -771,4 +773,35 @@ model Organization {
   mainClub   Club     @relation("OrganizationMain", fields: [mainClubId], references: [id], onDelete: Cascade)
   sites      Club[]   @relation("OrganizationSites")
   createdAt  DateTime @default(now())
+}
+
+/// Journal d'audit de la plateforme (PJA-78) : qui, quoi, quand, avant / après.
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String
+  action    String
+  target    String
+  before    Json?
+  after     Json?
+  createdAt DateTime @default(now())
+
+  @@index([actorId, action, createdAt])
+  @@index([createdAt])
+}
+
+/// Gabarit d'import MOJA géré depuis le back-office (PJA-78), essayé avant les gabarits du code.
+model MojaTemplate {
+  id        String   @id
+  layout    String
+  /// { champ: [intitulés de colonne] }
+  columns   Json
+  active    Boolean  @default(true)
+  updatedAt DateTime @updatedAt
+}
+
+/// Référentiel FFT d'une saison saisi au back-office (PJA-78) : remplace ou ajoute une version de fft-rules.
+model RulesVersion {
+  version   String   @id
+  rules     Json
+  updatedAt DateTime @updatedAt
 }

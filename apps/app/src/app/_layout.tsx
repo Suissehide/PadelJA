@@ -5,9 +5,13 @@ import {
   IBMPlexMono_600SemiBold,
 } from '@expo-google-fonts/ibm-plex-mono'
 import { colors, ThemeProvider } from '@padelja/design-system'
+import { registerRules } from '@padelja/fft-rules'
 import { useFonts } from 'expo-font'
 import { Stack } from 'expo-router'
+import { useEffect } from 'react'
+import { ImpersonationBanner } from '@/components/ImpersonationBanner'
 import { OfflineBanner } from '@/components/OfflineBanner'
+import { api } from '@/lib/api'
 import { Sentry } from '@/lib/sentry'
 
 function RootLayout() {
@@ -17,10 +21,20 @@ function RootLayout() {
     IBMPlexMono_500Medium,
     IBMPlexMono_600SemiBold,
   })
+  // Saisons FFT saisies au back-office (PJA-78), ajoutées aux règles du code
+  useEffect(() => {
+    api
+      .GET('/referential/rules')
+      .then(({ data }) => {
+        for (const r of data ?? []) registerRules(r.version, r.rules as never)
+      })
+      .catch(() => {})
+  }, [])
   if (!loaded) return null
   // ponytail: thème clair imposé tant que les écrans lisent `colors` en dur ; passer `mode` au système une fois migrés vers useTheme
   return (
     <ThemeProvider mode="clair">
+      <ImpersonationBanner />
       <OfflineBanner />
       <Stack
         screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.papier } }}
