@@ -356,6 +356,11 @@ export default function PlanningScreen() {
             onPress={() => router.push({ pathname: '/balles/[id]', params: { id } })}
           />
           <Button
+            label="Photos des matchs"
+            variant="discret"
+            onPress={() => router.push({ pathname: '/photos/[id]', params: { id } })}
+          />
+          <Button
             label="Replanifier depuis maintenant"
             variant="contour"
             onPress={() => previewReplan('Retard')}

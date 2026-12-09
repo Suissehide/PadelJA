@@ -6,12 +6,13 @@ import { useCallback, useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { ClubBrandBar, PoweredBy } from '@/components/ClubBrand'
+import { PhotoGallery } from '@/components/PhotoGallery'
 import { ShareButton } from '@/components/ShareButton'
 import { api, errorMessage } from '@/lib/api'
 import { API_URL } from '@/lib/auth'
 import { useLive } from '@/lib/live'
 
-const TABS = ['Ordre de jeu', 'Tableaux', 'Poules'] as const
+const TABS = ['Ordre de jeu', 'Tableaux', 'Poules', 'Photos'] as const
 const STATUS: Record<string, string> = {
   IN_PROGRESS: 'EN COURS',
   FINISHED: 'TERMINÉ',
@@ -109,7 +110,7 @@ export default function PublicTournamentScreen() {
           ))}
         </View>
 
-        {view ? (
+        {view && tab !== 'Photos' ? (
           <ShareButton
             code={view.tournament.code}
             kind={tab === 'Ordre de jeu' ? 'schedule' : tab === 'Tableaux' ? 'draw' : 'pools'}
@@ -203,6 +204,7 @@ export default function PublicTournamentScreen() {
         {tab === 'Poules' && view && !view.events.some((e) => e.pools) ? (
           <Text style={styles.meta}>Pas de poules dans ce tournoi</Text>
         ) : null}
+        {tab === 'Photos' && t ? <PhotoGallery code={t.code} tournamentId={t.id} /> : null}
         <PoweredBy brand={view?.brand} />
       </ScrollView>
     </SafeAreaView>

@@ -12,6 +12,8 @@ export const liveEventTypeSchema = z.enum([
   'checkin',
   /** Paires déplacées dans un tableau (PJA-88). */
   'draw.changed',
+  /** Photo ajoutée, retirée ou masquée (PJA-100). */
+  'photos.changed',
 ])
 
 /**

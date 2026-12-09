@@ -30,7 +30,14 @@
       "expo-secure-store",
       "expo-web-browser",
       "expo-sqlite",
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Padel JA ajoute vos photos de matchs à la page du tournoi.",
+          "cameraPermission": "Padel JA prend des photos des matchs pour la page du tournoi."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

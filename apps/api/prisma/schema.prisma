@@ -288,6 +288,7 @@ model Tournament {
   logs         TournamentLog[]
   invitations  Invitation[]
   incidents    Incident[]
+  photos       Photo[]
 
   @@index([endsOn])
   @@index([clubId, startsOn])
@@ -778,6 +779,25 @@ model League {
   updatedAt DateTime @updatedAt
 
   @@index([clubId])
+}
+
+/// Photo de match ou du tournoi (PJA-100), JPEG réduit côté client (1600 px).
+/// ponytail: stockée en base (quelques centaines de Ko) ; passer sur un stockage objet (S3) au-delà de quelques milliers de photos.
+model Photo {
+  id           String     @id @default(cuid())
+  tournamentId String
+  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  matchId      String?
+  caption      String     @default("")
+  data         Bytes
+  width        Int
+  height       Int
+  /// Retrait demandé par un joueur : masquée partout jusqu'à la décision du JA.
+  hiddenAt     DateTime?
+  createdById  String?
+  createdAt    DateTime   @default(now())
+
+  @@index([tournamentId])
 }
 
 /// Circuit multi-clubs (PJA-98) : étapes = tournois existants (de n'importe quel club), cumul individuel des points.

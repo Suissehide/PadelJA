@@ -13,6 +13,8 @@ allowBuilds:
   lefthook: true
   prisma: true
   '@scarf/scarf': false
+  # binaire téléchargé par un script : inutile en dev (sourcemaps envoyées par la CI)
+  '@sentry/cli': false
 
 minimumReleaseAgeExclude:
   - '@expo/cli@58.1.24'

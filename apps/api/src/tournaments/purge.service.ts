@@ -56,6 +56,7 @@ export class PurgeService implements OnModuleInit {
       this.prisma.invitation.deleteMany({ where: { tournamentId } }),
       this.prisma.importJob.deleteMany({ where: { tournamentId } }),
       this.prisma.tournamentLog.deleteMany({ where: { tournamentId } }),
+      this.prisma.photo.deleteMany({ where: { tournamentId } }),
       this.prisma.registration.updateMany({
         where: { event: { tournamentId } },
         data: {

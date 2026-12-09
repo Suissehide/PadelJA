@@ -19,6 +19,7 @@ import { MailModule } from './mail/mail.module'
 import { MatchesModule } from './matches/matches.module'
 import { MeModule } from './me/me.module'
 import { PaymentsModule } from './payments/payments.module'
+import { PhotosModule } from './photos/photos.module'
 import { PlatformModule } from './platform/platform.module'
 import { PrismaModule } from './prisma/prisma.module'
 import { PublicModule } from './public/public.module'
@@ -37,6 +38,7 @@ import { TournamentsModule } from './tournaments/tournaments.module'
     AnimationsModule,
     LeaguesModule,
     CircuitsModule,
+    PhotosModule,
     PlatformModule,
     MailModule,
     AuthModule,
