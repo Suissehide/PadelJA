@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { podiumPng, podiumSvg } from './podium'
+import { podiumPng, podiumSvg, posterPng, posterSvg } from './podium'
 
 const input = {
   tournament: 'Open du Lac',
@@ -28,5 +28,35 @@ describe('visuel podium', () => {
       expect(png.readUInt32BE(20)).toBe(h)
     }
     expect(performance.now() - t).toBeLessThan(3000)
+  })
+})
+
+describe('affiche d’annonce (PJA-104)', () => {
+  const poster = {
+    tournament: 'Open <du> Lac de Bordeaux Métropole',
+    club: 'Padel Club Bordeaux Lac',
+    color: '#0a7d3b',
+    dates: '12 au 13 décembre 2026',
+    events: [
+      { label: 'P100 Messieurs', price: '40 €' },
+      { label: 'P25 Dames', price: '' },
+    ],
+    deadline: 'Avant le 5 décembre',
+    url: 'https://padelja.fr/inscription/K7M2QP',
+    qr: [
+      [true, false],
+      [false, true],
+    ],
+    sponsors: ['Boulangerie Dupont'],
+  }
+  it('échappe le titre, place le QR, les partenaires et rend les trois formats', () => {
+    const svg = posterSvg(poster, 'square', 'clair')
+    expect(svg).toContain('&lt;DU&gt;')
+    expect(svg.match(/<rect x=/g)?.length).toBeGreaterThanOrEqual(2)
+    expect(svg).toContain('Partenaires : Boulangerie Dupont')
+    expect(svg).toContain('/inscription/K7M2QP')
+    expect(posterSvg(poster, 'story', 'encre')).toContain('fill="#111111"/>')
+    for (const f of ['square', 'story', 'a4'] as const)
+      expect(posterPng(poster, f, 'clair').subarray(1, 4).toString()).toBe('PNG')
   })
 })

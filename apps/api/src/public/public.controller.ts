@@ -66,6 +66,27 @@ export class PublicController {
     )
   }
 
+  /** Affiche d'annonce du tournoi (PJA-104) : carré, story ou A4, gabarit clair ou encre. */
+  @Get('tournaments/:code/poster.png')
+  @Header('Content-Type', 'image/png')
+  @Header('Cache-Control', 'public, max-age=60')
+  @ApiProduces('image/png')
+  @ApiQuery({ name: 'format', required: false, enum: ['square', 'story', 'a4'] })
+  @ApiQuery({ name: 'template', required: false, enum: ['clair', 'encre'] })
+  async posterPng(
+    @Param('code', new ZodValidationPipe(tournamentCodeSchema)) code: string,
+    @Query('format') format?: string,
+    @Query('template') template?: string,
+  ) {
+    return new StreamableFile(
+      await this.podium.posterPng(
+        code,
+        format === 'story' || format === 'a4' ? format : 'square',
+        template === 'encre' ? 'encre' : 'clair',
+      ),
+    )
+  }
+
   /** Partage en un geste (PJA-91) : texte WhatsApp, lien de la page publique et chemin de l'image. */
   @Get('tournaments/:code/share')
   @ZodResponse(shareSchema)

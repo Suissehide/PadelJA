@@ -21372,6 +21372,54 @@
         ]
       }
     },
+    "/public/tournaments/{code}/poster.png": {
+      "get": {
+        "operationId": "PublicController_posterPng",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "format",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "square",
+                "story",
+                "a4"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "template",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "clair",
+                "encre"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
     "/public/tournaments/{code}/share": {
       "get": {
         "operationId": "PublicController_share",

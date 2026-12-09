@@ -1748,6 +1748,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/tournaments/{code}/poster.png": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicController_posterPng"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/tournaments/{code}/share": {
         parameters: {
             query?: never;
@@ -8605,6 +8621,28 @@ export interface operations {
             query?: {
                 event?: string;
                 format?: "square" | "story";
+            };
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicController_posterPng: {
+        parameters: {
+            query?: {
+                format?: "square" | "story" | "a4";
+                template?: "clair" | "encre";
             };
             header?: never;
             path: {

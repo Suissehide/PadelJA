@@ -101,3 +101,125 @@ ${body}
     .render()
     .asPng()
 }
+
+/** Affiche d'annonce (PJA-104) : carré, story ou A4 imprimable (150 dpi), deux gabarits. */
+export type PosterFormat = 'square' | 'story' | 'a4'
+export type PosterTemplate = 'clair' | 'encre'
+export interface PosterInput {
+  tournament: string
+  club: string
+  color: string | null
+  dates: string
+  /** Épreuves : libellé et prix déjà formaté. */
+  events: { label: string; price: string }[]
+  deadline: string | null
+  url: string
+  /** Modules du QR (true = noir), carrés. */
+  qr: boolean[][]
+  /** Partenaires (Club Pro). */
+  sponsors: string[]
+}
+
+const SIZES: Record<PosterFormat, [number, number]> = {
+  square: [1080, 1080],
+  story: [1080, 1920],
+  a4: [1240, 1754],
+}
+
+export function posterSvg(p: PosterInput, format: PosterFormat, template: PosterTemplate) {
+  const [W, H] = SIZES[format]
+  const accent = p.color && /^#[0-9a-f]{6}$/i.test(p.color) ? p.color : '#111111'
+  const dark = template === 'encre'
+  const bg = dark ? '#111111' : '#f3f0e8'
+  const ink = dark ? '#f3f0e8' : '#111111'
+  const soft = dark ? '#b8b4aa' : '#555555'
+  const tall = format !== 'square'
+  const m = 80
+  const titleSize = tall ? 120 : 96
+  // Titre sur deux lignes au plus, coupé aux espaces
+  const words = p.tournament.toUpperCase().split(/\s+/)
+  const max = Math.floor((W - 2 * m) / (titleSize * 0.46))
+  const title: string[] = []
+  for (const w of words) {
+    const last = title.length - 1
+    if (last >= 0 && `${title[last]} ${w}`.length <= max) title[last] = `${title[last]} ${w}`
+    else title.push(w)
+  }
+  let y = tall ? 220 : 140
+  const out: string[] = [
+    `<rect width="${W}" height="${H}" fill="${bg}"/>`,
+    `<rect x="0" y="0" width="${W}" height="28" fill="${accent}"/>`,
+    `<text x="${m}" y="${y}" font-family="IBM Plex Mono" font-size="32" fill="${soft}">${esc(clip(p.club.toUpperCase(), 48))}</text>`,
+  ]
+  y += 30
+  for (const line of title.slice(0, 2)) {
+    y += titleSize
+    out.push(
+      `<text x="${m}" y="${y}" font-family="Anton" font-size="${titleSize}" fill="${ink}">${esc(clip(line, max))}</text>`,
+    )
+  }
+  y += 80
+  out.push(
+    `<text x="${m}" y="${y}" font-family="Anton" font-size="58" fill="${accent === '#111111' && dark ? ink : accent}">${esc(p.dates.toUpperCase())}</text>`,
+  )
+  y += 40
+  const rows = p.events.slice(0, tall ? 8 : 4)
+  for (const e of rows) {
+    y += 64
+    out.push(
+      `<line x1="${m}" y1="${y + 18}" x2="${W - m}" y2="${y + 18}" stroke="${ink}" stroke-width="3"/>`,
+      `<text x="${m}" y="${y}" font-family="IBM Plex Mono" font-size="36" fill="${ink}">${esc(clip(e.label, 30))}</text>`,
+      `<text x="${W - m}" y="${y}" text-anchor="end" font-family="IBM Plex Mono" font-size="36" fill="${ink}">${esc(e.price)}</text>`,
+    )
+  }
+  if (p.events.length > rows.length)
+    out.push(
+      `<text x="${m}" y="${y + 56}" font-family="IBM Plex Mono" font-size="30" fill="${soft}">+ ${p.events.length - rows.length} autres épreuves</text>`,
+    )
+  // QR et appel à l'inscription en bas
+  const qrSize = tall ? 340 : 250
+  const qy = H - m - qrSize - (p.sponsors.length ? 60 : 0)
+  const cell = qrSize / (p.qr.length + 2)
+  const modules = p.qr
+    .flatMap((row, r) =>
+      row.map((on, c) =>
+        on
+          ? `<rect x="${(c + 1) * cell}" y="${(r + 1) * cell}" width="${cell + 0.5}" height="${cell + 0.5}"/>`
+          : '',
+      ),
+    )
+    .join('')
+  out.push(
+    `<g transform="translate(${W - m - qrSize} ${qy})"><rect width="${qrSize}" height="${qrSize}" fill="#ffffff"/><g fill="#111111" shape-rendering="crispEdges">${modules}</g></g>`,
+    `<text x="${m}" y="${qy + 70}" font-family="Anton" font-size="${tall ? 72 : 56}" fill="${ink}">INSCRIPTIONS</text>`,
+    // Adresse sur deux lignes (site, puis chemin) : elle tient à gauche du QR
+    ...p.url
+      .replace(/^https?:\/\//, '')
+      .replace('/', '\n/')
+      .split('\n')
+      .map(
+        (l, i) =>
+          `<text x="${m}" y="${qy + 130 + i * 40}" font-family="IBM Plex Mono" font-size="30" fill="${ink}">${esc(clip(l, Math.floor((W - 2 * m - qrSize - 30) / 18)))}</text>`,
+      ),
+  )
+  if (p.deadline)
+    out.push(
+      `<text x="${m}" y="${qy + 230}" font-family="IBM Plex Mono" font-size="28" fill="${soft}">${esc(p.deadline)}</text>`,
+    )
+  if (p.sponsors.length)
+    out.push(
+      `<text x="${m}" y="${H - m + 20}" font-family="IBM Plex Mono" font-size="26" fill="${soft}">${esc(clip(`Partenaires : ${p.sponsors.join(' · ')}`, Math.floor((W - 2 * m) / 16)))}</text>`,
+    )
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">\n${out.join('\n')}\n</svg>`
+}
+
+export const posterPng = (p: PosterInput, format: PosterFormat, template: PosterTemplate) =>
+  new Resvg(posterSvg(p, format, template), {
+    font: {
+      fontFiles: [join(FONTS, 'Anton-Regular.ttf'), join(FONTS, 'IBMPlexMono-Medium.ttf')],
+      loadSystemFonts: false,
+      defaultFontFamily: 'IBM Plex Mono',
+    },
+  })
+    .render()
+    .asPng()
