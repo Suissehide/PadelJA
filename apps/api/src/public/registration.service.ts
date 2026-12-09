@@ -414,6 +414,7 @@ function eventView(
     freeSpots: Math.max(0, e.maxTeams - e.blockedSpots - inMain),
     waitlist: e.registrations.filter((r) => r.status === 'WAITLIST').length,
     closesAt: e.registrationClosesAt?.toISOString() ?? null,
+    cutAt: e.cutDoneAt ? null : (e.cutAt?.toISOString() ?? null),
     open: isOpen(t, e),
   }
 }

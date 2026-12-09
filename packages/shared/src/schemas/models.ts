@@ -71,6 +71,8 @@ export const eventSchema = z.object({
   minPairWeight: z.number().int().nullable(),
   waitlistOrder: z.enum(['DATE', 'WEIGHT']),
   offerHours: z.number().int(),
+  cutAt: z.string().nullable(),
+  cutDoneAt: z.string().nullable(),
 })
 
 export const playerSchema = z.object({

@@ -73,6 +73,8 @@ export const updateEventSchema = eventFields.partial().extend({
   minPairWeight: z.number().int().positive().nullable().optional(),
   waitlistOrder: z.enum(['DATE', 'WEIGHT']).optional(),
   offerHours: z.number().int().min(0).max(168).optional(),
+  /** Cut (PJA-103) : paires retenues au poids à cette date ; null = pas de cut. */
+  cutAt: z.iso.datetime().nullable().optional(),
 })
 
 const tournamentFields = {

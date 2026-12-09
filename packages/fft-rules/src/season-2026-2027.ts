@@ -28,6 +28,8 @@ export const RULES_2026_2027: FftRules<Category2027> = {
   sportingYear: 2027,
   categories: CATEGORIES_2027,
   // Chapitre III « Cahiers des charges des tournois », MAJ février 2026, pages 9 et 16
+  // Chapitre I, page 36 : sélection au poids, clôture à J-7 (P500, P1000) ou J-14 (P2000, P3000)
+  cutDays: { P500: 7, P1000: 7, P2000: 14, P3000: 14 },
   rankingCaps: {
     P25: { men: 30000, women: 3000, mixed: true },
     P50: { men: 10000, women: 1000, mixed: true },

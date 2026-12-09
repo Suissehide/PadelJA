@@ -55,6 +55,8 @@ export type FftRules<C extends string = string> = {
    * « Interdiction aux N meilleurs joueurs » (chapitre III) : un joueur classé dans le top N inclus
    * ne peut pas entrer. `mixed: false` : pas de limite en mixte. Catégorie absente : ouverte à tous.
    */
+  /** Délai par défaut du cut, en jours avant le tournoi (PJA-103). */
+  cutDays?: Partial<Record<C, number>>
   rankingCaps?: Partial<Record<C, { men: number; women: number; mixed: boolean }>>
 }
 

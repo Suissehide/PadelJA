@@ -9,6 +9,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { CutSettings } from '@/components/CutSettings'
 import { api, errorMessage } from '@/lib/api'
 
 type Sex = 'M' | 'F'
@@ -471,6 +472,16 @@ export default function EventScreen() {
             }}
           />
         </View>
+
+        <Text style={styles.section}>CUT · SÉLECTION AU POIDS</Text>
+        <CutSettings
+          tournamentId={tournamentId}
+          eventId={id}
+          category={event.category}
+          startsOn={tournament?.startsOn ?? ''}
+          list={list}
+          onChange={load}
+        />
 
         <Text style={styles.section}>ORDRE D’ENTRÉE ET TÊTES DE SÉRIE</Text>
         <Text style={styles.meta}>

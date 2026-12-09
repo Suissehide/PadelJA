@@ -57,6 +57,8 @@ const toEventDto = (e: Event) => ({
   minPairWeight: e.minPairWeight,
   waitlistOrder: e.waitlistOrder as 'DATE' | 'WEIGHT',
   offerHours: e.offerHours,
+  cutAt: e.cutAt?.toISOString() ?? null,
+  cutDoneAt: e.cutDoneAt?.toISOString() ?? null,
 })
 
 const notFound = () => new NotFoundException({ code: 'NOT_FOUND', message: 'Tournoi introuvable' })
@@ -194,7 +196,11 @@ export class TournamentsService {
     const t = await this.editableForEvents(id)
     const event = await this.eventOf(id, eventId)
     this.assertEvent({ ...toEventDto(event), ...input }, t.rulesVersion)
-    const updated = await this.prisma.event.update({ where: { id: eventId }, data: input })
+    const updated = await this.prisma.event.update({
+      where: { id: eventId },
+      // Nouvelle date de cut : il sera exécuté (à nouveau) à cette date
+      data: { ...input, ...(input.cutAt !== undefined ? { cutDoneAt: null } : {}) },
+    })
     await this.log(id, userId, 'event.updated', { eventId, fields: Object.keys(input) })
     return toEventDto(updated)
   }

@@ -49,3 +49,7 @@ export function placesForPoints(
   }
   return out
 }
+
+/** Délai par défaut du cut d'une catégorie, en jours avant le tournoi ; null = pas de cut imposé. */
+export const defaultCutDays = (category: string, version?: string): number | null =>
+  getRules(version).cutDays?.[category] ?? null

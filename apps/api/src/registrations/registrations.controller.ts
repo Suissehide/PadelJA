@@ -4,6 +4,7 @@ import {
   type CreateRegistrationInput,
   changeRegistrationStatusSchema,
   createRegistrationSchema,
+  cutPreviewSchema,
   eventRegistrationsSchema,
   hideNameSchema,
   type PlayerInput,
@@ -42,6 +43,26 @@ export class RegistrationsController {
     @ZodBody(createRegistrationSchema) body: CreateRegistrationInput,
   ) {
     return this.registrations.create(tournamentId, eventId, user.id, body)
+  }
+
+  /** Aperçu du cut (PJA-103) : qui serait retenu au poids si on le lançait maintenant. */
+  @Get('cut')
+  @ZodResponse(cutPreviewSchema)
+  cutPreview(@Param('tournamentId') tournamentId: string, @Param('eventId') eventId: string) {
+    return this.registrations.cutPreview(tournamentId, eventId)
+  }
+
+  /** Lance le cut tout de suite (le JAP n'attend pas la date réglée). */
+  @Post('cut')
+  @TournamentRoles('JAP')
+  @ZodResponse(cutPreviewSchema, 201)
+  async cut(
+    @Param('tournamentId') tournamentId: string,
+    @Param('eventId') eventId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    await this.registrations.cutPreview(tournamentId, eventId)
+    return this.registrations.cut(eventId, user.id)
   }
 
   /** Poids FFT et ordre d'entrée (têtes de série) ; graine aléatoire enregistrée, ou imposée pour rejouer. */

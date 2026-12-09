@@ -197,6 +197,8 @@ export const registrationEventSchema = z.object({
   freeSpots: z.number().int(),
   waitlist: z.number().int(),
   closesAt: z.string().nullable(),
+  /** Date du cut : sélection des paires au poids (PJA-103). */
+  cutAt: z.string().nullable().optional(),
   open: z.boolean(),
 })
 export const registrationPageSchema = z.object({
@@ -254,3 +256,12 @@ export const updateManagedRegistrationSchema = z.object({
   phone: z.string().trim().min(6).max(20),
   availability: z.string().trim().max(300).default(''),
 })
+
+/** Cut d'une épreuve (PJA-103) : date, exécution, paires retenues et en attente (dans l'ordre). */
+export const cutPreviewSchema = z.object({
+  cutAt: z.string().nullable(),
+  cutDoneAt: z.string().nullable(),
+  retained: z.array(z.string()),
+  waitlist: z.array(z.string()),
+})
+export type CutPreview = z.infer<typeof cutPreviewSchema>

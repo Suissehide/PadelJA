@@ -249,6 +249,7 @@ export default function InscriptionPage() {
                         ? `Jusqu’au ${day(e.closesAt)}`
                         : 'Inscriptions ouvertes'}
                     {e.priceCents ? ` · ${euros(e.priceCents)}` : ''}
+                    {e.cutAt ? ` · cut le ${day(e.cutAt)}, paires retenues au poids` : ''}
                   </Text>
                 </View>
                 <Text style={[styles.spots, e.id === eventId && styles.on]}>

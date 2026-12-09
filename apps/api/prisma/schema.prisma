@@ -367,6 +367,10 @@ model Event {
   waitlistOrder        String     @default("DATE")
   /// Délai pour confirmer une place offerte, en heures ; 0 = promotion directe sans confirmation.
   offerHours           Int        @default(24)
+  /// Cut (PJA-103) : à cette date, paires retenues au poids, les autres en liste d'attente ; null = pas de cut.
+  cutAt                DateTime?
+  /// Cut exécuté (rejoué seulement si le JAP le relance).
+  cutDoneAt            DateTime?
   startsAt             DateTime?
   createdAt            DateTime   @default(now())
   updatedAt            DateTime   @updatedAt

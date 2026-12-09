@@ -31,6 +31,9 @@ const WAITLIST_TEXT = {
   PAY: (until: string) =>
     `Une place est réservée pour ta paire : règle l'inscription avant le ${until}, sinon elle passe à la paire suivante.`,
   EXPIRED: () => 'La place offerte n’a pas été confirmée à temps : elle passe à la paire suivante.',
+  CUT_IN: () => 'Le cut est passé : ta paire est retenue dans le tableau.',
+  CUT_OUT: () =>
+    'Le cut est passé : ta paire est en liste d’attente, au poids. Tu seras prévenu si une place se libère.',
 }
 
 /** Liste d'attente (PJA-55) : place offerte à confirmer, promotion directe, offre expirée. */
@@ -59,7 +62,7 @@ export function waitlistMail(
         : 'Gérer mon inscription →'
   return {
     to,
-    subject: `${r.kind === 'OFFER' || r.kind === 'PAY' ? 'Place libérée' : 'Liste d’attente'} · ${r.tournament} · ${r.event}`,
+    subject: `${r.kind === 'OFFER' || r.kind === 'PAY' ? 'Place libérée' : r.kind === 'CUT_IN' || r.kind === 'CUT_OUT' ? 'Résultat du cut' : 'Liste d’attente'} · ${r.tournament} · ${r.event}`,
     text: `${r.tournament} (${r.event}) : ${line}${r.url ? `\n\n${r.url}` : ''}`,
     html: frame(
       `<p><b>${esc(r.tournament)}</b> (${esc(r.event)})</p><p>${esc(line)}</p>${

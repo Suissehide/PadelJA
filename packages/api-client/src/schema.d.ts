@@ -1556,6 +1556,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tournaments/{tournamentId}/events/{eventId}/registrations/cut": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RegistrationsController_cutPreview"];
+        put?: never;
+        post: operations["RegistrationsController_cut"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tournaments/{tournamentId}/events/{eventId}/registrations/seeding": {
         parameters: {
             query?: never;
@@ -7104,6 +7120,8 @@ export interface operations {
                             /** @enum {string} */
                             waitlistOrder: "DATE" | "WEIGHT";
                             offerHours: number;
+                            cutAt: string | null;
+                            cutDoneAt: string | null;
                         }[];
                         courtIds: string[];
                     };
@@ -7163,6 +7181,8 @@ export interface operations {
                             /** @enum {string} */
                             waitlistOrder: "DATE" | "WEIGHT";
                             offerHours: number;
+                            cutAt: string | null;
+                            cutDoneAt: string | null;
                         }[];
                         courtIds: string[];
                     };
@@ -7238,6 +7258,8 @@ export interface operations {
                             /** @enum {string} */
                             waitlistOrder: "DATE" | "WEIGHT";
                             offerHours: number;
+                            cutAt: string | null;
+                            cutDoneAt: string | null;
                         }[];
                         courtIds: string[];
                     };
@@ -7304,6 +7326,8 @@ export interface operations {
                             /** @enum {string} */
                             waitlistOrder: "DATE" | "WEIGHT";
                             offerHours: number;
+                            cutAt: string | null;
+                            cutDoneAt: string | null;
                         }[];
                         courtIds: string[];
                     };
@@ -7366,6 +7390,8 @@ export interface operations {
                         /** @enum {string} */
                         waitlistOrder: "DATE" | "WEIGHT";
                         offerHours: number;
+                        cutAt: string | null;
+                        cutDoneAt: string | null;
                     };
                 };
             };
@@ -7421,6 +7447,8 @@ export interface operations {
                     /** @enum {string} */
                     waitlistOrder?: "DATE" | "WEIGHT";
                     offerHours?: number;
+                    /** Format: date-time */
+                    cutAt?: string | null;
                 };
             };
         };
@@ -7449,6 +7477,8 @@ export interface operations {
                         /** @enum {string} */
                         waitlistOrder: "DATE" | "WEIGHT";
                         offerHours: number;
+                        cutAt: string | null;
+                        cutDoneAt: string | null;
                     };
                 };
             };
@@ -7514,6 +7544,8 @@ export interface operations {
                             /** @enum {string} */
                             waitlistOrder: "DATE" | "WEIGHT";
                             offerHours: number;
+                            cutAt: string | null;
+                            cutDoneAt: string | null;
                         }[];
                         courtIds: string[];
                     };
@@ -7721,6 +7753,60 @@ export interface operations {
                             validationReasons: string[];
                             offerExpiresAt: string | null;
                         }[];
+                    };
+                };
+            };
+        };
+    };
+    RegistrationsController_cutPreview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        cutAt: string | null;
+                        cutDoneAt: string | null;
+                        retained: string[];
+                        waitlist: string[];
+                    };
+                };
+            };
+        };
+    };
+    RegistrationsController_cut: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        cutAt: string | null;
+                        cutDoneAt: string | null;
+                        retained: string[];
+                        waitlist: string[];
                     };
                 };
             };
@@ -8629,6 +8715,7 @@ export interface operations {
                             freeSpots: number;
                             waitlist: number;
                             closesAt: string | null;
+                            cutAt?: string | null;
                             open: boolean;
                         }[];
                         brand?: {
@@ -8938,6 +9025,7 @@ export interface operations {
                             freeSpots: number;
                             waitlist: number;
                             closesAt: string | null;
+                            cutAt?: string | null;
                             open: boolean;
                         }[];
                         brand?: {

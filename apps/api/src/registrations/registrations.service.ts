@@ -40,6 +40,34 @@ const withPlayers = {
 type Loaded = Prisma.RegistrationGetPayload<{ include: typeof withPlayers }>
 
 const OFFER_JOB = 'waitlist.expire'
+const CUT_JOB = 'registrations.cut'
+
+type CutCandidate = {
+  id: string
+  status: RegistrationStatus
+  weight: number | null
+  createdAt: Date
+}
+
+/**
+ * Cut (PJA-103) : paires titulaires et en attente classées au poids (le plus petit d'abord, non classées
+ * en dernier, puis par date d'inscription). Les premières prennent les places hors WC et places
+ * bloquées, les autres passent en liste d'attente dans cet ordre.
+ */
+export function planCut(places: number, candidates: CutCandidate[]) {
+  const sorted = candidates
+    .filter((r) => r.status === 'CONFIRMED' || r.status === 'WAITLIST')
+    .sort(
+      (a, b) =>
+        (a.weight ?? Number.POSITIVE_INFINITY) - (b.weight ?? Number.POSITIVE_INFINITY) ||
+        a.createdAt.getTime() - b.createdAt.getTime(),
+    )
+  const n = Math.max(0, places)
+  return {
+    retained: sorted.slice(0, n).map((r) => r.id),
+    waitlist: sorted.slice(n).map((r) => r.id),
+  }
+}
 
 const conflict = (code: string, message: string) => new ConflictException({ code, message })
 const playerName = (p: {
@@ -68,6 +96,8 @@ export class RegistrationsService implements OnModuleInit {
     await this.jobs.handle<{ registrationId: string }>(OFFER_JOB, (d) =>
       this.expireOffer(d.registrationId),
     )
+    // Toutes les minutes : les cuts arrivés à échéance (une date reportée ou effacée est donc respectée)
+    await this.jobs.handle(CUT_JOB, () => this.runDueCuts(), { cron: '* * * * *' })
   }
 
   async list(tournamentId: string, eventId: string) {
@@ -400,6 +430,77 @@ export class RegistrationsService implements OnModuleInit {
           .catch(() => undefined)
     }
     return promoted.map((r) => r.id)
+  }
+
+  /** Aperçu du cut (PJA-103) : paires retenues et en attente si on le lançait maintenant. */
+  async cutPreview(tournamentId: string, eventId: string) {
+    const event = await this.event(tournamentId, eventId)
+    const regs = await this.prisma.registration.findMany({ where: { eventId } })
+    const wildcards = regs.filter((r) => r.status === 'WILDCARD').length
+    return {
+      cutAt: event.cutAt?.toISOString() ?? null,
+      cutDoneAt: event.cutDoneAt?.toISOString() ?? null,
+      ...planCut(event.maxTeams - event.blockedSpots - wildcards, regs),
+    }
+  }
+
+  async runDueCuts() {
+    const due = await this.prisma.event.findMany({
+      where: { cutAt: { lte: new Date() }, cutDoneAt: null },
+      select: { id: true },
+    })
+    for (const e of due) await this.cut(e.id, null)
+  }
+
+  /**
+   * Exécute le cut : statuts et rangs d'attente mis à jour d'un bloc, journalisés, e-mails aux paires
+   * dont la place change ou se confirme. Lancé par la tâche planifiée ou par le JAP.
+   */
+  async cut(eventId: string, userId: string | null) {
+    const result = await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${eventId}))`
+      const event = await tx.event.findUniqueOrThrow({ where: { id: eventId } })
+      const regs = await tx.registration.findMany({ where: { eventId } })
+      const wildcards = regs.filter((r) => r.status === 'WILDCARD').length
+      const plan = planCut(event.maxTeams - event.blockedSpots - wildcards, regs)
+      const before = new Map(regs.map((r) => [r.id, r.status]))
+      for (const id of plan.retained)
+        await tx.registration.update({
+          where: { id },
+          data: { status: 'CONFIRMED', waitlistRank: null },
+        })
+      for (const [i, id] of plan.waitlist.entries())
+        await tx.registration.update({
+          where: { id },
+          data: { status: 'WAITLIST', waitlistRank: i + 1, offerExpiresAt: null },
+        })
+      await tx.event.update({ where: { id: eventId }, data: { cutDoneAt: new Date() } })
+      return { event, plan, before }
+    })
+    const { event, plan, before } = result
+    await this.log(event.tournamentId, userId, 'event.cut', {
+      eventId,
+      retained: plan.retained.length,
+      waitlist: plan.waitlist.length,
+      demoted: plan.waitlist.filter((id) => before.get(id) === 'CONFIRMED').length,
+    })
+    const regs = await this.prisma.registration.findMany({
+      where: { id: { in: [...plan.retained, ...plan.waitlist] }, contactEmail: { not: null } },
+      include: { event: { include: { tournament: true } } },
+    })
+    for (const r of regs)
+      await this.mail
+        .send(
+          waitlistMail(r.contactEmail as string, {
+            tournament: r.event.tournament.name,
+            event: eventLabel(r.event),
+            kind: r.status === 'CONFIRMED' ? 'CUT_IN' : 'CUT_OUT',
+            expiresAt: null,
+            url: r.manageToken ? `${this.appUrl}/inscription/gerer/${r.manageToken}` : null,
+          }),
+        )
+        .catch(() => undefined)
+    return this.cutPreview(event.tournamentId, eventId)
   }
 
   /** Place tenue jusqu'à une date (paiement ou confirmation) ; la tâche d'expiration la libère sinon. */
