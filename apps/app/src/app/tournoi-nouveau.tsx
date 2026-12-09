@@ -40,6 +40,7 @@ export default function NewTournament() {
       ageGroup: 'SENIOR',
       matchFormat: 'B2',
       maxTeams: 16,
+      blockedSpots: 0,
       priceCents: 0,
     },
   ])
@@ -49,6 +50,7 @@ export default function NewTournament() {
     ageGroup: 'SENIOR',
     matchFormat: 'B2',
     maxTeams: 12,
+    blockedSpots: 0,
     priceCents: 0,
   })
   const [maxTeams, setMaxTeams] = useState('12')

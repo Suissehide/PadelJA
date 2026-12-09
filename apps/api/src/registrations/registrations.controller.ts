@@ -1,0 +1,92 @@
+import { Controller, Get, Param, ParseIntPipe, Post, Put } from '@nestjs/common'
+import { ApiTags } from '@nestjs/swagger'
+import {
+  type CreateRegistrationInput,
+  changeRegistrationStatusSchema,
+  createRegistrationSchema,
+  eventRegistrationsSchema,
+  type PlayerInput,
+  playerInputSchema,
+  withdrawSchema,
+} from '@padelja/shared'
+import type { z } from 'zod'
+import { CurrentUser, TournamentRoles } from '../auth/auth.decorators'
+import type { AuthUser } from '../auth/auth.types'
+import { ZodBody, ZodResponse } from '../common/zod'
+import { RegistrationsService } from './registrations.service'
+
+/** Paires d'une épreuve. Le JAP et ses adjoints les gèrent ; chaque action renvoie la liste à jour. */
+@ApiTags('registrations')
+@Controller('tournaments/:tournamentId/events/:eventId/registrations')
+@TournamentRoles('ASSISTANT')
+export class RegistrationsController {
+  constructor(private readonly registrations: RegistrationsService) {}
+
+  @Get()
+  @ZodResponse(eventRegistrationsSchema)
+  list(@Param('tournamentId') tournamentId: string, @Param('eventId') eventId: string) {
+    return this.registrations.list(tournamentId, eventId)
+  }
+
+  @Post()
+  @ZodResponse(eventRegistrationsSchema, 201)
+  create(
+    @Param('tournamentId') tournamentId: string,
+    @Param('eventId') eventId: string,
+    @CurrentUser() user: AuthUser,
+    @ZodBody(createRegistrationSchema) body: CreateRegistrationInput,
+  ) {
+    return this.registrations.create(tournamentId, eventId, user.id, body)
+  }
+
+  /** Corriger le joueur 1 ou 2, ou le remplacer (changement de partenaire). */
+  @Put(':registrationId/players/:position')
+  @ZodResponse(eventRegistrationsSchema)
+  setPlayer(
+    @Param('tournamentId') tournamentId: string,
+    @Param('eventId') eventId: string,
+    @Param('registrationId') registrationId: string,
+    @Param('position', ParseIntPipe) position: number,
+    @CurrentUser() user: AuthUser,
+    @ZodBody(playerInputSchema) body: PlayerInput,
+  ) {
+    return this.registrations.setPlayer(
+      tournamentId,
+      eventId,
+      registrationId,
+      position === 2 ? 2 : 1,
+      user.id,
+      body,
+    )
+  }
+
+  @Post(':registrationId/status')
+  @ZodResponse(eventRegistrationsSchema, 201)
+  status(
+    @Param('tournamentId') tournamentId: string,
+    @Param('eventId') eventId: string,
+    @Param('registrationId') registrationId: string,
+    @CurrentUser() user: AuthUser,
+    @ZodBody(changeRegistrationStatusSchema) body: z.infer<typeof changeRegistrationStatusSchema>,
+  ) {
+    return this.registrations.changeStatus(
+      tournamentId,
+      eventId,
+      registrationId,
+      user.id,
+      body.status,
+    )
+  }
+
+  @Post(':registrationId/withdraw')
+  @ZodResponse(eventRegistrationsSchema, 201)
+  withdraw(
+    @Param('tournamentId') tournamentId: string,
+    @Param('eventId') eventId: string,
+    @Param('registrationId') registrationId: string,
+    @CurrentUser() user: AuthUser,
+    @ZodBody(withdrawSchema) body: z.infer<typeof withdrawSchema>,
+  ) {
+    return this.registrations.withdraw(tournamentId, eventId, registrationId, user.id, body.promote)
+  }
+}

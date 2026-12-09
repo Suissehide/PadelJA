@@ -19,6 +19,7 @@ export const genderSchema = z.enum(['MEN', 'WOMEN', 'MIXED'])
 export const playerSexSchema = z.enum(['M', 'F'])
 export const registrationStatusSchema = z.enum([
   'CONFIRMED',
+  'QUALIFYING',
   'WAITLIST',
   'WITHDRAWN',
   'WILDCARD',

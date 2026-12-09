@@ -1,0 +1,95 @@
+import { z } from 'zod'
+import {
+  dataSourceSchema,
+  playerSexSchema,
+  type RegistrationStatus,
+  registrationStatusSchema,
+} from './enums'
+
+/** Licence FFT : chiffres seulement, zéros de tête rétablis (Excel les perd). */
+export const licenceSchema = z
+  .string()
+  .transform((v) => v.replace(/\D/g, ''))
+  .pipe(z.string().regex(/^\d{5,8}$/, 'Licence FFT : 7 ou 8 chiffres'))
+  .transform((v) => v.padStart(7, '0'))
+
+export const playerInputSchema = z.object({
+  licence: licenceSchema,
+  firstName: z.string().trim().min(1).max(60),
+  lastName: z.string().trim().min(1).max(60),
+  sex: playerSexSchema,
+  birthYear: z.number().int().min(1900).max(2100).nullable().default(null),
+  ranking: z.number().int().positive().nullable().default(null),
+})
+
+/** Statuts qu'un JAP donne à la main ; « désisté » passe par le désistement. */
+export const manualStatusSchema = z.enum(['CONFIRMED', 'QUALIFYING', 'WILDCARD', 'WAITLIST'])
+
+export const createRegistrationSchema = z.object({
+  players: z.tuple([playerInputSchema, playerInputSchema]),
+  status: manualStatusSchema.default('CONFIRMED'),
+})
+export const changeRegistrationStatusSchema = z.object({ status: manualStatusSchema })
+export const withdrawSchema = z.object({
+  /** Avant tableaux : promouvoir la première paire en attente. */
+  promote: z.boolean().default(true),
+})
+
+export const registrationPlayerSchema = z.object({
+  id: z.string(),
+  licence: z.string(),
+  firstName: z.string(),
+  lastName: z.string(),
+  sex: playerSexSchema,
+  birthYear: z.number().int().nullable(),
+  ranking: z.number().int().nullable(),
+})
+
+export const registrationDetailSchema = z.object({
+  id: z.string(),
+  status: registrationStatusSchema,
+  weight: z.number().int().nullable(),
+  wildcardNumber: z.number().int().nullable(),
+  waitlistRank: z.number().int().nullable(),
+  source: dataSourceSchema,
+  players: z.array(registrationPlayerSchema),
+})
+
+export const eventRegistrationsSchema = z.object({
+  eventId: z.string(),
+  maxTeams: z.number().int(),
+  blockedSpots: z.number().int(),
+  /** Places du tableau final encore libres (titulaires et WC comptés, places bloquées déduites). */
+  freeSpots: z.number().int(),
+  registrations: z.array(registrationDetailSchema),
+})
+
+export const REGISTRATION_STATUS_LABEL: Record<RegistrationStatus, string> = {
+  CONFIRMED: 'Titulaire',
+  QUALIFYING: 'Qualifications',
+  WILDCARD: 'Wild card',
+  WAITLIST: 'Liste d’attente',
+  WITHDRAWN: 'Désistée',
+  PENDING_VALIDATION: 'À valider',
+}
+
+/**
+ * Poids de la paire : somme des classements, plus petit = plus fort. null si un joueur n'est pas classé.
+ * ponytail: les non-classés ont une valeur FFT par défaut, le calcul exact arrive avec PJA-21.
+ */
+export const pairWeight = (rankings: (number | null)[]) =>
+  rankings.every((r) => r !== null) ? rankings.reduce<number>((a, r) => a + (r ?? 0), 0) : null
+
+/** Numéros de WC par poids : WC1 = la plus forte ; les non-classées en dernier. */
+export function wildcardNumbers<T extends { id: string; weight: number | null }>(wildcards: T[]) {
+  const sorted = [...wildcards].sort(
+    (a, b) => (a.weight ?? Number.POSITIVE_INFINITY) - (b.weight ?? Number.POSITIVE_INFINITY),
+  )
+  return new Map(sorted.map((w, i) => [w.id, i + 1]))
+}
+
+export type PlayerInput = z.infer<typeof playerInputSchema>
+export type CreateRegistrationInput = z.infer<typeof createRegistrationSchema>
+export type ManualStatus = z.infer<typeof manualStatusSchema>
+export type RegistrationDetail = z.infer<typeof registrationDetailSchema>
+export type EventRegistrations = z.infer<typeof eventRegistrationsSchema>

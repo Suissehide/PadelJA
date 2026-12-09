@@ -9,7 +9,7 @@ import {
 } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { api, errorMessage } from '@/lib/api'
 
@@ -135,7 +135,14 @@ export default function TournamentScreen() {
           PISTES · {t.dayStartsAt}–{t.dayEndsAt}
         </Text>
         {t.events.map((e) => (
-          <View key={e.id} style={styles.row}>
+          <Pressable
+            key={e.id}
+            accessibilityRole="link"
+            onPress={() =>
+              router.push({ pathname: '/epreuve/[id]', params: { id: e.id, tournamentId: t.id } })
+            }
+            style={styles.row}
+          >
             <Text style={styles.eventCode}>
               {e.category} {GENDER_LABEL[e.gender]}
             </Text>
@@ -143,11 +150,12 @@ export default function TournamentScreen() {
               {e.ageGroup === 'SENIOR' ? '' : `${e.ageGroup} · `}Format {e.matchFormat} ·{' '}
               {e.maxTeams} paires
               {e.priceCents ? ` · ${e.priceCents / 100} €` : ''}
+              {e.blockedSpots ? ` · ${e.blockedSpots} bloquées` : ''} · paires →
             </Text>
             {canEditEvents(t.status) && t.events.length > 1 ? (
               <Button label="Retirer" variant="discret" onPress={() => removeEvent(e.id)} />
             ) : null}
-          </View>
+          </Pressable>
         ))}
         {!canEditEvents(t.status) ? (
           <Text style={styles.meta}>Tableaux publiés : les épreuves ne se modifient plus.</Text>

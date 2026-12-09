@@ -324,6 +324,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tournaments/{tournamentId}/events/{eventId}/registrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RegistrationsController_list"];
+        put?: never;
+        post: operations["RegistrationsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tournaments/{tournamentId}/events/{eventId}/registrations/{registrationId}/players/{position}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["RegistrationsController_setPlayer"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tournaments/{tournamentId}/events/{eventId}/registrations/{registrationId}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RegistrationsController_status"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tournaments/{tournamentId}/events/{eventId}/registrations/{registrationId}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RegistrationsController_withdraw"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/tournaments/{code}": {
         parameters: {
             query?: never;
@@ -1025,6 +1089,8 @@ export interface operations {
                         matchFormat: "A1" | "A2" | "B1" | "B2" | "C1" | "C2" | "D1" | "D2" | "E" | "F";
                         maxTeams: number;
                         /** @default 0 */
+                        blockedSpots?: number;
+                        /** @default 0 */
                         priceCents?: number;
                     }[];
                 };
@@ -1065,6 +1131,7 @@ export interface operations {
                             matchFormat: "A1" | "A2" | "B1" | "B2" | "C1" | "C2" | "D1" | "D2" | "E" | "F";
                             drawFormat: string | null;
                             maxTeams: number;
+                            blockedSpots: number;
                             priceCents: number;
                         }[];
                         courtIds: string[];
@@ -1118,6 +1185,7 @@ export interface operations {
                             matchFormat: "A1" | "A2" | "B1" | "B2" | "C1" | "C2" | "D1" | "D2" | "E" | "F";
                             drawFormat: string | null;
                             maxTeams: number;
+                            blockedSpots: number;
                             priceCents: number;
                         }[];
                         courtIds: string[];
@@ -1187,6 +1255,7 @@ export interface operations {
                             matchFormat: "A1" | "A2" | "B1" | "B2" | "C1" | "C2" | "D1" | "D2" | "E" | "F";
                             drawFormat: string | null;
                             maxTeams: number;
+                            blockedSpots: number;
                             priceCents: number;
                         }[];
                         courtIds: string[];
@@ -1247,6 +1316,7 @@ export interface operations {
                             matchFormat: "A1" | "A2" | "B1" | "B2" | "C1" | "C2" | "D1" | "D2" | "E" | "F";
                             drawFormat: string | null;
                             maxTeams: number;
+                            blockedSpots: number;
                             priceCents: number;
                         }[];
                         courtIds: string[];
@@ -1279,6 +1349,8 @@ export interface operations {
                     matchFormat: "A1" | "A2" | "B1" | "B2" | "C1" | "C2" | "D1" | "D2" | "E" | "F";
                     maxTeams: number;
                     /** @default 0 */
+                    blockedSpots?: number;
+                    /** @default 0 */
                     priceCents?: number;
                 };
             };
@@ -1301,6 +1373,7 @@ export interface operations {
                         matchFormat: "A1" | "A2" | "B1" | "B2" | "C1" | "C2" | "D1" | "D2" | "E" | "F";
                         drawFormat: string | null;
                         maxTeams: number;
+                        blockedSpots: number;
                         priceCents: number;
                     };
                 };
@@ -1352,6 +1425,8 @@ export interface operations {
                     matchFormat?: "A1" | "A2" | "B1" | "B2" | "C1" | "C2" | "D1" | "D2" | "E" | "F";
                     maxTeams?: number;
                     /** @default 0 */
+                    blockedSpots?: number;
+                    /** @default 0 */
                     priceCents?: number;
                 };
             };
@@ -1374,6 +1449,7 @@ export interface operations {
                         matchFormat: "A1" | "A2" | "B1" | "B2" | "C1" | "C2" | "D1" | "D2" | "E" | "F";
                         drawFormat: string | null;
                         maxTeams: number;
+                        blockedSpots: number;
                         priceCents: number;
                     };
                 };
@@ -1433,6 +1509,7 @@ export interface operations {
                             matchFormat: "A1" | "A2" | "B1" | "B2" | "C1" | "C2" | "D1" | "D2" | "E" | "F";
                             drawFormat: string | null;
                             maxTeams: number;
+                            blockedSpots: number;
                             priceCents: number;
                         }[];
                         courtIds: string[];
@@ -1465,6 +1542,304 @@ export interface operations {
                         /** Format: date-time */
                         createdAt: string;
                     }[];
+                };
+            };
+        };
+    };
+    RegistrationsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        eventId: string;
+                        maxTeams: number;
+                        blockedSpots: number;
+                        freeSpots: number;
+                        registrations: {
+                            id: string;
+                            /** @enum {string} */
+                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                            weight: number | null;
+                            wildcardNumber: number | null;
+                            waitlistRank: number | null;
+                            /** @enum {string} */
+                            source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
+                            players: {
+                                id: string;
+                                licence: string;
+                                firstName: string;
+                                lastName: string;
+                                /** @enum {string} */
+                                sex: "M" | "F";
+                                birthYear: number | null;
+                                ranking: number | null;
+                            }[];
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    RegistrationsController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    players: ({
+                        licence: string;
+                        firstName: string;
+                        lastName: string;
+                        /** @enum {string} */
+                        sex: "M" | "F";
+                        /** @default null */
+                        birthYear?: number | null;
+                        /** @default null */
+                        ranking?: number | null;
+                    } | {
+                        licence: string;
+                        firstName: string;
+                        lastName: string;
+                        /** @enum {string} */
+                        sex: "M" | "F";
+                        /** @default null */
+                        birthYear?: number | null;
+                        /** @default null */
+                        ranking?: number | null;
+                    })[];
+                    /**
+                     * @default CONFIRMED
+                     * @enum {string}
+                     */
+                    status?: "CONFIRMED" | "QUALIFYING" | "WILDCARD" | "WAITLIST";
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        eventId: string;
+                        maxTeams: number;
+                        blockedSpots: number;
+                        freeSpots: number;
+                        registrations: {
+                            id: string;
+                            /** @enum {string} */
+                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                            weight: number | null;
+                            wildcardNumber: number | null;
+                            waitlistRank: number | null;
+                            /** @enum {string} */
+                            source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
+                            players: {
+                                id: string;
+                                licence: string;
+                                firstName: string;
+                                lastName: string;
+                                /** @enum {string} */
+                                sex: "M" | "F";
+                                birthYear: number | null;
+                                ranking: number | null;
+                            }[];
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    RegistrationsController_setPlayer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                eventId: string;
+                registrationId: string;
+                position: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    licence: string;
+                    firstName: string;
+                    lastName: string;
+                    /** @enum {string} */
+                    sex: "M" | "F";
+                    /** @default null */
+                    birthYear?: number | null;
+                    /** @default null */
+                    ranking?: number | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        eventId: string;
+                        maxTeams: number;
+                        blockedSpots: number;
+                        freeSpots: number;
+                        registrations: {
+                            id: string;
+                            /** @enum {string} */
+                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                            weight: number | null;
+                            wildcardNumber: number | null;
+                            waitlistRank: number | null;
+                            /** @enum {string} */
+                            source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
+                            players: {
+                                id: string;
+                                licence: string;
+                                firstName: string;
+                                lastName: string;
+                                /** @enum {string} */
+                                sex: "M" | "F";
+                                birthYear: number | null;
+                                ranking: number | null;
+                            }[];
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    RegistrationsController_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                eventId: string;
+                registrationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    status: "CONFIRMED" | "QUALIFYING" | "WILDCARD" | "WAITLIST";
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        eventId: string;
+                        maxTeams: number;
+                        blockedSpots: number;
+                        freeSpots: number;
+                        registrations: {
+                            id: string;
+                            /** @enum {string} */
+                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                            weight: number | null;
+                            wildcardNumber: number | null;
+                            waitlistRank: number | null;
+                            /** @enum {string} */
+                            source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
+                            players: {
+                                id: string;
+                                licence: string;
+                                firstName: string;
+                                lastName: string;
+                                /** @enum {string} */
+                                sex: "M" | "F";
+                                birthYear: number | null;
+                                ranking: number | null;
+                            }[];
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    RegistrationsController_withdraw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                eventId: string;
+                registrationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @default true */
+                    promote?: boolean;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        eventId: string;
+                        maxTeams: number;
+                        blockedSpots: number;
+                        freeSpots: number;
+                        registrations: {
+                            id: string;
+                            /** @enum {string} */
+                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                            weight: number | null;
+                            wildcardNumber: number | null;
+                            waitlistRank: number | null;
+                            /** @enum {string} */
+                            source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
+                            players: {
+                                id: string;
+                                licence: string;
+                                firstName: string;
+                                lastName: string;
+                                /** @enum {string} */
+                                sex: "M" | "F";
+                                birthYear: number | null;
+                                ranking: number | null;
+                            }[];
+                        }[];
+                    };
                 };
             };
         };

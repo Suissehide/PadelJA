@@ -55,6 +55,7 @@ export const eventInputSchema = z.object({
   ageGroup: ageGroupSchema.default('SENIOR'),
   matchFormat: matchFormatSchema,
   maxTeams: z.number().int().min(4).max(128),
+  blockedSpots: z.number().int().min(0).max(64).default(0),
   priceCents: z.number().int().min(0).max(100_000).default(0),
 })
 export const updateEventSchema = eventInputSchema.partial()

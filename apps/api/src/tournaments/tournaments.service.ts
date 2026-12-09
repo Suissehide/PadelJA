@@ -56,6 +56,7 @@ const toEventDto = (e: Event) => ({
   matchFormat: e.matchFormat as EventInput['matchFormat'],
   drawFormat: e.drawFormat,
   maxTeams: e.maxTeams,
+  blockedSpots: e.blockedSpots,
   priceCents: e.priceCents,
 })
 
@@ -235,6 +236,7 @@ export class TournamentsService {
               matchFormat: e.matchFormat,
               drawFormat: e.drawFormat,
               maxTeams: e.maxTeams,
+              blockedSpots: e.blockedSpots,
               priceCents: e.priceCents,
               startsAt: e.startsAt && new Date(e.startsAt.getTime() + shift),
             })),

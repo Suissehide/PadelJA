@@ -1,0 +1,396 @@
+import { Button, Choices, colors, Field, fonts, rules } from '@padelja/design-system'
+import type {
+  EventRegistrations,
+  ManualStatus,
+  RegistrationDetail,
+  TournamentDetail,
+} from '@padelja/shared'
+import { router, useLocalSearchParams } from 'expo-router'
+import { useCallback, useEffect, useState } from 'react'
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { api, errorMessage } from '@/lib/api'
+
+type Sex = 'M' | 'F'
+type PlayerForm = {
+  licence: string
+  lastName: string
+  firstName: string
+  ranking: string
+  sex: Sex
+}
+const GENDER = { MEN: 'MESSIEURS', WOMEN: 'DAMES', MIXED: 'MIXTE' } as const
+const STATUSES: { value: ManualStatus; label: string }[] = [
+  { value: 'CONFIRMED', label: 'Titulaire' },
+  { value: 'QUALIFYING', label: 'Qualif.' },
+  { value: 'WILDCARD', label: 'WC' },
+  { value: 'WAITLIST', label: 'Attente' },
+]
+const SEXES: { value: Sex; label: string }[] = [
+  { value: 'M', label: 'H' },
+  { value: 'F', label: 'F' },
+]
+
+const tag = (r: RegistrationDetail) =>
+  r.status === 'WILDCARD'
+    ? `WC${r.wildcardNumber ?? ''}`
+    : r.status === 'WAITLIST'
+      ? `LA${r.waitlistRank ?? ''}`
+      : r.status === 'QUALIFYING'
+        ? 'Q'
+        : r.status === 'WITHDRAWN'
+          ? 'DÉS.'
+          : 'TIT.'
+
+const empty = (sex: Sex): PlayerForm => ({
+  licence: '',
+  lastName: '',
+  firstName: '',
+  ranking: '',
+  sex,
+})
+const toInput = (p: PlayerForm) => ({
+  licence: p.licence,
+  lastName: p.lastName,
+  firstName: p.firstName,
+  sex: p.sex,
+  ranking: p.ranking ? Number(p.ranking) : null,
+})
+
+function PlayerFields({
+  title,
+  value,
+  onChange,
+}: {
+  title: string
+  value: PlayerForm
+  onChange: (p: PlayerForm) => void
+}) {
+  const set = (k: keyof PlayerForm) => (v: string) => onChange({ ...value, [k]: v })
+  return (
+    <View style={styles.playerForm}>
+      <Text style={styles.meta}>{title}</Text>
+      <View style={styles.inline}>
+        <View style={styles.grow}>
+          <Field
+            label="Licence"
+            value={value.licence}
+            onChangeText={set('licence')}
+            keyboardType="number-pad"
+          />
+        </View>
+        <View style={styles.grow}>
+          <Field
+            label="Classement"
+            value={value.ranking}
+            onChangeText={set('ranking')}
+            keyboardType="number-pad"
+            placeholder="NC"
+          />
+        </View>
+      </View>
+      <View style={styles.inline}>
+        <View style={styles.grow}>
+          <Field
+            label="Nom"
+            value={value.lastName}
+            onChangeText={set('lastName')}
+            autoCapitalize="characters"
+          />
+        </View>
+        <View style={styles.grow}>
+          <Field label="Prénom" value={value.firstName} onChangeText={set('firstName')} />
+        </View>
+      </View>
+      <Choices options={SEXES} value={value.sex} onChange={(sex) => onChange({ ...value, sex })} />
+    </View>
+  )
+}
+
+/** Paires d'une épreuve : ajout, WC numérotées, attente, places bloquées, désistement, liste imprimable. */
+export default function EventScreen() {
+  const { id, tournamentId } = useLocalSearchParams<{ id: string; tournamentId: string }>()
+  const [tournament, setTournament] = useState<TournamentDetail | null>(null)
+  const [list, setList] = useState<EventRegistrations | null>(null)
+  const [open, setOpen] = useState<string | null>(null)
+  const [edit, setEdit] = useState<PlayerForm[]>([])
+  const [status, setStatus] = useState<ManualStatus>('CONFIRMED')
+  const [pair, setPair] = useState<PlayerForm[]>([empty('M'), empty('M')])
+  const [error, setError] = useState<string | null>(null)
+  const path = { tournamentId, eventId: id }
+  const event = tournament?.events.find((e) => e.id === id)
+
+  const load = useCallback(async () => {
+    const [t, regs] = await Promise.all([
+      api.GET('/tournaments/{tournamentId}', { params: { path: { tournamentId } } }),
+      api.GET('/tournaments/{tournamentId}/events/{eventId}/registrations', {
+        params: { path: { tournamentId, eventId: id } },
+      }),
+    ])
+    if (t.data) setTournament(t.data)
+    if (regs.data) setList(regs.data)
+    else setError(errorMessage(regs.error))
+  }, [tournamentId, id])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  useEffect(() => {
+    if (!event) return
+    const s: Sex = event.gender === 'WOMEN' ? 'F' : 'M'
+    setPair([empty(s), empty(event.gender === 'MIXED' ? 'F' : s)])
+  }, [event])
+
+  /** Chaque action renvoie la liste à jour, ou une erreur affichée telle quelle. */
+  const apply = (res: { data?: EventRegistrations; error?: unknown }) => {
+    if (res.data) {
+      setList(res.data)
+      setError(null)
+      return true
+    }
+    setError(errorMessage(res.error))
+    return false
+  }
+
+  async function add() {
+    const ok = apply(
+      await api.POST('/tournaments/{tournamentId}/events/{eventId}/registrations', {
+        params: { path },
+        body: { status, players: [toInput(pair[0] as PlayerForm), toInput(pair[1] as PlayerForm)] },
+      }),
+    )
+    if (ok && event) setPair(pair.map((p) => empty(p.sex)))
+  }
+
+  const toggle = (r: RegistrationDetail) => {
+    setOpen(open === r.id ? null : r.id)
+    setEdit(
+      r.players.map((p) => ({
+        licence: p.licence,
+        lastName: p.lastName,
+        firstName: p.firstName,
+        ranking: p.ranking ? String(p.ranking) : '',
+        sex: p.sex,
+      })),
+    )
+  }
+
+  const setRegStatus = async (registrationId: string, s: ManualStatus) =>
+    apply(
+      await api.POST(
+        '/tournaments/{tournamentId}/events/{eventId}/registrations/{registrationId}/status',
+        {
+          params: { path: { ...path, registrationId } },
+          body: { status: s },
+        },
+      ),
+    )
+
+  const withdraw = async (registrationId: string) =>
+    apply(
+      await api.POST(
+        '/tournaments/{tournamentId}/events/{eventId}/registrations/{registrationId}/withdraw',
+        {
+          params: { path: { ...path, registrationId } },
+          body: { promote: true },
+        },
+      ),
+    )
+
+  const savePlayer = async (registrationId: string, position: 1 | 2) =>
+    apply(
+      await api.PUT(
+        '/tournaments/{tournamentId}/events/{eventId}/registrations/{registrationId}/players/{position}',
+        {
+          params: { path: { ...path, registrationId, position } },
+          body: toInput(edit[position - 1] as PlayerForm),
+        },
+      ),
+    )
+
+  async function block(delta: number) {
+    if (!list) return
+    const { error: failure } = await api.PATCH('/tournaments/{tournamentId}/events/{eventId}', {
+      params: { path },
+      body: { blockedSpots: Math.max(0, list.blockedSpots + delta) },
+    })
+    setError(failure ? errorMessage(failure) : null)
+    load()
+  }
+
+  if (!list || !event)
+    return (
+      <SafeAreaView style={styles.page}>
+        <Text style={[styles.meta, styles.content]}>{error ?? 'Chargement…'}</Text>
+      </SafeAreaView>
+    )
+
+  const active = list.registrations.filter((r) => r.status !== 'WITHDRAWN')
+  const withdrawn = list.registrations.filter((r) => r.status === 'WITHDRAWN')
+  const count = (s: string) => active.filter((r) => r.status === s).length
+
+  return (
+    <SafeAreaView style={styles.page}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.header}>
+          <Text style={styles.kicker}>{tournament?.name.toUpperCase()}</Text>
+          <Text style={styles.title}>
+            {event.category} {GENDER[event.gender]}
+          </Text>
+          <Text style={styles.meta}>
+            {count('CONFIRMED')} TITULAIRES · {count('WILDCARD')} WC · {count('QUALIFYING')} QUALIF.
+            · {count('WAITLIST')} EN ATTENTE · {list.freeSpots} PLACES LIBRES SUR {list.maxTeams}
+          </Text>
+        </View>
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+
+        <View style={styles.inline}>
+          <Text style={[styles.section, styles.grow]}>PLACES BLOQUÉES : {list.blockedSpots}</Text>
+          <Button
+            label="−"
+            variant="contour"
+            onPress={() => block(-1)}
+            disabled={!list.blockedSpots}
+          />
+          <Button label="+" variant="contour" onPress={() => block(1)} />
+        </View>
+
+        <Text style={styles.section}>INSCRITS</Text>
+        {active.map((r) => (
+          <View key={r.id}>
+            <Pressable accessibilityRole="button" onPress={() => toggle(r)} style={styles.row}>
+              <Text style={[styles.tag, r.status === 'WILDCARD' && styles.tagWc]}>{tag(r)}</Text>
+              <View style={styles.grow}>
+                {r.players.map((p) => (
+                  <Text key={p.id} style={styles.name}>
+                    {p.lastName} {p.firstName}{' '}
+                    <Text style={styles.meta}>· {p.ranking ?? 'NC'}</Text>
+                  </Text>
+                ))}
+              </View>
+              <Text style={styles.weight}>{r.weight ?? '—'}</Text>
+            </Pressable>
+            {open === r.id ? (
+              <View style={styles.panel}>
+                <Choices
+                  options={STATUSES}
+                  value={r.status as ManualStatus}
+                  onChange={(s) => setRegStatus(r.id, s)}
+                />
+                {edit.map((p, i) => (
+                  <View key={`${r.id}-${i === 0 ? 'a' : 'b'}`}>
+                    <PlayerFields
+                      title={`JOUEUR ${i + 1} (une autre licence = changement de partenaire)`}
+                      value={p}
+                      onChange={(v) => setEdit(edit.map((x, j) => (j === i ? v : x)))}
+                    />
+                    <Button
+                      label={`Enregistrer le joueur ${i + 1}`}
+                      variant="contour"
+                      onPress={() => savePlayer(r.id, i === 0 ? 1 : 2)}
+                    />
+                  </View>
+                ))}
+                <Button
+                  label="Désister la paire"
+                  variant="discret"
+                  onPress={() => withdraw(r.id)}
+                />
+              </View>
+            ) : null}
+          </View>
+        ))}
+        {list.blockedSpots ? (
+          <View style={styles.row}>
+            <Text style={styles.tag}>BLOQ.</Text>
+            <Text style={[styles.meta, styles.grow]}>
+              {list.blockedSpots} place{list.blockedSpots > 1 ? 's' : ''} bloquée
+              {list.blockedSpots > 1 ? 's' : ''}
+            </Text>
+          </View>
+        ) : null}
+        {withdrawn.length ? (
+          <Text style={styles.meta}>
+            Désistées :{' '}
+            {withdrawn.map((r) => r.players.map((p) => p.lastName).join(' / ')).join(', ')}
+          </Text>
+        ) : null}
+
+        <Text style={styles.section}>AJOUTER UNE PAIRE</Text>
+        <Choices options={STATUSES} value={status} onChange={setStatus} />
+        {pair.map((p, i) => (
+          <PlayerFields
+            key={i === 0 ? 'a' : 'b'}
+            title={`JOUEUR ${i + 1}`}
+            value={p}
+            onChange={(v) => setPair(pair.map((x, j) => (j === i ? v : x)))}
+          />
+        ))}
+        <Button label="Ajouter la paire" arrow onPress={add} />
+        {Platform.OS === 'web' ? (
+          <Button label="Imprimer la liste" variant="contour" onPress={() => window.print()} />
+        ) : null}
+        <Button
+          label="Retour au tournoi"
+          variant="discret"
+          onPress={() =>
+            router.replace({ pathname: '/tournoi/[id]', params: { id: tournamentId } })
+          }
+        />
+      </ScrollView>
+    </SafeAreaView>
+  )
+}
+
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: colors.papier },
+  content: { padding: 20, gap: 12, maxWidth: 720, width: '100%' },
+  header: {
+    borderBottomWidth: rules.section,
+    borderColor: colors.encre,
+    paddingBottom: 12,
+    gap: 6,
+  },
+  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
+  title: { fontFamily: fonts.display, fontSize: 48, color: colors.encre },
+  section: {
+    fontFamily: fonts.monoBold,
+    fontSize: 12,
+    letterSpacing: 0.7,
+    color: colors.grisTexte,
+    marginTop: 8,
+    borderBottomWidth: rules.ligne,
+    borderColor: colors.encre,
+    paddingBottom: 8,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderBottomWidth: rules.ligne,
+    borderColor: colors.encre,
+    paddingVertical: 10,
+  },
+  tag: { fontFamily: fonts.display, fontSize: 22, color: colors.encre, width: 64 },
+  tagWc: { color: colors.piste },
+  name: {
+    fontFamily: fonts.monoMedium,
+    fontSize: 14,
+    color: colors.encre,
+    textTransform: 'uppercase',
+  },
+  weight: { fontFamily: fonts.display, fontSize: 22, color: colors.encre },
+  panel: {
+    gap: 10,
+    padding: 12,
+    backgroundColor: colors.blanc,
+    borderWidth: rules.ligne,
+    borderColor: colors.encre,
+  },
+  playerForm: { gap: 8 },
+  inline: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
+  grow: { flex: 1 },
+  meta: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.grisTexte },
+  error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
+})

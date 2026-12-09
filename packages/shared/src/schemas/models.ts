@@ -61,6 +61,7 @@ export const eventSchema = z.object({
   matchFormat: matchFormatSchema,
   drawFormat: z.string().nullable(),
   maxTeams: z.number().int().min(2).max(128),
+  blockedSpots: z.number().int().min(0),
   priceCents: z.number().int().min(0),
 })
 

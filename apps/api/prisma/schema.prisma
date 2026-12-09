@@ -303,6 +303,8 @@ model Event {
   /// Format de tableau (TDL, TEE, TMC, POULES…) ; choisi plus tard (PJA-25).
   drawFormat   String?
   maxTeams     Int
+  /// Places réservées par le JAP (futures WC, invités du club), libérables à tout moment.
+  blockedSpots Int        @default(0)
   /// Prix d'inscription par paire, en centimes.
   priceCents   Int        @default(0)
   startsAt     DateTime?
@@ -375,6 +377,8 @@ model TeamMember {
 
 enum RegistrationStatus {
   CONFIRMED
+  /// Inscrite au tableau de qualification.
+  QUALIFYING
   WAITLIST
   WITHDRAWN
   WILDCARD
