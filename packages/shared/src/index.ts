@@ -1,6 +1,7 @@
 export * from './i18n'
 export * from './monthly-report'
 export * from './print'
+export * from './remote'
 export * from './schemas/animations'
 export * from './schemas/circuits'
 export * from './schemas/clubs'

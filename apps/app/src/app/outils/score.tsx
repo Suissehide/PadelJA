@@ -9,6 +9,7 @@ import {
 import { useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { SitePage, site } from '@/components/Site'
+import { useRemoteButton } from '@/lib/remote'
 
 /** Compteur de score (PJA-95) : même moteur que la saisie point par point de l'app (point décisif, super jeu décisif). */
 export default function ScoreCounter() {
@@ -16,6 +17,7 @@ export default function ScoreCounter() {
   const [points, setPoints] = useState<Side[]>([])
   const s = liveScore(code, points)
   const add = (side: Side) => !s.winner && setPoints([...points, side])
+  useRemoteButton(!s.winner, (a) => setPoints((p) => (a === 'undo' ? p.slice(0, -1) : [...p, a])))
   const sets = (side: Side) => s.sets.map((x) => x[side]).join('  ')
 
   return (

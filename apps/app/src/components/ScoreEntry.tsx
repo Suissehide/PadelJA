@@ -7,8 +7,9 @@ import {
   validateScore,
 } from '@padelja/fft-rules'
 import { useState } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 import { api, errorMessage } from '@/lib/api'
+import { useRemoteButton } from '@/lib/remote'
 
 // ponytail: identifiant d'opération pseudo-aléatoire, suffisant contre le rejeu ; expo-crypto si la synchro hors ligne arrive
 export const operationId = () =>
@@ -40,6 +41,9 @@ export function ScoreEntry({ tournamentId, match, teamA, teamB, format, onSaved 
   const shown = live ? live.sets : sets.filter((x, i) => i === 0 || x.a || x.b)
   const check = code ? validateScore(code, shown) : null
   const [error, setError] = useState<string | null>(null)
+  useRemoteButton(!!live && !live.winner, (a) =>
+    setPoints((p) => (a === 'undo' ? (p ?? []).slice(0, -1) : [...(p ?? []), a])),
+  )
   const [wo, setWo] = useState<{
     kind: 'WALKOVER' | 'RETIREMENT' | 'DISQUALIFIED'
     winner: 'a' | 'b'
@@ -160,6 +164,12 @@ export function ScoreEntry({ tournamentId, match, teamA, teamB, format, onSaved 
             variant="discret"
             onPress={() => setPoints((points ?? []).slice(0, -1))}
           />
+          {Platform.OS === 'web' ? (
+            <Text style={styles.meta}>
+              Bouton Bluetooth : clic = gauche, double-clic = droite, appui long = annuler (ou
+              flèches gauche, droite et retour).
+            </Text>
+          ) : null}
         </View>
       ) : (
         <>
