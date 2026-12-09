@@ -53,7 +53,10 @@ export const convocationChannelSchema = z.enum(['EMAIL', 'WHATSAPP'])
 export const convocationTeamSchema = z.object({
   teamId: z.string(),
   team: z.string(),
+  eventId: z.string(),
   eventLabel: z.string(),
+  /** Pointage à l'accueil (le JAP compare avec le jour du match). */
+  checkedInAt: z.iso.datetime().nullable(),
   emails: z.array(z.string()),
   phone: z.string().nullable(),
   match: z
@@ -74,6 +77,8 @@ export const convocationsSchema = z.object({
   tournament: z.string(),
   teams: z.array(convocationTeamSchema),
 })
+
+export const checkInSchema = z.object({ teamId: z.string(), present: z.boolean() })
 
 export const sendConvocationsSchema = z.object({
   teamIds: z.array(z.string()).min(1),

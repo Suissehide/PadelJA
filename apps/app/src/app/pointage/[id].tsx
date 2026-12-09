@@ -1,0 +1,188 @@
+import { Button, colors, Field, fonts, rules, touch } from '@padelja/design-system'
+import type { ConvocationTeam } from '@padelja/shared'
+import { useLocalSearchParams } from 'expo-router'
+import { useCallback, useEffect, useState } from 'react'
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { api, errorMessage } from '@/lib/api'
+import { openWhatsApp } from '@/lib/whatsapp'
+
+const hhmm = (iso: string) =>
+  new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+const sameDay = (a: string, b: string) => new Date(a).toDateString() === new Date(b).toDateString()
+
+/** Pointage à l'accueil : qui est là pour le prochain tour, alerte de retard, relance et forfait (id = tournoi). */
+export default function CheckInScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>()
+  const [teams, setTeams] = useState<ConvocationTeam[]>([])
+  const [search, setSearch] = useState('')
+  const [delay, setDelay] = useState('10')
+  const [now, setNow] = useState(Date.now())
+  const [error, setError] = useState<string | null>(null)
+
+  const load = useCallback(async () => {
+    const res = await api.GET('/tournaments/{tournamentId}/convocations', {
+      params: { path: { tournamentId: id } },
+    })
+    if (!res.data) return setError(errorMessage(res.error))
+    setTeams(res.data.teams)
+  }, [id])
+  useEffect(() => {
+    load()
+    const timer = setInterval(() => setNow(Date.now()), 30_000)
+    return () => clearInterval(timer)
+  }, [load])
+
+  async function toggle(t: ConvocationTeam, present: boolean) {
+    const res = await api.POST('/tournaments/{tournamentId}/convocations/check-in', {
+      params: { path: { tournamentId: id } },
+      body: { teamId: t.teamId, present },
+    })
+    if (!res.data) return setError(errorMessage(res.error))
+    setTeams(res.data.teams)
+  }
+
+  async function forfeit(t: ConvocationTeam) {
+    const res = await api.POST('/tournaments/{tournamentId}/events/{eventId}/draw/forfeit', {
+      params: { path: { tournamentId: id, eventId: t.eventId } },
+      body: { teamId: t.teamId, justified: false, reason: 'Absente au pointage' },
+    })
+    if (!res.data) return setError(errorMessage(res.error))
+    load()
+  }
+
+  const waiting = teams.filter((t) => t.match)
+  const present = (t: ConvocationTeam) =>
+    // Pointage valable pour la journée en cours
+    !!(t.checkedInAt && sameDay(t.checkedInAt, new Date(now).toISOString()))
+  const late = (t: ConvocationTeam) =>
+    !present(t) && !!t.match && now > Date.parse(t.match.scheduledAt) + Number(delay || 0) * 60_000
+  // Prochain tour : le plus tôt des créneaux où une paire n'est pas encore pointée
+  const next = waiting
+    .filter((t) => !present(t))
+    .map((t) => t.match?.scheduledAt ?? '')
+    .sort()[0]
+  const round = waiting.filter((t) => t.match?.scheduledAt === next)
+  const q = search.trim().toLowerCase()
+  const shown = waiting
+    .filter((t) => !q || t.team.toLowerCase().includes(q))
+    .sort((a, b) => (a.match?.scheduledAt ?? '').localeCompare(b.match?.scheduledAt ?? ''))
+
+  return (
+    <SafeAreaView style={styles.page}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.header}>
+          <Text style={styles.kicker}>
+            {next ? `PROCHAIN TOUR ${hhmm(next)} · ` : ''}
+            {round.filter(present).length} PRÉSENTES · {round.filter((t) => !present(t)).length}{' '}
+            ATTENDUES · {waiting.filter(late).length} EN RETARD
+          </Text>
+          <Text style={styles.title}>Pointage</Text>
+        </View>
+        <View style={styles.inline}>
+          <View style={styles.grow}>
+            <Field
+              label="Rechercher une paire"
+              value={search}
+              onChangeText={setSearch}
+              autoCapitalize="characters"
+            />
+          </View>
+          <View style={styles.small}>
+            <Field
+              label="Alerte (min)"
+              value={delay}
+              onChangeText={setDelay}
+              keyboardType="number-pad"
+            />
+          </View>
+        </View>
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {shown.map((t) => {
+          const ok = present(t)
+          const isLate = late(t)
+          return (
+            <View key={t.teamId} style={[styles.row, isLate && styles.rowLate]}>
+              <Pressable
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: ok }}
+                onPress={() => toggle(t, !ok)}
+                style={[styles.check, ok && styles.checkOn]}
+              >
+                <Text style={[styles.checkText, ok && styles.checkTextOn]}>{ok ? '✓' : ''}</Text>
+              </Pressable>
+              <View style={styles.grow}>
+                <Text style={styles.label}>{t.team}</Text>
+                <Text style={styles.meta}>
+                  {t.match ? `${hhmm(t.match.scheduledAt)} · ${t.match.court ?? '—'} · ` : ''}
+                  {t.eventLabel} · {t.match?.label}
+                </Text>
+                {isLate ? <Text style={styles.error}>Absente à l’heure de convocation</Text> : null}
+              </View>
+              {isLate && t.match ? (
+                <View style={styles.actions}>
+                  <Button
+                    label="Relancer"
+                    variant="contour"
+                    onPress={() =>
+                      openWhatsApp(
+                        t.phone,
+                        `Vous êtes attendus à l’accueil pour votre match de ${hhmm(t.match?.scheduledAt ?? '')}.`,
+                      )
+                    }
+                  />
+                  <Button label="Forfait" variant="discret" onPress={() => forfeit(t)} />
+                </View>
+              ) : null}
+            </View>
+          )
+        })}
+      </ScrollView>
+    </SafeAreaView>
+  )
+}
+
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: colors.papier },
+  content: { padding: 20, gap: 12, maxWidth: 820, width: '100%', alignSelf: 'center' },
+  header: {
+    borderBottomWidth: rules.section,
+    borderColor: colors.encre,
+    paddingBottom: 12,
+    gap: 6,
+  },
+  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
+  title: { fontFamily: fonts.display, fontSize: 48, color: colors.encre },
+  inline: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
+  grow: { flex: 1, gap: 2 },
+  small: { width: 120 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderBottomWidth: rules.ligne,
+    borderColor: colors.grisFond,
+    paddingVertical: 8,
+  },
+  rowLate: { borderLeftWidth: 4, borderLeftColor: colors.alerte, paddingLeft: 8 },
+  check: {
+    width: touch,
+    height: touch,
+    borderWidth: 2,
+    borderColor: colors.encre,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkOn: { backgroundColor: colors.encre },
+  checkText: { fontFamily: fonts.monoBold, fontSize: 22, color: colors.encre },
+  checkTextOn: { color: colors.papier },
+  actions: { gap: 6 },
+  label: {
+    fontFamily: fonts.monoMedium,
+    fontSize: 15,
+    color: colors.encre,
+    textTransform: 'uppercase',
+  },
+  meta: { fontFamily: fonts.mono, fontSize: 13, color: colors.grisTexte },
+  error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
+})

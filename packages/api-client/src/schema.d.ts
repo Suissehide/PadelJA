@@ -612,6 +612,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tournaments/{tournamentId}/convocations/check-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ConvocationsController_checkIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tournaments/{tournamentId}/events/{eventId}/imports/preview": {
         parameters: {
             query?: never;
@@ -3038,7 +3054,10 @@ export interface operations {
                         teams: {
                             teamId: string;
                             team: string;
+                            eventId: string;
                             eventLabel: string;
+                            /** Format: date-time */
+                            checkedInAt: string | null;
                             emails: string[];
                             phone: string | null;
                             match: {
@@ -3092,6 +3111,60 @@ export interface operations {
                             text: string;
                             phone: string | null;
                             emails: number;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    ConvocationsController_checkIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    teamId: string;
+                    present: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        tournament: string;
+                        teams: {
+                            teamId: string;
+                            team: string;
+                            eventId: string;
+                            eventLabel: string;
+                            /** Format: date-time */
+                            checkedInAt: string | null;
+                            emails: string[];
+                            phone: string | null;
+                            match: {
+                                id: string;
+                                label: string;
+                                /** Format: date-time */
+                                scheduledAt: string;
+                                court: string | null;
+                                opponent: string | null;
+                            } | null;
+                            /** @enum {string} */
+                            status: "NONE" | "TODO" | "SENT" | "READ" | "STALE";
+                            /** Format: date-time */
+                            sentAt: string | null;
+                            /** Format: date-time */
+                            readAt: string | null;
                         }[];
                     };
                 };

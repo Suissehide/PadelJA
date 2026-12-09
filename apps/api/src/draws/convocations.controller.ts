@@ -1,6 +1,11 @@
 import { Controller, Get, Param, Post } from '@nestjs/common'
 import { ApiTags } from '@nestjs/swagger'
-import { convocationsSchema, sendConvocationsSchema, sentConvocationsSchema } from '@padelja/shared'
+import {
+  checkInSchema,
+  convocationsSchema,
+  sendConvocationsSchema,
+  sentConvocationsSchema,
+} from '@padelja/shared'
 import type { z } from 'zod'
 import { CurrentUser, TournamentRoles } from '../auth/auth.decorators'
 import type { AuthUser } from '../auth/auth.types'
@@ -29,5 +34,17 @@ export class ConvocationsController {
     @CurrentUser() user: AuthUser,
   ) {
     return this.convocations.send(tournamentId, user.id, body.teamIds, body.channel)
+  }
+
+  /** Pointage à l'accueil : présente ou non pour son prochain match. */
+  @Post('check-in')
+  @TournamentRoles('ASSISTANT')
+  @ZodResponse(convocationsSchema)
+  checkIn(
+    @Param('tournamentId') tournamentId: string,
+    @ZodBody(checkInSchema) body: z.infer<typeof checkInSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.convocations.checkIn(tournamentId, user.id, body.teamId, body.present)
   }
 }

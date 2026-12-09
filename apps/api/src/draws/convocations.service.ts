@@ -26,13 +26,18 @@ export class ConvocationsService {
     const teamIds = [...new Set(v.matches.flatMap((m) => [m.teamAId, m.teamBId]))].filter(
       (x): x is string => !!x,
     )
-    const [teams, convs] = await Promise.all([
+    const [teams, convs, regs] = await Promise.all([
       this.prisma.team.findMany({
         where: { id: { in: teamIds } },
         include: { members: { include: { player: true }, orderBy: { position: 'asc' } } },
       }),
       this.prisma.convocation.findMany({ where: { tournamentId }, orderBy: { createdAt: 'asc' } }),
+      this.prisma.registration.findMany({
+        where: { teamId: { in: teamIds }, event: { tournamentId } },
+        select: { teamId: true, checkedInAt: true },
+      }),
     ])
+    const checkedIn = new Map(regs.map((r) => [r.teamId, r.checkedInAt]))
     const last = new Map(convs.map((c) => [c.teamId, c]))
     const upcoming = v.matches
       .filter((m) => m.scheduledAt && TO_PLAY.has(m.status))
@@ -55,7 +60,9 @@ export class ConvocationsService {
       return {
         teamId: tm.id,
         team: tm.members.map((x) => x.player.lastName).join(' / '),
+        eventId: any?.eventId ?? '',
         eventLabel: any?.eventLabel ?? '',
+        checkedInAt: checkedIn.get(tm.id)?.toISOString() ?? null,
         emails: tm.members.flatMap((x) => (x.player.email ? [x.player.email] : [])),
         phone: tm.members.find((x) => x.player.phone)?.player.phone ?? null,
         match: m?.scheduledAt
@@ -122,6 +129,24 @@ export class ConvocationsService {
       },
     })
     return { sent }
+  }
+
+  /** Pointage d'une paire à l'accueil (ou annulation). */
+  async checkIn(tournamentId: string, userId: string, teamId: string, present: boolean) {
+    const { count } = await this.prisma.registration.updateMany({
+      where: { teamId, event: { tournamentId } },
+      data: { checkedInAt: present ? new Date() : null },
+    })
+    if (!count) throw new NotFoundException({ code: 'NOT_FOUND', message: 'Paire introuvable' })
+    await this.prisma.tournamentLog.create({
+      data: {
+        tournamentId,
+        userId,
+        action: present ? 'team.checked_in' : 'team.check_in_cancelled',
+        details: { teamId },
+      },
+    })
+    return this.list(tournamentId)
   }
 
   /** Ouverture du lien par un joueur : accusé de lecture et horaire à jour. */
