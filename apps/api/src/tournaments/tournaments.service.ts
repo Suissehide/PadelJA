@@ -185,6 +185,7 @@ export class TournamentsService {
     return toEventDto(event)
   }
 
+  /** Champs de l’épreuve, formule comprise. */
   async updateEvent(id: string, eventId: string, userId: string, input: UpdateEventInput) {
     const t = await this.editableForEvents(id)
     const event = await this.eventOf(id, eventId)

@@ -307,11 +307,26 @@ export default function EventScreen() {
           <Button label="Calculer" variant="contour" onPress={seed} disabled={!nc.men} />
         </View>
 
-        <Button
-          label="Poules"
-          variant="contour"
-          onPress={() => router.push({ pathname: '/poules/[id]', params: { id, tournamentId } })}
-        />
+        <View style={styles.inline}>
+          <View style={styles.grow}>
+            <Button
+              label={event.drawFormat ? `Formule : ${event.drawFormat}` : 'Choisir la formule'}
+              variant="contour"
+              onPress={() =>
+                router.push({ pathname: '/formule/[id]', params: { id, tournamentId } })
+              }
+            />
+          </View>
+          <View style={styles.grow}>
+            <Button
+              label="Poules"
+              variant="contour"
+              onPress={() =>
+                router.push({ pathname: '/poules/[id]', params: { id, tournamentId } })
+              }
+            />
+          </View>
+        </View>
 
         <Text style={styles.section}>INSCRITS</Text>
         {active.map((r) => (

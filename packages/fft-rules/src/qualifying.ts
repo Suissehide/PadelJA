@@ -74,7 +74,9 @@ export function playQualifying(
 ) {
   const { final, finalPlacement, section, sections } = generateQualifying(format, orderedIds, seed)
   const matches = new Map<string, number>()
+  const sequence: { a: string; b: string }[] = []
   const count = (played: { a: string; b: string }[]) => {
+    sequence.push(...played)
     for (const m of played) for (const t of [m.a, m.b]) matches.set(t, (matches.get(t) ?? 0) + 1)
   }
   const places = new Map<string, number>()
@@ -113,5 +115,5 @@ export function playQualifying(
   const { played, places: fp } = playDraw(final, resolved, pick)
   count(played)
   for (const [team, rank] of fp) places.set(team, rank)
-  return { places, matches }
+  return { places, matches, sequence }
 }

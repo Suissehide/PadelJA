@@ -58,7 +58,10 @@ export const eventInputSchema = z.object({
   blockedSpots: z.number().int().min(0).max(64).default(0),
   priceCents: z.number().int().min(0).max(100_000).default(0),
 })
-export const updateEventSchema = eventInputSchema.partial()
+export const updateEventSchema = eventInputSchema.partial().extend({
+  /** Formule choisie (identifiant de la suggestion : TMC-16, POOLS_TMC-4+4…). */
+  drawFormat: z.string().max(60).nullable().optional(),
+})
 
 const tournamentFields = {
   name: z.string().trim().min(1).max(120),

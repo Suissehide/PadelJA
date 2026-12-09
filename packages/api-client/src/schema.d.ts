@@ -1524,6 +1524,7 @@ export interface operations {
                     blockedSpots?: number;
                     /** @default 0 */
                     priceCents?: number;
+                    drawFormat?: string | null;
                 };
             };
         };

@@ -2739,6 +2739,11 @@
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 100000
+                  },
+                  "drawFormat": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 60
                   }
                 }
               }
