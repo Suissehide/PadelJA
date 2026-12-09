@@ -10,6 +10,8 @@ export const setMatchScoreSchema = z.object({
   version: z.number().int().min(0),
   /** UUID de l'opération côté app : un rejeu ne crée pas de doublon. */
   operationId: z.string().min(8).max(64),
+  /** Heure de l'appareil à la saisie (PJA-89). */
+  at: z.iso.datetime().optional(),
 })
 
 export const drawMatchSchema = z.object({
@@ -53,7 +55,12 @@ export const matchEventSchema = z.object({
 export type DrawView = z.infer<typeof drawViewSchema>
 export type DrawMatch = z.infer<typeof drawMatchSchema>
 
-const operation = { version: z.number().int().min(0), operationId: z.string().min(8).max(64) }
+const operation = {
+  version: z.number().int().min(0),
+  operationId: z.string().min(8).max(64),
+  /** Heure de l'appareil au moment du geste (PJA-89) : conservée hors ligne, recalée à la synchro. */
+  at: z.iso.datetime().optional(),
+}
 
 /** W.O., abandon (score partiel conservé) ou disqualification sur un match. */
 export const walkoverSchema = z.object({
@@ -260,3 +267,11 @@ export const drawMoveLogSchema = z.object({
   createdAt: z.iso.datetime(),
 })
 export type DrawMoveResult = z.infer<typeof drawMoveResultSchema>
+
+/** Correction manuelle des heures d'un match par le JAP (PJA-89). */
+export const matchTimesSchema = z
+  .object({ startedAt: z.iso.datetime(), finishedAt: z.iso.datetime().nullable() })
+  .refine((v) => !v.finishedAt || v.finishedAt > v.startedAt, {
+    message: 'La fin précède le début',
+    path: ['finishedAt'],
+  })

@@ -122,7 +122,12 @@ let headersFor: () => Promise<Record<string, string>> = async () => ({})
 
 /** Branche le hors ligne sur le client d'API. `headers` : en-têtes d'auth à rejouer avec la file. */
 export function offlineMiddleware(headers: () => Promise<Record<string, string>>): Middleware {
-  headersFor = async () => ({ 'content-type': 'application/json', ...(await headers()) })
+  // x-sent-at : horloge de l'appareil à l'envoi réel, pour recaler les heures saisies hors ligne (PJA-89)
+  headersFor = async () => ({
+    'content-type': 'application/json',
+    'x-sent-at': new Date().toISOString(),
+    ...(await headers()),
+  })
   return {
     async onRequest({ request }) {
       if (request.method !== 'GET') bodies.set(request, await request.clone().text())

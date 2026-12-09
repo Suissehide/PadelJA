@@ -78,6 +78,7 @@ export class PublicService {
           status: m.status,
           court: m.courtId ? (courts.get(m.courtId) ?? null) : null,
           scheduledAt: m.scheduledAt,
+          startedAt: m.startedAt,
         })),
       events: await Promise.all(
         t.events.map(async (e) => ({

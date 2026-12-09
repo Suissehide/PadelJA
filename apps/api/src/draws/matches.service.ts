@@ -28,6 +28,18 @@ type Found = Awaited<ReturnType<MatchesService['find']>>
 const OPEN = ['PENDING', 'READY', 'CALLED', 'IN_PROGRESS'] as const
 
 /** Résultat d'un match (poule ou tableau) : score, W.O., abandon, non disputé, annulation, forfait. */
+/**
+ * Heure d'un geste du JAP (PJA-89) : celle de l'appareil (`at`), recalée de l'écart entre son horloge et
+ * celle du serveur mesuré à l'envoi (`x-sent-at`), bornée aux 12 dernières heures ; sinon l'heure du serveur.
+ */
+export function deviceTime(at?: string, sentAt?: string, now = Date.now()): Date {
+  const t = at ? Date.parse(at) : Number.NaN
+  if (Number.isNaN(t)) return new Date(now)
+  const sent = sentAt ? Date.parse(sentAt) : Number.NaN
+  const fixed = t + (Number.isNaN(sent) ? 0 : now - sent)
+  return fixed > now || fixed < now - 12 * 3_600_000 ? new Date(now) : new Date(fixed)
+}
+
 @Injectable()
 export class MatchesService {
   constructor(
@@ -117,6 +129,7 @@ export class MatchesService {
     matchId: string,
     userId: string | null,
     input: z.infer<typeof setMatchScoreSchema>,
+    sentAt?: string,
   ) {
     return this.apply(
       tournamentId,
@@ -134,7 +147,7 @@ export class MatchesService {
           winnerId: check.winner === 'a' ? m.teamAId : m.teamBId,
           status: 'FINISHED',
           walkoverReason: null,
-          finishedAt: correction ? m.finishedAt : new Date(),
+          finishedAt: correction ? m.finishedAt : deviceTime(input.at, sentAt),
           // Saisie des joueurs (QR) réglée par ce score
           proposedScore: Prisma.DbNull,
           proposedBy: null,
@@ -150,6 +163,7 @@ export class MatchesService {
     matchId: string,
     userId: string,
     input: z.infer<typeof startMatchSchema>,
+    sentAt?: string,
   ) {
     const court = await this.prisma.court.findFirst({
       where: {
@@ -195,7 +209,11 @@ export class MatchesService {
             code: 'ALREADY_STARTED',
             message: 'Match déjà lancé ou terminé',
           })
-        return { status: 'IN_PROGRESS', courtId: input.courtId, startedAt: new Date() }
+        return {
+          status: 'IN_PROGRESS',
+          courtId: input.courtId,
+          startedAt: deviceTime(input.at, sentAt),
+        }
       },
     )
     // Appel par SMS en tâche de fond : le lancement ne dépend pas du fournisseur
@@ -241,6 +259,7 @@ export class MatchesService {
     matchId: string,
     userId: string,
     input: z.infer<typeof walkoverSchema>,
+    sentAt?: string,
   ) {
     return this.apply(tournamentId, matchId, userId, input, input.kind, (m) => ({
       status: 'WALKOVER',
@@ -254,7 +273,7 @@ export class MatchesService {
         justified: input.justified,
         reason: input.reason,
       }),
-      finishedAt: new Date(),
+      finishedAt: deviceTime(input.at, sentAt),
     }))
   }
 
@@ -373,6 +392,43 @@ export class MatchesService {
     })
     this.live.publish(tournamentId, 'match.finished')
     return { walkovers: (await count()) - before }
+  }
+
+  /** Correction des heures par le JAP (PJA-89), journalisée avant / après. */
+  async setTimes(
+    tournamentId: string,
+    matchId: string,
+    userId: string,
+    input: { startedAt: string; finishedAt: string | null },
+  ) {
+    const m = await this.find(tournamentId, matchId)
+    await this.prisma.$transaction([
+      this.prisma.match.update({
+        where: { id: m.id },
+        data: {
+          startedAt: new Date(input.startedAt),
+          finishedAt: input.finishedAt ? new Date(input.finishedAt) : null,
+          version: { increment: 1 },
+        },
+      }),
+      this.prisma.matchEvent.create({
+        data: {
+          operationId: randomUUID(),
+          matchId: m.id,
+          userId,
+          type: 'TIMES_CORRECTED',
+          payload: {
+            before: {
+              startedAt: m.startedAt?.toISOString() ?? null,
+              finishedAt: m.finishedAt?.toISOString() ?? null,
+            },
+            after: input,
+          },
+        },
+      }),
+    ])
+    this.live.publish(tournamentId, 'schedule.changed', matchId)
+    return this.dto(await this.find(tournamentId, matchId))
   }
 
   async events(tournamentId: string, matchId: string) {

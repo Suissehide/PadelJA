@@ -1092,6 +1092,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tournaments/{tournamentId}/matches/{matchId}/times": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["MatchesController_setTimes"];
+        trace?: never;
+    };
     "/tournaments/{tournamentId}/matches/{matchId}/start": {
         parameters: {
             query?: never;
@@ -5986,6 +6002,57 @@ export interface operations {
                     }[];
                     version: number;
                     operationId: string;
+                    /** Format: date-time */
+                    at?: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        stageId: string;
+                        round: number;
+                        order: number;
+                        teamAId: string | null;
+                        teamBId: string | null;
+                        courtId: string | null;
+                        /** @enum {string} */
+                        status: "PENDING" | "READY" | "CALLED" | "IN_PROGRESS" | "FINISHED" | "WALKOVER" | "NOT_PLAYED";
+                        score: {
+                            a: number;
+                            b: number;
+                            tbA?: number;
+                            tbB?: number;
+                        }[] | null;
+                        winnerId: string | null;
+                        version: number;
+                    };
+                };
+            };
+        };
+    };
+    MatchesController_setTimes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                matchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date-time */
+                    startedAt: string;
+                    /** Format: date-time */
+                    finishedAt: string | null;
                 };
             };
         };
@@ -6033,6 +6100,8 @@ export interface operations {
                 "application/json": {
                     version: number;
                     operationId: string;
+                    /** Format: date-time */
+                    at?: string;
                     courtId: string;
                     underRest?: string;
                 };
@@ -6082,6 +6151,8 @@ export interface operations {
                 "application/json": {
                     version: number;
                     operationId: string;
+                    /** Format: date-time */
+                    at?: string;
                     /** @enum {string} */
                     winner: "a" | "b";
                     /** @enum {string} */
@@ -6141,6 +6212,8 @@ export interface operations {
                 "application/json": {
                     version: number;
                     operationId: string;
+                    /** Format: date-time */
+                    at?: string;
                 };
             };
         };
@@ -6188,6 +6261,8 @@ export interface operations {
                 "application/json": {
                     version: number;
                     operationId: string;
+                    /** Format: date-time */
+                    at?: string;
                 };
             };
         };
@@ -6368,6 +6443,13 @@ export interface operations {
                             durationMin: number;
                             restMin: number;
                         }[];
+                        durations: {
+                            format: string;
+                            defaultMin: number;
+                            realMin: number | null;
+                            samples: number;
+                            applied: boolean;
+                        }[];
                     };
                 };
             };
@@ -6436,6 +6518,13 @@ export interface operations {
                             final: boolean;
                             durationMin: number;
                             restMin: number;
+                        }[];
+                        durations: {
+                            format: string;
+                            defaultMin: number;
+                            realMin: number | null;
+                            samples: number;
+                            applied: boolean;
                         }[];
                     };
                 };
@@ -7306,6 +7395,8 @@ export interface operations {
                             court: string | null;
                             /** Format: date-time */
                             scheduledAt: string | null;
+                            /** Format: date-time */
+                            startedAt?: string | null;
                         }[];
                         events: {
                             id: string;
@@ -7813,6 +7904,8 @@ export interface operations {
                             court: string | null;
                             /** Format: date-time */
                             scheduledAt: string | null;
+                            /** Format: date-time */
+                            startedAt?: string | null;
                         }[];
                         events: {
                             id: string;

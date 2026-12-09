@@ -62,7 +62,12 @@ export default function CourtsScreen() {
   async function acceptScore(p: PendingScores[number]) {
     const res = await api.PUT('/tournaments/{tournamentId}/matches/{matchId}/score', {
       params: { path: { tournamentId: id, matchId: p.matchId } },
-      body: { score: p.score, version: p.version, operationId: operationId() },
+      body: {
+        at: new Date().toISOString(),
+        score: p.score,
+        version: p.version,
+        operationId: operationId(),
+      },
     })
     setError(res.data ? null : errorMessage(res.error))
     load()
@@ -77,6 +82,7 @@ export default function CourtsScreen() {
     const res = await api.POST('/tournaments/{tournamentId}/matches/{matchId}/start', {
       params: { path: { tournamentId: id, matchId } },
       body: {
+        at: new Date().toISOString(),
         version: m.version,
         operationId: operationId(),
         courtId,

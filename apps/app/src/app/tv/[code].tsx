@@ -167,6 +167,9 @@ export default function TvScreen() {
                 {m ? (
                   <Text style={styles.small}>
                     {m.eventLabel} · {m.label}
+                    {m.startedAt
+                      ? ` · ${Math.max(0, Math.round((Date.now() - Date.parse(m.startedAt)) / 60_000))} min`
+                      : ''}
                   </Text>
                 ) : null}
               </View>

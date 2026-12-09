@@ -14,6 +14,7 @@ api.use({
     for (const [name, value] of Object.entries(await authHeaders()))
       request.headers.set(name, value)
     if (devUserId) request.headers.set('x-dev-user-id', devUserId)
+    request.headers.set('x-sent-at', new Date().toISOString())
     const as = await impersonation()
     if (as) request.headers.set('x-impersonate', as.userId)
     return new Request(request, { credentials: 'include' })

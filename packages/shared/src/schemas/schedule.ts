@@ -39,6 +39,19 @@ export const scheduleViewSchema = z.object({
   dayEndsAt: z.string(),
   courts: z.array(z.object({ id: z.string(), name: z.string(), central: z.boolean() })),
   matches: z.array(scheduleMatchSchema),
+  /**
+   * Durées réelles par format (PJA-89) : moyenne des matchs terminés du tournoi ; appliquée au planning
+   * quand l'écart avec la durée par défaut dépasse 10 % (au moins 3 matchs).
+   */
+  durations: z.array(
+    z.object({
+      format: z.string(),
+      defaultMin: z.number().int(),
+      realMin: z.number().int().nullable(),
+      samples: z.number().int(),
+      applied: z.boolean(),
+    }),
+  ),
 })
 
 export const saveScheduleSchema = z.object({
@@ -209,6 +222,8 @@ export const publicLiveSchema = z.object({
       status: matchStatusSchema,
       court: z.string().nullable(),
       scheduledAt: z.iso.datetime().nullable(),
+      /** Chronomètre du mode TV (PJA-89). */
+      startedAt: z.iso.datetime().nullable().optional(),
     }),
   ),
   events: z.array(

@@ -51,10 +51,37 @@ export class ScheduleService {
       teams.map((tm) => [tm.id, tm.members.map((m) => printName(m.player, pub)).join(' / ')]),
     )
 
+    // Durées réelles par format, sur les matchs joués du tournoi (W.O. exclus)
+    const played = new Map<string, number[]>()
+    for (const e of t.events)
+      for (const st of e.stages)
+        for (const m of st.matches)
+          if (m.status === 'FINISHED' && m.startedAt && m.finishedAt)
+            played.set(e.matchFormat, [
+              ...(played.get(e.matchFormat) ?? []),
+              (m.finishedAt.getTime() - m.startedAt.getTime()) / 60_000,
+            ])
+    const durations = [...new Set(t.events.map((e) => e.matchFormat))].map((format) => {
+      const defaultMin = getMatchFormat(format as MatchFormatCode).durationMin
+      const samples = played.get(format) ?? []
+      const realMin = samples.length
+        ? Math.round(samples.reduce((a, b) => a + b, 0) / samples.length)
+        : null
+      const applied =
+        realMin !== null && samples.length >= 3 && Math.abs(realMin - defaultMin) / defaultMin > 0.1
+      return { format, defaultMin, realMin, samples: samples.length, applied }
+    })
+    const durationOf = (format: string) => {
+      const d = durations.find((x) => x.format === format)
+      return d?.applied && d.realMin
+        ? d.realMin
+        : getMatchFormat(format as MatchFormatCode).durationMin
+    }
+
     const matches: ScheduleMatch[] = []
     for (const event of t.events) {
       const code = event.matchFormat as MatchFormatCode
-      const timing = { durationMin: getMatchFormat(code).durationMin, restMin: minRest(code) }
+      const timing = { durationMin: durationOf(code), restMin: minRest(code) }
       const eventLabel = `${event.category} ${GENDER[event.gender]}`
       const poolIds: string[] = []
       for (const stage of event.stages) {
@@ -116,6 +143,7 @@ export class ScheduleService {
       }
     }
     return {
+      durations,
       startsOn: day(t.startsOn),
       endsOn: day(t.endsOn),
       dayStartsAt: t.dayStartsAt,

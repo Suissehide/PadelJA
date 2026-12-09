@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Post, Put } from '@nestjs/common'
+import { Controller, Get, Param, Patch, Post, Put, Req } from '@nestjs/common'
 import { ApiTags } from '@nestjs/swagger'
 import {
   drawMoveLogSchema,
@@ -12,10 +12,12 @@ import {
   matchEventSchema,
   matchOperationSchema,
   matchSchema,
+  matchTimesSchema,
   setMatchScoreSchema,
   startMatchSchema,
   walkoverSchema,
 } from '@padelja/shared'
+import type { Request } from 'express'
 import { z } from 'zod'
 import { CurrentUser, TournamentRoles } from '../auth/auth.decorators'
 import type { AuthUser } from '../auth/auth.types'
@@ -23,6 +25,12 @@ import { ZodBody, ZodResponse } from '../common/zod'
 import { BracketsService } from './brackets.service'
 import { DrawMovesService } from './draw-moves.service'
 import { MatchesService } from './matches.service'
+
+/** Horloge de l'appareil à l'envoi (PJA-89), hors du contrat OpenAPI : en-tête facultatif. */
+const sentAtOf = (req: Request) => {
+  const v = req.headers['x-sent-at']
+  return typeof v === 'string' ? v : undefined
+}
 
 @ApiTags('draws')
 @Controller('tournaments/:tournamentId/events/:eventId/draw')
@@ -123,8 +131,22 @@ export class MatchesController {
     @Param('matchId') matchId: string,
     @CurrentUser() user: AuthUser,
     @ZodBody(setMatchScoreSchema) body: z.infer<typeof setMatchScoreSchema>,
+    @Req() req: Request,
   ) {
-    return this.matches.setScore(tournamentId, matchId, user.id, body)
+    return this.matches.setScore(tournamentId, matchId, user.id, body, sentAtOf(req))
+  }
+
+  /** Correction des heures de début et de fin (PJA-89). */
+  @Patch('times')
+  @TournamentRoles('JAP')
+  @ZodResponse(matchSchema)
+  setTimes(
+    @Param('tournamentId') tournamentId: string,
+    @Param('matchId') matchId: string,
+    @CurrentUser() user: AuthUser,
+    @ZodBody(matchTimesSchema) body: z.infer<typeof matchTimesSchema>,
+  ) {
+    return this.matches.setTimes(tournamentId, matchId, user.id, body)
   }
 
   /** Lancement sur une piste libre (file de lancement). */
@@ -135,8 +157,9 @@ export class MatchesController {
     @Param('matchId') matchId: string,
     @CurrentUser() user: AuthUser,
     @ZodBody(startMatchSchema) body: z.infer<typeof startMatchSchema>,
+    @Req() req: Request,
   ) {
-    return this.matches.start(tournamentId, matchId, user.id, body)
+    return this.matches.start(tournamentId, matchId, user.id, body, sentAtOf(req))
   }
 
   /** W.O., abandon ou disqualification, avec motif (justifié ou non). */
@@ -147,8 +170,9 @@ export class MatchesController {
     @Param('matchId') matchId: string,
     @CurrentUser() user: AuthUser,
     @ZodBody(walkoverSchema) body: z.infer<typeof walkoverSchema>,
+    @Req() req: Request,
   ) {
-    return this.matches.walkover(tournamentId, matchId, user.id, body)
+    return this.matches.walkover(tournamentId, matchId, user.id, body, sentAtOf(req))
   }
 
   /** Match non disputé : ne bloque pas la clôture, rang le moins favorable pour les deux paires. */

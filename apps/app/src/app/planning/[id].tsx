@@ -7,7 +7,7 @@ import {
   schedule,
 } from '@padelja/scheduler'
 import type { ScheduleView } from '@padelja/shared'
-import { useLocalSearchParams } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -334,6 +334,20 @@ export default function PlanningScreen() {
         </View>
         <View style={styles.panel}>
           <Text style={styles.label}>En direct</Text>
+          {view.durations
+            .filter((d) => d.realMin !== null)
+            .map((d) => (
+              <Text key={d.format} style={styles.durations}>
+                {d.format} : {d.realMin} min réelles en moyenne ({d.samples} match
+                {d.samples > 1 ? 's' : ''}) pour {d.defaultMin} prévues
+                {d.applied ? ' · utilisée pour la suite du planning' : ''}
+              </Text>
+            ))}
+          <Button
+            label="Durées réelles et heures des matchs"
+            variant="discret"
+            onPress={() => router.push({ pathname: '/durees/[id]', params: { id } })}
+          />
           <Button
             label="Replanifier depuis maintenant"
             variant="contour"
@@ -512,6 +526,7 @@ export default function PlanningScreen() {
 }
 
 const styles = StyleSheet.create({
+  durations: { fontFamily: fonts.mono, fontSize: 13, color: colors.grisTexte },
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, width: '100%' },
   header: {

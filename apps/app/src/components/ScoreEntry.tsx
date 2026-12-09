@@ -60,6 +60,7 @@ export function ScoreEntry({ tournamentId, match, teamA, teamB, format, onSaved 
       await api.POST('/tournaments/{tournamentId}/matches/{matchId}/walkover', {
         params: { path },
         body: {
+          at: new Date().toISOString(),
           version: match.version,
           operationId: operationId(),
           kind: wo.kind,
@@ -111,7 +112,12 @@ export function ScoreEntry({ tournamentId, match, teamA, teamB, format, onSaved 
     if (check && !check.ok) return setError(check.error)
     const res = await api.PUT('/tournaments/{tournamentId}/matches/{matchId}/score', {
       params: { path: { tournamentId, matchId: match.id } },
-      body: { score, version: match.version, operationId: operationId() },
+      body: {
+        at: new Date().toISOString(),
+        score,
+        version: match.version,
+        operationId: operationId(),
+      },
     })
     if (!res.data) return setError(errorMessage(res.error))
     setError(null)
