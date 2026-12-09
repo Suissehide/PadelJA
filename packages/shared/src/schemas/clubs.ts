@@ -34,6 +34,8 @@ const brandFields = {
     .regex(/^(?:[a-z0-9-]+\.)+[a-z]{2,}$/, 'Nom de domaine invalide (ex. tournois.monclub.fr)')
     .nullable(),
   hidePoweredBy: z.boolean(),
+  /** Bilan mensuel envoyé le 1er du mois (PJA-107). */
+  monthlyReport: z.boolean(),
 }
 
 /** Création d'un club : impossible sans accepter le contrat de sous-traitance. */
@@ -261,3 +263,36 @@ export const sponsorStatsSchema = z.object({
   ),
 })
 export type SponsorStats = z.infer<typeof sponsorStatsSchema>
+
+// ---------- Bilan mensuel du club (PJA-107) ----------
+
+const monthFigures = z.object({
+  tournaments: z.number().int(),
+  teams: z.number().int(),
+  /** Remplissage moyen des épreuves (0 à 1). */
+  fill: z.number(),
+  onlineCents: z.number().int(),
+  onSiteCents: z.number().int(),
+  visitors: z.number().int(),
+})
+export const monthlyReportSchema = z.object({
+  /** Mois « AAAA-MM ». */
+  month: z.string(),
+  club: z.string(),
+  current: monthFigures,
+  previous: monthFigures,
+  categories: z.array(
+    z.object({ label: z.string(), teams: z.number().int(), capacity: z.number().int() }),
+  ),
+  sponsors: z.array(
+    z.object({
+      name: z.string(),
+      views: z.number().int(),
+      tvSeconds: z.number().int(),
+      clicks: z.number().int(),
+    }),
+  ),
+  /** Rien dans le mois : pas d'envoi. */
+  empty: z.boolean(),
+})
+export type MonthlyReport = z.infer<typeof monthlyReportSchema>

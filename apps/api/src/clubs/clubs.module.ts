@@ -3,6 +3,7 @@ import { ClubStatsService } from './club-stats.service'
 import { ClubsController, OrganizationsController, PublicClubController } from './clubs.controller'
 import { ClubsService } from './clubs.service'
 import { InvitationsController, RefereesController } from './invitations.controller'
+import { MonthlyReportService } from './monthly-report.service'
 import { OrganizationsService } from './organizations.service'
 
 @Module({
@@ -13,7 +14,7 @@ import { OrganizationsService } from './organizations.service'
     InvitationsController,
     RefereesController,
   ],
-  providers: [ClubsService, ClubStatsService, OrganizationsService],
+  providers: [ClubsService, ClubStatsService, OrganizationsService, MonthlyReportService],
   exports: [ClubStatsService],
 })
 export class ClubsModule {}

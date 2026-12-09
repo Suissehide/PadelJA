@@ -1,4 +1,5 @@
 export * from './i18n'
+export * from './monthly-report'
 export * from './print'
 export * from './schemas/animations'
 export * from './schemas/circuits'

@@ -52,6 +52,7 @@ const toClubDto = (c: Club) => ({
   subdomain: c.subdomain,
   customDomain: c.customDomain,
   hidePoweredBy: c.hidePoweredBy,
+  monthlyReport: c.monthlyReport,
 })
 
 /** Marque d'un club sur ses pages publiques (PJA-99) : Club Pro seulement. */

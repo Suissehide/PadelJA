@@ -40,6 +40,7 @@ export const clubSchema = z.object({
   subdomain: z.string().nullable().optional(),
   customDomain: z.string().nullable().optional(),
   hidePoweredBy: z.boolean().optional(),
+  monthlyReport: z.boolean().optional(),
 })
 
 export const tournamentSchema = z.object({

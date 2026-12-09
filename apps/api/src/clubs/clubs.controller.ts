@@ -29,6 +29,7 @@ import {
   createOrganizationSchema,
   invitationSchema,
   memberSchema,
+  monthlyReportSchema,
   myClubSchema,
   networkSchema,
   organizationSchema,
@@ -47,6 +48,7 @@ import type { AuthUser } from '../auth/auth.types'
 import { ZodBody, ZodResponse } from '../common/zod'
 import { ClubStatsService } from './club-stats.service'
 import { ClubsService } from './clubs.service'
+import { MonthlyReportService } from './monthly-report.service'
 import { OrganizationsService } from './organizations.service'
 
 /** Clubs, pistes, membres et invitations. L'adjoint lit tout, ne modifie rien. */
@@ -56,6 +58,7 @@ export class ClubsController {
   constructor(
     private readonly clubs: ClubsService,
     private readonly statsService: ClubStatsService,
+    private readonly monthly: MonthlyReportService,
   ) {}
 
   /** Espace club (PJA-72) : calendrier, remplissage, encaissements, joueurs fidèles. */
@@ -64,6 +67,23 @@ export class ClubsController {
   @ZodResponse(clubStatsSchema)
   stats(@Param('clubId') clubId: string) {
     return this.statsService.stats(clubId)
+  }
+
+  /** Bilan mensuel (PJA-107) : celui envoyé le 1er, consultable et imprimable pour n'importe quel mois. */
+  @Get(':clubId/monthly-report')
+  @ClubRoles('ADMIN', 'JAP')
+  @ZodResponse(monthlyReportSchema)
+  @ApiQuery({ name: 'month', required: false })
+  monthlyReport(@Param('clubId') clubId: string, @Query('month') month?: string) {
+    const last = new Date()
+    last.setUTCDate(1)
+    last.setUTCMonth(last.getUTCMonth() - 1)
+    return this.monthly.report(
+      clubId,
+      /^\d{4}-(0[1-9]|1[0-2])$/.test(month ?? '')
+        ? (month as string)
+        : last.toISOString().slice(0, 7),
+    )
   }
 
   /** Mes clubs et mes rôles (sélecteur de club). */

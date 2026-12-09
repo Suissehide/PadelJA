@@ -1140,6 +1140,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clubs/{clubId}/monthly-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ClubsController_monthlyReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/clubs": {
         parameters: {
             query?: never;
@@ -6130,6 +6146,60 @@ export interface operations {
             };
         };
     };
+    ClubsController_monthlyReport: {
+        parameters: {
+            query?: {
+                month?: string;
+            };
+            header?: never;
+            path: {
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        month: string;
+                        club: string;
+                        current: {
+                            tournaments: number;
+                            teams: number;
+                            fill: number;
+                            onlineCents: number;
+                            onSiteCents: number;
+                            visitors: number;
+                        };
+                        previous: {
+                            tournaments: number;
+                            teams: number;
+                            fill: number;
+                            onlineCents: number;
+                            onSiteCents: number;
+                            visitors: number;
+                        };
+                        categories: {
+                            label: string;
+                            teams: number;
+                            capacity: number;
+                        }[];
+                        sponsors: {
+                            name: string;
+                            views: number;
+                            tvSeconds: number;
+                            clicks: number;
+                        }[];
+                        empty: boolean;
+                    };
+                };
+            };
+        };
+    };
     ClubsController_mine: {
         parameters: {
             query?: never;
@@ -6155,6 +6225,7 @@ export interface operations {
                         subdomain?: string | null;
                         customDomain?: string | null;
                         hidePoweredBy?: boolean;
+                        monthlyReport?: boolean;
                         roles: ("ADMIN" | "JAP" | "ASSISTANT")[];
                     }[];
                 };
@@ -6200,6 +6271,7 @@ export interface operations {
                         subdomain?: string | null;
                         customDomain?: string | null;
                         hidePoweredBy?: boolean;
+                        monthlyReport?: boolean;
                         roles: ("ADMIN" | "JAP" | "ASSISTANT")[];
                     };
                 };
@@ -6233,6 +6305,7 @@ export interface operations {
                         subdomain?: string | null;
                         customDomain?: string | null;
                         hidePoweredBy?: boolean;
+                        monthlyReport?: boolean;
                     };
                 };
             };
@@ -6260,6 +6333,7 @@ export interface operations {
                     subdomain?: string | null;
                     customDomain?: string | null;
                     hidePoweredBy?: boolean;
+                    monthlyReport?: boolean;
                 };
             };
         };
@@ -6280,6 +6354,7 @@ export interface operations {
                         subdomain?: string | null;
                         customDomain?: string | null;
                         hidePoweredBy?: boolean;
+                        monthlyReport?: boolean;
                     };
                 };
             };
@@ -6992,6 +7067,7 @@ export interface operations {
                         subdomain?: string | null;
                         customDomain?: string | null;
                         hidePoweredBy?: boolean;
+                        monthlyReport?: boolean;
                     };
                 };
             };

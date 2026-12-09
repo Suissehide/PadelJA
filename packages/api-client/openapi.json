@@ -12618,6 +12618,204 @@
         ]
       }
     },
+    "/clubs/{clubId}/monthly-report": {
+      "get": {
+        "operationId": "ClubsController_monthlyReport",
+        "parameters": [
+          {
+            "name": "clubId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "month",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "month": {
+                      "type": "string"
+                    },
+                    "club": {
+                      "type": "string"
+                    },
+                    "current": {
+                      "type": "object",
+                      "properties": {
+                        "tournaments": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "teams": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "fill": {
+                          "type": "number"
+                        },
+                        "onlineCents": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "onSiteCents": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "visitors": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "tournaments",
+                        "teams",
+                        "fill",
+                        "onlineCents",
+                        "onSiteCents",
+                        "visitors"
+                      ]
+                    },
+                    "previous": {
+                      "type": "object",
+                      "properties": {
+                        "tournaments": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "teams": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "fill": {
+                          "type": "number"
+                        },
+                        "onlineCents": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "onSiteCents": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "visitors": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "tournaments",
+                        "teams",
+                        "fill",
+                        "onlineCents",
+                        "onSiteCents",
+                        "visitors"
+                      ]
+                    },
+                    "categories": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "label": {
+                            "type": "string"
+                          },
+                          "teams": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "capacity": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "label",
+                          "teams",
+                          "capacity"
+                        ]
+                      }
+                    },
+                    "sponsors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "views": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "tvSeconds": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "clicks": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "views",
+                          "tvSeconds",
+                          "clicks"
+                        ]
+                      }
+                    },
+                    "empty": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "month",
+                    "club",
+                    "current",
+                    "previous",
+                    "categories",
+                    "sponsors",
+                    "empty"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "clubs"
+        ]
+      }
+    },
     "/clubs": {
       "get": {
         "operationId": "ClubsController_mine",
@@ -12670,6 +12868,9 @@
                         "type": "string"
                       },
                       "hidePoweredBy": {
+                        "type": "boolean"
+                      },
+                      "monthlyReport": {
                         "type": "boolean"
                       },
                       "roles": {
@@ -12810,6 +13011,9 @@
                     "hidePoweredBy": {
                       "type": "boolean"
                     },
+                    "monthlyReport": {
+                      "type": "boolean"
+                    },
                     "roles": {
                       "type": "array",
                       "items": {
@@ -12902,6 +13106,9 @@
                     },
                     "hidePoweredBy": {
                       "type": "boolean"
+                    },
+                    "monthlyReport": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -12986,6 +13193,9 @@
                   },
                   "hidePoweredBy": {
                     "type": "boolean"
+                  },
+                  "monthlyReport": {
+                    "type": "boolean"
                   }
                 }
               }
@@ -13038,6 +13248,9 @@
                       "type": "string"
                     },
                     "hidePoweredBy": {
+                      "type": "boolean"
+                    },
+                    "monthlyReport": {
                       "type": "boolean"
                     }
                   },
@@ -14996,6 +15209,9 @@
                       "type": "string"
                     },
                     "hidePoweredBy": {
+                      "type": "boolean"
+                    },
+                    "monthlyReport": {
                       "type": "boolean"
                     }
                   },

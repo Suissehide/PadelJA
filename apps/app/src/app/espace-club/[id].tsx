@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { MonthlyReportCard } from '@/components/MonthlyReportCard'
 import { api, errorMessage } from '@/lib/api'
 import { saveCsv } from '@/lib/print'
 
@@ -145,6 +146,7 @@ export default function ClubSpace() {
                 onPress={() => router.push('/club')}
               />
             </View>
+            <MonthlyReportCard clubId={id} />
             <Text style={styles.h2}>À VENIR ({upcoming.length})</Text>
             {upcoming.map(row)}
             <Text style={styles.h2}>REMPLISSAGE PAR CATÉGORIE</Text>
