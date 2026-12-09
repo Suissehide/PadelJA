@@ -18,6 +18,8 @@ import {
   type CreateClubInput,
   type CreateCourtInput,
   type CreateInvitationInput,
+  clubImportTemplatesSchema,
+  clubPlayerSchema,
   clubRoleSchema,
   clubSchema,
   clubStatsSchema,
@@ -84,6 +86,32 @@ export class ClubsController {
         ? (month as string)
         : last.toISOString().slice(0, 7),
     )
+  }
+
+  /** Import générique (PJA-112) : correspondances de colonnes mémorisées pour le club. */
+  @Get(':clubId/import-templates')
+  @ClubRoles('ADMIN', 'JAP')
+  @ZodResponse(clubImportTemplatesSchema)
+  async importTemplates(@Param('clubId') clubId: string) {
+    return clubImportTemplatesSchema.catch([]).parse(await this.clubs.importTemplates(clubId))
+  }
+
+  @Put(':clubId/import-templates')
+  @ClubRoles('ADMIN', 'JAP')
+  @ZodResponse(clubImportTemplatesSchema)
+  saveImportTemplates(
+    @Param('clubId') clubId: string,
+    @ZodBody(clubImportTemplatesSchema) body: z.infer<typeof clubImportTemplatesSchema>,
+  ) {
+    return this.clubs.saveImportTemplates(clubId, body)
+  }
+
+  /** Base joueurs du club (PJA-112) : rapprochement des imports sans licence. Jamais d'annuaire national. */
+  @Get(':clubId/players')
+  @ClubRoles('ADMIN', 'JAP')
+  @ZodResponse(z.array(clubPlayerSchema))
+  players(@Param('clubId') clubId: string) {
+    return this.clubs.players(clubId)
   }
 
   /** Mes clubs et mes rôles (sélecteur de club). */

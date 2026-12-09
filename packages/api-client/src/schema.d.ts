@@ -1172,6 +1172,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clubs/{clubId}/import-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ClubsController_importTemplates"];
+        put: operations["ClubsController_saveImportTemplates"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clubs/{clubId}/players": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ClubsController_players"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/clubs": {
         parameters: {
             query?: never;
@@ -6273,6 +6305,103 @@ export interface operations {
                         }[];
                         empty: boolean;
                     };
+                };
+            };
+        };
+    };
+    ClubsController_importTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        /** @enum {string} */
+                        layout: "pair-per-row" | "player-per-row";
+                        columns: {
+                            [key: string]: string[];
+                        };
+                        required?: string[];
+                    }[];
+                };
+            };
+        };
+    };
+    ClubsController_saveImportTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                    /** @enum {string} */
+                    layout: "pair-per-row" | "player-per-row";
+                    columns: {
+                        [key: string]: string[];
+                    };
+                    required?: string[];
+                }[];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        /** @enum {string} */
+                        layout: "pair-per-row" | "player-per-row";
+                        columns: {
+                            [key: string]: string[];
+                        };
+                        required?: string[];
+                    }[];
+                };
+            };
+        };
+    };
+    ClubsController_players: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        licence: string;
+                        lastName: string;
+                        firstName: string;
+                        birthYear: number | null;
+                        ranking: number | null;
+                    }[];
                 };
             };
         };

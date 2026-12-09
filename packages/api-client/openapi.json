@@ -13056,6 +13056,257 @@
         ]
       }
     },
+    "/clubs/{clubId}/import-templates": {
+      "get": {
+        "operationId": "ClubsController_importTemplates",
+        "parameters": [
+          {
+            "name": "clubId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "maxItems": 20,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9-]{3,60}$"
+                      },
+                      "layout": {
+                        "type": "string",
+                        "enum": [
+                          "pair-per-row",
+                          "player-per-row"
+                        ]
+                      },
+                      "columns": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "minItems": 1,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          }
+                        }
+                      },
+                      "required": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "layout",
+                      "columns"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "clubs"
+        ]
+      },
+      "put": {
+        "operationId": "ClubsController_saveImportTemplates",
+        "parameters": [
+          {
+            "name": "clubId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9-]{3,60}$"
+                    },
+                    "layout": {
+                      "type": "string",
+                      "enum": [
+                        "pair-per-row",
+                        "player-per-row"
+                      ]
+                    },
+                    "columns": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "minItems": 1,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        }
+                      }
+                    },
+                    "required": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "layout",
+                    "columns"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "maxItems": 20,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9-]{3,60}$"
+                      },
+                      "layout": {
+                        "type": "string",
+                        "enum": [
+                          "pair-per-row",
+                          "player-per-row"
+                        ]
+                      },
+                      "columns": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "minItems": 1,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          }
+                        }
+                      },
+                      "required": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "layout",
+                      "columns"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "clubs"
+        ]
+      }
+    },
+    "/clubs/{clubId}/players": {
+      "get": {
+        "operationId": "ClubsController_players",
+        "parameters": [
+          {
+            "name": "clubId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "licence": {
+                        "type": "string"
+                      },
+                      "lastName": {
+                        "type": "string"
+                      },
+                      "firstName": {
+                        "type": "string"
+                      },
+                      "birthYear": {
+                        "nullable": true,
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "ranking": {
+                        "nullable": true,
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "licence",
+                      "lastName",
+                      "firstName",
+                      "birthYear",
+                      "ranking"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "clubs"
+        ]
+      }
+    },
     "/clubs": {
       "get": {
         "operationId": "ClubsController_mine",

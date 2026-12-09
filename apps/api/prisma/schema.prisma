@@ -151,6 +151,8 @@ model Club {
   hidePoweredBy        Boolean       @default(false)
   /// Bilan mensuel par e-mail aux admins (PJA-107), désactivable.
   monthlyReport        Boolean       @default(true)
+  /// Correspondances de colonnes des imports de tableurs, mémorisées pour le club (PJA-112).
+  importTemplates      Json          @default("[]")
   /// Réseau de clubs (PJA-77) : site rattaché à une organisation ; les rôles du club principal valent sur tous les sites.
   organizationId       String?
   organization         Organization? @relation("OrganizationSites", fields: [organizationId], references: [id], onDelete: SetNull)

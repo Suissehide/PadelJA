@@ -31,6 +31,13 @@ export type ParseOptions = {
   /** Licences des arbitres du tournoi : un JAP ne joue pas son propre tournoi. */
   refereeLicences?: string[]
   rulesVersion?: string
+  /** Joueurs déjà connus du club : licence retrouvée par le nom (et l'année de naissance) quand le fichier n'en a pas. */
+  knownPlayers?: {
+    licence: string
+    lastName: string
+    firstName: string
+    birthYear: number | null
+  }[]
 }
 
 /** Aucun gabarit reconnu : l'écran de correspondance part de cette ligne d'en-tête probable. */
@@ -150,6 +157,18 @@ function readSheet(rows: Row[], options: ParseOptions, sheetStatus: Registration
 }
 
 /** Contrôles et clé stable ; les paires inexploitables sont écartées avec un avertissement. */
+/** Rapprochement sans licence (PJA-112) : même nom et prénom, et même année de naissance si connue ; un seul candidat. */
+function knownLicence(x: MojaPlayer, known: NonNullable<ParseOptions['knownPlayers']>) {
+  const name = (s: string) => simplify(s)
+  const hits = known.filter(
+    (k) =>
+      name(k.lastName) === name(x.lastName) &&
+      name(k.firstName) === name(x.firstName) &&
+      (!x.birthYear || !k.birthYear || k.birthYear === x.birthYear),
+  )
+  return hits.length === 1 ? (hits[0]?.licence ?? '') : ''
+}
+
 function finalize(
   raw: { row: number; status: RegistrationStatus; players: (MojaPlayer | null)[] }[],
   options: ParseOptions,
@@ -169,6 +188,7 @@ function finalize(
       warn(p.row, 'INCOMPLETE_PAIR', `Ligne ${p.row} : paire incomplète (${players.length} joueur)`)
       continue
     }
+    for (const x of players) if (!x.licence) x.licence = knownLicence(x, options.knownPlayers ?? [])
     const missing = players.find((x) => !x.licence)
     if (missing) {
       warn(

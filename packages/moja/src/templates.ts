@@ -12,6 +12,8 @@ export type Template = {
   id: string
   layout: Layout
   columns: Record<string, string[]>
+  /** Champs requis, si différents de ceux de la disposition (tableur sans licence : PJA-112). */
+  required?: string[]
 }
 
 const REQUIRED: Record<Layout, string[]> = {
@@ -60,6 +62,27 @@ export const BUILTIN_TEMPLATES: Template[] = [
       pair: ['paire', 'n paire', 'equipe', 'n equipe', 'numero equipe', 'binome', 'id equipe'],
     },
   },
+  // Tableur tenu à la main par le club (PJA-112) : joueur puis partenaire, licence facultative
+  {
+    id: 'tableur-v1',
+    layout: 'pair-per-row',
+    required: ['lastName1', 'lastName2'],
+    columns: {
+      lastName1: ['nom', 'nom joueur', 'joueur', 'last name', 'surname'],
+      firstName1: ['prenom', 'prenom joueur', 'first name'],
+      licence1: ['licence', 'n licence', 'licence joueur'],
+      ranking1: ['classement', 'clt', 'classement joueur'],
+      birth1: ['annee de naissance', 'naissance', 'date de naissance'],
+      sex1: ['sexe', 'genre'],
+      lastName2: ['nom partenaire', 'partenaire', 'partenaire nom', 'nom du partenaire', 'partner'],
+      firstName2: ['prenom partenaire', 'partenaire prenom', 'prenom du partenaire'],
+      licence2: ['licence partenaire', 'partenaire licence', 'licence du partenaire'],
+      ranking2: ['classement partenaire', 'clt partenaire'],
+      birth2: ['naissance partenaire', 'annee de naissance partenaire'],
+      sex2: ['sexe partenaire'],
+      status: STATUS,
+    },
+  },
 ]
 
 /** Index de colonne de chaque champ du gabarit dans cette ligne d'en-tête, ou null si un champ requis manque. */
@@ -71,5 +94,5 @@ export function matchHeader(template: Template, header: unknown[]): Record<strin
     const i = cells.findIndex((c) => c && wanted.includes(c))
     if (i >= 0) found[field] = i
   }
-  return REQUIRED[template.layout].every((f) => f in found) ? found : null
+  return (template.required ?? REQUIRED[template.layout]).every((f) => f in found) ? found : null
 }

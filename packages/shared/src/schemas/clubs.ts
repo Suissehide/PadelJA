@@ -296,3 +296,20 @@ export const monthlyReportSchema = z.object({
   empty: z.boolean(),
 })
 export type MonthlyReport = z.infer<typeof monthlyReportSchema>
+
+// ---------- Import générique : correspondances et base joueurs du club (PJA-112) ----------
+
+export const clubImportTemplateSchema = z.object({
+  id: z.string().regex(/^[a-z0-9-]{3,60}$/),
+  layout: z.enum(['pair-per-row', 'player-per-row']),
+  columns: z.record(z.string(), z.array(z.string().min(1).max(120)).min(1)),
+  required: z.array(z.string()).optional(),
+})
+export const clubImportTemplatesSchema = z.array(clubImportTemplateSchema).max(20)
+export const clubPlayerSchema = z.object({
+  licence: z.string(),
+  lastName: z.string(),
+  firstName: z.string(),
+  birthYear: z.number().int().nullable(),
+  ranking: z.number().int().nullable(),
+})

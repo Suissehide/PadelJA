@@ -155,6 +155,28 @@ export class ClubsService {
     }
   }
 
+  async importTemplates(clubId: string) {
+    const club = await this.prisma.club.findUnique({ where: { id: clubId } })
+    if (!club) throw notFound('Club introuvable')
+    return club.importTemplates
+  }
+
+  async saveImportTemplates(clubId: string, templates: unknown[]) {
+    await this.prisma.club.update({
+      where: { id: clubId },
+      data: { importTemplates: templates as never },
+    })
+    return templates
+  }
+
+  players(clubId: string) {
+    return this.prisma.player.findMany({
+      where: { clubId },
+      select: { licence: true, lastName: true, firstName: true, birthYear: true, ranking: true },
+      orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
+    })
+  }
+
   /** Club servi par un hôte (PJA-99) : domaine du club, ou sous-domaine <x>.<domaine Padel JA>. */
   async brandByHost(host: string) {
     const h = host.toLowerCase().replace(/:\d+$/, '')

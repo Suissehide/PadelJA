@@ -35,11 +35,27 @@ const STATUS_LABEL = {
 } as const
 const GENDER = { MEN: 'Messieurs', WOMEN: 'Dames', MIXED: 'Mixte' } as const
 
-/** Gabarits du club (appareil) puis ceux du back-office (PJA-78), essayés avant ceux du code. */
-async function savedTemplates(): Promise<Template[]> {
+/** Gabarits du club (serveur, PJA-112), de l'appareil, puis du back-office (PJA-78), essayés avant ceux du code. */
+async function savedTemplates(clubId: string | undefined): Promise<Template[]> {
   const local: Template[] = JSON.parse((await storage.get(MOJA_TEMPLATES)) ?? '[]')
-  const { data } = await api.GET('/referential/moja-templates').catch(() => ({ data: undefined }))
-  return [...local, ...(data ?? [])]
+  const [{ data }, club] = await Promise.all([
+    api.GET('/referential/moja-templates').catch(() => ({ data: undefined })),
+    clubId
+      ? api
+          .GET('/clubs/{clubId}/import-templates', { params: { path: { clubId } } })
+          .catch(() => ({ data: undefined }))
+      : { data: undefined },
+  ])
+  return [...(club.data ?? []), ...local, ...(data ?? [])]
+}
+
+/** Base joueurs du club (PJA-112) : licence retrouvée par le nom pour les tableurs qui n'en ont pas. */
+async function knownPlayers(clubId: string | undefined) {
+  if (!clubId) return []
+  const { data } = await api
+    .GET('/clubs/{clubId}/players', { params: { path: { clubId } } })
+    .catch(() => ({ data: undefined }))
+  return data ?? []
 }
 
 /**
@@ -59,6 +75,8 @@ export default function ImportScreen() {
   const [diff, setDiff] = useState<ImportDiff | null>(null)
   const [rejected, setRejected] = useState<string[]>([])
   const [error, setError] = useState<string | null>(null)
+  const [known, setKnown] = useState<Awaited<ReturnType<typeof knownPlayers>>>([])
+  const clubId = club?.id ?? tournament?.clubId
 
   const loadTournament = useCallback(async (id: string) => {
     const { data, error: failure } = await api.GET('/tournaments/{tournamentId}', {
@@ -87,15 +105,18 @@ export default function ImportScreen() {
       : await (await fetch(asset.uri)).arrayBuffer()
     const bytes = new Uint8Array(buffer)
     setFile({ name: asset.name, bytes })
-    read(bytes, await savedTemplates())
+    setKnown(await knownPlayers(clubId))
+    read(bytes, await savedTemplates(clubId))
   }
 
-  function read(bytes: Uint8Array, templates: Template[]) {
+  function read(bytes: Uint8Array, templates: Template[], players = known) {
     setDiff(null)
     setError(null)
     try {
       // Passe par l'interface commune des sources (PJA-83) : origine et date de lecture tracées
-      setParsed(mojaFileSource({ name: 'import', bytes }, { templates }).read())
+      setParsed(
+        mojaFileSource({ name: 'import', bytes }, { templates, knownPlayers: players }).read(),
+      )
       setHeader(null)
     } catch (e) {
       if (e instanceof UnknownTemplateError) return setHeader(e.header.filter(Boolean))
@@ -109,10 +130,23 @@ export default function ImportScreen() {
       id: `perso-${Date.now()}`,
       layout: 'pair-per-row',
       columns: Object.fromEntries(Object.entries(mapping).map(([field, h]) => [field, [h]])),
+      // Colonnes choisies par le JAP : toutes requises, licence comprise seulement si le fichier en a
+      required: Object.keys(mapping),
     }
-    const local: Template[] = JSON.parse((await storage.get(MOJA_TEMPLATES)) ?? '[]')
-    await storage.set(MOJA_TEMPLATES, JSON.stringify([template, ...local]))
-    read(file.bytes, await savedTemplates())
+    if (clubId) {
+      // Mémorisée pour le club : les imports suivants, sur n'importe quel appareil, la reconnaissent
+      const { data } = await api.GET('/clubs/{clubId}/import-templates', {
+        params: { path: { clubId } },
+      })
+      await api.PUT('/clubs/{clubId}/import-templates', {
+        params: { path: { clubId } },
+        body: [template, ...(data ?? [])].slice(0, 20),
+      })
+    } else {
+      const local: Template[] = JSON.parse((await storage.get(MOJA_TEMPLATES)) ?? '[]')
+      await storage.set(MOJA_TEMPLATES, JSON.stringify([template, ...local]))
+    }
+    read(file.bytes, await savedTemplates(clubId))
   }
 
   // Tournois du club qui ressemblent au fichier : même n° d'homologation ou même date
