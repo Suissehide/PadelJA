@@ -65,3 +65,42 @@ export const myTournamentsSchema = z.object({
   ),
 })
 export type MyTournaments = z.infer<typeof myTournamentsSchema>
+
+// ---------- Statistiques de jeu (PJA-109) ----------
+
+const tally = z.object({ won: z.number().int(), lost: z.number().int() })
+const versus = z.object({
+  licence: z.string(),
+  name: z.string(),
+  played: z.number().int(),
+  won: z.number().int(),
+})
+export const myStatsSchema = z.object({
+  matches: tally,
+  sets: tally,
+  games: tally,
+  /** Série en cours : positive en victoires, négative en défaites. */
+  streak: z.number().int(),
+  bestStreak: z.number().int(),
+  /** Cinq derniers matchs, du plus récent au plus ancien. */
+  form: z.array(z.enum(['V', 'D'])),
+  partners: z.array(versus),
+  /** Joueurs affrontés : face-à-face. */
+  opponents: z.array(versus),
+  bestPartner: z.string().nullable(),
+  /** Paire contre laquelle le joueur a le plus perdu. */
+  toughest: z
+    .object({ name: z.string(), played: z.number().int(), lost: z.number().int() })
+    .nullable(),
+  palmares: z.array(
+    z.object({
+      code: z.string(),
+      tournament: z.string(),
+      event: z.string(),
+      startsOn: z.string(),
+      place: z.number().int().nullable(),
+      teams: z.number().int(),
+    }),
+  ),
+})
+export type MyStats = z.infer<typeof myStatsSchema>

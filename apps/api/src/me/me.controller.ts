@@ -1,7 +1,13 @@
 import { Controller, Delete, Get, Header, HttpCode, Param, Patch, UseGuards } from '@nestjs/common'
 import { ApiTags } from '@nestjs/swagger'
 import { ThrottlerGuard } from '@nestjs/throttler'
-import { meSchema, myTournamentsSchema, type UpdateMeInput, updateMeSchema } from '@padelja/shared'
+import {
+  meSchema,
+  myStatsSchema,
+  myTournamentsSchema,
+  type UpdateMeInput,
+  updateMeSchema,
+} from '@padelja/shared'
 import { CurrentUser, Public } from '../auth/auth.decorators'
 import type { AuthUser } from '../auth/auth.types'
 import { ZodBody, ZodResponse } from '../common/zod'
@@ -22,6 +28,13 @@ export class MeController {
   @ZodResponse(myTournamentsSchema)
   tournaments(@CurrentUser() user: AuthUser) {
     return this.player.tournaments(user.id)
+  }
+
+  /** Statistiques de jeu (PJA-109) : privées, visibles du seul joueur. */
+  @Get('stats')
+  @ZodResponse(myStatsSchema)
+  stats(@CurrentUser() user: AuthUser) {
+    return this.player.stats(user.id)
   }
 
   @Get()

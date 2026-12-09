@@ -1060,6 +1060,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MeController_stats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me": {
         parameters: {
             query?: never;
@@ -5930,6 +5946,67 @@ export interface operations {
                                 score: string;
                                 won: boolean | null;
                             }[];
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    MeController_stats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        matches: {
+                            won: number;
+                            lost: number;
+                        };
+                        sets: {
+                            won: number;
+                            lost: number;
+                        };
+                        games: {
+                            won: number;
+                            lost: number;
+                        };
+                        streak: number;
+                        bestStreak: number;
+                        form: ("V" | "D")[];
+                        partners: {
+                            licence: string;
+                            name: string;
+                            played: number;
+                            won: number;
+                        }[];
+                        opponents: {
+                            licence: string;
+                            name: string;
+                            played: number;
+                            won: number;
+                        }[];
+                        bestPartner: string | null;
+                        toughest: {
+                            name: string;
+                            played: number;
+                            lost: number;
+                        } | null;
+                        palmares: {
+                            code: string;
+                            tournament: string;
+                            event: string;
+                            startsOn: string;
+                            place: number | null;
+                            teams: number;
                         }[];
                     };
                 };

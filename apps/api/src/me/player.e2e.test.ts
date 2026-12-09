@@ -104,6 +104,14 @@ describe.skipIf(!hasDatabase)('Espace joueur (base du seed)', () => {
         upcoming: true,
       },
     ])
+    // Statistiques de jeu (PJA-109) : aucun match joué, épreuve pas terminée
+    const stats: AnyBody = await (
+      await fetch(`${base}/me/stats`, { headers: { 'x-dev-user-id': USER } })
+    ).json()
+    expect(stats).toMatchObject({ matches: { won: 0, lost: 0 }, bestPartner: null, form: [] })
+    expect(stats.palmares).toMatchObject([
+      { tournament: 'Test joueur', event: 'P100 Messieurs', place: null },
+    ])
     const path = new URL(me.calendarUrl).pathname
     const cal = await fetch(`${base}${path}`)
     expect(cal.headers.get('content-type')).toContain('text/calendar')

@@ -4,6 +4,7 @@ import { router } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Linking, Platform, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { PlayerStats } from '@/components/PlayerStats'
 import { api, errorMessage } from '@/lib/api'
 
 const STATUS: Record<string, string> = {
@@ -50,6 +51,7 @@ export default function MyTournamentsScreen() {
             retrouver vos tournois ici.
           </Text>
         ) : null}
+        {d ? <PlayerStats /> : null}
         {d?.stats.categories.length ? (
           <Text style={styles.meta}>Catégories jouées : {d.stats.categories.join(', ')}</Text>
         ) : null}
