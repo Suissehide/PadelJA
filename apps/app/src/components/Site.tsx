@@ -8,6 +8,7 @@ import { track } from '@/lib/analytics'
 const NAV = [
   { href: '/jap', label: 'Pour les JAP' },
   { href: '/clubs', label: 'Clubs' },
+  { href: '/tournois', label: 'Tournois' },
   { href: '/outils', label: 'Outils gratuits' },
   { href: '/academie', label: 'Académie JA' },
   { href: '/tarifs', label: 'Tarifs' },

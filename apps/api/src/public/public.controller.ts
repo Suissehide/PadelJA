@@ -22,6 +22,8 @@ import {
   shareKindSchema,
   shareSchema,
   tournamentCodeSchema,
+  tournamentSearchQuerySchema,
+  tournamentSearchResultSchema,
   updateManagedRegistrationSchema,
 } from '@padelja/shared'
 import type { z } from 'zod'
@@ -94,6 +96,29 @@ export class PublicController {
     @Query('match') match?: string,
   ) {
     return new StreamableFile(await this.live.sharePng(code, kind, event, match))
+  }
+
+  /** Recherche de tournois côté joueur (PJA-97) : places restantes en direct. */
+  @Get('tournaments')
+  @ApiQuery({ name: 'city', required: false })
+  @ApiQuery({ name: 'category', required: false })
+  @ApiQuery({ name: 'gender', required: false, enum: ['MEN', 'WOMEN', 'MIXED'] })
+  @ApiQuery({ name: 'from', required: false })
+  @ZodResponse(tournamentSearchResultSchema)
+  search(
+    @Query(new ZodValidationPipe(tournamentSearchQuerySchema)) q: z.infer<
+      typeof tournamentSearchQuerySchema
+    >,
+  ) {
+    return this.registration.search(q)
+  }
+
+  /** « Ajouter à mon agenda » : fichier .ics du tournoi. */
+  @Get('tournaments/:code/agenda.ics')
+  @Header('Content-Type', 'text/calendar; charset=utf-8')
+  @ApiProduces('text/calendar')
+  agenda(@Param('code', new ZodValidationPipe(tournamentCodeSchema)) code: string) {
+    return this.registration.ics(code)
   }
 
   @Get('tournaments/:code')

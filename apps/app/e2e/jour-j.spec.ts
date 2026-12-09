@@ -57,7 +57,8 @@ test.beforeAll(async () => {
 })
 
 test.afterAll(async () => {
-  await call(`/tournaments/${t.id}/status`, 'POST', { status: 'ARCHIVED' })
+  // Retour en brouillon : le tournoi de test disparaît des pages publiques et de la recherche
+  await call(`/tournaments/${t.id}/status`, 'POST', { status: 'DRAFT' })
 })
 
 test('page publique : tableau, puis score en direct en moins de 5 s', async ({ page }) => {

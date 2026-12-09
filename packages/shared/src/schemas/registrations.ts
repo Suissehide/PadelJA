@@ -212,6 +212,20 @@ export const registrationPageSchema = z.object({
 })
 export type RegistrationPage = z.infer<typeof registrationPageSchema>
 
+/** Recherche de tournois côté joueur (PJA-97). */
+export const tournamentSearchQuerySchema = z.object({
+  city: z.string().trim().max(80).optional(),
+  category: z.string().max(10).optional(),
+  gender: genderSchema.optional(),
+  from: z.iso.date().optional(),
+})
+export const tournamentSearchResultSchema = z.array(
+  registrationPageSchema.extend({
+    tournament: registrationPageSchema.shape.tournament.extend({ city: z.string().nullable() }),
+  }),
+)
+export type TournamentSearchResult = z.infer<typeof tournamentSearchResultSchema>
+
 /** Inscription vue par la paire depuis son lien de gestion. */
 export const managedRegistrationSchema = z.object({
   tournament: z.string(),

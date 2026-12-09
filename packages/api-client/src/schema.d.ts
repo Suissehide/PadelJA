@@ -1572,6 +1572,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/tournaments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicController_search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/tournaments/{code}/agenda.ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicController_agenda"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/tournaments/{code}": {
         parameters: {
             query?: never;
@@ -7766,6 +7798,71 @@ export interface operations {
                 match?: string;
                 kind: "schedule" | "pools" | "draw" | "match";
             };
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicController_search: {
+        parameters: {
+            query?: {
+                from?: unknown;
+                gender?: "MEN" | "WOMEN" | "MIXED";
+                category?: unknown;
+                city?: unknown;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        tournament: {
+                            code: string;
+                            name: string;
+                            clubName: string;
+                            startsOn: string;
+                            endsOn: string;
+                            refundPolicy: string | null;
+                            city: string | null;
+                        };
+                        events: {
+                            id: string;
+                            label: string;
+                            /** @enum {string} */
+                            gender: "MEN" | "WOMEN" | "MIXED";
+                            priceCents: number;
+                            maxTeams: number;
+                            freeSpots: number;
+                            waitlist: number;
+                            closesAt: string | null;
+                            open: boolean;
+                        }[];
+                    }[];
+                };
+            };
+        };
+    };
+    PublicController_agenda: {
+        parameters: {
+            query?: never;
             header?: never;
             path: {
                 code: string;

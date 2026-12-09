@@ -190,4 +190,22 @@ describe.skipIf(!hasDatabase)('Inscription en ligne (base du seed)', () => {
     expect(late.status).toBe(409)
     expect(late.body.code).toBe('REGISTRATION_CLOSED')
   })
+
+  it('recherche de tournois (PJA-97) : filtres, places restantes, agenda .ics', async () => {
+    const found = (await get(
+      '/public/tournaments?city=bordeaux&category=P100&gender=MEN',
+    )) as AnyBody[]
+    const mine = found.find((r) => r.tournament.code === code)
+    expect(mine?.tournament.city).toBe('Bordeaux')
+    expect(mine?.events[0]).toMatchObject({ label: 'P100 Messieurs', maxTeams: 4 })
+    const page = await get(`/public/tournaments/${code}/registration`)
+    expect(mine?.events[0].freeSpots).toBe(page.events[0].freeSpots)
+    const other = (await get('/public/tournaments?city=lille')) as AnyBody[]
+    expect(other.some((r) => r.tournament.code === code)).toBe(false)
+    const women = (await get('/public/tournaments?gender=WOMEN&category=P100')) as AnyBody[]
+    expect(women.some((r) => r.tournament.code === code)).toBe(false)
+    const ics = await (await fetch(`${base}/public/tournaments/${code}/agenda.ics`)).text()
+    expect(ics).toContain('DTSTART;VALUE=DATE:20270306')
+    expect(ics).toContain('END:VCALENDAR')
+  })
 })

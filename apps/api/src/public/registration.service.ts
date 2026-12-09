@@ -75,23 +75,78 @@ export class RegistrationService {
           ? refundPolicyText(t.club.refundDeadlineDays, t.club.refundRetainedCents)
           : null,
       },
-      events: t.events.map((e) => {
-        const inMain = e.registrations.filter((r) =>
-          (MAIN as readonly string[]).includes(r.status),
-        ).length
-        return {
-          id: e.id,
-          label: label(e),
-          gender: e.gender,
-          priceCents: e.priceCents,
-          maxTeams: e.maxTeams,
-          freeSpots: Math.max(0, e.maxTeams - e.blockedSpots - inMain),
-          waitlist: e.registrations.filter((r) => r.status === 'WAITLIST').length,
-          closesAt: e.registrationClosesAt?.toISOString() ?? null,
-          open: isOpen(t, e),
-        }
-      }),
+      events: t.events.map((e) => eventView(t, e)),
     }
+  }
+
+  /** Recherche de tournois (PJA-97) : tournois publiés à venir, filtrés par ville, catégorie, genre et date. */
+  async search(q: {
+    city?: string
+    category?: string
+    gender?: 'MEN' | 'WOMEN' | 'MIXED'
+    from?: string
+  }) {
+    const from = q.from ? new Date(q.from) : new Date(new Date().toISOString().slice(0, 10))
+    const eventFilter = {
+      ...(q.category ? { category: q.category } : {}),
+      ...(q.gender ? { gender: q.gender } : {}),
+    }
+    const list = await this.prisma.tournament.findMany({
+      where: {
+        status: { in: ['REGISTRATION_OPEN', 'REGISTRATION_CLOSED'] },
+        endsOn: { gte: from },
+        anonymizedAt: null,
+        ...(q.city ? { club: { city: { contains: q.city, mode: 'insensitive' } } } : {}),
+        events: { some: eventFilter },
+      },
+      orderBy: { startsOn: 'asc' },
+      take: 100,
+      include: {
+        club: true,
+        events: {
+          where: eventFilter,
+          orderBy: { createdAt: 'asc' },
+          include: { registrations: { select: { status: true } } },
+        },
+      },
+    })
+    return list.map((t) => ({
+      tournament: {
+        code: t.code,
+        name: t.name,
+        clubName: t.club.name,
+        city: t.club.city,
+        startsOn: isoDay(t.startsOn),
+        endsOn: isoDay(t.endsOn),
+        refundPolicy: null,
+      },
+      events: t.events.map((e) => eventView(t, e)),
+    }))
+  }
+
+  /** Fichier .ics d'un tournoi, pour « Ajouter à mon agenda » (PJA-97). */
+  async ics(code: string) {
+    const t = await this.prisma.tournament.findUnique({ where: { code }, include: { club: true } })
+    if (!t || t.status === 'DRAFT')
+      throw new NotFoundException({ code: 'NOT_FOUND', message: 'Aucun tournoi avec ce code' })
+    const day = (d: Date) => d.toISOString().slice(0, 10).replace(/-/g, '')
+    const esc = (v: string) => v.replace(/[\\;,]/g, (c) => `\\${c}`).replace(/\n/g, '\\n')
+    return [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//Padel JA//FR',
+      'BEGIN:VEVENT',
+      `UID:tournoi-${t.id}@padelja`,
+      `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`,
+      `DTSTART;VALUE=DATE:${day(t.startsOn)}`,
+      `DTEND;VALUE=DATE:${day(new Date(t.endsOn.getTime() + 86_400_000))}`,
+      `SUMMARY:${esc(`Padel · ${t.name}`)}`,
+      `LOCATION:${esc([t.club.name, t.club.address, t.club.city].filter(Boolean).join(', '))}`,
+      `URL:${this.appUrl}/inscription/${t.code}`,
+      'END:VEVENT',
+      'END:VCALENDAR',
+      '',
+    ].join('\r\n')
   }
 
   async register(eventId: string, input: OnlineRegistrationInput) {
@@ -337,5 +392,26 @@ export class RegistrationService {
     if (!canEditEvents(reg.event.tournament.status))
       throw conflict('TOURNAMENT_LOCKED', 'Tableaux publiés : contacte le juge-arbitre')
     return reg
+  }
+}
+
+/** Épreuve vue par les joueurs : places restantes, liste d'attente, ouverture. */
+function eventView(
+  t: Pick<Tournament, 'status'>,
+  e: Event & { registrations: { status: string }[] },
+) {
+  const inMain = e.registrations.filter((r) =>
+    (MAIN as readonly string[]).includes(r.status),
+  ).length
+  return {
+    id: e.id,
+    label: label(e),
+    gender: e.gender,
+    priceCents: e.priceCents,
+    maxTeams: e.maxTeams,
+    freeSpots: Math.max(0, e.maxTeams - e.blockedSpots - inMain),
+    waitlist: e.registrations.filter((r) => r.status === 'WAITLIST').length,
+    closesAt: e.registrationClosesAt?.toISOString() ?? null,
+    open: isOpen(t, e),
   }
 }
