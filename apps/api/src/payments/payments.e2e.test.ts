@@ -139,6 +139,77 @@ describe.skipIf(!hasDatabase)('Paiement des inscriptions (base du seed)', () => 
     })
   })
 
+  it('remboursement partiel, désistement dans le délai, annulation de l’épreuve', async () => {
+    const payments = app.get(PaymentsService)
+    const refunds: { amount?: number; refund_application_fee?: boolean }[] = []
+    // Stripe simulé : on vérifie ce qui lui est demandé
+    ;(payments as unknown as { stripe: unknown }).stripe = {
+      refunds: { create: async (params: (typeof refunds)[number]) => refunds.push(params) },
+    }
+    const jap = { 'content-type': 'application/json', 'x-dev-user-id': 'jap-demo' }
+    const payment = await prisma.payment.findFirstOrThrow({ where: { registrationId } })
+    const res = await fetch(`${base}/tournaments/${tournamentId}/payments/${payment.id}/refund`, {
+      method: 'POST',
+      headers: jap,
+      body: JSON.stringify({ amountCents: 500, reason: 'Geste commercial' }),
+    })
+    expect(await res.json()).toEqual({ refundedCents: 500, status: 'PARTIALLY_REFUNDED' })
+    expect(refunds[0]).toMatchObject({ amount: 500, refund_application_fee: false })
+
+    // Désistement de la paire elle-même, avant J-1 : remboursée moins la retenue du club
+    await prisma.club.update({
+      where: { id: CLUB },
+      data: { refundDeadlineDays: 1, refundRetainedCents: 100 },
+    })
+    const second = await post(`/public/events/${eventId}/registrations`, {
+      players: [0, 1].map((k) => ({
+        licence: `830001${k}`,
+        firstName: 'Paie',
+        lastName: `Seconde ${k}`,
+        sex: 'M',
+        birthYear: 1990,
+        ranking: 600,
+      })),
+      email: 'second@example.test',
+      phone: '0600000000',
+      availability: '',
+      consent: true,
+      website: '',
+      elapsedMs: 20_000,
+    })
+    const secondId = (
+      await prisma.registration.findFirstOrThrow({
+        where: { eventId, id: { not: registrationId } },
+      })
+    ).id
+    await payments.handle(
+      stripeEvent('checkout.session.completed', {
+        id: 'cs_test_e2e_2',
+        payment_status: 'paid',
+        payment_intent: 'pi_test_e2e_2',
+        amount_total: 2100,
+        metadata: { registrationId: secondId },
+      }),
+    )
+    const secondToken = String(second.body.manageUrl).split('/').pop()
+    expect((await post(`/public/registrations/${secondToken}/withdraw`)).body.status).toBe(
+      'WITHDRAWN',
+    )
+    expect(refunds[1]).toMatchObject({ amount: 2000 })
+
+    // Annulation : le reste de la première paire est rendu, commission comprise
+    const cancel = await fetch(`${base}/tournaments/${tournamentId}/events/${eventId}/cancel`, {
+      method: 'POST',
+      headers: jap,
+    })
+    expect(await cancel.json()).toEqual({ withdrawn: 1, refunded: 1 })
+    expect(refunds[2]).toMatchObject({ amount: 1600, refund_application_fee: true })
+    expect(await prisma.payment.findUniqueOrThrow({ where: { id: payment.id } })).toMatchObject({
+      status: 'REFUNDED',
+      refundedCents: 2100,
+    })
+  })
+
   it('échec, litige et compte désactivé', async () => {
     const payments = app.get(PaymentsService)
     await payments.handle(
@@ -165,6 +236,13 @@ describe.skipIf(!hasDatabase)('Paiement des inscriptions (base du seed)', () => 
     const logs = await prisma.tournamentLog.findMany({
       where: { tournamentId, action: { startsWith: 'payment.' } },
     })
-    expect(logs.map((l) => l.action).sort()).toEqual(['payment.disputed', 'payment.succeeded'])
+    expect(logs.map((l) => l.action).sort()).toEqual([
+      'payment.disputed',
+      'payment.refunded',
+      'payment.refunded',
+      'payment.refunded',
+      'payment.succeeded',
+      'payment.succeeded',
+    ])
   })
 })

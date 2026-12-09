@@ -12,12 +12,14 @@ import {
   MIN_FILL_MS,
   type OnlineRegistrationInput,
   pairWeight,
+  refundPolicyText,
 } from '@padelja/shared'
 import { z } from 'zod'
 import { loadEnv } from '../config/env'
 import type { Event, Tournament } from '../generated/prisma/client'
 import { MailService } from '../mail/mail.service'
 import { amountDue, isPayable, payHours } from '../payments/payable'
+import { PaymentsService } from '../payments/payments.service'
 import { PrismaService } from '../prisma/prisma.service'
 import { RegistrationsService } from '../registrations/registrations.service'
 import { eventLabel, pendingMail, registrationMail } from './registration.mails'
@@ -45,6 +47,7 @@ export class RegistrationService {
     private readonly prisma: PrismaService,
     private readonly registrations: RegistrationsService,
     private readonly mail: MailService,
+    private readonly payments: PaymentsService,
   ) {}
 
   /** Épreuves du tournoi avec places restantes, liste d'attente et date limite. */
@@ -52,7 +55,7 @@ export class RegistrationService {
     const t = await this.prisma.tournament.findUnique({
       where: { code },
       include: {
-        club: { select: { name: true } },
+        club: true,
         events: {
           orderBy: { createdAt: 'asc' },
           include: { registrations: { select: { status: true } } },
@@ -68,6 +71,9 @@ export class RegistrationService {
         clubName: t.club.name,
         startsOn: isoDay(t.startsOn),
         endsOn: isoDay(t.endsOn),
+        refundPolicy: t.events.some((e) => isPayable(e, t.club))
+          ? refundPolicyText(t.club.refundDeadlineDays, t.club.refundRetainedCents)
+          : null,
       },
       events: t.events.map((e) => {
         const inMain = e.registrations.filter((r) =>
@@ -285,6 +291,7 @@ export class RegistrationService {
   async withdraw(token: string) {
     const reg = await this.changeable(token)
     await this.registrations.withdraw(reg.event.tournamentId, reg.eventId, reg.id, null, true)
+    await this.payments.refundWithdrawal(reg.id)
     return this.managed(token)
   }
 

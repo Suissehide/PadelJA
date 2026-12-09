@@ -67,6 +67,15 @@ export const registrationDetailSchema = z.object({
   teamId: z.string(),
   /** Forfait déclaré le jour J (W.O. sur la suite de l'épreuve). */
   forfeited: z.boolean(),
+  /** Paiements en ligne de la paire (PJA-56/57). */
+  payments: z.array(
+    z.object({
+      id: z.string(),
+      amountCents: z.number().int(),
+      refundedCents: z.number().int(),
+      status: z.string(),
+    }),
+  ),
   players: z.array(registrationPlayerSchema),
   /** Inscription en ligne : contact du capitaine et disponibilités (PJA-53). */
   contactEmail: z.string().nullable(),
@@ -196,6 +205,8 @@ export const registrationPageSchema = z.object({
     clubName: z.string(),
     startsOn: z.string(),
     endsOn: z.string(),
+    /** Règle de remboursement du club, si une épreuve se paie en ligne. */
+    refundPolicy: z.string().nullable(),
   }),
   events: z.array(registrationEventSchema),
 })

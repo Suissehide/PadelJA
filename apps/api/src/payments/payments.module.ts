@@ -7,5 +7,6 @@ import { PaymentsService } from './payments.service'
   imports: [RegistrationsModule],
   controllers: [PaymentsController],
   providers: [PaymentsService],
+  exports: [PaymentsService],
 })
 export class PaymentsModule {}

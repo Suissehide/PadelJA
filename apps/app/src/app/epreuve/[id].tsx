@@ -37,6 +37,9 @@ const NAME_SHOWN: { value: 'show' | 'hide'; label: string }[] = [
   { value: 'hide', label: 'Joueur masqué' },
 ]
 
+const euros = (c: number) =>
+  (c / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })
+
 const WAITLIST_ORDERS: { value: 'DATE' | 'WEIGHT'; label: string }[] = [
   { value: 'DATE', label: 'Date d’inscription' },
   { value: 'WEIGHT', label: 'Poids de paire' },
@@ -161,6 +164,8 @@ export default function EventScreen() {
   const [minWeight, setMinWeight] = useState('')
   const [offerHours, setOfferHours] = useState('24')
   const [refusal, setRefusal] = useState('')
+  const [refundAmount, setRefundAmount] = useState('')
+  const [cancelling, setCancelling] = useState(false)
   const path = { tournamentId, eventId: id }
   const event = tournament?.events.find((e) => e.id === id)
 
@@ -250,6 +255,37 @@ export default function EventScreen() {
       ),
     )
     setRefusal('')
+  }
+
+  /** Remboursement en un clic (total), ou partiel si un montant est saisi (PJA-57). */
+  const refund = async (paymentId: string) => {
+    const cents = Math.round(Number(refundAmount.replace(',', '.')) * 100)
+    const { error: failure } = await api.POST(
+      '/tournaments/{tournamentId}/payments/{paymentId}/refund',
+      {
+        params: { path: { tournamentId, paymentId } },
+        body: {
+          amountCents: cents > 0 ? cents : undefined,
+          reason: 'Remboursement par le juge-arbitre',
+        },
+      },
+    )
+    setError(failure ? errorMessage(failure) : null)
+    setRefundAmount('')
+    load()
+  }
+
+  /** Annulation de l'épreuve : toutes les paires retirées, remboursées et prévenues. */
+  const cancelEvent = async () => {
+    const { data, error: failure } = await api.POST(
+      '/tournaments/{tournamentId}/events/{eventId}/cancel',
+      { params: { path } },
+    )
+    setCancelling(false)
+    setError(failure ? errorMessage(failure) : null)
+    if (data)
+      setError(`Épreuve annulée : ${data.withdrawn} paires retirées, ${data.refunded} remboursées`)
+    load()
   }
 
   const withdraw = async (registrationId: string) =>
@@ -607,6 +643,32 @@ export default function EventScreen() {
                     <Button label="Échanger" variant="contour" onPress={() => swapWith(r)} />
                   </View>
                 ) : null}
+                {r.payments.map((pay) => (
+                  <View key={pay.id} style={styles.inline}>
+                    <Text style={[styles.meta, styles.grow]}>
+                      Payé en ligne {euros(pay.amountCents)}
+                      {pay.refundedCents ? ` · remboursé ${euros(pay.refundedCents)}` : ''}
+                      {pay.status === 'DISPUTED' ? ' · LITIGE' : ''}
+                    </Text>
+                    {pay.refundedCents < pay.amountCents && pay.status !== 'DISPUTED' ? (
+                      <>
+                        <View style={styles.small}>
+                          <Field
+                            label="Montant (vide = tout)"
+                            value={refundAmount}
+                            onChangeText={setRefundAmount}
+                            keyboardType="decimal-pad"
+                          />
+                        </View>
+                        <Button
+                          label="Rembourser"
+                          variant="contour"
+                          onPress={() => refund(pay.id)}
+                        />
+                      </>
+                    ) : null}
+                  </View>
+                ))}
                 <Button
                   label="Désister la paire"
                   variant="discret"
@@ -662,6 +724,18 @@ export default function EventScreen() {
         {Platform.OS === 'web' ? (
           <Button label="Imprimer la liste" variant="contour" onPress={() => window.print()} />
         ) : null}
+        {cancelling ? (
+          <View style={styles.inline}>
+            <Button label="Confirmer l’annulation et rembourser" onPress={cancelEvent} />
+            <Button
+              label="Garder l’épreuve"
+              variant="discret"
+              onPress={() => setCancelling(false)}
+            />
+          </View>
+        ) : (
+          <Button label="Annuler l’épreuve" variant="discret" onPress={() => setCancelling(true)} />
+        )}
         <Button
           label="Retour au tournoi"
           variant="discret"

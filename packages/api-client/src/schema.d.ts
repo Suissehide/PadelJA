@@ -932,7 +932,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/clubs/{clubId}/payments/fees": {
+    "/clubs/{clubId}/payments/policy": {
         parameters: {
             query?: never;
             header?: never;
@@ -940,8 +940,40 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["PaymentsController_fees"];
+        put: operations["PaymentsController_policy"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tournaments/{tournamentId}/payments/{paymentId}/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PaymentsController_refund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tournaments/{tournamentId}/events/{eventId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PaymentsController_cancel"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2353,6 +2385,12 @@ export interface operations {
                             source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
                             teamId: string;
                             forfeited: boolean;
+                            payments: {
+                                id: string;
+                                amountCents: number;
+                                refundedCents: number;
+                                status: string;
+                            }[];
                             players: {
                                 id: string;
                                 licence: string;
@@ -2458,6 +2496,12 @@ export interface operations {
                             source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
                             teamId: string;
                             forfeited: boolean;
+                            payments: {
+                                id: string;
+                                amountCents: number;
+                                refundedCents: number;
+                                status: string;
+                            }[];
                             players: {
                                 id: string;
                                 licence: string;
@@ -2526,6 +2570,12 @@ export interface operations {
                             source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
                             teamId: string;
                             forfeited: boolean;
+                            payments: {
+                                id: string;
+                                amountCents: number;
+                                refundedCents: number;
+                                status: string;
+                            }[];
                             players: {
                                 id: string;
                                 licence: string;
@@ -2594,6 +2644,12 @@ export interface operations {
                             source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
                             teamId: string;
                             forfeited: boolean;
+                            payments: {
+                                id: string;
+                                amountCents: number;
+                                refundedCents: number;
+                                status: string;
+                            }[];
                             players: {
                                 id: string;
                                 licence: string;
@@ -2662,6 +2718,12 @@ export interface operations {
                             source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
                             teamId: string;
                             forfeited: boolean;
+                            payments: {
+                                id: string;
+                                amountCents: number;
+                                refundedCents: number;
+                                status: string;
+                            }[];
                             players: {
                                 id: string;
                                 licence: string;
@@ -2745,6 +2807,12 @@ export interface operations {
                             source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
                             teamId: string;
                             forfeited: boolean;
+                            payments: {
+                                id: string;
+                                amountCents: number;
+                                refundedCents: number;
+                                status: string;
+                            }[];
                             players: {
                                 id: string;
                                 licence: string;
@@ -2813,6 +2881,12 @@ export interface operations {
                             source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
                             teamId: string;
                             forfeited: boolean;
+                            payments: {
+                                id: string;
+                                amountCents: number;
+                                refundedCents: number;
+                                status: string;
+                            }[];
                             players: {
                                 id: string;
                                 licence: string;
@@ -2882,6 +2956,12 @@ export interface operations {
                             source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
                             teamId: string;
                             forfeited: boolean;
+                            payments: {
+                                id: string;
+                                amountCents: number;
+                                refundedCents: number;
+                                status: string;
+                            }[];
                             players: {
                                 id: string;
                                 licence: string;
@@ -2950,6 +3030,12 @@ export interface operations {
                             source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
                             teamId: string;
                             forfeited: boolean;
+                            payments: {
+                                id: string;
+                                amountCents: number;
+                                refundedCents: number;
+                                status: string;
+                            }[];
                             players: {
                                 id: string;
                                 licence: string;
@@ -4359,6 +4445,7 @@ export interface operations {
                             clubName: string;
                             startsOn: string;
                             endsOn: string;
+                            refundPolicy: string | null;
                         };
                         events: {
                             id: string;
@@ -4632,6 +4719,14 @@ export interface operations {
                         chargesEnabled: boolean;
                         feePaidByPlayer: boolean;
                         feeCents: number;
+                        refundDeadlineDays: number | null;
+                        refundRetainedCents: number;
+                        disputes: {
+                            paymentId: string;
+                            tournament: string;
+                            amountCents: number;
+                            createdAt: string;
+                        }[];
                     };
                 };
             };
@@ -4660,7 +4755,7 @@ export interface operations {
             };
         };
     };
-    PaymentsController_fees: {
+    PaymentsController_policy: {
         parameters: {
             query?: never;
             header?: never;
@@ -4672,7 +4767,9 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    feePaidByPlayer: boolean;
+                    feePaidByPlayer?: boolean;
+                    refundDeadlineDays?: number | null;
+                    refundRetainedCents?: number;
                 };
             };
         };
@@ -4688,6 +4785,71 @@ export interface operations {
                         chargesEnabled: boolean;
                         feePaidByPlayer: boolean;
                         feeCents: number;
+                        refundDeadlineDays: number | null;
+                        refundRetainedCents: number;
+                        disputes: {
+                            paymentId: string;
+                            tournament: string;
+                            amountCents: number;
+                            createdAt: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    PaymentsController_refund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                paymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    amountCents?: number;
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        refundedCents: number;
+                        status: string;
+                    };
+                };
+            };
+        };
+    };
+    PaymentsController_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        withdrawn: number;
+                        refunded: number;
                     };
                 };
             };

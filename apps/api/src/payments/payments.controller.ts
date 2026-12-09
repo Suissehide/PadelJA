@@ -10,10 +10,18 @@ import {
   Req,
 } from '@nestjs/common'
 import { ApiTags } from '@nestjs/swagger'
-import { clubPaymentsSchema, feePolicySchema, redirectUrlSchema } from '@padelja/shared'
+import {
+  cancelEventResultSchema,
+  clubPaymentsSchema,
+  paymentPolicySchema,
+  redirectUrlSchema,
+  refundResultSchema,
+  refundSchema,
+} from '@padelja/shared'
 import type { Request } from 'express'
 import type { z } from 'zod'
-import { ClubRoles, Public } from '../auth/auth.decorators'
+import { ClubRoles, CurrentUser, Public, TournamentRoles } from '../auth/auth.decorators'
+import type { AuthUser } from '../auth/auth.types'
 import { ZodBody, ZodResponse } from '../common/zod'
 import { PaymentsService } from './payments.service'
 
@@ -36,14 +44,39 @@ export class PaymentsController {
     return this.payments.onboarding(clubId)
   }
 
-  @Put('clubs/:clubId/payments/fees')
+  @Put('clubs/:clubId/payments/policy')
   @ClubRoles('ADMIN')
   @ZodResponse(clubPaymentsSchema)
-  fees(
+  policy(
     @Param('clubId') clubId: string,
-    @ZodBody(feePolicySchema) body: z.infer<typeof feePolicySchema>,
+    @ZodBody(paymentPolicySchema) body: z.infer<typeof paymentPolicySchema>,
   ) {
-    return this.payments.setFeePolicy(clubId, body.feePaidByPlayer)
+    return this.payments.setPolicy(clubId, body)
+  }
+
+  /** Remboursement en un clic depuis la fiche paire (JAP du tournoi). */
+  @Post('tournaments/:tournamentId/payments/:paymentId/refund')
+  @TournamentRoles('JAP')
+  @ZodResponse(refundResultSchema, 201)
+  async refund(
+    @Param('tournamentId') tournamentId: string,
+    @Param('paymentId') paymentId: string,
+    @CurrentUser() user: AuthUser,
+    @ZodBody(refundSchema) body: z.infer<typeof refundSchema>,
+  ) {
+    await this.payments.assertInTournament(paymentId, tournamentId)
+    return this.payments.refund(paymentId, body, user.id)
+  }
+
+  @Post('tournaments/:tournamentId/events/:eventId/cancel')
+  @TournamentRoles('JAP')
+  @ZodResponse(cancelEventResultSchema, 201)
+  cancel(
+    @Param('tournamentId') tournamentId: string,
+    @Param('eventId') eventId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.payments.cancelEvent(tournamentId, eventId, user.id)
   }
 
   @Public()

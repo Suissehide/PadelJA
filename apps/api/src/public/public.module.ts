@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common'
 import { ThrottlerModule } from '@nestjs/throttler'
 import { loadEnv } from '../config/env'
 import { DrawsModule } from '../draws/draws.module'
+import { PaymentsModule } from '../payments/payments.module'
 import { RegistrationsModule } from '../registrations/registrations.module'
 import { TournamentsModule } from '../tournaments/tournaments.module'
 import { PublicController } from './public.controller'
@@ -17,6 +18,7 @@ import { RegistrationService } from './registration.service'
     TournamentsModule,
     DrawsModule,
     RegistrationsModule,
+    PaymentsModule,
   ],
   controllers: [PublicController],
   providers: [PublicService, RegistrationService],

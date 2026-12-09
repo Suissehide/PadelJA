@@ -216,6 +216,9 @@ export default function InscriptionPage() {
           </View>
         ) : page ? (
           <>
+            {page.tournament.refundPolicy ? (
+              <Text style={styles.meta}>{page.tournament.refundPolicy}</Text>
+            ) : null}
             <Text style={styles.section}>ÉPREUVE</Text>
             {page.events.map((e) => (
               <Pressable

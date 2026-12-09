@@ -128,6 +128,9 @@ model Club {
   stripeChargesEnabled Boolean  @default(false)
   /// Frais de service Padel JA payés par le joueur (en plus du prix) ou absorbés par le club.
   feePaidByPlayer      Boolean  @default(true)
+  /// Règle de remboursement (PJA-57) : désistement remboursé jusqu'à N jours avant le tournoi (null = pas de remboursement automatique), montant retenu en centimes.
+  refundDeadlineDays   Int?
+  refundRetainedCents  Int      @default(0)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 

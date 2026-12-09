@@ -6,7 +6,7 @@ import { PrismaService } from '../prisma/prisma.service'
 import { eventLabel } from '../public/registration.mails'
 import { RegistrationsService } from '../registrations/registrations.service'
 import { amountDue, isPayable } from './payable'
-import { receiptMail } from './payments.mails'
+import { disputeMail, receiptMail, refundMail } from './payments.mails'
 
 const conflict = (code: string, message: string) => new ConflictException({ code, message })
 
@@ -29,8 +29,9 @@ export class PaymentsService {
 
   private client() {
     const key = this.env.STRIPE_SECRET_KEY
+    if (this.stripe) return this.stripe
     if (!key) throw conflict('PAYMENTS_DISABLED', 'Le paiement en ligne n’est pas configuré')
-    this.stripe ??= new Stripe(key)
+    this.stripe = new Stripe(key)
     return this.stripe
   }
 
@@ -52,6 +53,20 @@ export class PaymentsService {
       chargesEnabled: club.stripeChargesEnabled,
       feePaidByPlayer: club.feePaidByPlayer,
       feeCents: this.env.PLATFORM_FEE_CENTS,
+      refundDeadlineDays: club.refundDeadlineDays,
+      refundRetainedCents: club.refundRetainedCents,
+      disputes: (
+        await this.prisma.payment.findMany({
+          where: { status: 'DISPUTED', registration: { event: { tournament: { clubId } } } },
+          include: { registration: { include: { event: { include: { tournament: true } } } } },
+          orderBy: { updatedAt: 'desc' },
+        })
+      ).map((p) => ({
+        paymentId: p.id,
+        tournament: p.registration.event.tournament.name,
+        amountCents: p.amountCents,
+        createdAt: p.updatedAt.toISOString(),
+      })),
     }
   }
 
@@ -85,9 +100,140 @@ export class PaymentsService {
     return { url: link.url }
   }
 
-  async setFeePolicy(clubId: string, feePaidByPlayer: boolean) {
-    await this.prisma.club.update({ where: { id: clubId }, data: { feePaidByPlayer } })
+  async setPolicy(
+    clubId: string,
+    input: {
+      feePaidByPlayer?: boolean
+      refundDeadlineDays?: number | null
+      refundRetainedCents?: number
+    },
+  ) {
+    await this.prisma.club.update({ where: { id: clubId }, data: input })
     return this.status(clubId)
+  }
+
+  // ---------- Remboursements (PJA-57) ----------
+
+  /**
+   * Remboursement total ou partiel sur le compte du club. `refundFee` rend aussi la commission
+   * Padel JA, au prorata (épreuve annulée, place jamais obtenue) ; sinon elle reste acquise.
+   * ponytail: règle de commission à aligner sur les CGV clubs (PJA-59).
+   */
+  async refund(
+    paymentId: string,
+    input: { amountCents?: number; reason: string; refundFee?: boolean },
+    userId: string | null,
+  ) {
+    const p = await this.prisma.payment.findUnique({
+      where: { id: paymentId },
+      include: {
+        registration: {
+          include: { event: { include: { tournament: { include: { club: true } } } } },
+        },
+      },
+    })
+    if (!p) throw new NotFoundException({ code: 'NOT_FOUND', message: 'Paiement introuvable' })
+    const left = p.amountCents - p.refundedCents
+    const amount = Math.min(input.amountCents ?? left, left)
+    if (!['SUCCEEDED', 'PARTIALLY_REFUNDED'].includes(p.status) || amount <= 0)
+      throw conflict('NOTHING_TO_REFUND', 'Rien à rembourser sur ce paiement')
+    const { event } = p.registration
+    const club = event.tournament.club
+    if (!club.stripeAccountId || !p.stripePaymentIntentId)
+      throw conflict('PAYMENTS_DISABLED', 'Paiement non remboursable en ligne')
+    await this.client().refunds.create(
+      {
+        payment_intent: p.stripePaymentIntentId,
+        amount,
+        refund_application_fee: input.refundFee ?? false,
+        metadata: { paymentId: p.id },
+      },
+      {
+        stripeAccount: club.stripeAccountId,
+        idempotencyKey: `refund:${p.id}:${p.refundedCents}:${amount}`,
+      },
+    )
+    const refunded = p.refundedCents + amount
+    // Écriture conditionnelle : deux clics simultanés ne comptent qu'un remboursement
+    const { count } = await this.prisma.payment.updateMany({
+      where: { id: p.id, refundedCents: p.refundedCents },
+      data: {
+        refundedCents: refunded,
+        status: refunded >= p.amountCents ? 'REFUNDED' : 'PARTIALLY_REFUNDED',
+      },
+    })
+    if (count) {
+      await this.registrations.log(event.tournamentId, userId, 'payment.refunded', {
+        paymentId: p.id,
+        registrationId: p.registrationId,
+        amountCents: amount,
+        reason: input.reason,
+      })
+      if (p.registration.contactEmail)
+        await this.mail
+          .send(
+            refundMail(p.registration.contactEmail, {
+              club: club.name,
+              tournament: event.tournament.name,
+              event: eventLabel(event),
+              amountCents: amount,
+              reason: input.reason,
+            }),
+          )
+          .catch((error) => this.logger.error('Reçu de remboursement non envoyé', error))
+    }
+    const saved = await this.prisma.payment.findUniqueOrThrow({ where: { id: p.id } })
+    return { refundedCents: saved.refundedCents, status: saved.status }
+  }
+
+  /** Désistement par la paire dans le délai du club : remboursement automatique, retenue déduite. */
+  async refundWithdrawal(registrationId: string) {
+    const reg = await this.prisma.registration.findUnique({
+      where: { id: registrationId },
+      include: { payments: true, event: { include: { tournament: { include: { club: true } } } } },
+    })
+    const club = reg?.event.tournament.club
+    if (!reg || !club || club.refundDeadlineDays === null) return
+    const limit = new Date(
+      reg.event.tournament.startsOn.getTime() - club.refundDeadlineDays * 86_400_000,
+    )
+    if (new Date() > limit) return
+    for (const p of reg.payments.filter((x) => x.status === 'SUCCEEDED')) {
+      const amount = p.amountCents - p.refundedCents - club.refundRetainedCents
+      if (amount > 0)
+        await this.refund(
+          p.id,
+          { amountCents: amount, reason: 'Désistement dans le délai du club' },
+          null,
+        ).catch((error) => this.logger.error('Remboursement automatique en échec', error))
+    }
+  }
+
+  /** Annulation d'une épreuve : toutes les paires retirées, remboursées en totalité et prévenues. */
+  async cancelEvent(tournamentId: string, eventId: string, userId: string) {
+    const regs = await this.prisma.registration.findMany({
+      where: { eventId, event: { tournamentId }, status: { not: 'WITHDRAWN' } },
+      include: { payments: true },
+    })
+    await this.prisma.registration.updateMany({
+      where: { id: { in: regs.map((r) => r.id) } },
+      data: { status: 'WITHDRAWN', offerExpiresAt: null, waitlistRank: null, wildcardNumber: null },
+    })
+    let refunded = 0
+    for (const p of regs.flatMap((r) => r.payments))
+      if (['SUCCEEDED', 'PARTIALLY_REFUNDED'].includes(p.status)) {
+        // Un remboursement en échec n'arrête pas les autres ; le JAP le relance depuis la fiche paire
+        await this.refund(p.id, { reason: 'Épreuve annulée', refundFee: true }, userId).then(
+          () => refunded++,
+          (error) => this.logger.error('Remboursement en échec', error),
+        )
+      }
+    await this.registrations.log(tournamentId, userId, 'event.cancelled', {
+      eventId,
+      withdrawn: regs.length,
+      refunded,
+    })
+    return { withdrawn: regs.length, refunded }
   }
 
   // ---------- Paiement d'une inscription ----------
@@ -222,6 +368,13 @@ export class PaymentsService {
       })
     if (!created) return
     const { tournamentId } = reg.event
+    if (reg.status !== 'CONFIRMED')
+      // Payée après la libération de sa place : remboursée d'office, commission comprise
+      await this.refund(
+        created.id,
+        { reason: 'Place libérée avant le paiement', refundFee: true },
+        null,
+      ).catch((error) => this.logger.error('Remboursement automatique en échec', error))
     if (reg.status === 'CONFIRMED')
       await this.prisma.registration.update({
         where: { id: reg.id },
@@ -277,16 +430,39 @@ export class PaymentsService {
     })
     if (!payment || payment.status === 'DISPUTED') return
     await this.prisma.payment.update({ where: { id: payment.id }, data: { status: 'DISPUTED' } })
-    await this.registrations.log(
-      payment.registration.event.tournamentId,
-      null,
-      'payment.disputed',
-      {
-        registrationId: payment.registrationId,
-        paymentId: payment.id,
-        reason: dispute.reason,
-      },
-    )
+    const { tournament } = await this.prisma.event.findUniqueOrThrow({
+      where: { id: payment.registration.eventId },
+      include: { tournament: true },
+    })
+    await this.registrations.log(tournament.id, null, 'payment.disputed', {
+      registrationId: payment.registrationId,
+      paymentId: payment.id,
+      reason: dispute.reason,
+    })
+    const admins = await this.prisma.membership.findMany({
+      where: { clubId: tournament.clubId, role: 'ADMIN' },
+      select: { user: { select: { email: true } } },
+    })
+    if (admins.length)
+      await this.mail
+        .send(
+          disputeMail(
+            admins.map((a) => a.user.email),
+            {
+              tournament: tournament.name,
+              amountCents: payment.amountCents,
+              reason: dispute.reason,
+            },
+          ),
+        )
+        .catch((error) => this.logger.error('Alerte litige non envoyée', error))
+  }
+
+  async assertInTournament(paymentId: string, tournamentId: string) {
+    const ok = await this.prisma.payment.count({
+      where: { id: paymentId, registration: { event: { tournamentId } } },
+    })
+    if (!ok) throw new NotFoundException({ code: 'NOT_FOUND', message: 'Paiement introuvable' })
   }
 
   private async club(id: string) {

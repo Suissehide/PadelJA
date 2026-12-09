@@ -74,7 +74,7 @@ export class RegistrationsService implements OnModuleInit {
     const event = await this.event(tournamentId, eventId)
     const regs = await this.prisma.registration.findMany({
       where: { eventId },
-      include: withPlayers,
+      include: { ...withPlayers, payments: { orderBy: { createdAt: 'asc' } } },
     })
     const inMain = regs.filter((r) => MAIN.includes(r.status)).length
     regs.sort(
@@ -101,6 +101,14 @@ export class RegistrationsService implements OnModuleInit {
         source: r.source,
         teamId: r.teamId,
         forfeited: !!r.forfeitedAt,
+        payments: r.payments
+          .filter((x) => x.status !== 'FAILED')
+          .map((x) => ({
+            id: x.id,
+            amountCents: x.amountCents,
+            refundedCents: x.refundedCents,
+            status: x.status,
+          })),
         contactEmail: r.contactEmail,
         contactPhone: r.contactPhone,
         availability: r.availability,

@@ -42,3 +42,34 @@ ${lines.map((l) => `<p>${esc(l)}</p>`).join('')}
 </div>`,
   }
 }
+
+/** Reçu de remboursement (PJA-57), avec le motif : désistement, épreuve annulée, décision du JAP. */
+export function refundMail(
+  to: string,
+  r: { club: string; tournament: string; event: string; amountCents: number; reason: string },
+): MailContent {
+  const line = `${euros(r.amountCents)} remboursés sur ton inscription ${r.tournament} · ${r.event}`
+  return {
+    to,
+    subject: `Remboursement · ${r.tournament}`,
+    text: `${line}.\nMotif : ${r.reason}\nLe montant revient sur ta carte sous 5 à 10 jours.\nVendeur : ${r.club}`,
+    html: `<div style="font-family:'IBM Plex Mono',monospace;background:#F2EFE8;padding:32px;color:#111">
+<p style="font:400 32px/1 Anton,Impact,sans-serif;text-transform:uppercase;margin:0 0 16px;border-bottom:4px solid #111;padding-bottom:12px">Remboursement</p>
+<p>${esc(line)}.</p><p>Motif : ${esc(r.reason)}</p>
+<p style="color:#555;font-size:12px">Le montant revient sur ta carte sous 5 à 10 jours. Vendeur : ${esc(r.club)}.</p>
+</div>`,
+  }
+}
+
+/** Litige ouvert (PJA-57) : les admins du club sont prévenus pour répondre à temps. */
+export function disputeMail(
+  to: string[],
+  r: { tournament: string; amountCents: number; reason: string },
+): MailContent {
+  return {
+    to: to.join(', '),
+    subject: `Litige sur un paiement · ${r.tournament}`,
+    text: `Un joueur conteste un paiement de ${euros(r.amountCents)} (${r.tournament}), motif Stripe : ${r.reason}.\nRéponds depuis le tableau de bord Stripe du club avant l'échéance indiquée.`,
+    html: `<p>Un joueur conteste un paiement de <b>${esc(euros(r.amountCents))}</b> (${esc(r.tournament)}), motif Stripe : ${esc(r.reason)}.</p><p>Réponds depuis le tableau de bord Stripe du club avant l'échéance indiquée.</p>`,
+  }
+}

@@ -32,6 +32,8 @@ export default function ClubScreen() {
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [payments, setPayments] = useState<ClubPayments | null>(null)
+  const [refundDays, setRefundDays] = useState('')
+  const [retained, setRetained] = useState('')
 
   const club = clubs?.find((c) => c.id === clubId)
   const isAdmin = club?.roles.includes('ADMIN') ?? false
@@ -54,8 +56,12 @@ export default function ClubScreen() {
       api.GET('/clubs/{clubId}/courts', { params }),
       api.GET('/clubs/{clubId}/members', { params }),
     ])
-    if (club.roles.some((r) => r !== 'ASSISTANT'))
-      setPayments((await api.GET('/clubs/{clubId}/payments', { params })).data ?? null)
+    if (club.roles.some((r) => r !== 'ASSISTANT')) {
+      const p = (await api.GET('/clubs/{clubId}/payments', { params })).data ?? null
+      setPayments(p)
+      setRefundDays(p?.refundDeadlineDays == null ? '' : String(p.refundDeadlineDays))
+      setRetained(p?.refundRetainedCents ? String(p.refundRetainedCents / 100) : '')
+    }
     setCourts(c.data ?? [])
     setMembers(m.data ?? [])
     const canInvite = club.roles.some((r) => r !== 'ASSISTANT')
@@ -199,7 +205,7 @@ export default function ClubScreen() {
                   ]}
                   value={payments.feePaidByPlayer ? 'player' : 'club'}
                   onChange={async (v) => {
-                    const res = await api.PUT('/clubs/{clubId}/payments/fees', {
+                    const res = await api.PUT('/clubs/{clubId}/payments/policy', {
                       params: { path: { clubId: clubId ?? '' } },
                       body: { feePaidByPlayer: v === 'player' },
                     })
@@ -207,8 +213,45 @@ export default function ClubScreen() {
                     else setError(errorMessage(res.error))
                   }}
                 />
+                <View style={styles.inline}>
+                  <Field
+                    label="Remboursé jusqu’à J- (vide = non)"
+                    value={refundDays}
+                    onChangeText={setRefundDays}
+                    keyboardType="number-pad"
+                  />
+                  <Field
+                    label="Retenue (€)"
+                    value={retained}
+                    onChangeText={setRetained}
+                    keyboardType="decimal-pad"
+                  />
+                  <Button
+                    label="Enregistrer"
+                    variant="contour"
+                    onPress={async () => {
+                      const res = await api.PUT('/clubs/{clubId}/payments/policy', {
+                        params: { path: { clubId: clubId ?? '' } },
+                        body: {
+                          refundDeadlineDays: refundDays.trim() ? Number(refundDays) : null,
+                          refundRetainedCents: Math.round(
+                            Number(retained.replace(',', '.') || 0) * 100,
+                          ),
+                        },
+                      })
+                      if (res.data) setPayments(res.data)
+                      else setError(errorMessage(res.error))
+                    }}
+                  />
+                </View>
               </>
             ) : null}
+            {payments.disputes.map((d) => (
+              <Text key={d.paymentId} style={styles.meta}>
+                ▲ Litige ouvert · {d.tournament} · {(d.amountCents / 100).toFixed(2)} € · à traiter
+                dans le tableau de bord Stripe
+              </Text>
+            ))}
           </>
         ) : null}
 

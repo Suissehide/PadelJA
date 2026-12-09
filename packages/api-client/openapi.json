@@ -3909,6 +3909,36 @@
                           "forfeited": {
                             "type": "boolean"
                           },
+                          "payments": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "amountCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "refundedCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "status": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "amountCents",
+                                "refundedCents",
+                                "status"
+                              ]
+                            }
+                          },
                           "players": {
                             "type": "array",
                             "items": {
@@ -4004,6 +4034,7 @@
                           "source",
                           "teamId",
                           "forfeited",
+                          "payments",
                           "players",
                           "contactEmail",
                           "contactPhone",
@@ -4296,6 +4327,36 @@
                           "forfeited": {
                             "type": "boolean"
                           },
+                          "payments": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "amountCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "refundedCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "status": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "amountCents",
+                                "refundedCents",
+                                "status"
+                              ]
+                            }
+                          },
                           "players": {
                             "type": "array",
                             "items": {
@@ -4391,6 +4452,7 @@
                           "source",
                           "teamId",
                           "forfeited",
+                          "payments",
                           "players",
                           "contactEmail",
                           "contactPhone",
@@ -4566,6 +4628,36 @@
                           "forfeited": {
                             "type": "boolean"
                           },
+                          "payments": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "amountCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "refundedCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "status": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "amountCents",
+                                "refundedCents",
+                                "status"
+                              ]
+                            }
+                          },
                           "players": {
                             "type": "array",
                             "items": {
@@ -4661,6 +4753,7 @@
                           "source",
                           "teamId",
                           "forfeited",
+                          "payments",
                           "players",
                           "contactEmail",
                           "contactPhone",
@@ -4831,6 +4924,36 @@
                           "forfeited": {
                             "type": "boolean"
                           },
+                          "payments": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "amountCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "refundedCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "status": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "amountCents",
+                                "refundedCents",
+                                "status"
+                              ]
+                            }
+                          },
                           "players": {
                             "type": "array",
                             "items": {
@@ -4926,6 +5049,7 @@
                           "source",
                           "teamId",
                           "forfeited",
+                          "payments",
                           "players",
                           "contactEmail",
                           "contactPhone",
@@ -5102,6 +5226,36 @@
                           "forfeited": {
                             "type": "boolean"
                           },
+                          "payments": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "amountCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "refundedCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "status": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "amountCents",
+                                "refundedCents",
+                                "status"
+                              ]
+                            }
+                          },
                           "players": {
                             "type": "array",
                             "items": {
@@ -5197,6 +5351,7 @@
                           "source",
                           "teamId",
                           "forfeited",
+                          "payments",
                           "players",
                           "contactEmail",
                           "contactPhone",
@@ -5421,6 +5576,36 @@
                           "forfeited": {
                             "type": "boolean"
                           },
+                          "payments": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "amountCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "refundedCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "status": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "amountCents",
+                                "refundedCents",
+                                "status"
+                              ]
+                            }
+                          },
                           "players": {
                             "type": "array",
                             "items": {
@@ -5516,6 +5701,7 @@
                           "source",
                           "teamId",
                           "forfeited",
+                          "payments",
                           "players",
                           "contactEmail",
                           "contactPhone",
@@ -5690,6 +5876,36 @@
                           "forfeited": {
                             "type": "boolean"
                           },
+                          "payments": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "amountCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "refundedCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "status": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "amountCents",
+                                "refundedCents",
+                                "status"
+                              ]
+                            }
+                          },
                           "players": {
                             "type": "array",
                             "items": {
@@ -5785,6 +6001,7 @@
                           "source",
                           "teamId",
                           "forfeited",
+                          "payments",
                           "players",
                           "contactEmail",
                           "contactPhone",
@@ -5958,6 +6175,36 @@
                           "forfeited": {
                             "type": "boolean"
                           },
+                          "payments": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "amountCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "refundedCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "status": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "amountCents",
+                                "refundedCents",
+                                "status"
+                              ]
+                            }
+                          },
                           "players": {
                             "type": "array",
                             "items": {
@@ -6053,6 +6300,7 @@
                           "source",
                           "teamId",
                           "forfeited",
+                          "payments",
                           "players",
                           "contactEmail",
                           "contactPhone",
@@ -6219,6 +6467,36 @@
                           "forfeited": {
                             "type": "boolean"
                           },
+                          "payments": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "amountCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "refundedCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "status": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "amountCents",
+                                "refundedCents",
+                                "status"
+                              ]
+                            }
+                          },
                           "players": {
                             "type": "array",
                             "items": {
@@ -6314,6 +6592,7 @@
                           "source",
                           "teamId",
                           "forfeited",
+                          "payments",
                           "players",
                           "contactEmail",
                           "contactPhone",
@@ -11282,6 +11561,10 @@
                         },
                         "endsOn": {
                           "type": "string"
+                        },
+                        "refundPolicy": {
+                          "nullable": true,
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -11289,7 +11572,8 @@
                         "name",
                         "clubName",
                         "startsOn",
-                        "endsOn"
+                        "endsOn",
+                        "refundPolicy"
                       ]
                     },
                     "events": {
@@ -12136,6 +12420,45 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
+                    },
+                    "refundDeadlineDays": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "refundRetainedCents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "disputes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "paymentId": {
+                            "type": "string"
+                          },
+                          "tournament": {
+                            "type": "string"
+                          },
+                          "amountCents": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "paymentId",
+                          "tournament",
+                          "amountCents",
+                          "createdAt"
+                        ]
+                      }
                     }
                   },
                   "required": [
@@ -12143,7 +12466,10 @@
                     "connected",
                     "chargesEnabled",
                     "feePaidByPlayer",
-                    "feeCents"
+                    "feeCents",
+                    "refundDeadlineDays",
+                    "refundRetainedCents",
+                    "disputes"
                   ]
                 }
               }
@@ -12193,9 +12519,9 @@
         ]
       }
     },
-    "/clubs/{clubId}/payments/fees": {
+    "/clubs/{clubId}/payments/policy": {
       "put": {
-        "operationId": "PaymentsController_fees",
+        "operationId": "PaymentsController_policy",
         "parameters": [
           {
             "name": "clubId",
@@ -12215,11 +12541,19 @@
                 "properties": {
                   "feePaidByPlayer": {
                     "type": "boolean"
+                  },
+                  "refundDeadlineDays": {
+                    "nullable": true,
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 60
+                  },
+                  "refundRetainedCents": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000
                   }
-                },
-                "required": [
-                  "feePaidByPlayer"
-                ]
+                }
               }
             }
           }
@@ -12248,6 +12582,45 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
+                    },
+                    "refundDeadlineDays": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "refundRetainedCents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "disputes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "paymentId": {
+                            "type": "string"
+                          },
+                          "tournament": {
+                            "type": "string"
+                          },
+                          "amountCents": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "paymentId",
+                          "tournament",
+                          "amountCents",
+                          "createdAt"
+                        ]
+                      }
                     }
                   },
                   "required": [
@@ -12255,7 +12628,142 @@
                     "connected",
                     "chargesEnabled",
                     "feePaidByPlayer",
-                    "feeCents"
+                    "feeCents",
+                    "refundDeadlineDays",
+                    "refundRetainedCents",
+                    "disputes"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "payments"
+        ]
+      }
+    },
+    "/tournaments/{tournamentId}/payments/{paymentId}/refund": {
+      "post": {
+        "operationId": "PaymentsController_refund",
+        "parameters": [
+          {
+            "name": "tournamentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "paymentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "amountCents": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true,
+                    "maximum": 9007199254740991
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "refundedCents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "status": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "refundedCents",
+                    "status"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "payments"
+        ]
+      }
+    },
+    "/tournaments/{tournamentId}/events/{eventId}/cancel": {
+      "post": {
+        "operationId": "PaymentsController_cancel",
+        "parameters": [
+          {
+            "name": "tournamentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "withdrawn": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "refunded": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "withdrawn",
+                    "refunded"
                   ]
                 }
               }
