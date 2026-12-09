@@ -256,10 +256,21 @@ export default function ClubScreen() {
         ) : null}
 
         {canEdit && club ? (
-          <Button
-            label="Espace club : calendrier et statistiques"
-            onPress={() => router.push({ pathname: '/espace-club/[id]', params: { id: club.id } })}
-          />
+          <>
+            <Button
+              label="Animations : americano, mexicano, montante"
+              variant="contour"
+              onPress={() =>
+                router.push({ pathname: '/animations/[club]', params: { club: club.id } })
+              }
+            />
+            <Button
+              label="Espace club : calendrier et statistiques"
+              onPress={() =>
+                router.push({ pathname: '/espace-club/[id]', params: { id: club.id } })
+              }
+            />
+          </>
         ) : null}
         {canEdit && club ? (
           <Button

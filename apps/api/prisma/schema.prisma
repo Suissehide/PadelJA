@@ -107,47 +107,48 @@ enum ClubRole {
 }
 
 model Club {
-  id              String   @id @default(cuid())
-  name            String
+  id                   String       @id @default(cuid())
+  name                 String
   /// Numéro d'affiliation FFT (facultatif).
-  fftNumber       String?  @unique
-  address         String?
-  city            String?
+  fftNumber            String?      @unique
+  address              String?
+  city                 String?
   /// URL du logo (version claire) ; sans logo, le sigle s'affiche dans un carré à la couleur du club.
-  logoUrl         String?
+  logoUrl              String?
   /// Couleur d'aplat du club (remplace le bleu piste), #RRGGBB.
-  color           String?
+  color                String?
   /// Horaires d'ouverture, texte libre (« Lun-Ven 9h-23h, Sam-Dim 8h-22h »).
-  openingHours    String?
+  openingHours         String?
   /// Contrat de sous-traitance RGPD accepté à la création (PJA-51) : version et horodatage.
-  dpaVersion      String
-  dpaAcceptedAt   DateTime
-  dpaAcceptedById String?
+  dpaVersion           String
+  dpaAcceptedAt        DateTime
+  dpaAcceptedById      String?
   /// Stripe Connect (PJA-56) : compte Standard du club, marchand des inscriptions.
-  stripeAccountId      String?  @unique
-  stripeChargesEnabled Boolean  @default(false)
+  stripeAccountId      String?      @unique
+  stripeChargesEnabled Boolean      @default(false)
   /// Frais de service Padel JA payés par le joueur (en plus du prix) ou absorbés par le club.
-  feePaidByPlayer      Boolean  @default(true)
+  feePaidByPlayer      Boolean      @default(true)
   /// Règle de remboursement (PJA-57) : désistement remboursé jusqu'à N jours avant le tournoi (null = pas de remboursement automatique), montant retenu en centimes.
   refundDeadlineDays   Int?
-  refundRetainedCents  Int      @default(0)
+  refundRetainedCents  Int          @default(0)
   /// SMS (PJA-60) : crédits restants (1 crédit = 1 SMS France) et dernière alerte de solde bas envoyée.
-  smsCredits           Int      @default(0)
+  smsCredits           Int          @default(0)
   smsAlertAt           DateTime?
   smsMessages          SmsMessage[]
   /// Abonnement Club Pro (PJA-70, posé par la plateforme) : ouvre le mode TV multi-canaux et les sponsors.
-  pro                  Boolean  @default(false)
+  pro                  Boolean      @default(false)
   /// Mode TV Club Pro (PJA-71) : canaux (jusqu'à 8) et sponsors en rotation.
   tvConfig             Json?
   /// API publique en lecture (PJA-73) : empreinte SHA-256 de la clé du club, la clé n'est montrée qu'une fois.
-  apiKeyHash           String?  @unique
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  apiKeyHash           String?      @unique
+  createdAt            DateTime     @default(now())
+  updatedAt            DateTime     @updatedAt
 
   courts      Court[]
   memberships Membership[]
   invitations Invitation[]
   tournaments Tournament[]
+  animations  Animation[]
   players     Player[]
 }
 
@@ -266,10 +267,10 @@ model Tournament {
   courts       Court[]
   logs         TournamentLog[]
   invitations  Invitation[]
+  incidents    Incident[]
 
   @@index([endsOn])
   @@index([clubId, startsOn])
-  incidents          Incident[]
 }
 
 enum RefereeRole {
@@ -427,40 +428,40 @@ enum RegistrationStatus {
 }
 
 model Registration {
-  id               String             @id @default(cuid())
-  eventId          String
-  event            Event              @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  teamId           String
-  team             Team               @relation(fields: [teamId], references: [id], onDelete: Restrict)
-  status           RegistrationStatus @default(CONFIRMED)
+  id                String             @id @default(cuid())
+  eventId           String
+  event             Event              @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  teamId            String
+  team              Team               @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  status            RegistrationStatus @default(CONFIRMED)
   /// Poids de la paire (somme des classements) au moment du calcul.
-  weight           Int?
-  seed             Int?
+  weight            Int?
+  seed              Int?
   /// Forfait déclaré le jour J : W.O. sur tous ses matchs suivants (annulables un par un).
-  forfeitedAt      DateTime?
-  forfeitJustified Boolean?
-  forfeitReason    String?
+  forfeitedAt       DateTime?
+  forfeitJustified  Boolean?
+  forfeitReason     String?
   /// Numéro de wild card (WC1, WC2…).
-  wildcardNumber   Int?
-  waitlistRank     Int?
+  wildcardNumber    Int?
+  waitlistRank      Int?
   /// Montant restant à payer sur place, en centimes.
-  balanceCents     Int                @default(0)
+  balanceCents      Int                @default(0)
   /// Inscription en ligne (PJA-53) : jeton du lien de gestion envoyé au capitaine (modifier, se désister).
-  manageToken      String?            @unique
+  manageToken       String?            @unique
   /// Contact du capitaine, donné à l'inscription en ligne.
-  contactEmail     String?
-  contactPhone     String?
+  contactEmail      String?
+  contactPhone      String?
   /// Disponibilités ou contraintes de la paire (texte libre).
-  availability     String?
+  availability      String?
   /// Motifs de l'état « à valider » (âge, genre, classement), lisibles par le JAP (PJA-54).
-  validationReasons String[]         @default([])
+  validationReasons String[]           @default([])
   /// Place offerte depuis la liste d'attente, à confirmer avant cette date (PJA-55).
-  offerExpiresAt   DateTime?
-  checkedInAt      DateTime?
-  source           DataSource         @default(MANUAL)
-  fetchedAt        DateTime           @default(now())
-  createdAt        DateTime           @default(now())
-  updatedAt        DateTime           @updatedAt
+  offerExpiresAt    DateTime?
+  checkedInAt       DateTime?
+  source            DataSource         @default(MANUAL)
+  fetchedAt         DateTime           @default(now())
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
 
   payments Payment[]
 
@@ -533,16 +534,16 @@ model Match {
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt
 
-  events MatchEvent[]
+  events        MatchEvent[]
+  /// Score saisi par une paire via le QR du match (PJA-62), en attente de l'adversaire ou du JAP.
+  proposedScore Json?
+  /// A ou B : paire qui a fait la dernière saisie.
+  proposedBy    String?
+  /// Les deux paires ne sont pas d'accord : le JAP tranche.
+  scoreDispute  Boolean      @default(false)
 
   @@unique([stageId, round, order])
   @@index([courtId, scheduledAt])
-  /// Score saisi par une paire via le QR du match (PJA-62), en attente de l'adversaire ou du JAP.
-  proposedScore  Json?
-  /// A ou B : paire qui a fait la dernière saisie.
-  proposedBy     String?
-  /// Les deux paires ne sont pas d'accord : le JAP tranche.
-  scoreDispute   Boolean     @default(false)
 }
 
 /// Journal en ajout seul de toutes les actions sur un match (audit et synchro hors ligne).
@@ -631,23 +632,23 @@ enum PaymentMethod {
 }
 
 model Payment {
-  id                    String        @id @default(cuid())
-  registrationId        String
-  registration          Registration  @relation(fields: [registrationId], references: [id], onDelete: Restrict)
-  amountCents           Int
+  id                      String        @id @default(cuid())
+  registrationId          String
+  registration            Registration  @relation(fields: [registrationId], references: [id], onDelete: Restrict)
+  amountCents             Int
   /// Commission plateforme, en centimes.
-  feeCents              Int           @default(0)
-  method                PaymentMethod
-  status                PaymentStatus @default(PENDING)
-  stripePaymentIntentId String?       @unique
+  feeCents                Int           @default(0)
+  method                  PaymentMethod
+  status                  PaymentStatus @default(PENDING)
+  stripePaymentIntentId   String?       @unique
   /// Session Stripe Checkout : rend le webhook rejoué idempotent (PJA-56).
-  stripeCheckoutSessionId String?     @unique
-  refundedCents         Int           @default(0)
+  stripeCheckoutSessionId String?       @unique
+  refundedCents           Int           @default(0)
   /// Encaissement sur place (PJA-58) : qui l'a saisi, et la référence de l'appareil qui rend un rejeu hors ligne idempotent.
-  recordedById          String?
-  clientRef             String?       @unique
-  createdAt             DateTime      @default(now())
-  updatedAt             DateTime      @updatedAt
+  recordedById            String?
+  clientRef               String?       @unique
+  createdAt               DateTime      @default(now())
+  updatedAt               DateTime      @updatedAt
 }
 
 /// Jeton d'appareil (push natif). Sans compte : lié à une paire suivie, purgé à la fin du tournoi.
@@ -681,24 +682,24 @@ model ExternalTournament {
 
 /// SMS envoyé (PJA-60) : journal, accusé de réception du fournisseur, coût par tournoi.
 model SmsMessage {
-  id           String    @id @default(cuid())
+  id           String   @id @default(cuid())
   clubId       String
-  club         Club      @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  club         Club     @relation(fields: [clubId], references: [id], onDelete: Cascade)
   tournamentId String?
   /// Numéro au format international sans + (33612345678).
   to           String
   text         String
   /// SENT, DELIVERED, FAILED
-  status       String    @default("SENT")
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  status       String   @default("SENT")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   @@index([tournamentId])
 }
 
 /// Incident ou litige noté pendant le tournoi (PJA-64), repris dans le rapport du JA.
 model Incident {
-  id           String   @id @default(cuid())
+  id           String     @id @default(cuid())
   tournamentId String
   tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
   /// INCIDENT ou DISPUTE
@@ -707,7 +708,32 @@ model Incident {
   matchId      String?
   teamId       String?
   userId       String?
-  createdAt    DateTime @default(now())
+  createdAt    DateTime   @default(now())
 
   @@index([tournamentId])
+}
+
+/// Animation du club (PJA-74) : americano, mexicano, mix, montante-descendante, hors homologation et MOJA.
+/// Joueurs et rounds en JSON : une soirée compte au plus quelques dizaines de joueurs.
+model Animation {
+  id           String   @id @default(cuid())
+  clubId       String
+  club         Club     @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  code         String   @unique
+  name         String
+  date         DateTime @db.Date
+  format       String
+  teams        Boolean  @default(false)
+  courts       Int
+  mixRounds    Int      @default(3)
+  roundMinutes Int      @default(15)
+  /// [{ id, name }] : joueurs (individuel) ou équipes
+  units        Json
+  /// [{ matches: [{ court, a, b, scoreA, scoreB }], bye, startedAt }]
+  rounds       Json     @default("[]")
+  finished     Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([clubId, date])
 }

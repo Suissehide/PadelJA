@@ -1,3 +1,4 @@
+export * from './animation'
 export * from './check'
 export * from './dashboard'
 export * from './queue'

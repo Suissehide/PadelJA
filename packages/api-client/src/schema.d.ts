@@ -4,6 +4,102 @@
  */
 
 export interface paths {
+    "/clubs/{clubId}/animations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AnimationsController_list"];
+        put?: never;
+        post: operations["AnimationsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clubs/{clubId}/animations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AnimationsController_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clubs/{clubId}/animations/{id}/rounds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AnimationsController_next"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clubs/{clubId}/animations/{id}/score": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["AnimationsController_score"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clubs/{clubId}/animations/{id}/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AnimationsController_finish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/animations/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicAnimationsController_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/tournaments": {
         parameters: {
             query?: never;
@@ -1360,6 +1456,394 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    AnimationsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        code: string;
+                        name: string;
+                        date: string;
+                        /** @enum {string} */
+                        format: "AMERICANO" | "MEXICANO" | "MIX" | "MONTANTE";
+                        finished: boolean;
+                    }[];
+                };
+            };
+        };
+    };
+    AnimationsController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    date: string;
+                    /** @enum {string} */
+                    format: "AMERICANO" | "MEXICANO" | "MIX" | "MONTANTE";
+                    teams: boolean;
+                    courts: number;
+                    /** @default 3 */
+                    mixRounds?: number;
+                    /** @default 15 */
+                    roundMinutes?: number;
+                    names: string[];
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        code: string;
+                        name: string;
+                        date: string;
+                        /** @enum {string} */
+                        format: "AMERICANO" | "MEXICANO" | "MIX" | "MONTANTE";
+                        teams: boolean;
+                        courts: number;
+                        mixRounds: number;
+                        roundMinutes: number;
+                        finished: boolean;
+                        units: {
+                            id: string;
+                            name: string;
+                        }[];
+                        rounds: {
+                            matches: {
+                                court: number;
+                                a: string[];
+                                b: string[];
+                                scoreA: number | null;
+                                scoreB: number | null;
+                            }[];
+                            bye: string[];
+                            startedAt: string;
+                        }[];
+                        standings: {
+                            id: string;
+                            name: string;
+                            points: number;
+                            played: number;
+                            wins: number;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    AnimationsController_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        code: string;
+                        name: string;
+                        date: string;
+                        /** @enum {string} */
+                        format: "AMERICANO" | "MEXICANO" | "MIX" | "MONTANTE";
+                        teams: boolean;
+                        courts: number;
+                        mixRounds: number;
+                        roundMinutes: number;
+                        finished: boolean;
+                        units: {
+                            id: string;
+                            name: string;
+                        }[];
+                        rounds: {
+                            matches: {
+                                court: number;
+                                a: string[];
+                                b: string[];
+                                scoreA: number | null;
+                                scoreB: number | null;
+                            }[];
+                            bye: string[];
+                            startedAt: string;
+                        }[];
+                        standings: {
+                            id: string;
+                            name: string;
+                            points: number;
+                            played: number;
+                            wins: number;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    AnimationsController_next: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        code: string;
+                        name: string;
+                        date: string;
+                        /** @enum {string} */
+                        format: "AMERICANO" | "MEXICANO" | "MIX" | "MONTANTE";
+                        teams: boolean;
+                        courts: number;
+                        mixRounds: number;
+                        roundMinutes: number;
+                        finished: boolean;
+                        units: {
+                            id: string;
+                            name: string;
+                        }[];
+                        rounds: {
+                            matches: {
+                                court: number;
+                                a: string[];
+                                b: string[];
+                                scoreA: number | null;
+                                scoreB: number | null;
+                            }[];
+                            bye: string[];
+                            startedAt: string;
+                        }[];
+                        standings: {
+                            id: string;
+                            name: string;
+                            points: number;
+                            played: number;
+                            wins: number;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    AnimationsController_score: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    round: number;
+                    court: number;
+                    scoreA: number;
+                    scoreB: number;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        code: string;
+                        name: string;
+                        date: string;
+                        /** @enum {string} */
+                        format: "AMERICANO" | "MEXICANO" | "MIX" | "MONTANTE";
+                        teams: boolean;
+                        courts: number;
+                        mixRounds: number;
+                        roundMinutes: number;
+                        finished: boolean;
+                        units: {
+                            id: string;
+                            name: string;
+                        }[];
+                        rounds: {
+                            matches: {
+                                court: number;
+                                a: string[];
+                                b: string[];
+                                scoreA: number | null;
+                                scoreB: number | null;
+                            }[];
+                            bye: string[];
+                            startedAt: string;
+                        }[];
+                        standings: {
+                            id: string;
+                            name: string;
+                            points: number;
+                            played: number;
+                            wins: number;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    AnimationsController_finish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        code: string;
+                        name: string;
+                        date: string;
+                        /** @enum {string} */
+                        format: "AMERICANO" | "MEXICANO" | "MIX" | "MONTANTE";
+                        teams: boolean;
+                        courts: number;
+                        mixRounds: number;
+                        roundMinutes: number;
+                        finished: boolean;
+                        units: {
+                            id: string;
+                            name: string;
+                        }[];
+                        rounds: {
+                            matches: {
+                                court: number;
+                                a: string[];
+                                b: string[];
+                                scoreA: number | null;
+                                scoreB: number | null;
+                            }[];
+                            bye: string[];
+                            startedAt: string;
+                        }[];
+                        standings: {
+                            id: string;
+                            name: string;
+                            points: number;
+                            played: number;
+                            wins: number;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    PublicAnimationsController_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        code: string;
+                        name: string;
+                        date: string;
+                        /** @enum {string} */
+                        format: "AMERICANO" | "MEXICANO" | "MIX" | "MONTANTE";
+                        teams: boolean;
+                        courts: number;
+                        mixRounds: number;
+                        roundMinutes: number;
+                        finished: boolean;
+                        units: {
+                            id: string;
+                            name: string;
+                        }[];
+                        rounds: {
+                            matches: {
+                                court: number;
+                                a: string[];
+                                b: string[];
+                                scoreA: number | null;
+                                scoreB: number | null;
+                            }[];
+                            bye: string[];
+                            startedAt: string;
+                        }[];
+                        standings: {
+                            id: string;
+                            name: string;
+                            points: number;
+                            played: number;
+                            wins: number;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
     MeController_tournaments: {
         parameters: {
             query?: never;

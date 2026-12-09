@@ -1,4 +1,5 @@
 export * from './print'
+export * from './schemas/animations'
 export * from './schemas/clubs'
 export * from './schemas/draws'
 export * from './schemas/enums'

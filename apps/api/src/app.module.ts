@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common'
 import { APP_FILTER } from '@nestjs/core'
 import { SentryModule } from '@sentry/nestjs/setup'
+import { AnimationsModule } from './animations/animations.module'
 import { AuditModule } from './audit/audit.module'
 import { AuthModule } from './auth/auth.module'
 import { ClubsModule } from './clubs/clubs.module'
@@ -30,6 +31,7 @@ import { TournamentsModule } from './tournaments/tournaments.module'
   imports: [
     SentryModule.forRoot(),
     PrismaModule,
+    AnimationsModule,
     MailModule,
     AuthModule,
     MeModule,
