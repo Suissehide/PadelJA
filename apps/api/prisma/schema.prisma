@@ -292,31 +292,33 @@ enum Gender {
 
 /// Épreuve d'un tournoi : P25 à P2000, genre, âge, formats.
 model Event {
-  id           String     @id @default(cuid())
-  tournamentId String
-  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
-  seasonId     String
-  season       Season     @relation(fields: [seasonId], references: [id], onDelete: Restrict)
+  id                   String     @id @default(cuid())
+  tournamentId         String
+  tournament           Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  seasonId             String
+  season               Season     @relation(fields: [seasonId], references: [id], onDelete: Restrict)
   /// P25 à P3000 selon la version des règles du tournoi (référentiel @padelja/fft-rules).
-  category     String
-  gender       Gender
+  category             String
+  gender               Gender
   /// Catégorie d'âge du référentiel FFT : U10…U18, SENIOR, PLUS_45, PLUS_55.
-  ageGroup     String     @default("SENIOR")
+  ageGroup             String     @default("SENIOR")
   /// Format de match (clé du référentiel FFT, ex. « A1 »).
-  matchFormat  String
+  matchFormat          String
   /// Format de tableau (TDL, TEE, TMC, POULES…) ; choisi plus tard (PJA-25).
-  drawFormat   String?
-  maxTeams     Int
+  drawFormat           String?
+  maxTeams             Int
   /// Places réservées par le JAP (futures WC, invités du club), libérables à tout moment.
-  blockedSpots Int        @default(0)
+  blockedSpots         Int        @default(0)
   /// Graine du dernier calcul d'ordre et de têtes de série : rejouable et contrôlable.
-  drawSeed     String?
-  seededAt     DateTime?
+  drawSeed             String?
+  seededAt             DateTime?
   /// Prix d'inscription par paire, en centimes.
-  priceCents   Int        @default(0)
-  startsAt     DateTime?
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
+  priceCents           Int        @default(0)
+  /// Date limite des inscriptions en ligne (PJA-53) ; au-delà, le formulaire est fermé.
+  registrationClosesAt DateTime?
+  startsAt             DateTime?
+  createdAt            DateTime   @default(now())
+  updatedAt            DateTime   @updatedAt
 
   registrations Registration[]
   stages        Stage[]
@@ -414,6 +416,13 @@ model Registration {
   waitlistRank     Int?
   /// Montant restant à payer sur place, en centimes.
   balanceCents     Int                @default(0)
+  /// Inscription en ligne (PJA-53) : jeton du lien de gestion envoyé au capitaine (modifier, se désister).
+  manageToken      String?            @unique
+  /// Contact du capitaine, donné à l'inscription en ligne.
+  contactEmail     String?
+  contactPhone     String?
+  /// Disponibilités ou contraintes de la paire (texte libre).
+  availability     String?
   checkedInAt      DateTime?
   source           DataSource         @default(MANUAL)
   fetchedAt        DateTime           @default(now())

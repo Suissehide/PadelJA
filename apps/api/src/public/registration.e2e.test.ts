@@ -1,0 +1,148 @@
+import type { INestApplication } from '@nestjs/common'
+import { Test } from '@nestjs/testing'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { hasDatabase, testPrisma } from '../test/db'
+
+// biome-ignore lint/suspicious/noExplicitAny: réponses JSON lues champ par champ
+type AnyBody = any
+
+/** Inscription en ligne (PJA-53), licences 86… */
+describe.skipIf(!hasDatabase)('Inscription en ligne (base du seed)', () => {
+  const prisma = testPrisma()
+  let app: INestApplication
+  let base: string
+  let tournamentId: string
+  let eventId: string
+  let code: string
+
+  const post = async (path: string, body?: unknown) => {
+    const res = await fetch(`${base}${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+    return { status: res.status, body: (await res.json()) as AnyBody }
+  }
+  const get = async (path: string) => (await fetch(`${base}${path}`)).json() as Promise<AnyBody>
+  const pair = (n: number, extra: object = {}) => ({
+    players: [0, 1].map((k) => ({
+      licence: `86${String(n * 2 + k).padStart(5, '0')}`,
+      firstName: 'Paire',
+      lastName: `En ligne ${n}${k}`,
+      sex: 'M',
+      birthYear: 1990,
+      ranking: 500 + n,
+    })),
+    email: `capitaine${n}@example.test`,
+    phone: '0600000000',
+    availability: 'Pas avant 10 h',
+    consent: true,
+    website: '',
+    elapsedMs: 20_000,
+    ...extra,
+  })
+  const register = (body: unknown) => post(`/public/events/${eventId}/registrations`, body)
+
+  beforeAll(async () => {
+    const { AppModule } = await import('../app.module.js')
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile()
+    app = moduleRef.createNestApplication()
+    await app.listen(0)
+    base = await app.getUrl()
+    const res = await fetch(`${base}/clubs/club-demo/tournaments`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-dev-user-id': 'jap-demo' },
+      body: JSON.stringify({
+        name: 'Test inscriptions en ligne',
+        startsOn: '2027-03-06',
+        endsOn: '2027-03-06',
+        courtIds: [],
+        events: [{ category: 'P100', gender: 'MEN', matchFormat: 'D2', maxTeams: 4 }],
+      }),
+    })
+    const t = (await res.json()) as { id: string; code: string; events: { id: string }[] }
+    tournamentId = t.id
+    code = t.code
+    eventId = t.events[0]?.id ?? ''
+    await prisma.tournament.update({
+      where: { id: tournamentId },
+      data: { status: 'REGISTRATION_OPEN' },
+    })
+  })
+
+  afterAll(async () => {
+    await prisma.tournament.deleteMany({ where: { id: tournamentId } })
+    await prisma.team.deleteMany({
+      where: { members: { some: { player: { licence: { startsWith: '86' } } } } },
+    })
+    await prisma.player.deleteMany({ where: { licence: { startsWith: '86' } } })
+    await prisma.$disconnect()
+    await app?.close()
+  })
+
+  it('places restantes exactes, dernière place disputée par deux paires en même temps', async () => {
+    let page = await get(`/public/tournaments/${code}/registration`)
+    expect(page.events[0]).toMatchObject({ freeSpots: 4, waitlist: 0, open: true })
+
+    // Anti-robot : champ caché rempli, formulaire envoyé trop vite
+    expect((await register(pair(0, { website: 'spam' }))).status).toBe(400)
+    expect((await register(pair(0, { elapsedMs: 500 }))).status).toBe(400)
+
+    for (const n of [0, 1, 2]) {
+      const r = await register(pair(n))
+      expect(r.status).toBe(201)
+      expect(r.body.status).toBe('CONFIRMED')
+    }
+    page = await get(`/public/tournaments/${code}/registration`)
+    expect(page.events[0].freeSpots).toBe(1)
+
+    const both = await Promise.all([register(pair(3)), register(pair(4))])
+    expect(both.map((r) => r.status)).toEqual([201, 201])
+    expect(both.map((r) => r.body.status).sort()).toEqual(['CONFIRMED', 'WAITLIST'])
+    page = await get(`/public/tournaments/${code}/registration`)
+    expect(page.events[0]).toMatchObject({ freeSpots: 0, waitlist: 1 })
+
+    expect((await register(pair(0))).status).toBe(409)
+  })
+
+  it('lien de gestion : voir, modifier le contact, se désister sans compte', async () => {
+    const reg = await prisma.registration.findFirstOrThrow({
+      where: { eventId, status: 'CONFIRMED', manageToken: { not: null } },
+    })
+    const token = reg.manageToken ?? ''
+    const managed = await get(`/public/registrations/${token}`)
+    expect(managed).toMatchObject({ status: 'CONFIRMED', canChange: true, phone: '0600000000' })
+
+    const res = await fetch(`${base}/public/registrations/${token}`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        email: 'nouveau@example.test',
+        phone: '0611111111',
+        availability: '',
+      }),
+    })
+    expect(((await res.json()) as AnyBody).phone).toBe('0611111111')
+
+    const withdrawn = await post(`/public/registrations/${token}/withdraw`)
+    expect(withdrawn.body.status).toBe('WITHDRAWN')
+    // La paire en attente prend la place libérée
+    const page = await get(`/public/tournaments/${code}/registration`)
+    expect(page.events[0]).toMatchObject({ freeSpots: 0, waitlist: 0 })
+    expect((await get('/public/registrations/inconnu-inconnu-inconnu')).code).toBe('NOT_FOUND')
+  })
+
+  it('après la date limite, le formulaire est fermé et l’API refuse', async () => {
+    const res = await fetch(`${base}/tournaments/${tournamentId}/events/${eventId}`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json', 'x-dev-user-id': 'jap-demo' },
+      body: JSON.stringify({ registrationClosesAt: new Date(Date.now() - 60_000).toISOString() }),
+    })
+    expect(res.status).toBe(200)
+    const page = await get(`/public/tournaments/${code}/registration`)
+    expect(page.events[0].open).toBe(false)
+    const late = await register(pair(5))
+    expect(late.status).toBe(409)
+    expect(late.body.code).toBe('REGISTRATION_CLOSED')
+  })
+})

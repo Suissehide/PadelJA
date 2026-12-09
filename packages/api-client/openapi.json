@@ -2191,6 +2191,10 @@
                             "type": "integer",
                             "minimum": 0,
                             "maximum": 9007199254740991
+                          },
+                          "registrationClosesAt": {
+                            "nullable": true,
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -2203,7 +2207,8 @@
                           "drawFormat",
                           "maxTeams",
                           "blockedSpots",
-                          "priceCents"
+                          "priceCents",
+                          "registrationClosesAt"
                         ]
                       }
                     },
@@ -2388,6 +2393,10 @@
                             "type": "integer",
                             "minimum": 0,
                             "maximum": 9007199254740991
+                          },
+                          "registrationClosesAt": {
+                            "nullable": true,
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -2400,7 +2409,8 @@
                           "drawFormat",
                           "maxTeams",
                           "blockedSpots",
-                          "priceCents"
+                          "priceCents",
+                          "registrationClosesAt"
                         ]
                       }
                     },
@@ -2632,6 +2642,10 @@
                             "type": "integer",
                             "minimum": 0,
                             "maximum": 9007199254740991
+                          },
+                          "registrationClosesAt": {
+                            "nullable": true,
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -2644,7 +2658,8 @@
                           "drawFormat",
                           "maxTeams",
                           "blockedSpots",
-                          "priceCents"
+                          "priceCents",
+                          "registrationClosesAt"
                         ]
                       }
                     },
@@ -2857,6 +2872,10 @@
                             "type": "integer",
                             "minimum": 0,
                             "maximum": 9007199254740991
+                          },
+                          "registrationClosesAt": {
+                            "nullable": true,
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -2869,7 +2888,8 @@
                           "drawFormat",
                           "maxTeams",
                           "blockedSpots",
-                          "priceCents"
+                          "priceCents",
+                          "registrationClosesAt"
                         ]
                       }
                     },
@@ -3066,6 +3086,10 @@
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 9007199254740991
+                    },
+                    "registrationClosesAt": {
+                      "nullable": true,
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -3078,7 +3102,8 @@
                     "drawFormat",
                     "maxTeams",
                     "blockedSpots",
-                    "priceCents"
+                    "priceCents",
+                    "registrationClosesAt"
                   ]
                 }
               }
@@ -3180,6 +3205,12 @@
                     "nullable": true,
                     "type": "string",
                     "maxLength": 60
+                  },
+                  "registrationClosesAt": {
+                    "nullable": true,
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                   }
                 }
               }
@@ -3257,6 +3288,10 @@
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 9007199254740991
+                    },
+                    "registrationClosesAt": {
+                      "nullable": true,
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -3269,7 +3304,8 @@
                     "drawFormat",
                     "maxTeams",
                     "blockedSpots",
-                    "priceCents"
+                    "priceCents",
+                    "registrationClosesAt"
                   ]
                 }
               }
@@ -3483,6 +3519,10 @@
                             "type": "integer",
                             "minimum": 0,
                             "maximum": 9007199254740991
+                          },
+                          "registrationClosesAt": {
+                            "nullable": true,
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -3495,7 +3535,8 @@
                           "drawFormat",
                           "maxTeams",
                           "blockedSpots",
-                          "priceCents"
+                          "priceCents",
+                          "registrationClosesAt"
                         ]
                       }
                     },
@@ -3766,6 +3807,18 @@
                                 "hideName"
                               ]
                             }
+                          },
+                          "contactEmail": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "contactPhone": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "availability": {
+                            "nullable": true,
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -3778,7 +3831,10 @@
                           "source",
                           "teamId",
                           "forfeited",
-                          "players"
+                          "players",
+                          "contactEmail",
+                          "contactPhone",
+                          "availability"
                         ]
                       }
                     }
@@ -4126,6 +4182,18 @@
                                 "hideName"
                               ]
                             }
+                          },
+                          "contactEmail": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "contactPhone": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "availability": {
+                            "nullable": true,
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -4138,7 +4206,10 @@
                           "source",
                           "teamId",
                           "forfeited",
-                          "players"
+                          "players",
+                          "contactEmail",
+                          "contactPhone",
+                          "availability"
                         ]
                       }
                     }
@@ -4369,6 +4440,18 @@
                                 "hideName"
                               ]
                             }
+                          },
+                          "contactEmail": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "contactPhone": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "availability": {
+                            "nullable": true,
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -4381,7 +4464,10 @@
                           "source",
                           "teamId",
                           "forfeited",
-                          "players"
+                          "players",
+                          "contactEmail",
+                          "contactPhone",
+                          "availability"
                         ]
                       }
                     }
@@ -4607,6 +4693,18 @@
                                 "hideName"
                               ]
                             }
+                          },
+                          "contactEmail": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "contactPhone": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "availability": {
+                            "nullable": true,
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -4619,7 +4717,10 @@
                           "source",
                           "teamId",
                           "forfeited",
-                          "players"
+                          "players",
+                          "contactEmail",
+                          "contactPhone",
+                          "availability"
                         ]
                       }
                     }
@@ -4851,6 +4952,18 @@
                                 "hideName"
                               ]
                             }
+                          },
+                          "contactEmail": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "contactPhone": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "availability": {
+                            "nullable": true,
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -4863,7 +4976,10 @@
                           "source",
                           "teamId",
                           "forfeited",
-                          "players"
+                          "players",
+                          "contactEmail",
+                          "contactPhone",
+                          "availability"
                         ]
                       }
                     }
@@ -5143,6 +5259,18 @@
                                 "hideName"
                               ]
                             }
+                          },
+                          "contactEmail": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "contactPhone": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "availability": {
+                            "nullable": true,
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -5155,7 +5283,10 @@
                           "source",
                           "teamId",
                           "forfeited",
-                          "players"
+                          "players",
+                          "contactEmail",
+                          "contactPhone",
+                          "availability"
                         ]
                       }
                     }
@@ -5385,6 +5516,18 @@
                                 "hideName"
                               ]
                             }
+                          },
+                          "contactEmail": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "contactPhone": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "availability": {
+                            "nullable": true,
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -5397,7 +5540,10 @@
                           "source",
                           "teamId",
                           "forfeited",
-                          "players"
+                          "players",
+                          "contactEmail",
+                          "contactPhone",
+                          "availability"
                         ]
                       }
                     }
@@ -5619,6 +5765,18 @@
                                 "hideName"
                               ]
                             }
+                          },
+                          "contactEmail": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "contactPhone": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "availability": {
+                            "nullable": true,
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -5631,7 +5789,10 @@
                           "source",
                           "teamId",
                           "forfeited",
-                          "players"
+                          "players",
+                          "contactEmail",
+                          "contactPhone",
+                          "availability"
                         ]
                       }
                     }
@@ -10545,6 +10706,686 @@
                     "team",
                     "next",
                     "played"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/public/tournaments/{code}/registration": {
+      "get": {
+        "operationId": "PublicController_registrationPage",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tournament": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "clubName": {
+                          "type": "string"
+                        },
+                        "startsOn": {
+                          "type": "string"
+                        },
+                        "endsOn": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "name",
+                        "clubName",
+                        "startsOn",
+                        "endsOn"
+                      ]
+                    },
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "gender": {
+                            "type": "string",
+                            "enum": [
+                              "MEN",
+                              "WOMEN",
+                              "MIXED"
+                            ]
+                          },
+                          "priceCents": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "maxTeams": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "freeSpots": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "waitlist": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "closesAt": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "open": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "label",
+                          "gender",
+                          "priceCents",
+                          "maxTeams",
+                          "freeSpots",
+                          "waitlist",
+                          "closesAt",
+                          "open"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "tournament",
+                    "events"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/public/events/{eventId}/registrations": {
+      "post": {
+        "operationId": "PublicController_register",
+        "parameters": [
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "players": {
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "licence": {
+                              "type": "string"
+                            },
+                            "firstName": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 60
+                            },
+                            "lastName": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 60
+                            },
+                            "sex": {
+                              "type": "string",
+                              "enum": [
+                                "M",
+                                "F"
+                              ]
+                            },
+                            "birthYear": {
+                              "default": null,
+                              "nullable": true,
+                              "type": "integer",
+                              "minimum": 1900,
+                              "maximum": 2100
+                            },
+                            "ranking": {
+                              "default": null,
+                              "nullable": true,
+                              "type": "integer",
+                              "minimum": 0,
+                              "exclusiveMinimum": true,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "licence",
+                            "firstName",
+                            "lastName",
+                            "sex"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "licence": {
+                              "type": "string"
+                            },
+                            "firstName": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 60
+                            },
+                            "lastName": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 60
+                            },
+                            "sex": {
+                              "type": "string",
+                              "enum": [
+                                "M",
+                                "F"
+                              ]
+                            },
+                            "birthYear": {
+                              "default": null,
+                              "nullable": true,
+                              "type": "integer",
+                              "minimum": 1900,
+                              "maximum": 2100
+                            },
+                            "ranking": {
+                              "default": null,
+                              "nullable": true,
+                              "type": "integer",
+                              "minimum": 0,
+                              "exclusiveMinimum": true,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "licence",
+                            "firstName",
+                            "lastName",
+                            "sex"
+                          ]
+                        }
+                      ]
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                  },
+                  "phone": {
+                    "type": "string",
+                    "minLength": 6,
+                    "maxLength": 20
+                  },
+                  "availability": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "consent": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  },
+                  "website": {
+                    "default": "",
+                    "type": "string"
+                  },
+                  "elapsedMs": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "players",
+                  "email",
+                  "phone",
+                  "consent",
+                  "elapsedMs"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "CONFIRMED",
+                        "QUALIFYING",
+                        "WAITLIST",
+                        "WITHDRAWN",
+                        "WILDCARD",
+                        "PENDING_VALIDATION"
+                      ]
+                    },
+                    "waitlistRank": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "manageUrl": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "waitlistRank",
+                    "manageUrl"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/public/registrations/{token}": {
+      "get": {
+        "operationId": "PublicController_managed",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tournament": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "eventLabel": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "CONFIRMED",
+                        "QUALIFYING",
+                        "WAITLIST",
+                        "WITHDRAWN",
+                        "WILDCARD",
+                        "PENDING_VALIDATION"
+                      ]
+                    },
+                    "waitlistRank": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "players": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "firstName": {
+                            "type": "string"
+                          },
+                          "lastName": {
+                            "type": "string"
+                          },
+                          "licence": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "firstName",
+                          "lastName",
+                          "licence"
+                        ]
+                      }
+                    },
+                    "email": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "phone": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "availability": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "canChange": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "tournament",
+                    "code",
+                    "eventLabel",
+                    "status",
+                    "waitlistRank",
+                    "players",
+                    "email",
+                    "phone",
+                    "availability",
+                    "canChange"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      },
+      "put": {
+        "operationId": "PublicController_updateManaged",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                  },
+                  "phone": {
+                    "type": "string",
+                    "minLength": 6,
+                    "maxLength": 20
+                  },
+                  "availability": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "email",
+                  "phone"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tournament": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "eventLabel": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "CONFIRMED",
+                        "QUALIFYING",
+                        "WAITLIST",
+                        "WITHDRAWN",
+                        "WILDCARD",
+                        "PENDING_VALIDATION"
+                      ]
+                    },
+                    "waitlistRank": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "players": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "firstName": {
+                            "type": "string"
+                          },
+                          "lastName": {
+                            "type": "string"
+                          },
+                          "licence": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "firstName",
+                          "lastName",
+                          "licence"
+                        ]
+                      }
+                    },
+                    "email": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "phone": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "availability": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "canChange": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "tournament",
+                    "code",
+                    "eventLabel",
+                    "status",
+                    "waitlistRank",
+                    "players",
+                    "email",
+                    "phone",
+                    "availability",
+                    "canChange"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/public/registrations/{token}/withdraw": {
+      "post": {
+        "operationId": "PublicController_withdrawManaged",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tournament": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "eventLabel": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "CONFIRMED",
+                        "QUALIFYING",
+                        "WAITLIST",
+                        "WITHDRAWN",
+                        "WILDCARD",
+                        "PENDING_VALIDATION"
+                      ]
+                    },
+                    "waitlistRank": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "players": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "firstName": {
+                            "type": "string"
+                          },
+                          "lastName": {
+                            "type": "string"
+                          },
+                          "licence": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "firstName",
+                          "lastName",
+                          "licence"
+                        ]
+                      }
+                    },
+                    "email": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "phone": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "availability": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "canChange": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "tournament",
+                    "code",
+                    "eventLabel",
+                    "status",
+                    "waitlistRank",
+                    "players",
+                    "email",
+                    "phone",
+                    "availability",
+                    "canChange"
                   ]
                 }
               }

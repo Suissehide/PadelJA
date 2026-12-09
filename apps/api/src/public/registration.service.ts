@@ -1,0 +1,248 @@
+import { randomBytes } from 'node:crypto'
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common'
+import {
+  canEditEvents,
+  MIN_FILL_MS,
+  type OnlineRegistrationInput,
+  pairWeight,
+} from '@padelja/shared'
+import { z } from 'zod'
+import { loadEnv } from '../config/env'
+import type { Event, Tournament } from '../generated/prisma/client'
+import { MailService } from '../mail/mail.service'
+import { PrismaService } from '../prisma/prisma.service'
+import { RegistrationsService } from '../registrations/registrations.service'
+import { registrationMail } from './registration.mails'
+
+const GENDER = { MEN: 'Messieurs', WOMEN: 'Dames', MIXED: 'Mixte' } as const
+const MAIN = ['CONFIRMED', 'WILDCARD'] as const
+const label = (e: Pick<Event, 'category' | 'gender'>) => `${e.category} ${GENDER[e.gender]}`
+const conflict = (code: string, message: string) => new ConflictException({ code, message })
+const isoDay = (d: Date) => d.toISOString().slice(0, 10)
+
+/** Inscriptions ouvertes : tournoi « inscriptions ouvertes » et date limite de l'épreuve pas passée. */
+const isOpen = (t: Pick<Tournament, 'status'>, e: Pick<Event, 'registrationClosesAt'>) =>
+  t.status === 'REGISTRATION_OPEN' &&
+  (!e.registrationClosesAt || e.registrationClosesAt > new Date())
+
+/**
+ * Inscription en ligne d'une paire, sans compte (PJA-53) : formulaire public par épreuve, places
+ * restantes, lien de gestion envoyé par e-mail pour modifier le contact ou se désister.
+ */
+@Injectable()
+export class RegistrationService {
+  private readonly logger = new Logger('Inscriptions')
+  private readonly appUrl = loadEnv().APP_URL
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly registrations: RegistrationsService,
+    private readonly mail: MailService,
+  ) {}
+
+  /** Épreuves du tournoi avec places restantes, liste d'attente et date limite. */
+  async page(code: string) {
+    const t = await this.prisma.tournament.findUnique({
+      where: { code },
+      include: {
+        club: { select: { name: true } },
+        events: {
+          orderBy: { createdAt: 'asc' },
+          include: { registrations: { select: { status: true } } },
+        },
+      },
+    })
+    if (!t || t.status === 'DRAFT')
+      throw new NotFoundException({ code: 'NOT_FOUND', message: 'Aucun tournoi avec ce code' })
+    return {
+      tournament: {
+        code: t.code,
+        name: t.name,
+        clubName: t.club.name,
+        startsOn: isoDay(t.startsOn),
+        endsOn: isoDay(t.endsOn),
+      },
+      events: t.events.map((e) => {
+        const inMain = e.registrations.filter((r) =>
+          (MAIN as readonly string[]).includes(r.status),
+        ).length
+        return {
+          id: e.id,
+          label: label(e),
+          gender: e.gender,
+          priceCents: e.priceCents,
+          maxTeams: e.maxTeams,
+          freeSpots: Math.max(0, e.maxTeams - e.blockedSpots - inMain),
+          waitlist: e.registrations.filter((r) => r.status === 'WAITLIST').length,
+          closesAt: e.registrationClosesAt?.toISOString() ?? null,
+          open: isOpen(t, e),
+        }
+      }),
+    }
+  }
+
+  async register(eventId: string, input: OnlineRegistrationInput) {
+    // Anti-robot léger : champ caché rempli ou formulaire envoyé trop vite
+    if (input.website || input.elapsedMs < MIN_FILL_MS)
+      throw new BadRequestException({ code: 'REJECTED', message: 'Envoi refusé, réessaie' })
+    const event = await this.prisma.event.findUnique({
+      where: { id: eventId },
+      include: { tournament: true },
+    })
+    if (!event) throw new NotFoundException({ code: 'NOT_FOUND', message: 'Épreuve introuvable' })
+    if (!isOpen(event.tournament, event))
+      throw conflict('REGISTRATION_CLOSED', 'Les inscriptions de cette épreuve sont closes')
+    const [a, b] = input.players
+    if (a.licence === b.licence)
+      throw new BadRequestException({
+        code: 'VALIDATION_ERROR',
+        message: 'Les deux joueurs ont la même licence',
+      })
+    // Un joueur déjà connu du club garde sa fiche (MOJA, JAP) : le formulaire public ne la réécrit pas
+    const clubId = event.tournament.clubId
+    const players = await Promise.all(
+      input.players.map(
+        async (p) =>
+          (await this.prisma.player.findUnique({
+            where: { clubId_licence: { clubId, licence: p.licence } },
+          })) ??
+          this.prisma.player.create({
+            data: { clubId, ...p, lastName: p.lastName.toUpperCase(), source: 'ONLINE' },
+          }),
+      ),
+    )
+    const manageToken = randomBytes(24).toString('base64url')
+    // Verrou par épreuve : deux paires sur la dernière place, une seule l'obtient (l'autre en attente)
+    const reg = await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${eventId}))`
+      const taken = await tx.registration.findFirst({
+        where: {
+          eventId,
+          status: { not: 'WITHDRAWN' },
+          team: { members: { some: { playerId: { in: players.map((p) => p.id) } } } },
+        },
+      })
+      if (taken)
+        throw conflict('ALREADY_REGISTERED', 'Un de ces joueurs est déjà inscrit dans l’épreuve')
+      const inMain = await tx.registration.count({
+        where: { eventId, status: { in: [...MAIN] } },
+      })
+      const full = inMain >= event.maxTeams - event.blockedSpots
+      return tx.registration.create({
+        data: {
+          event: { connect: { id: eventId } },
+          status: full ? 'WAITLIST' : 'CONFIRMED',
+          waitlistRank: full ? 1e6 : null,
+          weight: pairWeight(players.map((p) => p.ranking)),
+          source: 'ONLINE',
+          manageToken,
+          contactEmail: input.email,
+          contactPhone: input.phone,
+          availability: input.availability || null,
+          team: {
+            create: {
+              members: { create: players.map((p, i) => ({ playerId: p.id, position: i + 1 })) },
+            },
+          },
+        },
+      })
+    })
+    await this.registrations.renumber(eventId)
+    await this.registrations.log(event.tournamentId, null, 'registration.online', {
+      registrationId: reg.id,
+      status: reg.status,
+      players: players.map((p) => `${p.lastName} ${p.firstName} (${p.licence})`),
+    })
+    const saved = await this.prisma.registration.findUniqueOrThrow({ where: { id: reg.id } })
+    const manageUrl = `${this.appUrl}/inscription/gerer/${manageToken}`
+    await this.mail
+      .send(
+        registrationMail(input.email, {
+          tournament: event.tournament.name,
+          event: label(event),
+          players: players.map((p) => `${p.firstName} ${p.lastName}`),
+          status: saved.status,
+          waitlistRank: saved.waitlistRank,
+          url: manageUrl,
+        }),
+      )
+      // L'inscription est faite : un e-mail perdu ne doit pas la faire échouer (le lien est aussi affiché)
+      .catch((error) => this.logger.error('E-mail de confirmation non envoyé', error))
+    return { status: saved.status, waitlistRank: saved.waitlistRank, manageUrl }
+  }
+
+  async managed(token: string) {
+    const reg = await this.byToken(token)
+    return {
+      tournament: reg.event.tournament.name,
+      code: reg.event.tournament.code,
+      eventLabel: label(reg.event),
+      status: reg.status,
+      waitlistRank: reg.waitlistRank,
+      players: reg.team.members.map(({ player: p }) => ({
+        firstName: p.firstName,
+        lastName: p.lastName,
+        licence: p.licence,
+      })),
+      email: reg.contactEmail,
+      phone: reg.contactPhone,
+      availability: reg.availability,
+      canChange: reg.status !== 'WITHDRAWN' && canEditEvents(reg.event.tournament.status),
+    }
+  }
+
+  async update(token: string, input: { email: string; phone: string; availability: string }) {
+    const reg = await this.changeable(token)
+    await this.prisma.registration.update({
+      where: { id: reg.id },
+      data: {
+        contactEmail: input.email,
+        contactPhone: input.phone,
+        availability: input.availability || null,
+      },
+    })
+    await this.registrations.log(reg.event.tournamentId, null, 'registration.contact', {
+      registrationId: reg.id,
+    })
+    return this.managed(token)
+  }
+
+  /** Désistement par la paire : la première paire en attente prend la place. */
+  async withdraw(token: string) {
+    const reg = await this.changeable(token)
+    await this.registrations.withdraw(reg.event.tournamentId, reg.eventId, reg.id, null, true)
+    return this.managed(token)
+  }
+
+  private async byToken(token: string) {
+    const parsed = z.string().min(20).max(64).safeParse(token)
+    const reg = parsed.success
+      ? await this.prisma.registration.findUnique({
+          where: { manageToken: parsed.data },
+          include: {
+            event: { include: { tournament: true } },
+            team: {
+              include: { members: { include: { player: true }, orderBy: { position: 'asc' } } },
+            },
+          },
+        })
+      : null
+    if (!reg)
+      throw new NotFoundException({ code: 'NOT_FOUND', message: 'Lien d’inscription inconnu' })
+    return reg
+  }
+
+  private async changeable(token: string) {
+    const reg = await this.byToken(token)
+    if (reg.status === 'WITHDRAWN') throw conflict('WITHDRAWN', 'Inscription déjà désistée')
+    if (!canEditEvents(reg.event.tournament.status))
+      throw conflict('TOURNAMENT_LOCKED', 'Tableaux publiés : contacte le juge-arbitre')
+    return reg
+  }
+}

@@ -1,6 +1,6 @@
 import { colors, fonts, rules } from '@padelja/design-system'
 import type { PublicLive } from '@padelja/shared'
-import { useLocalSearchParams } from 'expo-router'
+import { Link, useLocalSearchParams } from 'expo-router'
 import Head from 'expo-router/head'
 import { useCallback, useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -68,6 +68,14 @@ export default function PublicTournamentScreen() {
             {t ? `${t.clubName} · DU ${t.startsOn} AU ${t.endsOn} · CODE ${t.code}` : 'PADEL JA'}
           </Text>
           <Text style={styles.title}>{t?.name ?? (error ? 'Tournoi introuvable' : '…')}</Text>
+          {t?.status === 'REGISTRATION_OPEN' ? (
+            <Link
+              href={{ pathname: '/inscription/[code]', params: { code: t.code } }}
+              style={styles.register}
+            >
+              S’inscrire en ligne →
+            </Link>
+          ) : null}
         </View>
         {error ? <Text style={styles.error}>{error}</Text> : null}
         <View style={styles.tabs}>
@@ -182,6 +190,12 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
+  register: {
+    fontFamily: fonts.monoBold,
+    fontSize: 16,
+    color: colors.encre,
+    textDecorationLine: 'underline',
+  },
   title: { fontFamily: fonts.display, fontSize: 44, color: colors.encre },
   tabs: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   tab: {

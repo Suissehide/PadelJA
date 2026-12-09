@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import {
   dataSourceSchema,
+  genderSchema,
   playerSexSchema,
   type RegistrationStatus,
   registrationStatusSchema,
@@ -67,6 +68,10 @@ export const registrationDetailSchema = z.object({
   /** Forfait déclaré le jour J (W.O. sur la suite de l'épreuve). */
   forfeited: z.boolean(),
   players: z.array(registrationPlayerSchema),
+  /** Inscription en ligne : contact du capitaine et disponibilités (PJA-53). */
+  contactEmail: z.string().nullable(),
+  contactPhone: z.string().nullable(),
+  availability: z.string().nullable(),
 })
 
 export const eventRegistrationsSchema = z.object({
@@ -123,3 +128,85 @@ export type ManualStatus = z.infer<typeof manualStatusSchema>
 export type RegistrationDetail = z.infer<typeof registrationDetailSchema>
 export type SeedingInput = z.infer<typeof seedingSchema>
 export type EventRegistrations = z.infer<typeof eventRegistrationsSchema>
+
+// ---------- Inscription en ligne (PJA-53) ----------
+
+/** Joueur saisi par la paire elle-même : licence, nom, sexe, année de naissance (mineurs, PJA-52). */
+export const onlinePlayerSchema = playerInputSchema.pick({
+  licence: true,
+  firstName: true,
+  lastName: true,
+  sex: true,
+  birthYear: true,
+  ranking: true,
+})
+
+/** Délai minimum entre l'ouverture du formulaire et l'envoi : en dessous, c'est un robot. */
+export const MIN_FILL_MS = 3000
+
+export const onlineRegistrationSchema = z.object({
+  players: z.tuple([onlinePlayerSchema, onlinePlayerSchema]),
+  /** Contact du capitaine : confirmation et lien de gestion. */
+  email: z.email(),
+  phone: z.string().trim().min(6).max(20),
+  availability: z.string().trim().max(300).default(''),
+  /** Information RGPD lue et acceptée. */
+  consent: z.literal(true),
+  /** Anti-robot : champ caché, laissé vide par un humain. */
+  website: z.string().default(''),
+  /** Anti-robot : millisecondes depuis l'ouverture du formulaire. */
+  elapsedMs: z.number().int().min(0),
+})
+export type OnlineRegistrationInput = z.infer<typeof onlineRegistrationSchema>
+
+export const onlineRegistrationResultSchema = z.object({
+  status: registrationStatusSchema,
+  waitlistRank: z.number().int().nullable(),
+  /** Lien de gestion (modifier, se désister), aussi envoyé par e-mail. */
+  manageUrl: z.string(),
+})
+
+export const registrationEventSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  gender: genderSchema,
+  priceCents: z.number().int(),
+  maxTeams: z.number().int(),
+  freeSpots: z.number().int(),
+  waitlist: z.number().int(),
+  closesAt: z.string().nullable(),
+  open: z.boolean(),
+})
+export const registrationPageSchema = z.object({
+  tournament: z.object({
+    code: z.string(),
+    name: z.string(),
+    clubName: z.string(),
+    startsOn: z.string(),
+    endsOn: z.string(),
+  }),
+  events: z.array(registrationEventSchema),
+})
+export type RegistrationPage = z.infer<typeof registrationPageSchema>
+
+/** Inscription vue par la paire depuis son lien de gestion. */
+export const managedRegistrationSchema = z.object({
+  tournament: z.string(),
+  code: z.string(),
+  eventLabel: z.string(),
+  status: registrationStatusSchema,
+  waitlistRank: z.number().int().nullable(),
+  players: z.array(z.object({ firstName: z.string(), lastName: z.string(), licence: z.string() })),
+  email: z.string().nullable(),
+  phone: z.string().nullable(),
+  availability: z.string().nullable(),
+  /** Modifier ou se désister reste possible tant que les tableaux ne sont pas publiés. */
+  canChange: z.boolean(),
+})
+export type ManagedRegistration = z.infer<typeof managedRegistrationSchema>
+
+export const updateManagedRegistrationSchema = z.object({
+  email: z.email(),
+  phone: z.string().trim().min(6).max(20),
+  availability: z.string().trim().max(300).default(''),
+})

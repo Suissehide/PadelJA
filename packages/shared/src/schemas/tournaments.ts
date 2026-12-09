@@ -61,6 +61,8 @@ export const eventInputSchema = z.object({
 export const updateEventSchema = eventInputSchema.partial().extend({
   /** Formule choisie (identifiant de la suggestion : TMC-16, POOLS_TMC-4+4…). */
   drawFormat: z.string().max(60).nullable().optional(),
+  /** Date limite des inscriptions en ligne ; null = jusqu'à la clôture du tournoi. */
+  registrationClosesAt: z.iso.datetime().nullable().optional(),
 })
 
 const tournamentFields = {

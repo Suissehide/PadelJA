@@ -63,6 +63,8 @@ export const eventSchema = z.object({
   maxTeams: z.number().int().min(2).max(128),
   blockedSpots: z.number().int().min(0),
   priceCents: z.number().int().min(0),
+  /** Date limite des inscriptions en ligne (ISO), null = jusqu'à la clôture du tournoi. */
+  registrationClosesAt: z.string().nullable(),
 })
 
 export const playerSchema = z.object({

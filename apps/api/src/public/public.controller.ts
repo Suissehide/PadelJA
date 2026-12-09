@@ -1,17 +1,24 @@
-import { Controller, Get, Param, UseGuards } from '@nestjs/common'
+import { Controller, Get, Param, Post, Put, UseGuards } from '@nestjs/common'
 import { ApiTags } from '@nestjs/swagger'
-import { ThrottlerGuard } from '@nestjs/throttler'
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler'
 import {
+  managedRegistrationSchema,
+  onlineRegistrationResultSchema,
+  onlineRegistrationSchema,
   publicConvocationSchema,
   publicLiveSchema,
   publicTournamentSchema,
+  registrationPageSchema,
   tournamentCodeSchema,
+  updateManagedRegistrationSchema,
 } from '@padelja/shared'
+import type { z } from 'zod'
 import { Public } from '../auth/auth.decorators'
-import { ZodResponse, ZodValidationPipe } from '../common/zod'
+import { ZodBody, ZodResponse, ZodValidationPipe } from '../common/zod'
 import { ConvocationsService } from '../draws/convocations.service'
 import { TournamentsService } from '../tournaments/tournaments.service'
 import { PublicService } from './public.service'
+import { RegistrationService } from './registration.service'
 
 /** Lecture seule, sans compte, limitée en débit par IP (PUBLIC_RATE_LIMIT par minute). */
 @ApiTags('public')
@@ -23,6 +30,7 @@ export class PublicController {
     private readonly tournaments: TournamentsService,
     private readonly convocations: ConvocationsService,
     private readonly live: PublicService,
+    private readonly registration: RegistrationService,
   ) {}
 
   @Get('tournaments/:code')
@@ -43,5 +51,47 @@ export class PublicController {
   @ZodResponse(publicConvocationSchema)
   convocation(@Param('id') id: string) {
     return this.convocations.read(id)
+  }
+
+  // ---------- Inscription en ligne (PJA-53) ----------
+
+  /** Épreuves ouvertes à l'inscription : places restantes, liste d'attente, date limite. */
+  @Get('tournaments/:code/registration')
+  @ZodResponse(registrationPageSchema)
+  registrationPage(@Param('code', new ZodValidationPipe(tournamentCodeSchema)) code: string) {
+    return this.registration.page(code)
+  }
+
+  /** Inscription d'une paire, sans compte ; 10 envois par minute et par IP au plus. */
+  @Post('events/:eventId/registrations')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @ZodResponse(onlineRegistrationResultSchema, 201)
+  register(
+    @Param('eventId') eventId: string,
+    @ZodBody(onlineRegistrationSchema) body: z.infer<typeof onlineRegistrationSchema>,
+  ) {
+    return this.registration.register(eventId, body)
+  }
+
+  /** Inscription vue depuis le lien de gestion envoyé par e-mail. */
+  @Get('registrations/:token')
+  @ZodResponse(managedRegistrationSchema)
+  managed(@Param('token') token: string) {
+    return this.registration.managed(token)
+  }
+
+  @Put('registrations/:token')
+  @ZodResponse(managedRegistrationSchema)
+  updateManaged(
+    @Param('token') token: string,
+    @ZodBody(updateManagedRegistrationSchema) body: z.infer<typeof updateManagedRegistrationSchema>,
+  ) {
+    return this.registration.update(token, body)
+  }
+
+  @Post('registrations/:token/withdraw')
+  @ZodResponse(managedRegistrationSchema, 201)
+  withdrawManaged(@Param('token') token: string) {
+    return this.registration.withdraw(token)
   }
 }

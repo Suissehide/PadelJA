@@ -83,6 +83,9 @@ export class RegistrationsService {
         source: r.source,
         teamId: r.teamId,
         forfeited: !!r.forfeitedAt,
+        contactEmail: r.contactEmail,
+        contactPhone: r.contactPhone,
+        availability: r.availability,
         players: r.team.members.map(({ player: p }) => ({
           id: p.id,
           licence: p.licence,
@@ -245,7 +248,8 @@ export class RegistrationsService {
     tournamentId: string,
     eventId: string,
     registrationId: string,
-    userId: string,
+    /** null : désistement par la paire elle-même, depuis son lien de gestion. */
+    userId: string | null,
     promote: boolean,
   ) {
     const t = await this.tournament(tournamentId)
@@ -450,7 +454,7 @@ export class RegistrationsService {
     return reg
   }
 
-  log(tournamentId: string, userId: string, action: string, details: Prisma.InputJsonValue) {
+  log(tournamentId: string, userId: string | null, action: string, details: Prisma.InputJsonValue) {
     return this.prisma.tournamentLog.create({ data: { tournamentId, userId, action, details } })
   }
 }

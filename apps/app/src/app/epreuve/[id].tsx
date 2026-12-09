@@ -148,6 +148,7 @@ export default function EventScreen() {
   const [error, setError] = useState<string | null>(null)
   const [nc, setNc] = useState({ men: '', women: '' })
   const [swap, setSwap] = useState({ with: '', reason: '' })
+  const [deadline, setDeadline] = useState('')
   const path = { tournamentId, eventId: id }
   const event = tournament?.events.find((e) => e.id === id)
 
@@ -169,6 +170,9 @@ export default function EventScreen() {
 
   useEffect(() => {
     if (!event) return
+    const at = event.registrationClosesAt ? new Date(event.registrationClosesAt) : null
+    // Affichée à l'heure locale, au format saisi (« 2027-03-01 23:59 »)
+    setDeadline(at ? at.toLocaleString('sv-SE').slice(0, 16) : '')
     const s: Sex = event.gender === 'WOMEN' ? 'F' : 'M'
     setPair([empty(s), empty(event.gender === 'MIXED' ? 'F' : s)])
   }, [event])
@@ -282,6 +286,20 @@ export default function EventScreen() {
     if (ok) setSwap({ with: '', reason: '' })
   }
 
+  /** Date limite des inscriptions en ligne, saisie à l'heure du téléphone (« 2027-03-01 23:59 »). */
+  async function saveDeadline() {
+    const value = deadline.trim()
+    const date = value ? new Date(value.replace(' ', 'T')) : null
+    if (date && Number.isNaN(date.getTime()))
+      return setError('Date limite : format AAAA-MM-JJ HH:MM')
+    const { error: failure } = await api.PATCH('/tournaments/{tournamentId}/events/{eventId}', {
+      params: { path },
+      body: { registrationClosesAt: date?.toISOString() ?? null },
+    })
+    setError(failure ? errorMessage(failure) : null)
+    load()
+  }
+
   async function block(delta: number) {
     if (!list) return
     const { error: failure } = await api.PATCH('/tournaments/{tournamentId}/events/{eventId}', {
@@ -327,6 +345,23 @@ export default function EventScreen() {
             disabled={!list.blockedSpots}
           />
           <Button label="+" variant="contour" onPress={() => block(1)} />
+        </View>
+
+        <Text style={styles.section}>INSCRIPTION EN LIGNE</Text>
+        <Text style={styles.meta}>
+          Lien à partager : /inscription/{tournament?.code} · ouvert quand le tournoi est en «
+          inscriptions ouvertes ».
+        </Text>
+        <View style={styles.inline}>
+          <View style={styles.grow}>
+            <Field
+              label="Date limite (vide = jusqu’à la clôture)"
+              value={deadline}
+              onChangeText={setDeadline}
+              placeholder="2027-03-01 23:59"
+            />
+          </View>
+          <Button label="Enregistrer" variant="contour" onPress={saveDeadline} />
         </View>
 
         <Text style={styles.section}>ORDRE D’ENTRÉE ET TÊTES DE SÉRIE</Text>
@@ -423,6 +458,12 @@ export default function EventScreen() {
                   value={r.status as ManualStatus}
                   onChange={(s) => setRegStatus(r.id, s)}
                 />
+                {r.contactEmail || r.contactPhone ? (
+                  <Text style={styles.meta}>
+                    Inscrite en ligne · capitaine {r.contactEmail ?? ''} {r.contactPhone ?? ''}
+                    {r.availability ? ` · ${r.availability}` : ''}
+                  </Text>
+                ) : null}
                 {r.players.map((p, i) => (
                   <View key={`${p.id}-name`} style={styles.inline}>
                     <Text style={[styles.meta, styles.grow]}>

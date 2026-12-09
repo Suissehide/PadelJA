@@ -804,6 +804,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/tournaments/{code}/registration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicController_registrationPage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/events/{eventId}/registrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicController_register"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/registrations/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicController_managed"];
+        put: operations["PublicController_updateManaged"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/registrations/{token}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicController_withdrawManaged"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1691,6 +1755,7 @@ export interface operations {
                             maxTeams: number;
                             blockedSpots: number;
                             priceCents: number;
+                            registrationClosesAt: string | null;
                         }[];
                         courtIds: string[];
                     };
@@ -1745,6 +1810,7 @@ export interface operations {
                             maxTeams: number;
                             blockedSpots: number;
                             priceCents: number;
+                            registrationClosesAt: string | null;
                         }[];
                         courtIds: string[];
                     };
@@ -1815,6 +1881,7 @@ export interface operations {
                             maxTeams: number;
                             blockedSpots: number;
                             priceCents: number;
+                            registrationClosesAt: string | null;
                         }[];
                         courtIds: string[];
                     };
@@ -1876,6 +1943,7 @@ export interface operations {
                             maxTeams: number;
                             blockedSpots: number;
                             priceCents: number;
+                            registrationClosesAt: string | null;
                         }[];
                         courtIds: string[];
                     };
@@ -1933,6 +2001,7 @@ export interface operations {
                         maxTeams: number;
                         blockedSpots: number;
                         priceCents: number;
+                        registrationClosesAt: string | null;
                     };
                 };
             };
@@ -1987,6 +2056,8 @@ export interface operations {
                     /** @default 0 */
                     priceCents?: number;
                     drawFormat?: string | null;
+                    /** Format: date-time */
+                    registrationClosesAt?: string | null;
                 };
             };
         };
@@ -2010,6 +2081,7 @@ export interface operations {
                         maxTeams: number;
                         blockedSpots: number;
                         priceCents: number;
+                        registrationClosesAt: string | null;
                     };
                 };
             };
@@ -2070,6 +2142,7 @@ export interface operations {
                             maxTeams: number;
                             blockedSpots: number;
                             priceCents: number;
+                            registrationClosesAt: string | null;
                         }[];
                         courtIds: string[];
                     };
@@ -2154,6 +2227,9 @@ export interface operations {
                                 phone: string | null;
                                 hideName: boolean;
                             }[];
+                            contactEmail: string | null;
+                            contactPhone: string | null;
+                            availability: string | null;
                         }[];
                     };
                 };
@@ -2254,6 +2330,9 @@ export interface operations {
                                 phone: string | null;
                                 hideName: boolean;
                             }[];
+                            contactEmail: string | null;
+                            contactPhone: string | null;
+                            availability: string | null;
                         }[];
                     };
                 };
@@ -2317,6 +2396,9 @@ export interface operations {
                                 phone: string | null;
                                 hideName: boolean;
                             }[];
+                            contactEmail: string | null;
+                            contactPhone: string | null;
+                            availability: string | null;
                         }[];
                     };
                 };
@@ -2380,6 +2462,9 @@ export interface operations {
                                 phone: string | null;
                                 hideName: boolean;
                             }[];
+                            contactEmail: string | null;
+                            contactPhone: string | null;
+                            availability: string | null;
                         }[];
                     };
                 };
@@ -2443,6 +2528,9 @@ export interface operations {
                                 phone: string | null;
                                 hideName: boolean;
                             }[];
+                            contactEmail: string | null;
+                            contactPhone: string | null;
+                            availability: string | null;
                         }[];
                     };
                 };
@@ -2521,6 +2609,9 @@ export interface operations {
                                 phone: string | null;
                                 hideName: boolean;
                             }[];
+                            contactEmail: string | null;
+                            contactPhone: string | null;
+                            availability: string | null;
                         }[];
                     };
                 };
@@ -2584,6 +2675,9 @@ export interface operations {
                                 phone: string | null;
                                 hideName: boolean;
                             }[];
+                            contactEmail: string | null;
+                            contactPhone: string | null;
+                            availability: string | null;
                         }[];
                     };
                 };
@@ -2647,6 +2741,9 @@ export interface operations {
                                 phone: string | null;
                                 hideName: boolean;
                             }[];
+                            contactEmail: string | null;
+                            contactPhone: string | null;
+                            availability: string | null;
                         }[];
                     };
                 };
@@ -4010,6 +4107,230 @@ export interface operations {
                             score: string;
                             won: boolean;
                         }[];
+                    };
+                };
+            };
+        };
+    };
+    PublicController_registrationPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        tournament: {
+                            code: string;
+                            name: string;
+                            clubName: string;
+                            startsOn: string;
+                            endsOn: string;
+                        };
+                        events: {
+                            id: string;
+                            label: string;
+                            /** @enum {string} */
+                            gender: "MEN" | "WOMEN" | "MIXED";
+                            priceCents: number;
+                            maxTeams: number;
+                            freeSpots: number;
+                            waitlist: number;
+                            closesAt: string | null;
+                            open: boolean;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    PublicController_register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    players: ({
+                        licence: string;
+                        firstName: string;
+                        lastName: string;
+                        /** @enum {string} */
+                        sex: "M" | "F";
+                        /** @default null */
+                        birthYear?: number | null;
+                        /** @default null */
+                        ranking?: number | null;
+                    } | {
+                        licence: string;
+                        firstName: string;
+                        lastName: string;
+                        /** @enum {string} */
+                        sex: "M" | "F";
+                        /** @default null */
+                        birthYear?: number | null;
+                        /** @default null */
+                        ranking?: number | null;
+                    })[];
+                    /** Format: email */
+                    email: string;
+                    phone: string;
+                    /** @default  */
+                    availability?: string;
+                    /** @enum {boolean} */
+                    consent: true;
+                    /** @default  */
+                    website?: string;
+                    elapsedMs: number;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                        waitlistRank: number | null;
+                        manageUrl: string;
+                    };
+                };
+            };
+        };
+    };
+    PublicController_managed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        tournament: string;
+                        code: string;
+                        eventLabel: string;
+                        /** @enum {string} */
+                        status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                        waitlistRank: number | null;
+                        players: {
+                            firstName: string;
+                            lastName: string;
+                            licence: string;
+                        }[];
+                        email: string | null;
+                        phone: string | null;
+                        availability: string | null;
+                        canChange: boolean;
+                    };
+                };
+            };
+        };
+    };
+    PublicController_updateManaged: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: email */
+                    email: string;
+                    phone: string;
+                    /** @default  */
+                    availability?: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        tournament: string;
+                        code: string;
+                        eventLabel: string;
+                        /** @enum {string} */
+                        status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                        waitlistRank: number | null;
+                        players: {
+                            firstName: string;
+                            lastName: string;
+                            licence: string;
+                        }[];
+                        email: string | null;
+                        phone: string | null;
+                        availability: string | null;
+                        canChange: boolean;
+                    };
+                };
+            };
+        };
+    };
+    PublicController_withdrawManaged: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        tournament: string;
+                        code: string;
+                        eventLabel: string;
+                        /** @enum {string} */
+                        status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                        waitlistRank: number | null;
+                        players: {
+                            firstName: string;
+                            lastName: string;
+                            licence: string;
+                        }[];
+                        email: string | null;
+                        phone: string | null;
+                        availability: string | null;
+                        canChange: boolean;
                     };
                 };
             };
