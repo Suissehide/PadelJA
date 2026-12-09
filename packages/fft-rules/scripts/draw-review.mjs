@@ -1,5 +1,12 @@
 // Fiche de relecture des tableaux pour le JAP pilote : node scripts/draw-review.mjs > ../../docs/tableaux-fft.md
-import { drawSize, drawTemplate, generateDraw, minMatchesPerTeam, playDraw } from '../dist/index.js'
+import {
+  drawSize,
+  drawTemplate,
+  generateDraw,
+  minMatchesPerTeam,
+  playDraw,
+  qualifyingFormats,
+} from '../dist/index.js'
 
 const lines = [
   '# Tableaux générés : fiche de relecture',
@@ -22,6 +29,22 @@ for (let n = 4; n <= 48; n++) {
   const min = minMatchesPerTeam(drawTemplate('TMC', size), n)
   lines.push(
     `| ${n} | ${size} | ${size - n} | ${count('TDL')} | ${count('TMC')} | ${min}${min < 3 ? ' ⚠' : ''} |`,
+  )
+}
+lines.push(
+  '',
+  '## Qualifications + tableau final (12 à 47 paires)',
+  '',
+  'Combinaisons qui donnent 3 matchs à chaque paire (vérifié sur des déroulés simulés). Notation :',
+  'final F places dont Q qualifiés entrants, sections de qualification de S places.',
+  '',
+  '| Paires | Combinaisons (F / Q / S) |',
+  '|---|---|',
+)
+for (let n = 12; n <= 47; n++) {
+  const f = qualifyingFormats(n)
+  lines.push(
+    `| ${n} | ${f.length ? f.map((x) => `${x.finalSize} / ${x.qualifiers} / ${x.sectionSize}`).join(' · ') : 'aucune : poules ou TMC'} |`,
   )
 }
 console.log(lines.join('\n'))
