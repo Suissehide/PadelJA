@@ -2,16 +2,18 @@
   "name": "@padelja/app",
   "version": "0.0.0",
   "private": true,
-  "description": "App Padel JA : iOS, Android et web (Expo Router) \u2014 arbitres, joueurs, club, TV, pages publiques",
+  "description": "App Padel JA : iOS, Android et web (Expo Router) — arbitres, joueurs, club, TV, pages publiques",
   "main": "expo-router/entry",
   "scripts": {
     "dev": "expo start",
-    "ios": "expo start --ios",
-    "android": "expo start --android",
+    "ios": "expo run:ios",
+    "android": "expo run:android",
     "web": "expo start --web",
     "build": "expo export --platform web",
     "typecheck": "tsc --noEmit",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "android:build": "expo prebuild --platform android --no-install && cd android && ./gradlew assembleDebug && adb install -r app/build/outputs/apk/debug/app-debug.apk",
+    "e2e:mobile": "./e2e-mobile/run.sh"
   },
   "dependencies": {
     "@better-auth/expo": "1.7.7",

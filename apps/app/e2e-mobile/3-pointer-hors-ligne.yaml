@@ -1,0 +1,8 @@
+# API coupée (run.sh retire le tunnel adb vers le port 3000) : le pointage part en file d'attente.
+appId: fr.padelja.app
+---
+- tapOn:
+    text: "Présente : .*JOUEUR00.*"
+- extendedWaitUntil:
+    visible: "Hors ligne · 1 action en attente"
+    timeout: 20000

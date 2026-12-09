@@ -137,7 +137,8 @@ export function offlineMiddleware(headers: () => Promise<Record<string, string>>
       if (request.method === 'GET' && response.ok)
         kv.set(CACHE + request.url, await response.clone().text())
       if (queue.length) void flush()
-      return response
+      // Rien à renvoyer : sur Android, la réponse d'expo/fetch n'est pas une instance de Response et
+      // openapi-fetch rejette tout retour qui n'en est pas une (trouvé par le parcours Maestro, PJA-47).
     },
     async onError({ request }) {
       set({ online: false })

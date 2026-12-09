@@ -1,0 +1,21 @@
+# Build de développement chargé depuis Metro (run.sh ouvre le lien du dev client) :
+# refuse l'accès aux appareils proches et ferme le menu de développement s'ils s'affichent.
+appId: fr.padelja.app
+---
+- extendedWaitUntil:
+    visible: ".*(Continue|PADEL JA|allow).*"
+    timeout: 240000
+- runFlow:
+    when:
+      visible: "Don.t allow"
+    commands:
+      - tapOn: "Don.t allow"
+- runFlow:
+    when:
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+      - pressKey: back
+- extendedWaitUntil:
+    visible: "PADEL JA"
+    timeout: 60000

@@ -1,0 +1,6 @@
+# Réseau rétabli : la file se vide toute seule, sans geste du JAP.
+appId: fr.padelja.app
+---
+- extendedWaitUntil:
+    notVisible: ".*en attente.*"
+    timeout: 60000

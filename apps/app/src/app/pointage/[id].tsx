@@ -128,6 +128,8 @@ export default function CheckInScreen() {
               <Pressable
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: ok }}
+                accessibilityLabel={`Présente : ${t.team}`}
+                testID={`pointage-${t.teamId}`}
                 onPress={() => toggle(t, !ok)}
                 style={[styles.check, ok && styles.checkOn]}
               >

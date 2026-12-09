@@ -1,0 +1,6 @@
+# Parcours jour J sur Android (PJA-47) : le pointage du tournoi de test (ouvert par run.sh) liste les paires.
+appId: fr.padelja.app
+---
+- extendedWaitUntil:
+    visible: ".*JOUEUR00 / .*JOUEUR01.*"
+    timeout: 60000
