@@ -7,6 +7,7 @@ import {
 import { colors, ThemeProvider } from '@padelja/design-system'
 import { useFonts } from 'expo-font'
 import { Stack } from 'expo-router'
+import { OfflineBanner } from '@/components/OfflineBanner'
 
 export default function RootLayout() {
   const [loaded] = useFonts({
@@ -19,6 +20,7 @@ export default function RootLayout() {
   // ponytail: thème clair imposé tant que les écrans lisent `colors` en dur ; passer `mode` au système une fois migrés vers useTheme
   return (
     <ThemeProvider mode="clair">
+      <OfflineBanner />
       <Stack
         screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.papier } }}
       />

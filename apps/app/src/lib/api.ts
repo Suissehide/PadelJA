@@ -1,5 +1,6 @@
 import { createApiClient } from '@padelja/api-client'
 import { API_URL, authHeaders } from './auth'
+import { offlineMiddleware } from './offline'
 
 /** Dev : compte du seed utilisé comme connexion quand aucune session n'existe. */
 const devUserId = process.env.EXPO_PUBLIC_DEV_USER_ID
@@ -14,6 +15,12 @@ api.use({
     return new Request(request, { credentials: 'include' })
   },
 })
+api.use(
+  offlineMiddleware(async () => ({
+    ...(await authHeaders()),
+    ...(devUserId && { 'x-dev-user-id': devUserId }),
+  })),
+)
 
 /** Message d'erreur de l'API (`{ code, message }`) ou repli lisible. */
 export function errorMessage(error: unknown): string {

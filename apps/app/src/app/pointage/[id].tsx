@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { api, errorMessage } from '@/lib/api'
 import { useLive } from '@/lib/live'
+import { isQueued } from '@/lib/offline'
 import { openWhatsApp } from '@/lib/whatsapp'
 
 const hhmm = (iso: string) =>
@@ -41,7 +42,10 @@ export default function CheckInScreen() {
       body: { teamId: t.teamId, present },
     })
     if (!res.data) return setError(errorMessage(res.error))
-    setTeams(res.data.teams)
+    if (!isQueued(res.data)) return setTeams(res.data.teams)
+    // Hors ligne : affiché tout de suite, envoyé au retour du réseau
+    const at = present ? new Date().toISOString() : null
+    setTeams((all) => all.map((x) => (x.teamId === t.teamId ? { ...x, checkedInAt: at } : x)))
   }
 
   async function forfeit(t: ConvocationTeam) {

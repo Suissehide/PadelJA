@@ -24,7 +24,7 @@
       "output": "single",
       "lang": "fr"
     },
-    "plugins": ["expo-router", "expo-font", "expo-secure-store", "expo-web-browser"],
+    "plugins": ["expo-router", "expo-font", "expo-secure-store", "expo-web-browser", "expo-sqlite"],
     "experiments": {
       "typedRoutes": true
     }
