@@ -3,8 +3,9 @@ import type { PublicTournament, Tournament } from '@padelja/shared'
 import { STATUS_LABEL, tournamentCodeSchema } from '@padelja/shared'
 import { router } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { Landing } from '@/components/Landing'
 import { api, errorMessage } from '@/lib/api'
 import { authClient } from '@/lib/auth'
 import { PENDING_INVITATION, storage } from '@/lib/storage'
@@ -47,6 +48,11 @@ export default function Home() {
     } else setCodeError(errorMessage(error))
   }
 
+  // Site vitrine (PJA-66) : sur le web, un visiteur sans compte voit l'accueil public
+  if (Platform.OS === 'web' && !session) {
+    if (mineError) return <Landing />
+    if (!mine) return null
+  }
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
