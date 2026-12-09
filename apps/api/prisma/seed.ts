@@ -3,6 +3,7 @@ import { config } from 'dotenv'
 // Lit apps/api/.env s'il existe, sinon le .env à la racine du monorepo
 config({ path: ['.env', '../../.env'], quiet: true })
 
+import { DPA_VERSION } from '@padelja/shared'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { PrismaClient } from '../src/generated/prisma/client'
 
@@ -23,7 +24,16 @@ async function main() {
   const club = await prisma.club.upsert({
     where: { id: 'club-demo' },
     update: {},
-    create: { id: 'club-demo', name: 'Padel Club Bordeaux Lac', city: 'Bordeaux' },
+    create: {
+      id: 'club-demo',
+      name: 'Padel Club Bordeaux Lac',
+      address: '12 avenue du Lac',
+      city: 'Bordeaux',
+      openingHours: 'Lun-Ven 9h-23h, Sam-Dim 8h-22h',
+      dpaVersion: DPA_VERSION,
+      dpaAcceptedAt: new Date(),
+      dpaAcceptedById: 'admin-demo',
+    },
   })
   for (const [position, name] of ['P1', 'P2', 'P3', 'Central'].entries()) {
     await prisma.court.upsert({
@@ -35,6 +45,7 @@ async function main() {
         position,
         isCentral: name === 'Central',
         indoor: position < 2,
+        lighting: true,
       },
     })
   }
@@ -62,6 +73,13 @@ async function main() {
     where: { userId_clubId_role: { userId: 'admin-demo', clubId: club.id, role: 'ADMIN' } },
     update: {},
     create: { userId: 'admin-demo', clubId: club.id, role: 'ADMIN' },
+  })
+  await prisma.membership.upsert({
+    where: {
+      userId_clubId_role: { userId: 'adjoint-demo', clubId: club.id, role: 'ASSISTANT' },
+    },
+    update: {},
+    create: { userId: 'adjoint-demo', clubId: club.id, role: 'ASSISTANT' },
   })
 
   const season = await prisma.season.upsert({

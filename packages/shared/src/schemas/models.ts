@@ -15,6 +15,7 @@ export const courtSchema = z.object({
   name: z.string().min(1).max(40),
   position: z.number().int().min(0),
   indoor: z.boolean(),
+  lighting: z.boolean(),
   isCentral: z.boolean(),
   active: z.boolean(),
 })
@@ -22,11 +23,14 @@ export const courtSchema = z.object({
 export const clubSchema = z.object({
   id: z.string(),
   name: z.string().min(1).max(120),
+  address: z.string().nullable(),
   city: z.string().nullable(),
+  logoUrl: z.string().nullable(),
   color: z
     .string()
     .regex(/^#[0-9A-Fa-f]{6}$/)
     .nullable(),
+  openingHours: z.string().nullable(),
 })
 
 export const tournamentSchema = z.object({

@@ -7,6 +7,7 @@ import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { api, errorMessage } from '@/lib/api'
 import { authClient } from '@/lib/auth'
+import { PENDING_INVITATION, storage } from '@/lib/storage'
 
 /** Accueil commun iOS, Android et web : code tournoi (public) et, en dev, l'espace arbitre (route protégée). */
 export default function Home() {
@@ -16,6 +17,14 @@ export default function Home() {
   const [codeError, setCodeError] = useState<string | null>(null)
   const [mine, setMine] = useState<Tournament | null>(null)
   const [mineError, setMineError] = useState<string | null>(null)
+
+  // Retour de connexion avec une invitation en attente : on la reprend
+  useEffect(() => {
+    if (!session) return
+    storage.get(PENDING_INVITATION).then((token) => {
+      if (token) router.replace({ pathname: '/invitation', params: { token } })
+    })
+  }, [session])
 
   useEffect(() => {
     // ponytail: tournoi de démo en dur, la liste « mes tournois » arrive avec PJA-17
@@ -69,11 +78,14 @@ export default function Home() {
 
         <Text style={[styles.label, styles.section]}>ESPACE ARBITRE</Text>
         {session ? (
-          <Button
-            label={`Mon compte · ${session.user.name || session.user.email}`}
-            variant="contour"
-            onPress={() => router.push('/compte')}
-          />
+          <>
+            <Button label="Mon club" onPress={() => router.push('/club')} />
+            <Button
+              label={`Mon compte · ${session.user.name || session.user.email}`}
+              variant="contour"
+              onPress={() => router.push('/compte')}
+            />
+          </>
         ) : (
           <Button label="Se connecter" onPress={() => router.push('/connexion')} />
         )}

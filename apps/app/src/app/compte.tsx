@@ -1,8 +1,8 @@
-import { Button, colors, Field, fonts, rules } from '@padelja/design-system'
+import { Button, Choices, colors, Field, fonts, rules } from '@padelja/design-system'
 import type { JapLevel, Me } from '@padelja/shared'
 import { router } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
-import { Alert, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
+import { Alert, Platform, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { api, errorMessage } from '@/lib/api'
 import { authClient } from '@/lib/auth'
@@ -108,19 +108,11 @@ export default function Compte() {
           placeholder="1234567"
         />
         <Text style={styles.label}>NIVEAU</Text>
-        <View style={styles.choices}>
-          {LEVELS.map((l) => (
-            <Pressable
-              key={l}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: level === l }}
-              onPress={() => setLevel(level === l ? null : l)}
-              style={[styles.choice, level === l && styles.choiceOn]}
-            >
-              <Text style={[styles.choiceText, level === l && styles.choiceTextOn]}>{l}</Text>
-            </Pressable>
-          ))}
-        </View>
+        <Choices
+          options={LEVELS.map((l) => ({ value: l, label: l }))}
+          value={level}
+          onChange={(l) => setLevel(level === l ? null : l)}
+        />
         <Button label="Enregistrer" onPress={save} />
         {message ? <Text style={styles.text}>{message}</Text> : null}
 
@@ -169,18 +161,6 @@ const styles = StyleSheet.create({
     paddingBottom: 6,
   },
   label: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.encre },
-  choices: { flexDirection: 'row', gap: 8 },
-  choice: {
-    flex: 1,
-    height: 48,
-    borderWidth: 2,
-    borderColor: colors.encre,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  choiceOn: { backgroundColor: colors.encre },
-  choiceText: { fontFamily: fonts.display, fontSize: 20, color: colors.encre },
-  choiceTextOn: { color: colors.blanc },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

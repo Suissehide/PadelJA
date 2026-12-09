@@ -1,0 +1,273 @@
+import { createHash, randomBytes } from 'node:crypto'
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common'
+import {
+  type CreateClubInput,
+  type CreateCourtInput,
+  type CreateInvitationInput,
+  DPA_VERSION,
+  type UpdateClubInput,
+  type UpdateCourtInput,
+} from '@padelja/shared'
+import type { AuthUser } from '../auth/auth.types'
+import { loadEnv } from '../config/env'
+import type { Club, ClubRole, Invitation } from '../generated/prisma/client'
+import { MailService } from '../mail/mail.service'
+import { PrismaService } from '../prisma/prisma.service'
+import { invitationMail } from './clubs.mails'
+
+export const INVITATION_TTL_MS = 7 * 24 * 3600 * 1000
+const COURT = {
+  id: true,
+  name: true,
+  position: true,
+  indoor: true,
+  lighting: true,
+  isCentral: true,
+  active: true,
+} as const
+
+export const hashToken = (token: string) => createHash('sha256').update(token).digest('hex')
+
+const toClubDto = (c: Club) => ({
+  id: c.id,
+  name: c.name,
+  address: c.address,
+  city: c.city,
+  logoUrl: c.logoUrl,
+  color: c.color,
+  openingHours: c.openingHours,
+})
+
+const toInvitationDto = (i: Invitation) => ({
+  id: i.id,
+  email: i.email,
+  role: i.role,
+  expiresAt: i.expiresAt.toISOString(),
+  acceptedAt: i.acceptedAt?.toISOString() ?? null,
+  revokedAt: i.revokedAt?.toISOString() ?? null,
+})
+
+const notFound = (what: string) => new NotFoundException({ code: 'NOT_FOUND', message: what })
+
+@Injectable()
+export class ClubsService {
+  private readonly env = loadEnv()
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly mail: MailService,
+  ) {}
+
+  /** Clubs de l'utilisateur et ses rôles dans chacun : alimente le sélecteur de club. */
+  async mine(userId: string) {
+    const rows = await this.prisma.membership.findMany({
+      where: { userId },
+      include: { club: true },
+      orderBy: { club: { name: 'asc' } },
+    })
+    const byClub = new Map<string, ReturnType<typeof toClubDto> & { roles: ClubRole[] }>()
+    for (const { club, role } of rows) {
+      const entry = byClub.get(club.id) ?? { ...toClubDto(club), roles: [] }
+      entry.roles.push(role)
+      byClub.set(club.id, entry)
+    }
+    return [...byClub.values()]
+  }
+
+  /** Le créateur devient admin et JAP du club ; l'acceptation du contrat est horodatée. */
+  async create(user: AuthUser, { dpaAccepted: _, ...input }: CreateClubInput) {
+    const club = await this.prisma.club.create({
+      data: {
+        ...input,
+        dpaVersion: DPA_VERSION,
+        dpaAcceptedAt: new Date(),
+        dpaAcceptedById: user.id,
+        memberships: {
+          create: [
+            { userId: user.id, role: 'ADMIN' },
+            { userId: user.id, role: 'JAP' },
+          ],
+        },
+      },
+    })
+    return { ...toClubDto(club), roles: ['ADMIN', 'JAP'] as ClubRole[] }
+  }
+
+  async get(clubId: string) {
+    const club = await this.prisma.club.findUnique({ where: { id: clubId } })
+    if (!club) throw notFound('Club introuvable')
+    return toClubDto(club)
+  }
+
+  async update(clubId: string, input: UpdateClubInput) {
+    return toClubDto(await this.prisma.club.update({ where: { id: clubId }, data: input }))
+  }
+
+  // ---------- Pistes ----------
+
+  courts(clubId: string) {
+    return this.prisma.court.findMany({
+      where: { clubId },
+      select: COURT,
+      orderBy: { position: 'asc' },
+    })
+  }
+
+  async createCourt(clubId: string, input: CreateCourtInput) {
+    const position = input.position ?? (await this.prisma.court.count({ where: { clubId } }))
+    try {
+      return await this.prisma.court.create({
+        data: { ...input, position, clubId },
+        select: COURT,
+      })
+    } catch (e) {
+      throw this.duplicateCourt(e)
+    }
+  }
+
+  async updateCourt(clubId: string, courtId: string, input: UpdateCourtInput) {
+    await this.courtOf(clubId, courtId)
+    try {
+      return await this.prisma.court.update({ where: { id: courtId }, data: input, select: COURT })
+    } catch (e) {
+      throw this.duplicateCourt(e)
+    }
+  }
+
+  /** Une piste qui a déjà servi (matchs) est désactivée plutôt que supprimée. */
+  async deleteCourt(clubId: string, courtId: string) {
+    await this.courtOf(clubId, courtId)
+    const used = await this.prisma.match.count({ where: { courtId } })
+    if (used) await this.prisma.court.update({ where: { id: courtId }, data: { active: false } })
+    else await this.prisma.court.delete({ where: { id: courtId } })
+  }
+
+  private async courtOf(clubId: string, courtId: string) {
+    const court = await this.prisma.court.findFirst({ where: { id: courtId, clubId } })
+    if (!court) throw notFound('Piste introuvable')
+  }
+
+  private duplicateCourt(e: unknown) {
+    if ((e as { code?: string }).code === 'P2002')
+      return new ConflictException({ code: 'DUPLICATE', message: 'Une piste porte déjà ce nom' })
+    return e
+  }
+
+  // ---------- Membres ----------
+
+  async members(clubId: string) {
+    const rows = await this.prisma.membership.findMany({
+      where: { clubId },
+      include: { user: { select: { name: true, email: true } } },
+      orderBy: [{ role: 'asc' }, { user: { name: 'asc' } }],
+    })
+    return rows.map((m) => ({
+      userId: m.userId,
+      name: m.user.name,
+      email: m.user.email,
+      role: m.role,
+    }))
+  }
+
+  async removeMember(clubId: string, userId: string, role: ClubRole) {
+    if (role === 'ADMIN') {
+      const admins = await this.prisma.membership.count({ where: { clubId, role: 'ADMIN' } })
+      if (admins <= 1)
+        throw new BadRequestException({
+          code: 'LAST_ADMIN',
+          message: 'Le club doit garder au moins un administrateur',
+        })
+    }
+    const { count } = await this.prisma.membership.deleteMany({ where: { clubId, userId, role } })
+    if (!count) throw notFound('Membre introuvable')
+  }
+
+  // ---------- Invitations ----------
+
+  async invitations(clubId: string) {
+    const rows = await this.prisma.invitation.findMany({
+      where: { clubId, acceptedAt: null, revokedAt: null, expiresAt: { gt: new Date() } },
+      orderBy: { createdAt: 'desc' },
+    })
+    return rows.map(toInvitationDto)
+  }
+
+  /** L'admin invite tous les rôles ; un JAP n'invite que ses adjoints. */
+  async invite(clubId: string, inviter: AuthUser, input: CreateInvitationInput) {
+    await this.assertCanInvite(clubId, inviter.id, input.role)
+    const club = await this.prisma.club.findUniqueOrThrow({ where: { id: clubId } })
+    const token = randomBytes(32).toString('base64url')
+    const invitation = await this.prisma.invitation.create({
+      data: {
+        clubId,
+        email: input.email,
+        role: input.role,
+        tokenHash: hashToken(token),
+        invitedById: inviter.id,
+        expiresAt: new Date(Date.now() + INVITATION_TTL_MS),
+      },
+    })
+    const url = `${this.env.APP_URL}/invitation?token=${token}`
+    await this.mail.send(invitationMail(input.email, club.name, input.role, url))
+    return toInvitationDto(invitation)
+  }
+
+  async revoke(clubId: string, revoker: AuthUser, invitationId: string) {
+    const invitation = await this.prisma.invitation.findFirst({
+      where: { id: invitationId, clubId },
+    })
+    if (!invitation) throw notFound('Invitation introuvable')
+    await this.assertCanInvite(clubId, revoker.id, invitation.role)
+    await this.prisma.invitation.update({
+      where: { id: invitationId },
+      data: { revokedAt: new Date() },
+    })
+  }
+
+  /** Le lien ne vaut que pour l'adresse invitée, une fois, avant expiration. */
+  async accept(user: AuthUser, token: string) {
+    const invitation = await this.prisma.invitation.findUnique({
+      where: { tokenHash: hashToken(token) },
+      include: { club: true },
+    })
+    if (!invitation || invitation.revokedAt || invitation.acceptedAt)
+      throw notFound('Invitation introuvable ou déjà utilisée')
+    if (invitation.expiresAt < new Date())
+      throw new BadRequestException({ code: 'INVITATION_EXPIRED', message: 'Invitation expirée' })
+    if (invitation.email !== user.email.toLowerCase())
+      throw new ForbiddenException({
+        code: 'WRONG_ACCOUNT',
+        message: `Cette invitation est pour ${invitation.email} : connecte-toi avec cette adresse`,
+      })
+    const { clubId, role } = invitation
+    await this.prisma.$transaction([
+      this.prisma.membership.upsert({
+        where: { userId_clubId_role: { userId: user.id, clubId, role } },
+        update: {},
+        create: { userId: user.id, clubId, role },
+      }),
+      this.prisma.invitation.update({
+        where: { id: invitation.id },
+        data: { acceptedAt: new Date() },
+      }),
+    ])
+    return toClubDto(invitation.club)
+  }
+
+  private async assertCanInvite(clubId: string, userId: string, role: ClubRole) {
+    const roles = (
+      await this.prisma.membership.findMany({ where: { userId, clubId }, select: { role: true } })
+    ).map((m) => m.role)
+    if (roles.includes('ADMIN') || (roles.includes('JAP') && role === 'ASSISTANT')) return
+    throw new ForbiddenException({
+      code: 'FORBIDDEN',
+      message: 'Seul l’administrateur du club peut inviter un JAP ou un administrateur',
+    })
+  }
+}

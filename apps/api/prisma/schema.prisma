@@ -97,10 +97,12 @@ model User {
 }
 
 enum ClubRole {
-  /// Administre le club : pistes, membres, facturation.
+  /// Administre le club : pistes, membres, invitations, facturation.
   ADMIN
   /// Juge-arbitre rattaché au club : crée et dirige des tournois.
   JAP
+  /// Adjoint : aide le JAP le jour J, ne touche ni aux pistes ni aux membres.
+  ASSISTANT
 }
 
 model Club {
@@ -108,14 +110,24 @@ model Club {
   name      String
   /// Numéro d'affiliation FFT (facultatif).
   fftNumber String?  @unique
+  address   String?
   city      String?
+  /// URL du logo (version claire) ; sans logo, le sigle s'affiche dans un carré à la couleur du club.
+  logoUrl   String?
   /// Couleur d'aplat du club (remplace le bleu piste), #RRGGBB.
   color     String?
+  /// Horaires d'ouverture, texte libre (« Lun-Ven 9h-23h, Sam-Dim 8h-22h »).
+  openingHours String?
+  /// Contrat de sous-traitance RGPD accepté à la création (PJA-51) : version et horodatage.
+  dpaVersion    String
+  dpaAcceptedAt DateTime
+  dpaAcceptedById String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   courts      Court[]
   memberships Membership[]
+  invitations Invitation[]
   tournaments Tournament[]
   players     Player[]
 }
@@ -128,6 +140,7 @@ model Court {
   /// Ordre d'affichage (planning, TV).
   position  Int
   indoor    Boolean @default(false)
+  lighting  Boolean @default(false)
   /// Court central : finales en priorité.
   isCentral Boolean @default(false)
   active    Boolean @default(true)
@@ -147,6 +160,24 @@ model Membership {
   createdAt DateTime @default(now())
 
   @@unique([userId, clubId, role])
+}
+
+/// Invitation à rejoindre un club avec un rôle, par e-mail ; valable 7 jours, révocable.
+model Invitation {
+  id          String    @id @default(cuid())
+  clubId      String
+  club        Club      @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  email       String
+  role        ClubRole
+  /// Jeton du lien (aléatoire, 32 octets) ; seul son hash SHA-256 est stocké.
+  tokenHash   String    @unique
+  invitedById String?
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([clubId])
 }
 
 // ---------- Saisons et tournois ----------

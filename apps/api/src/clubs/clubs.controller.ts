@@ -1,0 +1,139 @@
+import { Controller, Delete, Get, HttpCode, Param, Patch, Post } from '@nestjs/common'
+import { ApiTags } from '@nestjs/swagger'
+import {
+  type CreateClubInput,
+  type CreateCourtInput,
+  type CreateInvitationInput,
+  clubRoleSchema,
+  clubSchema,
+  courtSchema,
+  createClubSchema,
+  createCourtSchema,
+  createInvitationSchema,
+  invitationSchema,
+  memberSchema,
+  myClubSchema,
+  type UpdateClubInput,
+  type UpdateCourtInput,
+  updateClubSchema,
+  updateCourtSchema,
+} from '@padelja/shared'
+import { z } from 'zod'
+import { ClubRoles, CurrentUser } from '../auth/auth.decorators'
+import type { AuthUser } from '../auth/auth.types'
+import { ZodBody, ZodResponse } from '../common/zod'
+import { ClubsService } from './clubs.service'
+
+/** Clubs, pistes, membres et invitations. L'adjoint lit tout, ne modifie rien. */
+@ApiTags('clubs')
+@Controller('clubs')
+export class ClubsController {
+  constructor(private readonly clubs: ClubsService) {}
+
+  /** Mes clubs et mes rôles (sélecteur de club). */
+  @Get()
+  @ZodResponse(z.array(myClubSchema))
+  mine(@CurrentUser() user: AuthUser) {
+    return this.clubs.mine(user.id)
+  }
+
+  @Post()
+  @ZodResponse(myClubSchema, 201)
+  create(@CurrentUser() user: AuthUser, @ZodBody(createClubSchema) body: CreateClubInput) {
+    return this.clubs.create(user, body)
+  }
+
+  @Get(':clubId')
+  @ClubRoles('ADMIN', 'JAP', 'ASSISTANT')
+  @ZodResponse(clubSchema)
+  get(@Param('clubId') clubId: string) {
+    return this.clubs.get(clubId)
+  }
+
+  @Patch(':clubId')
+  @ClubRoles('ADMIN')
+  @ZodResponse(clubSchema)
+  update(@Param('clubId') clubId: string, @ZodBody(updateClubSchema) body: UpdateClubInput) {
+    return this.clubs.update(clubId, body)
+  }
+
+  @Get(':clubId/courts')
+  @ClubRoles('ADMIN', 'JAP', 'ASSISTANT')
+  @ZodResponse(z.array(courtSchema))
+  courts(@Param('clubId') clubId: string) {
+    return this.clubs.courts(clubId)
+  }
+
+  @Post(':clubId/courts')
+  @ClubRoles('ADMIN', 'JAP')
+  @ZodResponse(courtSchema, 201)
+  createCourt(@Param('clubId') clubId: string, @ZodBody(createCourtSchema) body: CreateCourtInput) {
+    return this.clubs.createCourt(clubId, body)
+  }
+
+  @Patch(':clubId/courts/:courtId')
+  @ClubRoles('ADMIN', 'JAP')
+  @ZodResponse(courtSchema)
+  updateCourt(
+    @Param('clubId') clubId: string,
+    @Param('courtId') courtId: string,
+    @ZodBody(updateCourtSchema) body: UpdateCourtInput,
+  ) {
+    return this.clubs.updateCourt(clubId, courtId, body)
+  }
+
+  @Delete(':clubId/courts/:courtId')
+  @ClubRoles('ADMIN', 'JAP')
+  @HttpCode(204)
+  async deleteCourt(@Param('clubId') clubId: string, @Param('courtId') courtId: string) {
+    await this.clubs.deleteCourt(clubId, courtId)
+  }
+
+  @Get(':clubId/members')
+  @ClubRoles('ADMIN', 'JAP', 'ASSISTANT')
+  @ZodResponse(z.array(memberSchema))
+  members(@Param('clubId') clubId: string) {
+    return this.clubs.members(clubId)
+  }
+
+  @Delete(':clubId/members/:userId/:role')
+  @ClubRoles('ADMIN')
+  @HttpCode(204)
+  async removeMember(
+    @Param('clubId') clubId: string,
+    @Param('userId') userId: string,
+    @Param('role') role: string,
+  ) {
+    await this.clubs.removeMember(clubId, userId, clubRoleSchema.parse(role))
+  }
+
+  /** Invitations en attente. */
+  @Get(':clubId/invitations')
+  @ClubRoles('ADMIN', 'JAP')
+  @ZodResponse(z.array(invitationSchema))
+  invitations(@Param('clubId') clubId: string) {
+    return this.clubs.invitations(clubId)
+  }
+
+  @Post(':clubId/invitations')
+  @ClubRoles('ADMIN', 'JAP')
+  @ZodResponse(invitationSchema, 201)
+  invite(
+    @Param('clubId') clubId: string,
+    @CurrentUser() user: AuthUser,
+    @ZodBody(createInvitationSchema) body: CreateInvitationInput,
+  ) {
+    return this.clubs.invite(clubId, user, body)
+  }
+
+  @Delete(':clubId/invitations/:invitationId')
+  @ClubRoles('ADMIN', 'JAP')
+  @HttpCode(204)
+  async revoke(
+    @Param('clubId') clubId: string,
+    @Param('invitationId') invitationId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    await this.clubs.revoke(clubId, user, invitationId)
+  }
+}

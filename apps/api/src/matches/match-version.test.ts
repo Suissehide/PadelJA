@@ -9,7 +9,9 @@ describe.skipIf(!hasDatabase)('concurrence optimiste sur Match (base réelle)', 
   let clubId = ''
 
   beforeAll(async () => {
-    const club = await prisma.club.create({ data: { name: 'Test version' } })
+    const club = await prisma.club.create({
+      data: { name: 'Test version', dpaVersion: 'test', dpaAcceptedAt: new Date() },
+    })
     clubId = club.id
     const season = await prisma.season.upsert({
       where: { label: 'TEST' },
