@@ -161,6 +161,13 @@ export default function DrawScreen() {
             }
           />
         ) : null}
+        {view ? (
+          <Button
+            label="Tirage au sort en direct"
+            variant="contour"
+            onPress={() => router.push({ pathname: '/tirage/[id]', params: { id, tournamentId } })}
+          />
+        ) : null}
         <Button
           label="Retour à l’épreuve"
           variant="discret"

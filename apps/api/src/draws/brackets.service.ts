@@ -1,14 +1,16 @@
-import { randomUUID } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common'
 import {
   type DrawFormat,
   type DrawTemplate,
   drawTemplate,
   generateDraw,
+  potSlots,
   roundLabel,
 } from '@padelja/fft-rules'
 import { canEditEvents, printName, WALKOVER_KIND_LABEL } from '@padelja/shared'
 import type { Prisma } from '../generated/prisma/client'
+import { LiveGateway } from '../live/live.gateway'
 import { PrismaService } from '../prisma/prisma.service'
 
 type Tx = Prisma.TransactionClient
@@ -18,6 +20,8 @@ export type BracketLayout = {
   size: number
   seed: string
   placement: (string | null)[]
+  /** Tirage en direct (PJA-90) : paires dans l'ordre d'entrée et nombre déjà révélé. */
+  reveal?: { order: string[]; shown: number } | null
 }
 type Value = { team: string } | { bye: true } | { pending: true }
 type MatchRow = { status: string; teamAId: string | null; teamBId: string | null }
@@ -82,7 +86,10 @@ export function templateKeys(t: DrawTemplate) {
 /** Tableau final d'une épreuve : génération, vue, progression des vainqueurs et perdants. */
 @Injectable()
 export class BracketsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly live: LiveGateway,
+  ) {}
 
   async generate(tournamentId: string, eventId: string, userId: string, format: DrawFormat) {
     const event = await this.prisma.event.findFirst({
@@ -291,6 +298,11 @@ export class BracketsService {
     const label = new Map(
       teams.map((t) => [t.id, t.members.map((m) => printName(m.player, pub)).join(' / ')]),
     )
+    // Tirage en direct : la vue publique ne montre que les paires déjà révélées
+    const hidden = new Set(
+      pub && layout.reveal ? layout.reveal.order.slice(layout.reveal.shown) : [],
+    )
+    const show = (id: string | null) => (id && !hidden.has(id) ? id : null)
     const byKey = new Map(stage.matches.map((m) => [`${m.round}:${m.order}`, m]))
     const places = new Map<string, number>()
     const matches = [...templateKeys(template).values()].flatMap(({ round, order, match: tm }) => {
@@ -312,10 +324,10 @@ export class BracketsService {
           order,
           section: tm.section,
           label: roundLabel(template, tm),
-          teamAId: m.teamAId,
-          teamBId: m.teamBId,
-          teamA: m.teamAId ? (label.get(m.teamAId) ?? null) : null,
-          teamB: m.teamBId ? (label.get(m.teamBId) ?? null) : null,
+          teamAId: show(m.teamAId),
+          teamBId: show(m.teamBId),
+          teamA: show(m.teamAId) ? (label.get(m.teamAId as string) ?? null) : null,
+          teamB: show(m.teamBId) ? (label.get(m.teamBId as string) ?? null) : null,
           status: m.status,
           score: (m.score as { a: number; b: number }[] | null) ?? null,
           winnerId: m.winnerId,
@@ -334,6 +346,125 @@ export class BracketsService {
       places: [...places]
         .map(([teamId, place]) => ({ teamId, label: label.get(teamId) ?? '', place }))
         .sort((x, y) => x.place - y.place),
+      reveal: layout.reveal ? await this.revealView(eventId, layout, label) : null,
     }
+  }
+
+  private async revealView(eventId: string, layout: BracketLayout, label: Map<string, string>) {
+    const reveal = layout.reveal as { order: string[]; shown: number }
+    const regs = await this.prisma.registration.findMany({
+      where: { eventId, teamId: { in: reveal.order } },
+      select: { teamId: true, weight: true },
+    })
+    const weight = new Map(regs.map((r) => [r.teamId, r.weight]))
+    let end = 0
+    const pots = potSlots(layout.size)
+      .map((p) => (end += p.length))
+      .map((n) => Math.min(n, reveal.order.length))
+      .filter((n, i, all) => n > 0 && all.indexOf(n) === i)
+    return {
+      shown: reveal.shown,
+      total: reveal.order.length,
+      pots,
+      teams: reveal.order.slice(0, reveal.shown).map((teamId) => ({
+        teamId,
+        label: label.get(teamId) ?? '',
+        weight: weight.get(teamId) ?? null,
+        slot: layout.placement.indexOf(teamId) + 1,
+      })),
+    }
+  }
+
+  /** Tirage en direct (PJA-90) : le JAP révèle les paires une à une ou par chapeau, sans changer le tirage. */
+  async reveal(
+    tournamentId: string,
+    eventId: string,
+    userId: string,
+    action: 'start' | 'next' | 'pot' | 'all' | 'stop',
+  ) {
+    const stage = await this.prisma.stage.findFirst({
+      where: { eventId, type: 'BRACKET', event: { tournamentId } },
+    })
+    if (!stage)
+      throw new NotFoundException({
+        code: 'NOT_FOUND',
+        message: 'Pas encore de tableau pour cette épreuve',
+      })
+    const layout = stage.layout as unknown as BracketLayout
+    let reveal = layout.reveal ?? null
+    if (action === 'start') {
+      const regs = await this.prisma.registration.findMany({
+        where: { eventId, teamId: { in: layout.placement.filter((t): t is string => !!t) } },
+        orderBy: { seed: 'asc' },
+        select: { teamId: true },
+      })
+      reveal = { order: regs.map((r) => r.teamId), shown: 0 }
+    } else if (!reveal) {
+      throw new ConflictException({
+        code: 'NO_REVEAL',
+        message: 'Lance d’abord le tirage en direct',
+      })
+    } else if (action === 'stop') {
+      reveal = null
+    } else {
+      const total = reveal.order.length
+      let end = 0
+      const nextPot = potSlots(layout.size)
+        .map((p) => (end += p.length))
+        .find((n) => n > (reveal as { shown: number }).shown)
+      const shown =
+        action === 'next' ? reveal.shown + 1 : action === 'pot' ? (nextPot ?? total) : total
+      reveal = { ...reveal, shown: Math.min(shown, total) }
+    }
+    await this.prisma.$transaction([
+      this.prisma.stage.update({
+        where: { id: stage.id },
+        data: { layout: { ...layout, reveal } as unknown as Prisma.InputJsonValue },
+      }),
+      ...(action === 'start' || action === 'stop' || reveal?.shown === reveal?.order.length
+        ? [
+            this.prisma.tournamentLog.create({
+              data: {
+                tournamentId,
+                userId,
+                action: action === 'start' ? 'draw.reveal.started' : 'draw.reveal.ended',
+                details: { eventId, seed: layout.seed },
+              },
+            }),
+          ]
+        : []),
+    ])
+    this.live.publish(tournamentId, 'draw.changed')
+    return this.view(tournamentId, eventId)
+  }
+
+  /** Relance du tirage avant publication (PJA-90) : nouvelle graine, journalisée avec l'ancienne. */
+  async reseed(tournamentId: string, eventId: string, userId: string) {
+    const stage = await this.prisma.stage.findFirst({
+      where: { eventId, type: 'BRACKET', event: { tournamentId } },
+      include: { event: true },
+    })
+    if (!stage)
+      throw new NotFoundException({
+        code: 'NOT_FOUND',
+        message: 'Pas encore de tableau pour cette épreuve',
+      })
+    const layout = stage.layout as unknown as BracketLayout
+    const oldSeed = stage.event.drawSeed
+    const seed = randomBytes(6).toString('hex')
+    await this.prisma.event.update({ where: { id: eventId }, data: { drawSeed: seed } })
+    try {
+      await this.generate(tournamentId, eventId, userId, layout.format)
+    } catch (e) {
+      await this.prisma.event.update({ where: { id: eventId }, data: { drawSeed: oldSeed } })
+      throw e
+    }
+    await this.prisma.tournamentLog.create({
+      data: { tournamentId, userId, action: 'draw.reseeded', details: { eventId, oldSeed, seed } },
+    })
+    // Relance pendant un tirage en direct : on repart de zéro
+    if (layout.reveal) return this.reveal(tournamentId, eventId, userId, 'start')
+    this.live.publish(tournamentId, 'draw.changed')
+    return this.view(tournamentId, eventId)
   }
 }

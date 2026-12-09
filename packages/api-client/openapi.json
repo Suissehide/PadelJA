@@ -12570,6 +12570,65 @@
                               "place"
                             ]
                           }
+                        },
+                        "reveal": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "shown": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "total": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "pots": {
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "teams": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "teamId": {
+                                    "type": "string"
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "weight": {
+                                    "nullable": true,
+                                    "type": "number"
+                                  },
+                                  "slot": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "teamId",
+                                  "label",
+                                  "weight",
+                                  "slot"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "shown",
+                            "total",
+                            "pots",
+                            "teams"
+                          ]
                         }
                       },
                       "required": [
@@ -12859,6 +12918,65 @@
                               "place"
                             ]
                           }
+                        },
+                        "reveal": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "shown": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "total": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "pots": {
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "teams": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "teamId": {
+                                    "type": "string"
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "weight": {
+                                    "nullable": true,
+                                    "type": "number"
+                                  },
+                                  "slot": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "teamId",
+                                  "label",
+                                  "weight",
+                                  "slot"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "shown",
+                            "total",
+                            "pots",
+                            "teams"
+                          ]
                         }
                       },
                       "required": [
@@ -13128,6 +13246,65 @@
                               "place"
                             ]
                           }
+                        },
+                        "reveal": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "shown": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "total": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "pots": {
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "teams": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "teamId": {
+                                    "type": "string"
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "weight": {
+                                    "nullable": true,
+                                    "type": "number"
+                                  },
+                                  "slot": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "teamId",
+                                  "label",
+                                  "weight",
+                                  "slot"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "shown",
+                            "total",
+                            "pots",
+                            "teams"
+                          ]
                         }
                       },
                       "required": [
@@ -13353,6 +13530,565 @@
         ]
       }
     },
+    "/tournaments/{tournamentId}/events/{eventId}/draw/reveal": {
+      "post": {
+        "operationId": "BracketsController_reveal",
+        "parameters": [
+          {
+            "name": "tournamentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "start",
+                      "next",
+                      "pot",
+                      "all",
+                      "stop"
+                    ]
+                  }
+                },
+                "required": [
+                  "action"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "stageId": {
+                      "type": "string"
+                    },
+                    "matchFormat": {
+                      "type": "string"
+                    },
+                    "format": {
+                      "type": "string"
+                    },
+                    "size": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "seed": {
+                      "type": "string"
+                    },
+                    "matches": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "round": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "order": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "section": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "teamAId": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "teamBId": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "teamA": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "teamB": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "PENDING",
+                              "READY",
+                              "CALLED",
+                              "IN_PROGRESS",
+                              "FINISHED",
+                              "WALKOVER",
+                              "NOT_PLAYED"
+                            ]
+                          },
+                          "score": {
+                            "nullable": true,
+                            "maxItems": 5,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "a": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 99
+                                },
+                                "b": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 99
+                                },
+                                "tbA": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "tbB": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "a",
+                                "b"
+                              ]
+                            }
+                          },
+                          "winnerId": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "walkover": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "version": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "round",
+                          "order",
+                          "section",
+                          "label",
+                          "teamAId",
+                          "teamBId",
+                          "teamA",
+                          "teamB",
+                          "status",
+                          "score",
+                          "winnerId",
+                          "walkover",
+                          "version"
+                        ]
+                      }
+                    },
+                    "places": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "teamId": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "place": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "teamId",
+                          "label",
+                          "place"
+                        ]
+                      }
+                    },
+                    "reveal": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "shown": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "total": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "pots": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "teams": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "teamId": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "weight": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "slot": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "teamId",
+                              "label",
+                              "weight",
+                              "slot"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "shown",
+                        "total",
+                        "pots",
+                        "teams"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "stageId",
+                    "matchFormat",
+                    "format",
+                    "size",
+                    "seed",
+                    "matches",
+                    "places"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "draws"
+        ]
+      }
+    },
+    "/tournaments/{tournamentId}/events/{eventId}/draw/reseed": {
+      "post": {
+        "operationId": "BracketsController_reseed",
+        "parameters": [
+          {
+            "name": "tournamentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "stageId": {
+                      "type": "string"
+                    },
+                    "matchFormat": {
+                      "type": "string"
+                    },
+                    "format": {
+                      "type": "string"
+                    },
+                    "size": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "seed": {
+                      "type": "string"
+                    },
+                    "matches": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "round": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "order": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "section": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "teamAId": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "teamBId": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "teamA": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "teamB": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "PENDING",
+                              "READY",
+                              "CALLED",
+                              "IN_PROGRESS",
+                              "FINISHED",
+                              "WALKOVER",
+                              "NOT_PLAYED"
+                            ]
+                          },
+                          "score": {
+                            "nullable": true,
+                            "maxItems": 5,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "a": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 99
+                                },
+                                "b": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 99
+                                },
+                                "tbA": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "tbB": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "a",
+                                "b"
+                              ]
+                            }
+                          },
+                          "winnerId": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "walkover": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "version": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "round",
+                          "order",
+                          "section",
+                          "label",
+                          "teamAId",
+                          "teamBId",
+                          "teamA",
+                          "teamB",
+                          "status",
+                          "score",
+                          "winnerId",
+                          "walkover",
+                          "version"
+                        ]
+                      }
+                    },
+                    "places": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "teamId": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "place": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "teamId",
+                          "label",
+                          "place"
+                        ]
+                      }
+                    },
+                    "reveal": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "shown": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "total": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "pots": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "teams": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "teamId": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "weight": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "slot": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "teamId",
+                              "label",
+                              "weight",
+                              "slot"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "shown",
+                        "total",
+                        "pots",
+                        "teams"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "stageId",
+                    "matchFormat",
+                    "format",
+                    "size",
+                    "seed",
+                    "matches",
+                    "places"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "draws"
+        ]
+      }
+    },
     "/tournaments/{tournamentId}/events/{eventId}/draw": {
       "post": {
         "operationId": "BracketsController_generate",
@@ -13563,6 +14299,65 @@
                           "place"
                         ]
                       }
+                    },
+                    "reveal": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "shown": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "total": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "pots": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "teams": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "teamId": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "weight": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "slot": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "teamId",
+                              "label",
+                              "weight",
+                              "slot"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "shown",
+                        "total",
+                        "pots",
+                        "teams"
+                      ]
                     }
                   },
                   "required": [
@@ -13769,6 +14564,65 @@
                           "place"
                         ]
                       }
+                    },
+                    "reveal": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "shown": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "total": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "pots": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "teams": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "teamId": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "weight": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "slot": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "teamId",
+                              "label",
+                              "weight",
+                              "slot"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "shown",
+                        "total",
+                        "pots",
+                        "teams"
+                      ]
                     }
                   },
                   "required": [
@@ -18715,6 +19569,65 @@
                                     "place"
                                   ]
                                 }
+                              },
+                              "reveal": {
+                                "nullable": true,
+                                "type": "object",
+                                "properties": {
+                                  "shown": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "total": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "pots": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "teams": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "teamId": {
+                                          "type": "string"
+                                        },
+                                        "label": {
+                                          "type": "string"
+                                        },
+                                        "weight": {
+                                          "nullable": true,
+                                          "type": "number"
+                                        },
+                                        "slot": {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        }
+                                      },
+                                      "required": [
+                                        "teamId",
+                                        "label",
+                                        "weight",
+                                        "slot"
+                                      ]
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "shown",
+                                  "total",
+                                  "pots",
+                                  "teams"
+                                ]
                               }
                             },
                             "required": [
@@ -20503,6 +21416,65 @@
                                     "place"
                                   ]
                                 }
+                              },
+                              "reveal": {
+                                "nullable": true,
+                                "type": "object",
+                                "properties": {
+                                  "shown": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "total": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "pots": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "teams": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "teamId": {
+                                          "type": "string"
+                                        },
+                                        "label": {
+                                          "type": "string"
+                                        },
+                                        "weight": {
+                                          "nullable": true,
+                                          "type": "number"
+                                        },
+                                        "slot": {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        }
+                                      },
+                                      "required": [
+                                        "teamId",
+                                        "label",
+                                        "weight",
+                                        "slot"
+                                      ]
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "shown",
+                                  "total",
+                                  "pots",
+                                  "teams"
+                                ]
                               }
                             },
                             "required": [

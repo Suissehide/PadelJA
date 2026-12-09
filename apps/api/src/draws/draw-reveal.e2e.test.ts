@@ -1,0 +1,136 @@
+import type { INestApplication } from '@nestjs/common'
+import { Test } from '@nestjs/testing'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { hasDatabase, testPrisma } from '../test/db'
+
+process.env.DEV_AUTH_HEADER = 'true'
+
+// biome-ignore lint/suspicious/noExplicitAny: réponses JSON lues champ par champ
+type AnyBody = any
+const CLUB = 'club-reveal-e2e'
+
+/** Tirage en direct : révélation pas à pas, vue publique masquée, relance journalisée. */
+describe.skipIf(!hasDatabase)('Tirage en direct (base du seed)', () => {
+  const prisma = testPrisma()
+  let app: INestApplication
+  let base = ''
+  let tournamentId = ''
+  let eventId = ''
+  let courtId = ''
+  const req = async (
+    path: string,
+    method = 'GET',
+    body?: unknown,
+    headers: Record<string, string> = {},
+  ) => {
+    const res = await fetch(`${base}/tournaments/${tournamentId}${path}`, {
+      method,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: { 'content-type': 'application/json', 'x-dev-user-id': 'jap-demo', ...headers },
+    })
+    return { status: res.status, body: (await res.json()) as AnyBody }
+  }
+  const ev = (path: string, method = 'GET', body?: unknown) =>
+    req(`/events/${eventId}${path}`, method, body)
+  const cleanup = async () => {
+    await prisma.tournament.deleteMany({ where: { clubId: CLUB } })
+    await prisma.team.deleteMany({ where: { members: { some: { player: { clubId: CLUB } } } } })
+    await prisma.club.deleteMany({ where: { id: CLUB } })
+  }
+
+  beforeAll(async () => {
+    const { AppModule } = await import('../app.module.js')
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile()
+    app = moduleRef.createNestApplication()
+    await app.listen(0)
+    base = await app.getUrl()
+    await cleanup()
+    await prisma.club.create({
+      data: {
+        id: CLUB,
+        name: 'Tirage e2e',
+        dpaVersion: 'test',
+        dpaAcceptedAt: new Date(),
+        memberships: { create: { userId: 'jap-demo', role: 'JAP' } },
+      },
+    })
+    courtId = (await prisma.court.create({ data: { clubId: CLUB, name: 'P1', position: 1 } })).id
+    const res = await fetch(`${base}/clubs/${CLUB}/tournaments`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-dev-user-id': 'jap-demo' },
+      body: JSON.stringify({
+        name: 'Test tirage direct',
+        startsOn: '2027-02-13',
+        endsOn: '2027-02-13',
+        courtIds: [courtId],
+        events: [{ category: 'P100', gender: 'MEN', matchFormat: 'B2', maxTeams: 16 }],
+      }),
+    })
+    const t = (await res.json()) as { id: string; events: { id: string }[] }
+    tournamentId = t.id
+    eventId = t.events[0]?.id ?? ''
+    for (let i = 0; i < 8; i++)
+      await ev('/registrations', 'POST', {
+        status: 'CONFIRMED',
+        players: [0, 1].map((k) => ({
+          licence: String(7_900_000 + i * 2 + k),
+          firstName: 'Test',
+          lastName: `Tirage${i}${k}`,
+          sex: 'M',
+          ranking: 100 + i * 50 + k,
+        })),
+      })
+    await ev('/registrations/seeding', 'POST', { ncRankMen: 13_026, ncRankWomen: 4_501 })
+    await ev('/draw', 'POST', { format: 'TDL' })
+    // Tournoi visible du public (inscriptions ouvertes), tableau encore modifiable
+    await req('/status', 'POST', { status: 'REGISTRATION_OPEN' })
+  })
+
+  afterAll(async () => {
+    await cleanup()
+    await prisma.$disconnect()
+    await app?.close()
+  })
+
+  it('révèle les paires dans l’ordre d’entrée sans changer le tableau, masque le reste en public, relance tracée', async () => {
+    const before = (await ev('/draw')).body
+    const teamsOf = (d: AnyBody) =>
+      d.matches
+        .filter((m: AnyBody) => m.round === 1)
+        .flatMap((m: AnyBody) => [m.teamAId, m.teamBId])
+    const started = await ev('/draw/reveal', 'POST', { action: 'start' })
+    expect(started.status).toBe(201)
+    expect(started.body.reveal).toMatchObject({ shown: 0, total: 8, pots: [2, 4, 8] })
+    // Le JAP voit tout, la vue publique rien
+    expect(teamsOf(started.body)).toEqual(teamsOf(before))
+    const code = (await prisma.tournament.findUniqueOrThrow({ where: { id: tournamentId } })).code
+    const pub = async () => {
+      const res = await fetch(`${base}/public/tournaments/${code}/live`)
+      const live = (await res.json()) as AnyBody
+      return live.events[0].draw
+    }
+    expect(teamsOf(await pub()).filter(Boolean)).toHaveLength(0)
+
+    const one = (await ev('/draw/reveal', 'POST', { action: 'next' })).body
+    expect(one.reveal.shown).toBe(1)
+    expect(one.reveal.teams[0].weight).not.toBeNull()
+    expect(teamsOf(await pub()).filter(Boolean)).toEqual([one.reveal.teams[0].teamId])
+    expect((await ev('/draw/reveal', 'POST', { action: 'pot' })).body.reveal.shown).toBe(2)
+    expect((await ev('/draw/reveal', 'POST', { action: 'pot' })).body.reveal.shown).toBe(4)
+    const all = (await ev('/draw/reveal', 'POST', { action: 'all' })).body
+    expect(all.reveal.shown).toBe(8)
+    expect(teamsOf(await pub())).toEqual(teamsOf(before))
+    // Même tableau qu'un tirage non animé
+    expect(all.seed).toBe(before.seed)
+
+    const reseeded = await ev('/draw/reseed', 'POST')
+    expect(reseeded.status).toBe(201)
+    expect(reseeded.body.seed).not.toBe(before.seed)
+    expect(reseeded.body.reveal.shown).toBe(0)
+    const log = await prisma.tournamentLog.findFirstOrThrow({
+      where: { tournamentId, action: 'draw.reseeded' },
+    })
+    expect(log.details).toMatchObject({ oldSeed: before.seed, seed: reseeded.body.seed })
+    expect((await ev('/draw/reveal', 'POST', { action: 'stop' })).body.reveal).toBeNull()
+  })
+})

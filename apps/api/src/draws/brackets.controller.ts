@@ -4,6 +4,7 @@ import {
   drawMoveLogSchema,
   drawMoveResultSchema,
   drawMoveSchema,
+  drawRevealSchema,
   drawUndoSchema,
   drawViewSchema,
   forfeitResultSchema,
@@ -94,6 +95,31 @@ export class BracketsController {
     @ZodBody(forfeitSchema) body: z.infer<typeof forfeitSchema>,
   ) {
     return this.matches.forfeit(tournamentId, eventId, user.id, body)
+  }
+
+  /** Tirage en direct (PJA-90) : démarrer, révéler la suivante, le chapeau, tout, ou arrêter. */
+  @Post('reveal')
+  @TournamentRoles('JAP')
+  @ZodResponse(drawViewSchema, 201)
+  reveal(
+    @Param('tournamentId') tournamentId: string,
+    @Param('eventId') eventId: string,
+    @CurrentUser() user: AuthUser,
+    @ZodBody(drawRevealSchema) body: z.infer<typeof drawRevealSchema>,
+  ) {
+    return this.brackets.reveal(tournamentId, eventId, user.id, body.action)
+  }
+
+  /** Relance du tirage avant publication, nouvelle graine journalisée (PJA-90). */
+  @Post('reseed')
+  @TournamentRoles('JAP')
+  @ZodResponse(drawViewSchema, 201)
+  reseed(
+    @Param('tournamentId') tournamentId: string,
+    @Param('eventId') eventId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.brackets.reseed(tournamentId, eventId, user.id)
   }
 
   /** Tableau depuis l'ordre d'entrée et la graine de l'épreuve (TDL, TEE ou TMC). */

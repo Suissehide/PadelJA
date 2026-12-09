@@ -1060,6 +1060,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tournaments/{tournamentId}/events/{eventId}/draw/reveal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["BracketsController_reveal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tournaments/{tournamentId}/events/{eventId}/draw/reseed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["BracketsController_reseed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tournaments/{tournamentId}/events/{eventId}/draw": {
         parameters: {
             query?: never;
@@ -5646,6 +5678,17 @@ export interface operations {
                                 label: string;
                                 place: number;
                             }[];
+                            reveal?: {
+                                shown: number;
+                                total: number;
+                                pots: number[];
+                                teams: {
+                                    teamId: string;
+                                    label: string;
+                                    weight: number | null;
+                                    slot: number;
+                                }[];
+                            } | null;
                         };
                         slots: {
                             slot: number;
@@ -5719,6 +5762,17 @@ export interface operations {
                                 label: string;
                                 place: number;
                             }[];
+                            reveal?: {
+                                shown: number;
+                                total: number;
+                                pots: number[];
+                                teams: {
+                                    teamId: string;
+                                    label: string;
+                                    weight: number | null;
+                                    slot: number;
+                                }[];
+                            } | null;
                         };
                         slots: {
                             slot: number;
@@ -5786,6 +5840,17 @@ export interface operations {
                                 label: string;
                                 place: number;
                             }[];
+                            reveal?: {
+                                shown: number;
+                                total: number;
+                                pots: number[];
+                                teams: {
+                                    teamId: string;
+                                    label: string;
+                                    weight: number | null;
+                                    slot: number;
+                                }[];
+                            } | null;
                         };
                         slots: {
                             slot: number;
@@ -5864,6 +5929,145 @@ export interface operations {
             };
         };
     };
+    BracketsController_reveal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    action: "start" | "next" | "pot" | "all" | "stop";
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        stageId: string;
+                        matchFormat: string;
+                        format: string;
+                        size: number;
+                        seed: string;
+                        matches: {
+                            id: string;
+                            round: number;
+                            order: number;
+                            section: string;
+                            label: string;
+                            teamAId: string | null;
+                            teamBId: string | null;
+                            teamA: string | null;
+                            teamB: string | null;
+                            /** @enum {string} */
+                            status: "PENDING" | "READY" | "CALLED" | "IN_PROGRESS" | "FINISHED" | "WALKOVER" | "NOT_PLAYED";
+                            score: {
+                                a: number;
+                                b: number;
+                                tbA?: number;
+                                tbB?: number;
+                            }[] | null;
+                            winnerId: string | null;
+                            walkover: string | null;
+                            version: number;
+                        }[];
+                        places: {
+                            teamId: string;
+                            label: string;
+                            place: number;
+                        }[];
+                        reveal?: {
+                            shown: number;
+                            total: number;
+                            pots: number[];
+                            teams: {
+                                teamId: string;
+                                label: string;
+                                weight: number | null;
+                                slot: number;
+                            }[];
+                        } | null;
+                    };
+                };
+            };
+        };
+    };
+    BracketsController_reseed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        stageId: string;
+                        matchFormat: string;
+                        format: string;
+                        size: number;
+                        seed: string;
+                        matches: {
+                            id: string;
+                            round: number;
+                            order: number;
+                            section: string;
+                            label: string;
+                            teamAId: string | null;
+                            teamBId: string | null;
+                            teamA: string | null;
+                            teamB: string | null;
+                            /** @enum {string} */
+                            status: "PENDING" | "READY" | "CALLED" | "IN_PROGRESS" | "FINISHED" | "WALKOVER" | "NOT_PLAYED";
+                            score: {
+                                a: number;
+                                b: number;
+                                tbA?: number;
+                                tbB?: number;
+                            }[] | null;
+                            winnerId: string | null;
+                            walkover: string | null;
+                            version: number;
+                        }[];
+                        places: {
+                            teamId: string;
+                            label: string;
+                            place: number;
+                        }[];
+                        reveal?: {
+                            shown: number;
+                            total: number;
+                            pots: number[];
+                            teams: {
+                                teamId: string;
+                                label: string;
+                                weight: number | null;
+                                slot: number;
+                            }[];
+                        } | null;
+                    };
+                };
+            };
+        };
+    };
     BracketsController_view: {
         parameters: {
             query?: never;
@@ -5914,6 +6118,17 @@ export interface operations {
                             label: string;
                             place: number;
                         }[];
+                        reveal?: {
+                            shown: number;
+                            total: number;
+                            pots: number[];
+                            teams: {
+                                teamId: string;
+                                label: string;
+                                weight: number | null;
+                                slot: number;
+                            }[];
+                        } | null;
                     };
                 };
             };
@@ -5976,6 +6191,17 @@ export interface operations {
                             label: string;
                             place: number;
                         }[];
+                        reveal?: {
+                            shown: number;
+                            total: number;
+                            pots: number[];
+                            teams: {
+                                teamId: string;
+                                label: string;
+                                weight: number | null;
+                                slot: number;
+                            }[];
+                        } | null;
                     };
                 };
             };
@@ -7434,6 +7660,17 @@ export interface operations {
                                     label: string;
                                     place: number;
                                 }[];
+                                reveal?: {
+                                    shown: number;
+                                    total: number;
+                                    pots: number[];
+                                    teams: {
+                                        teamId: string;
+                                        label: string;
+                                        weight: number | null;
+                                        slot: number;
+                                    }[];
+                                } | null;
                             } | null;
                             pools: {
                                 stageId: string;
@@ -7943,6 +8180,17 @@ export interface operations {
                                     label: string;
                                     place: number;
                                 }[];
+                                reveal?: {
+                                    shown: number;
+                                    total: number;
+                                    pots: number[];
+                                    teams: {
+                                        teamId: string;
+                                        label: string;
+                                        weight: number | null;
+                                        slot: number;
+                                    }[];
+                                } | null;
                             } | null;
                             pools: {
                                 stageId: string;

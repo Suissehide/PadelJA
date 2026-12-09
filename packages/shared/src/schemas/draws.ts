@@ -42,6 +42,32 @@ export const drawViewSchema = z.object({
   matches: z.array(drawMatchSchema),
   /** Rangs déjà fixés (paire → rang). */
   places: z.array(z.object({ teamId: z.string(), label: z.string(), place: z.number().int() })),
+  /**
+   * Tirage en direct (PJA-90) : paires révélées dans l'ordre d'entrée (`shown` sur `total`) ; `pots` = fin de
+   * chaque chapeau (2, 4, 8…). null hors tirage en direct. La vue publique masque les paires pas encore révélées.
+   */
+  reveal: z
+    .object({
+      shown: z.number().int(),
+      total: z.number().int(),
+      pots: z.array(z.number().int()),
+      /** Paires révélées, dans l'ordre, avec leur poids (transparence). */
+      teams: z.array(
+        z.object({
+          teamId: z.string(),
+          label: z.string(),
+          weight: z.number().nullable(),
+          slot: z.number().int(),
+        }),
+      ),
+    })
+    .nullable()
+    .optional(),
+})
+
+/** Geste du JAP pendant le tirage en direct (PJA-90). */
+export const drawRevealSchema = z.object({
+  action: z.enum(['start', 'next', 'pot', 'all', 'stop']),
 })
 
 export const matchEventSchema = z.object({

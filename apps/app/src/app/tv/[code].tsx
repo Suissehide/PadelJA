@@ -36,6 +36,9 @@ export default function TvScreen() {
     (v) => v !== 'SPONSORS' || tv?.config.sponsors.length,
   )
   const sponsors = tv?.config.sponsors ?? []
+  const drawLive = view?.events.find(
+    (e) => e.draw?.reveal && e.draw.reveal.shown < e.draw.reveal.total,
+  )
   const current: TvView = views[i % Math.max(views.length, 1)] ?? 'COURTS'
   const sponsor = sponsors[s % Math.max(sponsors.length, 1)]
 
@@ -120,9 +123,31 @@ export default function TvScreen() {
         <Text style={styles.brand} numberOfLines={1}>
           {view.tournament.name}
         </Text>
-        <Text style={styles.view}>{TV_VIEW_LABELS[current]}</Text>
+        <Text style={styles.view}>{drawLive ? 'Tirage au sort' : TV_VIEW_LABELS[current]}</Text>
       </View>
-      {current === 'SPONSORS' && sponsor ? (
+      {drawLive?.draw?.reveal ? (
+        // Tirage en direct (PJA-90) : prend l'écran tant que le JAP révèle les paires
+        <View style={styles.list}>
+          <Text style={styles.small}>
+            {drawLive.label} · {drawLive.draw.reveal.shown} / {drawLive.draw.reveal.total}
+          </Text>
+          <Text style={styles.central} numberOfLines={2}>
+            {drawLive.draw.reveal.teams.at(-1)?.label ?? 'Tirage en cours…'}
+          </Text>
+          {drawLive.draw.reveal.teams.at(-1) ? (
+            <Text style={styles.line}>Place {drawLive.draw.reveal.teams.at(-1)?.slot}</Text>
+          ) : null}
+          {drawLive.draw.reveal.teams
+            .slice(-6, -1)
+            .reverse()
+            .map((t) => (
+              <Text key={t.teamId} style={styles.small} numberOfLines={1}>
+                Place {t.slot} · {t.label}
+              </Text>
+            ))}
+          <Text style={styles.small}>Graine {drawLive.draw.seed}</Text>
+        </View>
+      ) : current === 'SPONSORS' && sponsor ? (
         <View style={styles.sponsor}>
           <Image
             source={{ uri: sponsor.logoUrl }}
