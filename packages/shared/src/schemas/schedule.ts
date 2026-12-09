@@ -14,6 +14,8 @@ export const scheduleMatchSchema = z.object({
   status: matchStatusSchema,
   courtId: z.string().nullable(),
   scheduledAt: z.iso.datetime().nullable(),
+  /** Heure réelle de début (match lancé). */
+  startedAt: z.iso.datetime().nullable(),
   locked: z.boolean(),
   /** Matchs à terminer avant (tour précédent, poules avant le tableau). */
   after: z.array(z.string()),
@@ -33,6 +35,8 @@ export const scheduleViewSchema = z.object({
 })
 
 export const saveScheduleSchema = z.object({
+  /** Replanification en direct : motif journalisé (retard, piste fermée, forfait). */
+  reason: z.string().max(200).optional(),
   slots: z.array(
     z.object({
       matchId: z.string(),

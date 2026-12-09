@@ -61,6 +61,7 @@ export class ScheduleService {
           status: m.status,
           courtId: m.courtId,
           scheduledAt: m.scheduledAt?.toISOString() ?? null,
+          startedAt: m.startedAt?.toISOString() ?? null,
           locked: m.scheduleLocked,
           ...timing,
         })
@@ -124,6 +125,7 @@ export class ScheduleService {
       scheduledAt: string | null
       locked: boolean
     }[],
+    reason?: string,
   ) {
     const own = await this.prisma.match.findMany({
       where: { id: { in: slots.map((s) => s.matchId) }, stage: { event: { tournamentId } } },
@@ -143,7 +145,12 @@ export class ScheduleService {
         }),
       ),
       this.prisma.tournamentLog.create({
-        data: { tournamentId, userId, action: 'schedule.saved', details: { matches: mine.length } },
+        data: {
+          tournamentId,
+          userId,
+          action: reason ? 'schedule.replanned' : 'schedule.saved',
+          details: { matches: mine.length, ...(reason && { reason }) },
+        },
       }),
     ])
     return this.view(tournamentId)

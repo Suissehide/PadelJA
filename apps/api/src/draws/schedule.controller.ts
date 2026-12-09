@@ -29,6 +29,6 @@ export class ScheduleController {
     @ZodBody(saveScheduleSchema) body: z.infer<typeof saveScheduleSchema>,
     @CurrentUser() user: AuthUser,
   ) {
-    return this.schedule.save(tournamentId, user.id, body.slots)
+    return this.schedule.save(tournamentId, user.id, body.slots, body.reason)
   }
 }

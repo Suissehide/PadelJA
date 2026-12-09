@@ -2871,6 +2871,8 @@ export interface operations {
                             courtId: string | null;
                             /** Format: date-time */
                             scheduledAt: string | null;
+                            /** Format: date-time */
+                            startedAt: string | null;
                             locked: boolean;
                             after: string[];
                             final: boolean;
@@ -2894,6 +2896,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    reason?: string;
                     slots: {
                         matchId: string;
                         courtId: string | null;
@@ -2934,6 +2937,8 @@ export interface operations {
                             courtId: string | null;
                             /** Format: date-time */
                             scheduledAt: string | null;
+                            /** Format: date-time */
+                            startedAt: string | null;
                             locked: boolean;
                             after: string[];
                             final: boolean;

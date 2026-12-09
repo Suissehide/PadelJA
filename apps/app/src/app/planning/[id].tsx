@@ -1,5 +1,11 @@
 import { Button, Choices, colors, Field, fonts, rules, touch } from '@padelja/design-system'
-import { checkSchedule, type ScheduleInput, schedule } from '@padelja/scheduler'
+import {
+  checkSchedule,
+  type replan as Replan,
+  replan,
+  type ScheduleInput,
+  schedule,
+} from '@padelja/scheduler'
 import type { ScheduleView } from '@padelja/shared'
 import { useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -33,6 +39,12 @@ export default function PlanningScreen() {
   const [target, setTarget] = useState({ courtId: '', time: '' })
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
+  /** Pistes fermées pendant la journée (pluie, panne d'éclairage). */
+  const [closed, setClosed] = useState<{ courtId: string; from: number; to: number }[]>([])
+  const [closure, setClosure] = useState({ courtId: '', minutes: '60' })
+  const [preview, setPreview] = useState<(ReturnType<typeof Replan> & { reason: string }) | null>(
+    null,
+  )
 
   // Origine des minutes : minuit (heure locale) du premier jour
   const origin = view ? new Date(`${view.startsOn}T00:00:00`).getTime() : 0
@@ -79,7 +91,11 @@ export default function PlanningScreen() {
     const keptIds = new Set(kept.map((m) => m.id))
     return {
       days,
-      courts: view.courts.map((c) => ({ id: c.id, central: c.central })),
+      courts: view.courts.map((c) => ({
+        id: c.id,
+        central: c.central,
+        unavailable: closed.filter((x) => x.courtId === c.id).map(({ from, to }) => ({ from, to })),
+      })),
       matches: kept.map((m) => {
         const p = plan.get(m.id)
         const fixed = p && (p.locked || DONE.has(m.status))
@@ -95,7 +111,7 @@ export default function PlanningScreen() {
         }
       }),
     }
-  }, [view, plan])
+  }, [view, plan, closed])
 
   const placements = [...plan].map(([matchId, p]) => ({
     matchId,
@@ -138,13 +154,67 @@ export default function PlanningScreen() {
     setSaved(false)
   }
 
-  async function save() {
+  const nowMin = () => Math.round((Date.now() - origin) / 60_000)
+
+  /** Recalcul depuis maintenant : matchs lancés, verrouillés ou convoqués dans moins de 30 min figés. */
+  function previewReplan(reason: string, closedList = closed) {
+    if (!view || !input) return
+    const started = new Map(view.matches.map((m) => [m.id, m.startedAt]))
+    const current = [...plan].map(([matchId, p]) => {
+      const st = started.get(matchId)
+      return {
+        matchId,
+        courtId: p.courtId,
+        start: p.start,
+        locked: p.locked,
+        ...(st ? { startedAt: Math.round((Date.parse(st) - origin) / 60_000) } : {}),
+      }
+    })
+    // Le moteur repart des créneaux actuels : seuls les verrous du JAP et les matchs commencés restent figés
+    const free = {
+      ...input,
+      courts: input.courts.map((c) => ({
+        ...c,
+        unavailable: closedList
+          .filter((x) => x.courtId === c.id)
+          .map(({ from, to }) => ({ from, to })),
+      })),
+      matches: input.matches.map(({ locked: _, ...m }) => m),
+    }
+    setPreview({ ...replan(free, current, nowMin()), reason })
+  }
+
+  function closeCourt() {
+    const minutes = Number(closure.minutes)
+    if (!closure.courtId || !minutes) return
+    const from = nowMin()
+    const name = view?.courts.find((c) => c.id === closure.courtId)?.name ?? ''
+    const list = [...closed, { courtId: closure.courtId, from, to: from + minutes }]
+    setClosed(list)
+    previewReplan(`Piste ${name} fermée ${minutes} min`, list)
+  }
+
+  async function applyPreview() {
+    if (!preview) return
+    const next = new Map(
+      preview.slots.map((sl) => [
+        sl.matchId,
+        { courtId: sl.courtId, start: sl.start, locked: plan.get(sl.matchId)?.locked ?? false },
+      ]),
+    )
+    setPlan(next)
+    await save(next, preview.reason)
+    setPreview(null)
+  }
+
+  async function save(current = plan, reason?: string) {
     if (!view) return
     const res = await api.PUT('/tournaments/{tournamentId}/schedule', {
       params: { path: { tournamentId: id } },
       body: {
+        ...(reason ? { reason } : {}),
         slots: view.matches.map((m) => {
-          const p = plan.get(m.id)
+          const p = current.get(m.id)
           return {
             matchId: m.id,
             courtId: p?.courtId ?? null,
@@ -243,8 +313,74 @@ export default function PlanningScreen() {
             <Button label="Calculer le planning" onPress={compute} />
           </View>
           <View style={styles.grow}>
-            <Button label={saved ? 'Enregistré' : 'Enregistrer'} variant="bleu" onPress={save} />
+            <Button
+              label={saved ? 'Enregistré' : 'Enregistrer'}
+              variant="bleu"
+              onPress={() => save()}
+            />
           </View>
+        </View>
+        <View style={styles.panel}>
+          <Text style={styles.label}>En direct</Text>
+          <Button
+            label="Replanifier depuis maintenant"
+            variant="contour"
+            onPress={() => previewReplan('Retard')}
+          />
+          <Choices
+            options={view.courts.map((c) => ({ value: c.id, label: c.name }))}
+            value={closure.courtId || null}
+            onChange={(courtId) => setClosure({ ...closure, courtId })}
+          />
+          <View style={styles.inline}>
+            <View style={styles.grow}>
+              <Field
+                label="Fermer la piste (min)"
+                keyboardType="number-pad"
+                value={closure.minutes}
+                onChangeText={(minutes) => setClosure({ ...closure, minutes })}
+              />
+            </View>
+            <View style={styles.grow}>
+              <Button label="Fermer et replanifier" variant="contour" onPress={closeCourt} />
+            </View>
+          </View>
+          {preview ? (
+            <View style={styles.preview}>
+              <Text style={styles.label}>
+                {preview.reason} : {preview.moves.length} match{preview.moves.length > 1 ? 's' : ''}{' '}
+                déplacé
+                {preview.moves.length > 1 ? 's' : ''}, {preview.teams.length} paire
+                {preview.teams.length > 1 ? 's' : ''} à re-convoquer
+              </Text>
+              {preview.moves.map((mv) => {
+                const m = byMatch.get(mv.matchId)
+                const court = (cid?: string) => view.courts.find((c) => c.id === cid)?.name ?? '—'
+                return (
+                  <Text key={mv.matchId} style={styles.meta}>
+                    {m?.eventLabel} · {m?.label} :{' '}
+                    {mv.from ? `${clock(mv.from.start % 1440)} ${court(mv.from.courtId)}` : '—'} →{' '}
+                    {mv.to
+                      ? `${clock(mv.to.start % 1440)} ${court(mv.to.courtId)}`
+                      : 'sans créneau'}
+                  </Text>
+                )
+              })}
+              {preview.violations.length ? (
+                <Text style={styles.error}>
+                  {preview.violations.length} match(s) sans créneau après recalcul
+                </Text>
+              ) : null}
+              <View style={styles.inline}>
+                <View style={styles.grow}>
+                  <Button label="Valider et enregistrer" onPress={applyPreview} />
+                </View>
+                <View style={styles.grow}>
+                  <Button label="Annuler" variant="contour" onPress={() => setPreview(null)} />
+                </View>
+              </View>
+            </View>
+          ) : null}
         </View>
         {input.days.length > 1 ? (
           <Choices
@@ -408,5 +544,6 @@ const styles = StyleSheet.create({
   blockBad: { borderWidth: 3, borderColor: colors.encre, borderStyle: 'dashed' },
   blockSelected: { borderWidth: 3, borderColor: colors.encre },
   blockText: { fontFamily: fonts.monoMedium, fontSize: 11, color: colors.blanc },
+  preview: { gap: 6, borderTopWidth: rules.ligne, borderColor: colors.encre, paddingTop: 8 },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
 })
