@@ -139,6 +139,24 @@ describe.skipIf(!hasDatabase)('Convocations (base du seed)', () => {
     expect(sent.body.sent[0].emails).toBe(1)
 
     const id = (sent.body.sent[0].url as string).split('/c/')[1]
+
+    // Push (PJA-61) : l'appareil s'abonne depuis la page « ma paire » ; service Expo simulé
+    const { PushService } = await import('../push/push.service.js')
+    const push = moduleRef.get(PushService)
+    const pushed: { to: string; title: string }[] = []
+    push.transport = async (messages) => {
+      pushed.push(...messages)
+      return messages.map(() => ({ status: 'ok' }))
+    }
+    const device = { token: `ExponentPushToken[e2e-${tournamentId}]`, platform: 'ios' }
+    const subscribe = (path: string) =>
+      fetch(`${base}/public/convocations/${id}/push${path}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(device),
+      })
+    expect((await subscribe('')).status).toBe(204)
+    const tick = () => new Promise((r) => setTimeout(r, 300))
     const pub = await fetch(`${base}/public/convocations/${id}`)
     expect(pub.status).toBe(200)
     expect(await pub.json()).toMatchObject({
@@ -149,6 +167,8 @@ describe.skipIf(!hasDatabase)('Convocations (base du seed)', () => {
     expect(list.teams.find((t) => t.teamId === sent.body.sent[0].teamId)?.status).toBe('READ')
 
     await req('/schedule', 'PUT', { slots: [slot('2027-02-06T10:00:00.000Z')] })
+    await tick()
+    expect(pushed.map((m) => m.title)).toEqual(['Horaire modifié'])
     list = (await req('/convocations')).body as ConvocationsList
     expect(list.teams.find((t) => t.teamId === sf?.teamAId)?.status).toBe('STALE')
     expect(
@@ -176,6 +196,13 @@ describe.skipIf(!hasDatabase)('Convocations (base du seed)', () => {
     expect(started.status).toBe(201)
     expect(await started.json()).toMatchObject({ status: 'IN_PROGRESS' })
     expect((await start(b)).status).toBe(409)
+    await tick()
+    expect(a?.id).toBe(sf?.id)
+    expect(pushed.at(-1)).toMatchObject({ to: device.token, title: 'Votre match est appelé' })
+
+    // Désabonnement en un geste
+    expect((await subscribe('/unsubscribe')).status).toBe(204)
+    expect(await prisma.pushToken.count({ where: { token: device.token } })).toBe(0)
 
     // Lien expiré une semaine après la fin du tournoi (RGPD)
     await prisma.tournament.update({

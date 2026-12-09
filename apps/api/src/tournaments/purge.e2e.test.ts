@@ -1,4 +1,5 @@
 import { afterAll, describe, expect, it } from 'vitest'
+import { PushService } from '../push/push.service'
 import { hasDatabase, testPrisma } from '../test/db'
 import { PurgeService } from './purge.service'
 
@@ -8,7 +9,7 @@ import { PurgeService } from './purge.service'
  */
 describe.skipIf(!hasDatabase)('Purge RGPD (base du seed)', () => {
   const prisma = testPrisma()
-  const service = new PurgeService(prisma as never, {} as never)
+  const service = new PurgeService(prisma as never, {} as never, new PushService(prisma as never))
   const ids: string[] = []
 
   /** Tournoi archivé à une date donnée, avec une paire de deux joueurs. */
@@ -78,7 +79,23 @@ describe.skipIf(!hasDatabase)('Purge RGPD (base du seed)', () => {
     const monthsAgo = (m: number) => new Date(now.getFullYear(), now.getMonth() - m, 15)
     const old = await archived(monthsAgo(30), 1)
     const recent = await archived(monthsAgo(18), 2)
+    // Abonnement push d'un tournoi fini : purgé ; celui d'un tournoi à venir : gardé (PJA-61)
+    const tokens = ['ExponentPushToken[purge-old]', 'ExponentPushToken[purge-new]']
+    await prisma.pushToken.createMany({
+      data: [
+        { token: tokens[0] ?? '', platform: 'ios', expiresAt: new Date(now.getTime() - 1000) },
+        {
+          token: tokens[1] ?? '',
+          platform: 'ios',
+          expiresAt: new Date(now.getTime() + 86_400_000),
+        },
+      ],
+    })
     await service.purge(now)
+    expect(
+      (await prisma.pushToken.findMany({ where: { token: { in: tokens } } })).map((t) => t.token),
+    ).toEqual([tokens[1]])
+    await prisma.pushToken.deleteMany({ where: { token: { in: tokens } } })
 
     expect(await prisma.tournament.findUnique({ where: { id: old.t.id } })).toBeNull()
     expect(await prisma.player.count({ where: { id: { in: old.players.map((p) => p.id) } } })).toBe(

@@ -18,6 +18,7 @@ import { MeModule } from './me/me.module'
 import { PaymentsModule } from './payments/payments.module'
 import { PrismaModule } from './prisma/prisma.module'
 import { PublicModule } from './public/public.module'
+import { PushModule } from './push/push.module'
 import { RegistrationsModule } from './registrations/registrations.module'
 import { ScheduleModule } from './schedule/schedule.module'
 import { SeasonsModule } from './seasons/seasons.module'
@@ -47,6 +48,7 @@ import { TournamentsModule } from './tournaments/tournaments.module'
     PublicModule,
     PaymentsModule,
     SmsModule,
+    PushModule,
     LiveModule,
     JobsModule,
     AuditModule,

@@ -234,3 +234,9 @@ export function matchCallSms(c: { tournament: string; label: string; court: stri
   return `${c.tournament.slice(0, 30)} : votre match ${c.label.slice(0, 30)} est appelé sur ${c.court.slice(0, 20)}. Présentez-vous à la piste.`
 }
 export type Convocations = z.infer<typeof convocationsSchema>
+
+/** Abonnement push d'un appareil à sa paire (PJA-61), jeton Expo. */
+export const pushSubscriptionSchema = z.object({
+  token: z.string().regex(/^Expo(nent)?PushToken\[.+\]$/),
+  platform: z.enum(['ios', 'android']).default('android'),
+})

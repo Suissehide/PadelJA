@@ -1,6 +1,7 @@
 import { Injectable, type OnModuleInit } from '@nestjs/common'
 import { JobsService } from '../jobs/jobs.service'
 import { PrismaService } from '../prisma/prisma.service'
+import { PushService } from '../push/push.service'
 
 /** Données gardées 24 mois après l'archivage du tournoi (RGPD). */
 const MONTHS = 24
@@ -14,6 +15,7 @@ export class PurgeService implements OnModuleInit {
   constructor(
     private readonly prisma: PrismaService,
     private readonly jobs: JobsService,
+    private readonly push: PushService,
   ) {}
 
   async onModuleInit() {
@@ -39,6 +41,12 @@ export class PurgeService implements OnModuleInit {
     const players = await this.prisma.player.deleteMany({
       where: { teamMembers: { none: {} }, updatedAt: { lt: limit } },
     })
-    return { tournaments: tournaments.count, teams: teams.count, players: players.count }
+    const push = await this.push.purgeExpired(now)
+    return {
+      tournaments: tournaments.count,
+      teams: teams.count,
+      players: players.count,
+      pushTokens: push.count,
+    }
   }
 }

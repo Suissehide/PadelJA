@@ -11,6 +11,7 @@ import type { ScheduleMatch } from '@padelja/shared'
 import { printName } from '@padelja/shared'
 import { LiveGateway } from '../live/live.gateway'
 import { PrismaService } from '../prisma/prisma.service'
+import { PushService } from '../push/push.service'
 import { type BracketLayout, templateKeys } from './brackets.service'
 import { ORDER_STEP } from './pools.service'
 
@@ -23,6 +24,7 @@ export class ScheduleService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly live: LiveGateway,
+    private readonly push: PushService,
   ) {}
 
   /** `pub` : noms de la vue publique (mineurs et joueurs masqués). */
@@ -137,7 +139,7 @@ export class ScheduleService {
   ) {
     const own = await this.prisma.match.findMany({
       where: { id: { in: slots.map((s) => s.matchId) }, stage: { event: { tournamentId } } },
-      select: { id: true },
+      select: { id: true, scheduledAt: true, status: true, teamAId: true, teamBId: true },
     })
     const ok = new Set(own.map((m) => m.id))
     const mine = slots.filter((s) => ok.has(s.matchId))
@@ -162,6 +164,31 @@ export class ScheduleService {
       }),
     ])
     this.live.publish(tournamentId, 'schedule.changed')
+    // Horaire déjà annoncé puis déplacé : les paires abonnées sont prévenues (PJA-61)
+    const moved = own.filter((m) => {
+      const s = mine.find((x) => x.matchId === m.id)
+      return (
+        m.scheduledAt &&
+        s?.scheduledAt &&
+        ['PENDING', 'READY', 'CALLED'].includes(m.status) &&
+        new Date(s.scheduledAt).getTime() !== m.scheduledAt.getTime()
+      )
+    })
+    for (const m of moved) {
+      const at = new Date(mine.find((x) => x.matchId === m.id)?.scheduledAt ?? '')
+      const hhmm = at.toLocaleTimeString('fr-FR', {
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: 'Europe/Paris',
+      })
+      void this.push
+        .notifyTeams(
+          [m.teamAId, m.teamBId].filter((x): x is string => !!x),
+          'Horaire modifié',
+          `Votre prochain match passe à ${hhmm}.`,
+        )
+        .catch(() => undefined)
+    }
     return this.view(tournamentId)
   }
 }

@@ -1,4 +1,4 @@
-import { colors, fonts, rules } from '@padelja/design-system'
+import { Button, colors, fonts, rules } from '@padelja/design-system'
 import type { PublicConvocation } from '@padelja/shared'
 import { Link, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
@@ -6,6 +6,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { api, errorMessage } from '@/lib/api'
 import { useLive } from '@/lib/live'
+import { subscribedToken, subscribePush, unsubscribePush } from '@/lib/push'
 
 const paris = { timeZone: 'Europe/Paris' } as const
 
@@ -17,6 +18,8 @@ export default function MaPairePage() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const [c, setC] = useState<PublicConvocation | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [pushOn, setPushOn] = useState(false)
+  const [pushInfo, setPushInfo] = useState<string | null>(null)
   const load = useCallback(async () => {
     const res = await api.GET('/public/convocations/{id}', { params: { path: { id } } })
     if (res.data) setC(res.data)
@@ -28,6 +31,20 @@ export default function MaPairePage() {
     return () => clearInterval(timer)
   }, [load])
   useLive(c?.tournamentId, 'public', load)
+  useEffect(() => {
+    subscribedToken(id).then((t) => setPushOn(!!t))
+  }, [id])
+
+  async function togglePush() {
+    if (pushOn) {
+      await unsubscribePush(id)
+      setPushOn(false)
+      return setPushInfo('Tu ne seras plus prévenu sur ce téléphone.')
+    }
+    const problem = await subscribePush(id)
+    setPushOn(!problem)
+    setPushInfo(problem ?? 'Tu seras prévenu à l’appel de ton match et si l’horaire change.')
+  }
   const n = c?.next
 
   return (
@@ -87,6 +104,14 @@ export default function MaPairePage() {
                 </Text>
               </View>
             ))}
+            {n ? (
+              <Button
+                label={pushOn ? 'Ne plus me prévenir' : 'Me prévenir à l’appel du match'}
+                variant={pushOn ? 'discret' : 'contour'}
+                onPress={togglePush}
+              />
+            ) : null}
+            {pushInfo ? <Text style={styles.meta}>{pushInfo}</Text> : null}
             <Link href={{ pathname: '/t/[code]', params: { code: c.code } }} style={styles.link}>
               Tout le tournoi (ordre de jeu, tableaux)
             </Link>

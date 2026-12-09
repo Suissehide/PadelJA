@@ -53,6 +53,8 @@ const envSchema = z
       .optional(),
     /** Signature choisie à la création du webhook DLR SMSFactor (en-tête X-SMSFactor-Signature). */
     SMS_WEBHOOK_SIGNATURE: z.string().optional(),
+    /** Push (PJA-61) : jeton d'accès Expo, facultatif (requis si « Enhanced security » est activé sur le projet EAS). */
+    EXPO_ACCESS_TOKEN: z.string().optional(),
   })
   .refine((env) => !(env.NODE_ENV === 'production' && env.DEV_AUTH_HEADER), {
     message: 'DEV_AUTH_HEADER interdit en production',

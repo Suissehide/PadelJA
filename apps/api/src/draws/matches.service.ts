@@ -19,6 +19,7 @@ import type { Prisma } from '../generated/prisma/client'
 import { LiveGateway } from '../live/live.gateway'
 import { PrismaService } from '../prisma/prisma.service'
 import { eventLabel } from '../public/registration.mails'
+import { PushService } from '../push/push.service'
 import { SmsService } from '../sms/sms.service'
 import { BracketsService } from './brackets.service'
 
@@ -34,6 +35,7 @@ export class MatchesService {
     private readonly brackets: BracketsService,
     private readonly live: LiveGateway,
     private readonly sms: SmsService,
+    private readonly push: PushService,
   ) {}
 
   private async find(tournamentId: string, matchId: string) {
@@ -193,13 +195,13 @@ export class MatchesService {
       },
     )
     // Appel par SMS en tâche de fond : le lancement ne dépend pas du fournisseur
-    void this.callBySms(tournamentId, matchId, court.name)
+    void this.call(tournamentId, matchId, court.name)
     return started
   }
 
-  private async callBySms(tournamentId: string, matchId: string, court: string) {
+  /** Appel du match : push gratuit aux appareils abonnés, SMS si le tournoi l'a activé. */
+  private async call(tournamentId: string, matchId: string, court: string) {
     const t = await this.prisma.tournament.findUniqueOrThrow({ where: { id: tournamentId } })
-    if (!t.smsMatchCalls) return
     const m = await this.prisma.match.findUniqueOrThrow({
       where: { id: matchId },
       include: {
@@ -209,6 +211,14 @@ export class MatchesService {
       },
     })
     const label = eventLabel(m.stage.event)
+    await this.push
+      .notifyTeams(
+        [m.teamAId, m.teamBId].filter((x): x is string => !!x),
+        'Votre match est appelé',
+        `${label} : présentez-vous sur ${court}.`,
+      )
+      .catch(() => undefined)
+    if (!t.smsMatchCalls) return
     const phones = [m.teamA, m.teamB].map(
       (tm) => tm?.members.find((x) => x.player.phone)?.player.phone ?? null,
     )
