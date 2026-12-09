@@ -7,18 +7,20 @@ import { hasDatabase, testPrisma } from '../test/db'
 
 process.env.DEV_AUTH_HEADER = 'true'
 
+// biome-ignore lint/suspicious/noExplicitAny: réponses de plusieurs formes selon la route
+type AnyBody = any
+
 describe.skipIf(!hasDatabase)('Forfaits, abandons et W.O. (base du seed)', () => {
   let app: INestApplication
   let base = ''
   let tournamentId = ''
   let eventId = ''
   const prisma = testPrisma()
-  // biome-ignore lint/suspicious/noExplicitAny: réponses de plusieurs formes
   const req = async (
     path: string,
     method = 'GET',
     body?: unknown,
-  ): Promise<{ status: number; body: any }> => {
+  ): Promise<{ status: number; body: AnyBody }> => {
     const res = await fetch(`${base}/tournaments/${tournamentId}${path}`, {
       method,
       body: body === undefined ? undefined : JSON.stringify(body),

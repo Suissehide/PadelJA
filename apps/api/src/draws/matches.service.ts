@@ -100,19 +100,26 @@ export class MatchesService {
     userId: string,
     input: z.infer<typeof setMatchScoreSchema>,
   ) {
-    return this.apply(tournamentId, matchId, userId, input, 'SCORE', (m) => {
-      const check = validateScore(m.stage.event.matchFormat as MatchFormatCode, input.score)
-      if (!check.ok)
-        throw new UnprocessableEntityException({ code: 'INVALID_SCORE', message: check.error })
-      const correction = m.status === 'FINISHED'
-      return {
-        score: input.score as Prisma.InputJsonValue,
-        winnerId: check.winner === 'a' ? m.teamAId : m.teamBId,
-        status: 'FINISHED',
-        walkoverReason: null,
-        finishedAt: correction ? m.finishedAt : new Date(),
-      }
-    })
+    return this.apply(
+      tournamentId,
+      matchId,
+      userId,
+      input,
+      (m) => (m.status === 'FINISHED' ? 'SCORE_CORRECTED' : 'SCORE'),
+      (m) => {
+        const check = validateScore(m.stage.event.matchFormat as MatchFormatCode, input.score)
+        if (!check.ok)
+          throw new UnprocessableEntityException({ code: 'INVALID_SCORE', message: check.error })
+        const correction = m.status === 'FINISHED'
+        return {
+          score: input.score as Prisma.InputJsonValue,
+          winnerId: check.winner === 'a' ? m.teamAId : m.teamBId,
+          status: 'FINISHED',
+          walkoverReason: null,
+          finishedAt: correction ? m.finishedAt : new Date(),
+        }
+      },
+    )
   }
 
   /** W.O., abandon (score partiel conservé) ou disqualification, avec motif pour le rapport du JA. */
