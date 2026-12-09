@@ -1,33 +1,123 @@
 import { Button, colors, fonts, rules, Status } from '@padelja/design-system'
-import { CATEGORIES } from '@padelja/fft-rules'
-import { StyleSheet, Text, View } from 'react-native'
+import type { PublicTournament, Tournament } from '@padelja/shared'
+import { tournamentCodeSchema } from '@padelja/shared'
+import { useEffect, useState } from 'react'
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { api, errorMessage } from '@/lib/api'
 
-/** Accueil commun iOS, Android et web. Les vrais écrans arrivent avec les tickets suivants. */
+/** Accueil commun iOS, Android et web : code tournoi (public) et, en dev, l'espace arbitre (route protégée). */
 export default function Home() {
+  const [code, setCode] = useState('')
+  const [found, setFound] = useState<PublicTournament | null>(null)
+  const [codeError, setCodeError] = useState<string | null>(null)
+  const [mine, setMine] = useState<Tournament | null>(null)
+  const [mineError, setMineError] = useState<string | null>(null)
+
+  useEffect(() => {
+    // ponytail: tournoi de démo en dur, la liste « mes tournois » arrive avec PJA-17
+    api
+      .GET('/tournaments/{tournamentId}', { params: { path: { tournamentId: 'tournoi-demo' } } })
+      .then(({ data, error }) => (data ? setMine(data) : setMineError(errorMessage(error))))
+      .catch(() => setMineError('Serveur injoignable'))
+  }, [])
+
+  async function search() {
+    setFound(null)
+    const parsed = tournamentCodeSchema.safeParse(code)
+    if (!parsed.success) return setCodeError('Le code fait 6 caractères (ex. K7M2QP)')
+    setCodeError(null)
+    const { data, error } = await api.GET('/public/tournaments/{code}', {
+      params: { path: { code: parsed.data } },
+    })
+    if (data) setFound(data)
+    else setCodeError(errorMessage(error))
+  }
+
   return (
     <SafeAreaView style={styles.page}>
-      <View style={styles.header}>
-        <Text style={styles.kicker}>JUGE-ARBITRE · PADEL</Text>
-        <Text style={styles.title}>PADEL JA</Text>
-      </View>
-      <View style={styles.body}>
-        <Text style={styles.text}>
-          De l'import MOJA au classement final. Catégories : {CATEGORIES.join(' · ')}.
-        </Text>
-        <Status status="direct" />
-        <Button label="Entrer un code tournoi" arrow />
-        <Button label="Je suis juge-arbitre" variant="contour" />
-      </View>
+      <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.header}>
+          <Text style={styles.kicker}>JUGE-ARBITRE · PADEL</Text>
+          <Text style={styles.title}>PADEL JA</Text>
+        </View>
+
+        <Text style={styles.label}>CODE DU TOURNOI</Text>
+        <TextInput
+          value={code}
+          onChangeText={setCode}
+          onSubmitEditing={search}
+          placeholder="K7M2QP"
+          autoCapitalize="characters"
+          autoCorrect={false}
+          style={styles.input}
+          accessibilityLabel="Code du tournoi"
+        />
+        {codeError && <Text style={styles.error}>{codeError}</Text>}
+        <Button label="Voir le tournoi" arrow onPress={search} />
+        {found && (
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>{found.name}</Text>
+            <Text style={styles.text}>
+              {found.clubName} · du {found.startsOn} au {found.endsOn}
+            </Text>
+          </View>
+        )}
+
+        <Text style={[styles.label, styles.section]}>ESPACE ARBITRE</Text>
+        {mine ? (
+          <View style={styles.card}>
+            <Status status="direct" label="ARBITRE" />
+            <Text style={styles.cardTitle}>{mine.name}</Text>
+            <Text style={styles.text}>
+              Code {mine.code} · {mine.status}
+            </Text>
+          </View>
+        ) : (
+          <Text style={styles.text}>{mineError ?? 'Chargement…'}</Text>
+        )}
+      </ScrollView>
     </SafeAreaView>
   )
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.papier, padding: 20 },
-  header: { borderBottomWidth: rules.section, borderColor: colors.encre, paddingBottom: 12 },
+  page: { flex: 1, backgroundColor: colors.papier },
+  content: { padding: 20, gap: 12, maxWidth: 520, width: '100%' },
+  header: {
+    borderBottomWidth: rules.section,
+    borderColor: colors.encre,
+    paddingBottom: 12,
+    marginBottom: 12,
+  },
   kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
   title: { fontFamily: fonts.display, fontSize: 64, color: colors.encre },
-  body: { gap: 16, paddingTop: 24, maxWidth: 480 },
+  label: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.encre },
+  section: { marginTop: 24 },
+  input: {
+    height: 52,
+    borderWidth: 2,
+    borderColor: colors.encre,
+    backgroundColor: colors.blanc,
+    paddingHorizontal: 16,
+    fontFamily: fonts.display,
+    fontSize: 26,
+    letterSpacing: 4,
+    color: colors.encre,
+  },
+  error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
+  card: {
+    borderWidth: rules.ligne,
+    borderColor: colors.encre,
+    backgroundColor: colors.blanc,
+    padding: 16,
+    gap: 8,
+  },
+  cardTitle: {
+    fontFamily: fonts.display,
+    fontSize: 26,
+    color: colors.encre,
+    textTransform: 'uppercase',
+  },
   text: { fontFamily: fonts.mono, fontSize: 15, color: colors.encre, lineHeight: 22 },
 })

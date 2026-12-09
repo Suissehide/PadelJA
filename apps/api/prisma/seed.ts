@@ -50,6 +50,20 @@ async function main() {
     create: { userId: jap.id, clubId: club.id, role: 'JAP' },
   })
 
+  // Adjoint du tournoi, admin du club, et un JAP extérieur (pour tester les refus)
+  for (const [id, email, name] of [
+    ['adjoint-demo', 'adjoint@padelja.dev', 'Adjoint démo'],
+    ['admin-demo', 'admin@padelja.dev', 'Admin du club'],
+    ['autre-demo', 'autre@padelja.dev', 'JAP d’un autre club'],
+  ] as const) {
+    await prisma.user.upsert({ where: { email }, update: {}, create: { id, email, name } })
+  }
+  await prisma.membership.upsert({
+    where: { userId_clubId_role: { userId: 'admin-demo', clubId: club.id, role: 'ADMIN' } },
+    update: {},
+    create: { userId: 'admin-demo', clubId: club.id, role: 'ADMIN' },
+  })
+
   const season = await prisma.season.upsert({
     where: { label: '2026-2027' },
     update: {},
@@ -63,8 +77,9 @@ async function main() {
 
   const tournament = await prisma.tournament.upsert({
     where: { code: 'K7M2QP' },
-    update: { startsOn: day(3), endsOn: day(4) },
+    update: { startsOn: day(3), endsOn: day(4), name: 'Open du Lac' },
     create: {
+      id: 'tournoi-demo',
       code: 'K7M2QP',
       clubId: club.id,
       name: 'Open du Lac',
@@ -77,6 +92,11 @@ async function main() {
     where: { tournamentId_userId: { tournamentId: tournament.id, userId: jap.id } },
     update: {},
     create: { tournamentId: tournament.id, userId: jap.id, role: 'JAP' },
+  })
+  await prisma.tournamentReferee.upsert({
+    where: { tournamentId_userId: { tournamentId: tournament.id, userId: 'adjoint-demo' } },
+    update: {},
+    create: { tournamentId: tournament.id, userId: 'adjoint-demo', role: 'ASSISTANT' },
   })
   for (const [id, category, gender] of [
     ['event-p100-m', 'P100', 'MEN'],

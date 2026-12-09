@@ -1,8 +1,44 @@
 import { Module } from '@nestjs/common'
+import { APP_FILTER } from '@nestjs/core'
+import { AuditModule } from './audit/audit.module'
+import { AuthModule } from './auth/auth.module'
+import { ClubsModule } from './clubs/clubs.module'
+import { HttpExceptionFilter } from './common/http-exception.filter'
+import { DrawsModule } from './draws/draws.module'
+import { EventsModule } from './events/events.module'
+import { ExportsModule } from './exports/exports.module'
 import { HealthModule } from './health/health.module'
+import { ImportsModule } from './imports/imports.module'
+import { LiveModule } from './live/live.module'
+import { MatchesModule } from './matches/matches.module'
 import { PrismaModule } from './prisma/prisma.module'
+import { PublicModule } from './public/public.module'
+import { RegistrationsModule } from './registrations/registrations.module'
+import { ScheduleModule } from './schedule/schedule.module'
+import { SeasonsModule } from './seasons/seasons.module'
+import { TeamsModule } from './teams/teams.module'
+import { TournamentsModule } from './tournaments/tournaments.module'
 
 @Module({
-  imports: [PrismaModule, HealthModule],
+  imports: [
+    PrismaModule,
+    AuthModule,
+    HealthModule,
+    ClubsModule,
+    SeasonsModule,
+    TournamentsModule,
+    EventsModule,
+    TeamsModule,
+    RegistrationsModule,
+    DrawsModule,
+    MatchesModule,
+    ScheduleModule,
+    ImportsModule,
+    ExportsModule,
+    PublicModule,
+    LiveModule,
+    AuditModule,
+  ],
+  providers: [{ provide: APP_FILTER, useClass: HttpExceptionFilter }],
 })
 export class AppModule {}

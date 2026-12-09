@@ -39,6 +39,283 @@
           "health"
         ]
       }
+    },
+    "/tournaments/{tournamentId}": {
+      "get": {
+        "operationId": "TournamentsController_get",
+        "parameters": [
+          {
+            "name": "tournamentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "clubId": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "homologationNumber": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "startsOn": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "endsOn": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "DRAFT",
+                        "REGISTRATION_OPEN",
+                        "REGISTRATION_CLOSED",
+                        "DRAWS_PUBLISHED",
+                        "IN_PROGRESS",
+                        "FINISHED",
+                        "ARCHIVED"
+                      ]
+                    },
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "MANUAL",
+                        "MOJA",
+                        "TENUP",
+                        "ONLINE"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "code",
+                    "clubId",
+                    "name",
+                    "homologationNumber",
+                    "startsOn",
+                    "endsOn",
+                    "status",
+                    "source"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tournaments"
+        ]
+      },
+      "patch": {
+        "operationId": "TournamentsController_update",
+        "parameters": [
+          {
+            "name": "tournamentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "homologationNumber": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 40
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "clubId": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "homologationNumber": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "startsOn": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "endsOn": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "DRAFT",
+                        "REGISTRATION_OPEN",
+                        "REGISTRATION_CLOSED",
+                        "DRAWS_PUBLISHED",
+                        "IN_PROGRESS",
+                        "FINISHED",
+                        "ARCHIVED"
+                      ]
+                    },
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "MANUAL",
+                        "MOJA",
+                        "TENUP",
+                        "ONLINE"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "code",
+                    "clubId",
+                    "name",
+                    "homologationNumber",
+                    "startsOn",
+                    "endsOn",
+                    "status",
+                    "source"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tournaments"
+        ]
+      }
+    },
+    "/public/tournaments/{code}": {
+      "get": {
+        "operationId": "PublicController_tournament",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "startsOn": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "endsOn": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "DRAFT",
+                        "REGISTRATION_OPEN",
+                        "REGISTRATION_CLOSED",
+                        "DRAWS_PUBLISHED",
+                        "IN_PROGRESS",
+                        "FINISHED",
+                        "ARCHIVED"
+                      ]
+                    },
+                    "clubName": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "name",
+                    "startsOn",
+                    "endsOn",
+                    "status",
+                    "clubName"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
     }
   },
   "info": {
@@ -50,6 +327,18 @@
   "tags": [],
   "servers": [],
   "components": {
+    "securitySchemes": {
+      "dev-user": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-dev-user-id"
+      }
+    },
     "schemas": {}
-  }
+  },
+  "security": [
+    {
+      "dev-user": []
+    }
+  ]
 }

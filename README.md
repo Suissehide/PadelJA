@@ -35,6 +35,7 @@ Les packages purs (`shared`, `fft-rules`, `scheduler`, `moja`, `fft-connectors`)
 ```bash
 pnpm install          # installe tout + les hooks Git
 cp .env.example .env  # variables locales (ne jamais committer .env)
+cp apps/app/.env.example apps/app/.env
 pnpm db:up            # PostgreSQL dans Docker (port 5470)
 pnpm db:migrate       # applique les migrations
 pnpm db:seed          # club démo, 4 pistes, saison 2026-2027, tournoi K7M2QP
