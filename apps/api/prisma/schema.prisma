@@ -107,10 +107,10 @@ enum ClubRole {
 }
 
 model Club {
-  id                   String       @id @default(cuid())
+  id                   String        @id @default(cuid())
   name                 String
   /// Numéro d'affiliation FFT (facultatif).
-  fftNumber            String?      @unique
+  fftNumber            String?       @unique
   address              String?
   city                 String?
   /// URL du logo (version claire) ; sans logo, le sigle s'affiche dans un carré à la couleur du club.
@@ -124,25 +124,29 @@ model Club {
   dpaAcceptedAt        DateTime
   dpaAcceptedById      String?
   /// Stripe Connect (PJA-56) : compte Standard du club, marchand des inscriptions.
-  stripeAccountId      String?      @unique
-  stripeChargesEnabled Boolean      @default(false)
+  stripeAccountId      String?       @unique
+  stripeChargesEnabled Boolean       @default(false)
   /// Frais de service Padel JA payés par le joueur (en plus du prix) ou absorbés par le club.
-  feePaidByPlayer      Boolean      @default(true)
+  feePaidByPlayer      Boolean       @default(true)
   /// Règle de remboursement (PJA-57) : désistement remboursé jusqu'à N jours avant le tournoi (null = pas de remboursement automatique), montant retenu en centimes.
   refundDeadlineDays   Int?
-  refundRetainedCents  Int          @default(0)
+  refundRetainedCents  Int           @default(0)
   /// SMS (PJA-60) : crédits restants (1 crédit = 1 SMS France) et dernière alerte de solde bas envoyée.
-  smsCredits           Int          @default(0)
+  smsCredits           Int           @default(0)
   smsAlertAt           DateTime?
   smsMessages          SmsMessage[]
   /// Abonnement Club Pro (PJA-70, posé par la plateforme) : ouvre le mode TV multi-canaux et les sponsors.
-  pro                  Boolean      @default(false)
+  pro                  Boolean       @default(false)
   /// Mode TV Club Pro (PJA-71) : canaux (jusqu'à 8) et sponsors en rotation.
   tvConfig             Json?
   /// API publique en lecture (PJA-73) : empreinte SHA-256 de la clé du club, la clé n'est montrée qu'une fois.
-  apiKeyHash           String?      @unique
-  createdAt            DateTime     @default(now())
-  updatedAt            DateTime     @updatedAt
+  apiKeyHash           String?       @unique
+  /// Réseau de clubs (PJA-77) : site rattaché à une organisation ; les rôles du club principal valent sur tous les sites.
+  organizationId       String?
+  organization         Organization? @relation("OrganizationSites", fields: [organizationId], references: [id], onDelete: SetNull)
+  mainOf               Organization? @relation("OrganizationMain")
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
 
   courts      Court[]
   memberships Membership[]
@@ -757,4 +761,14 @@ model League {
   updatedAt DateTime @updatedAt
 
   @@index([clubId])
+}
+
+/// Réseau de clubs (PJA-77) : le club principal porte l'organisation (admins, JAP partagés, facturation unique).
+model Organization {
+  id         String   @id @default(cuid())
+  name       String
+  mainClubId String   @unique
+  mainClub   Club     @relation("OrganizationMain", fields: [mainClubId], references: [id], onDelete: Cascade)
+  sites      Club[]   @relation("OrganizationSites")
+  createdAt  DateTime @default(now())
 }

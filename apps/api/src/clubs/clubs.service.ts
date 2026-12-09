@@ -22,6 +22,7 @@ import type { Club, ClubRole, Invitation } from '../generated/prisma/client'
 import { LiveGateway } from '../live/live.gateway'
 import { MailService } from '../mail/mail.service'
 import { PrismaService } from '../prisma/prisma.service'
+import { clubRolesOf } from './club-roles'
 import { invitationMail, refereeInvitationMail } from './clubs.mails'
 
 export const INVITATION_TTL_MS = 7 * 24 * 3600 * 1000
@@ -72,16 +73,21 @@ export class ClubsService {
   async mine(userId: string) {
     const rows = await this.prisma.membership.findMany({
       where: { userId },
-      include: { club: true },
+      include: { club: { include: { mainOf: { include: { sites: true } } } } },
       orderBy: { club: { name: 'asc' } },
     })
     const byClub = new Map<string, ReturnType<typeof toClubDto> & { roles: ClubRole[] }>()
-    for (const { club, role } of rows) {
+    const add = (club: Parameters<typeof toClubDto>[0], role: ClubRole) => {
       const entry = byClub.get(club.id) ?? { ...toClubDto(club), roles: [] }
-      entry.roles.push(role)
+      if (!entry.roles.includes(role)) entry.roles.push(role)
       byClub.set(club.id, entry)
     }
-    return [...byClub.values()]
+    for (const { club, role } of rows) {
+      add(club, role)
+      // Réseau (PJA-77) : les rôles du club principal valent sur chaque site
+      for (const site of club.mainOf?.sites ?? []) add(site, role)
+    }
+    return [...byClub.values()].sort((a, b) => a.name.localeCompare(b.name))
   }
 
   /** Le créateur devient admin et JAP du club ; l'acceptation du contrat est horodatée. */
@@ -358,9 +364,7 @@ export class ClubsService {
   }
 
   private async assertCanInvite(clubId: string, userId: string, role: ClubRole) {
-    const roles = (
-      await this.prisma.membership.findMany({ where: { userId, clubId }, select: { role: true } })
-    ).map((m) => m.role)
+    const roles = await clubRolesOf(this.prisma, userId, clubId)
     if (roles.includes('ADMIN') || (roles.includes('JAP') && role === 'ASSISTANT')) return
     throw new ForbiddenException({
       code: 'FORBIDDEN',

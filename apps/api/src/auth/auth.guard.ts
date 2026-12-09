@@ -7,6 +7,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common'
 import { Reflector } from '@nestjs/core'
+import { clubRolesOf } from '../clubs/club-roles'
 import type { ClubRole, RefereeRole } from '../generated/prisma/client'
 import { PrismaService } from '../prisma/prisma.service'
 import { CLUB_ROLES, IS_PUBLIC, TOURNAMENT_ROLES } from './auth.decorators'
@@ -68,12 +69,8 @@ export class AuthGuard implements CanActivate {
     return true
   }
 
-  private async clubRolesOf(userId: string, clubId: string): Promise<ClubRole[]> {
-    const rows = await this.prisma.membership.findMany({
-      where: { userId, clubId },
-      select: { role: true },
-    })
-    return rows.map((r) => r.role)
+  private clubRolesOf(userId: string, clubId: string): Promise<ClubRole[]> {
+    return clubRolesOf(this.prisma, userId, clubId)
   }
 
   private param(request: AuthRequest, name: string): string {

@@ -436,6 +436,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clubs/{clubId}/organization": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["OrganizationsController_view"];
+        put?: never;
+        post: operations["OrganizationsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clubs/{clubId}/organization/network": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["OrganizationsController_network"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clubs/{clubId}/organization/sites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["OrganizationsController_addSite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clubs/{clubId}/organization/sites/{siteId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["OrganizationsController_removeSite"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/clubs/{clubId}": {
         parameters: {
             query?: never;
@@ -3073,6 +3137,211 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    OrganizationsController_view: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        name: string;
+                        mainClubId: string;
+                        sites: {
+                            id: string;
+                            name: string;
+                            city: string | null;
+                            main: boolean;
+                            tournaments: number;
+                            teams: number;
+                            onlineCents: number;
+                            onSiteCents: number;
+                        }[];
+                        totals: {
+                            tournaments: number;
+                            teams: number;
+                            onlineCents: number;
+                            onSiteCents: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    OrganizationsController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        name: string;
+                        mainClubId: string;
+                        sites: {
+                            id: string;
+                            name: string;
+                            city: string | null;
+                            main: boolean;
+                            tournaments: number;
+                            teams: number;
+                            onlineCents: number;
+                            onSiteCents: number;
+                        }[];
+                        totals: {
+                            tournaments: number;
+                            teams: number;
+                            onlineCents: number;
+                            onSiteCents: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    OrganizationsController_network: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        name: string;
+                        mainClubId: string;
+                        admin: boolean;
+                    } | null;
+                };
+            };
+        };
+    };
+    OrganizationsController_addSite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    clubId: string;
+                } | {
+                    name: string;
+                    city: string | null;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        name: string;
+                        mainClubId: string;
+                        sites: {
+                            id: string;
+                            name: string;
+                            city: string | null;
+                            main: boolean;
+                            tournaments: number;
+                            teams: number;
+                            onlineCents: number;
+                            onSiteCents: number;
+                        }[];
+                        totals: {
+                            tournaments: number;
+                            teams: number;
+                            onlineCents: number;
+                            onSiteCents: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    OrganizationsController_removeSite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+                siteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        name: string;
+                        mainClubId: string;
+                        sites: {
+                            id: string;
+                            name: string;
+                            city: string | null;
+                            main: boolean;
+                            tournaments: number;
+                            teams: number;
+                            onlineCents: number;
+                            onSiteCents: number;
+                        }[];
+                        totals: {
+                            tournaments: number;
+                            teams: number;
+                            onlineCents: number;
+                            onSiteCents: number;
+                        };
+                    };
+                };
             };
         };
     };

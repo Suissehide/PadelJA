@@ -12,6 +12,7 @@ import {
 import { ApiTags } from '@nestjs/swagger'
 import { ThrottlerGuard } from '@nestjs/throttler'
 import {
+  addSiteSchema,
   apiKeySchema,
   type CreateClubInput,
   type CreateCourtInput,
@@ -24,9 +25,12 @@ import {
   createClubSchema,
   createCourtSchema,
   createInvitationSchema,
+  createOrganizationSchema,
   invitationSchema,
   memberSchema,
   myClubSchema,
+  networkSchema,
+  organizationSchema,
   publicClubSchema,
   type TvConfig,
   tvConfigSchema,
@@ -41,6 +45,7 @@ import type { AuthUser } from '../auth/auth.types'
 import { ZodBody, ZodResponse } from '../common/zod'
 import { ClubStatsService } from './club-stats.service'
 import { ClubsService } from './clubs.service'
+import { OrganizationsService } from './organizations.service'
 
 /** Clubs, pistes, membres et invitations. L'adjoint lit tout, ne modifie rien. */
 @ApiTags('clubs')
@@ -202,5 +207,55 @@ export class PublicClubController {
   @ZodResponse(publicClubSchema)
   page(@Param('clubId') clubId: string) {
     return this.statsService.publicPage(clubId)
+  }
+}
+
+/** Réseau de clubs (PJA-77), géré depuis le club principal. */
+@ApiTags('clubs')
+@Controller('clubs/:clubId/organization')
+export class OrganizationsController {
+  constructor(private readonly organizations: OrganizationsService) {}
+
+  @Get()
+  @ClubRoles('ADMIN')
+  @ZodResponse(organizationSchema)
+  view(@Param('clubId') clubId: string) {
+    return this.organizations.view(clubId)
+  }
+
+  /** Réseau auquel appartient ce club (null s'il est indépendant). */
+  @Get('network')
+  @ClubRoles('ADMIN', 'JAP', 'ASSISTANT')
+  @ZodResponse(networkSchema)
+  network(@Param('clubId') clubId: string, @CurrentUser() user: AuthUser) {
+    return this.organizations.networkOf(clubId, user.id)
+  }
+
+  @Post()
+  @ClubRoles('ADMIN')
+  @ZodResponse(organizationSchema, 201)
+  create(
+    @Param('clubId') clubId: string,
+    @ZodBody(createOrganizationSchema) body: z.infer<typeof createOrganizationSchema>,
+  ) {
+    return this.organizations.create(clubId, body.name)
+  }
+
+  @Post('sites')
+  @ClubRoles('ADMIN')
+  @ZodResponse(organizationSchema, 201)
+  addSite(
+    @Param('clubId') clubId: string,
+    @ZodBody(addSiteSchema) body: z.infer<typeof addSiteSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.organizations.addSite(clubId, user.id, body)
+  }
+
+  @Delete('sites/:siteId')
+  @ClubRoles('ADMIN')
+  @ZodResponse(organizationSchema)
+  removeSite(@Param('clubId') clubId: string, @Param('siteId') siteId: string) {
+    return this.organizations.removeSite(clubId, siteId)
   }
 }

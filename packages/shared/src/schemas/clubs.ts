@@ -166,3 +166,34 @@ export type ClubStats = z.infer<typeof clubStatsSchema>
 export type PublicClub = z.infer<typeof publicClubSchema>
 
 export const apiKeySchema = z.object({ key: z.string() })
+
+// ---------- Réseau de clubs (PJA-77) ----------
+
+export const createOrganizationSchema = z.object({ name: z.string().trim().min(1).max(80) })
+export const addSiteSchema = z.union([
+  /** Rattacher un club existant (il faut en être admin). */
+  z.object({ clubId: z.string().min(1) }),
+  /** Créer un nouveau site. */
+  z.object({ name: z.string().trim().min(1).max(80), city: z.string().trim().max(80).nullable() }),
+])
+const siteTotals = z.object({
+  id: z.string(),
+  name: z.string(),
+  city: z.string().nullable(),
+  main: z.boolean(),
+  tournaments: z.number().int(),
+  teams: z.number().int(),
+  onlineCents: z.number().int(),
+  onSiteCents: z.number().int(),
+})
+export const organizationSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  mainClubId: z.string(),
+  sites: z.array(siteTotals),
+  totals: siteTotals.omit({ id: true, name: true, city: true, main: true }),
+})
+export type Organization = z.infer<typeof organizationSchema>
+export const networkSchema = z
+  .object({ name: z.string(), mainClubId: z.string(), admin: z.boolean() })
+  .nullable()

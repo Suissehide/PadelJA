@@ -258,6 +258,11 @@ export default function ClubScreen() {
         {canEdit && club ? (
           <>
             <Button
+              label="Réseau de clubs (multi-sites)"
+              variant="discret"
+              onPress={() => router.push({ pathname: '/reseau/[club]', params: { club: club.id } })}
+            />
+            <Button
               label="Ligues du club"
               variant="contour"
               onPress={() => router.push({ pathname: '/ligues/[club]', params: { club: club.id } })}
