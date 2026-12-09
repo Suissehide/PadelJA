@@ -45,7 +45,7 @@ describe.skipIf(!hasDatabase)('Poules (base du seed)', () => {
       await call('/registrations', 'POST', {
         status: 'CONFIRMED',
         players: [0, 1].map((k) => ({
-          licence: String(9_200_000 + i * 2 + k),
+          licence: String(9_300_000 + i * 2 + k),
           firstName: 'Test',
           lastName: `Poule${i}${k}`,
           sex: 'M',
@@ -57,9 +57,9 @@ describe.skipIf(!hasDatabase)('Poules (base du seed)', () => {
   afterAll(async () => {
     await prisma.tournament.deleteMany({ where: { id: tournamentId } })
     await prisma.team.deleteMany({
-      where: { members: { some: { player: { licence: { startsWith: '92' } } } } },
+      where: { members: { some: { player: { licence: { startsWith: '93' } } } } },
     })
-    await prisma.player.deleteMany({ where: { licence: { startsWith: '92' } } })
+    await prisma.player.deleteMany({ where: { licence: { startsWith: '93' } } })
     await prisma.$disconnect()
     await app?.close()
   })
