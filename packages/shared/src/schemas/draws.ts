@@ -121,3 +121,52 @@ export const tournamentRankingSchema = z.object({
 export const rankingExportSchema = z.object({ fileName: z.string(), content: z.string() })
 
 export type TournamentRanking = z.infer<typeof tournamentRankingSchema>
+
+// ---------- Score saisi par les joueurs via le QR du match (PJA-62) ----------
+
+export const scoreSheetsSchema = z.array(
+  z.object({
+    matchId: z.string(),
+    label: z.string(),
+    eventLabel: z.string(),
+    teamA: z.string(),
+    teamB: z.string(),
+    court: z.string().nullable(),
+    scheduledAt: z.string().nullable(),
+    url: z.string(),
+    /** QR en PNG (data URL), prêt pour l'impression. */
+    qr: z.string(),
+  }),
+)
+export const playerScoreViewSchema = z.object({
+  tournament: z.string(),
+  eventLabel: z.string(),
+  label: z.string(),
+  teamA: z.string(),
+  teamB: z.string(),
+  format: z.string(),
+  status: z.string(),
+  score: matchScoreSchema.nullable(),
+  proposedScore: matchScoreSchema.nullable(),
+  proposedBy: z.enum(['A', 'B']).nullable(),
+  dispute: z.boolean(),
+})
+export const proposeScoreSchema = z.object({
+  side: z.enum(['A', 'B']),
+  score: matchScoreSchema.min(1),
+})
+export const proposeScoreResultSchema = z.object({
+  status: z.enum(['PENDING', 'VALIDATED', 'DISPUTED']),
+})
+export const pendingScoresSchema = z.array(
+  z.object({
+    matchId: z.string(),
+    version: z.number().int(),
+    label: z.string(),
+    teamA: z.string(),
+    teamB: z.string(),
+    score: matchScoreSchema,
+    proposedBy: z.enum(['A', 'B']),
+    dispute: z.boolean(),
+  }),
+)

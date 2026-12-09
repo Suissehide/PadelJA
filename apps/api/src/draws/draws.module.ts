@@ -10,6 +10,8 @@ import { RankingController } from './ranking.controller'
 import { RankingService } from './ranking.service'
 import { ScheduleController } from './schedule.controller'
 import { ScheduleService } from './schedule.service'
+import { PlayerScoresController, ScoresController } from './scores.controller'
+import { ScoresService } from './scores.service'
 
 @Module({
   controllers: [
@@ -19,6 +21,8 @@ import { ScheduleService } from './schedule.service'
     RankingController,
     ScheduleController,
     ConvocationsController,
+    ScoresController,
+    PlayerScoresController,
   ],
   providers: [
     PoolsService,
@@ -27,6 +31,7 @@ import { ScheduleService } from './schedule.service'
     RankingService,
     ScheduleService,
     ConvocationsService,
+    ScoresService,
   ],
   exports: [ConvocationsService, ScheduleService, BracketsService, PoolsService],
 })

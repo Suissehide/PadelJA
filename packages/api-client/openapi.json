@@ -9970,6 +9970,437 @@
         ]
       }
     },
+    "/tournaments/{tournamentId}/events/{eventId}/score-sheets": {
+      "get": {
+        "operationId": "ScoresController_sheets",
+        "parameters": [
+          {
+            "name": "tournamentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "matchId": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "eventLabel": {
+                        "type": "string"
+                      },
+                      "teamA": {
+                        "type": "string"
+                      },
+                      "teamB": {
+                        "type": "string"
+                      },
+                      "court": {
+                        "nullable": true,
+                        "type": "string"
+                      },
+                      "scheduledAt": {
+                        "nullable": true,
+                        "type": "string"
+                      },
+                      "url": {
+                        "type": "string"
+                      },
+                      "qr": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "matchId",
+                      "label",
+                      "eventLabel",
+                      "teamA",
+                      "teamB",
+                      "court",
+                      "scheduledAt",
+                      "url",
+                      "qr"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "draws"
+        ]
+      }
+    },
+    "/tournaments/{tournamentId}/score-proposals": {
+      "get": {
+        "operationId": "ScoresController_pending",
+        "parameters": [
+          {
+            "name": "tournamentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "matchId": {
+                        "type": "string"
+                      },
+                      "version": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "teamA": {
+                        "type": "string"
+                      },
+                      "teamB": {
+                        "type": "string"
+                      },
+                      "score": {
+                        "maxItems": 5,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "a": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 99
+                            },
+                            "b": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 99
+                            },
+                            "tbA": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "tbB": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "a",
+                            "b"
+                          ]
+                        }
+                      },
+                      "proposedBy": {
+                        "type": "string",
+                        "enum": [
+                          "A",
+                          "B"
+                        ]
+                      },
+                      "dispute": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "matchId",
+                      "version",
+                      "label",
+                      "teamA",
+                      "teamB",
+                      "score",
+                      "proposedBy",
+                      "dispute"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "draws"
+        ]
+      }
+    },
+    "/public/scores/{token}": {
+      "get": {
+        "operationId": "PlayerScoresController_read",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tournament": {
+                      "type": "string"
+                    },
+                    "eventLabel": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "teamA": {
+                      "type": "string"
+                    },
+                    "teamB": {
+                      "type": "string"
+                    },
+                    "format": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "score": {
+                      "nullable": true,
+                      "maxItems": 5,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "a": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 99
+                          },
+                          "b": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 99
+                          },
+                          "tbA": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "tbB": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "a",
+                          "b"
+                        ]
+                      }
+                    },
+                    "proposedScore": {
+                      "nullable": true,
+                      "maxItems": 5,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "a": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 99
+                          },
+                          "b": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 99
+                          },
+                          "tbA": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "tbB": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "a",
+                          "b"
+                        ]
+                      }
+                    },
+                    "proposedBy": {
+                      "nullable": true,
+                      "type": "string",
+                      "enum": [
+                        "A",
+                        "B"
+                      ]
+                    },
+                    "dispute": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "tournament",
+                    "eventLabel",
+                    "label",
+                    "teamA",
+                    "teamB",
+                    "format",
+                    "status",
+                    "score",
+                    "proposedScore",
+                    "proposedBy",
+                    "dispute"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      },
+      "post": {
+        "operationId": "PlayerScoresController_propose",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "side": {
+                    "type": "string",
+                    "enum": [
+                      "A",
+                      "B"
+                    ]
+                  },
+                  "score": {
+                    "minItems": 1,
+                    "maxItems": 5,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "a": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 99
+                        },
+                        "b": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 99
+                        },
+                        "tbA": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "tbB": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "a",
+                        "b"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "side",
+                  "score"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "PENDING",
+                        "VALIDATED",
+                        "DISPUTED"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "status"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
     "/tournaments/{tournamentId}/events/{eventId}/imports/preview": {
       "post": {
         "operationId": "ImportsController_preview",

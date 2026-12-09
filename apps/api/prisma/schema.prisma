@@ -528,6 +528,12 @@ model Match {
 
   @@unique([stageId, round, order])
   @@index([courtId, scheduledAt])
+  /// Score saisi par une paire via le QR du match (PJA-62), en attente de l'adversaire ou du JAP.
+  proposedScore  Json?
+  /// A ou B : paire qui a fait la dernière saisie.
+  proposedBy     String?
+  /// Les deux paires ne sont pas d'accord : le JAP tranche.
+  scoreDispute   Boolean     @default(false)
 }
 
 /// Journal en ajout seul de toutes les actions sur un match (audit et synchro hors ligne).

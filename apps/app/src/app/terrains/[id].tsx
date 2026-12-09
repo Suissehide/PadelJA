@@ -1,13 +1,16 @@
 import { Button, colors, Field, fonts, rules } from '@padelja/design-system'
 import { launchQueue, type QueueItem } from '@padelja/scheduler'
-import type { ScheduleView } from '@padelja/shared'
+import type { pendingScoresSchema, ScheduleView } from '@padelja/shared'
 import { useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { operationId } from '@/components/ScoreEntry'
+import type { z } from 'zod'
+import { formatScore, operationId } from '@/components/ScoreEntry'
 import { api, errorMessage } from '@/lib/api'
 import { useLive } from '@/lib/live'
+
+type PendingScores = z.infer<typeof pendingScoresSchema>
 
 const minutes = (iso: string | null) => (iso ? Date.parse(iso) / 60_000 : null)
 
@@ -18,6 +21,7 @@ export default function CourtsScreen() {
   const [present, setPresent] = useState<Set<string>>(new Set())
   const [selected, setSelected] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [proposals, setProposals] = useState<PendingScores>([])
   const [now, setNow] = useState(Date.now())
   const [maxWait, setMaxWait] = useState('60')
   const [confirm, setConfirm] = useState<{
@@ -28,10 +32,12 @@ export default function CourtsScreen() {
 
   const load = useCallback(async () => {
     const path = { params: { path: { tournamentId: id } } }
-    const [s, c] = await Promise.all([
+    const [s, c, p] = await Promise.all([
       api.GET('/tournaments/{tournamentId}/schedule', path),
       api.GET('/tournaments/{tournamentId}/convocations', path),
+      api.GET('/tournaments/{tournamentId}/score-proposals', path),
     ])
+    setProposals(p.data ?? [])
     if (!s.data || !c.data) return setError(errorMessage(s.error ?? c.error))
     const today = new Date().toDateString()
     setView(s.data)
@@ -51,6 +57,16 @@ export default function CourtsScreen() {
     return () => clearInterval(timer)
   }, [load])
   useLive(id, 'ja', load)
+
+  /** Score saisi par les joueurs (QR) : le JAP le valide tel quel, ou corrige depuis la feuille du match. */
+  async function acceptScore(p: PendingScores[number]) {
+    const res = await api.PUT('/tournaments/{tournamentId}/matches/{matchId}/score', {
+      params: { path: { tournamentId: id, matchId: p.matchId } },
+      body: { score: p.score, version: p.version, operationId: operationId() },
+    })
+    setError(res.data ? null : errorMessage(res.error))
+    load()
+  }
 
   /** Lance un match ; repos FFT insuffisant : confirmation explicite, tracée dans le journal. */
   async function start(matchId: string, courtId: string, q: QueueItem | undefined, force = false) {
@@ -78,6 +94,16 @@ export default function CourtsScreen() {
     return (
       <SafeAreaView style={styles.page}>
         {error ? <Text style={styles.error}>{error}</Text> : null}
+        {proposals.map((p) => (
+          <View key={p.matchId} style={styles.proposal}>
+            <Text style={[styles.proposalText, p.dispute && styles.error]}>
+              {p.dispute ? 'DÉSACCORD · ' : 'SCORE DES JOUEURS · '}
+              {p.label} · {p.teamA} / {p.teamB} · {formatScore(p.score)} (saisi par la paire{' '}
+              {p.proposedBy})
+            </Text>
+            <Button label="Valider" variant="contour" onPress={() => acceptScore(p)} />
+          </View>
+        ))}
       </SafeAreaView>
     )
 
@@ -250,6 +276,15 @@ export default function CourtsScreen() {
 }
 
 const styles = StyleSheet.create({
+  proposal: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderWidth: rules.ligne,
+    borderColor: colors.encre,
+    padding: 10,
+  },
+  proposalText: { flex: 1, fontFamily: fonts.monoMedium, fontSize: 13, color: colors.encre },
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, width: '100%' },
   header: {

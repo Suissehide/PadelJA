@@ -204,6 +204,55 @@ describe.skipIf(!hasDatabase)('Convocations (base du seed)', () => {
     expect((await subscribe('/unsubscribe')).status).toBe(204)
     expect(await prisma.pushToken.count({ where: { token: device.token } })).toBe(0)
 
+    // QR du match (PJA-62) : une paire saisit, l'autre conteste, puis accord = score validé
+    const sheets = (await req(`/events/${eventId}/score-sheets`)).body as {
+      matchId: string
+      url: string
+      qr: string
+    }[]
+    const sheet = sheets.find((x) => x.matchId === b?.id)
+    expect(sheet?.qr).toMatch(/^data:image\/png;base64,/)
+    const token = String(sheet?.url.split('/score/')[1])
+    const qr = (method: string, body?: unknown, t = token) =>
+      fetch(`${base}/public/scores/${t}`, {
+        method,
+        headers: { 'content-type': 'application/json' },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      })
+    expect((await qr('GET', undefined, `${b?.id}.9999999999.faux`)).status).toBe(403)
+    expect(await (await qr('GET')).json()).toMatchObject({ format: 'D2', proposedBy: null })
+    const win = [{ a: 9, b: 5 }]
+    const json = async (r: Promise<Response>) => (await r).json()
+    expect(await json(qr('POST', { side: 'A', score: win }))).toEqual({ status: 'PENDING' })
+    expect(
+      await json(
+        qr('POST', {
+          side: 'B',
+          score: [{ a: 7, b: 9 }],
+        }),
+      ),
+    ).toEqual({ status: 'DISPUTED' })
+    expect((await req('/score-proposals')).body).toMatchObject([
+      { matchId: b?.id, dispute: true, proposedBy: 'B' },
+    ])
+    expect(
+      await json(
+        qr('POST', {
+          side: 'A',
+          score: [{ a: 7, b: 9 }],
+        }),
+      ),
+    ).toEqual({
+      status: 'VALIDATED',
+    })
+    expect(await prisma.match.findUniqueOrThrow({ where: { id: String(b?.id) } })).toMatchObject({
+      status: 'FINISHED',
+      proposedBy: null,
+      scoreDispute: false,
+    })
+    expect((await qr('POST', { side: 'A', score: win })).status).toBe(409)
+    expect((await req('/score-proposals')).body).toEqual([])
+
     // Lien expiré une semaine après la fin du tournoi (RGPD)
     await prisma.tournament.update({
       where: { id: tournamentId },

@@ -740,6 +740,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tournaments/{tournamentId}/events/{eventId}/score-sheets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ScoresController_sheets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tournaments/{tournamentId}/score-proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ScoresController_pending"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/scores/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PlayerScoresController_read"];
+        put?: never;
+        post: operations["PlayerScoresController_propose"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tournaments/{tournamentId}/events/{eventId}/imports/preview": {
         parameters: {
             query?: never;
@@ -4136,6 +4184,155 @@ export interface operations {
                             failed: number;
                             matchCalls: boolean;
                         };
+                    };
+                };
+            };
+        };
+    };
+    ScoresController_sheets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        matchId: string;
+                        label: string;
+                        eventLabel: string;
+                        teamA: string;
+                        teamB: string;
+                        court: string | null;
+                        scheduledAt: string | null;
+                        url: string;
+                        qr: string;
+                    }[];
+                };
+            };
+        };
+    };
+    ScoresController_pending: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        matchId: string;
+                        version: number;
+                        label: string;
+                        teamA: string;
+                        teamB: string;
+                        score: {
+                            a: number;
+                            b: number;
+                            tbA?: number;
+                            tbB?: number;
+                        }[];
+                        /** @enum {string} */
+                        proposedBy: "A" | "B";
+                        dispute: boolean;
+                    }[];
+                };
+            };
+        };
+    };
+    PlayerScoresController_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        tournament: string;
+                        eventLabel: string;
+                        label: string;
+                        teamA: string;
+                        teamB: string;
+                        format: string;
+                        status: string;
+                        score: {
+                            a: number;
+                            b: number;
+                            tbA?: number;
+                            tbB?: number;
+                        }[] | null;
+                        proposedScore: {
+                            a: number;
+                            b: number;
+                            tbA?: number;
+                            tbB?: number;
+                        }[] | null;
+                        /** @enum {string|null} */
+                        proposedBy: "A" | "B" | null;
+                        dispute: boolean;
+                    };
+                };
+            };
+        };
+    };
+    PlayerScoresController_propose: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    side: "A" | "B";
+                    score: {
+                        a: number;
+                        b: number;
+                        tbA?: number;
+                        tbB?: number;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "PENDING" | "VALIDATED" | "DISPUTED";
                     };
                 };
             };

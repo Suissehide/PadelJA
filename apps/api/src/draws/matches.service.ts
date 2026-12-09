@@ -15,7 +15,7 @@ import type {
 } from '@padelja/shared'
 import { matchCallSms } from '@padelja/shared'
 import type { z } from 'zod'
-import type { Prisma } from '../generated/prisma/client'
+import { Prisma } from '../generated/prisma/client'
 import { LiveGateway } from '../live/live.gateway'
 import { PrismaService } from '../prisma/prisma.service'
 import { eventLabel } from '../public/registration.mails'
@@ -54,7 +54,7 @@ export class MatchesService {
   private async apply(
     tournamentId: string,
     matchId: string,
-    userId: string,
+    userId: string | null,
     op: Operation,
     type: string | ((m: Found) => string),
     data: (m: Found) => Prisma.MatchUpdateManyMutationInput,
@@ -115,7 +115,7 @@ export class MatchesService {
   setScore(
     tournamentId: string,
     matchId: string,
-    userId: string,
+    userId: string | null,
     input: z.infer<typeof setMatchScoreSchema>,
   ) {
     return this.apply(
@@ -135,6 +135,10 @@ export class MatchesService {
           status: 'FINISHED',
           walkoverReason: null,
           finishedAt: correction ? m.finishedAt : new Date(),
+          // Saisie des joueurs (QR) réglée par ce score
+          proposedScore: Prisma.DbNull,
+          proposedBy: null,
+          scoreDispute: false,
         }
       },
     )
