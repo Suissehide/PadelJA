@@ -2705,6 +2705,7 @@ export interface operations {
             content: {
                 "application/json": {
                     version: string;
+                    activatesOn?: string | null;
                     rules: {
                         sportingYear: number;
                         categories: string[];
@@ -2727,20 +2728,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        version: string;
-                        rules: {
-                            sportingYear: number;
-                            categories: string[];
-                            formats: {
+                        active: string;
+                        versions: {
+                            version: string;
+                            activatesOn?: string | null;
+                            rules: {
+                                sportingYear: number;
+                                categories: string[];
+                                formats: {
+                                    [key: string]: unknown;
+                                };
+                                points: {
+                                    [key: string]: unknown;
+                                };
+                            } & {
                                 [key: string]: unknown;
                             };
-                            points: {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    }[];
+                        }[];
+                    };
                 };
             };
         };
@@ -2814,20 +2819,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        version: string;
-                        rules: {
-                            sportingYear: number;
-                            categories: string[];
-                            formats: {
+                        active: string;
+                        versions: {
+                            version: string;
+                            activatesOn?: string | null;
+                            rules: {
+                                sportingYear: number;
+                                categories: string[];
+                                formats: {
+                                    [key: string]: unknown;
+                                };
+                                points: {
+                                    [key: string]: unknown;
+                                };
+                            } & {
                                 [key: string]: unknown;
                             };
-                            points: {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    }[];
+                        }[];
+                    };
                 };
             };
         };

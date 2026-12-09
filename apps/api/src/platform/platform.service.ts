@@ -1,8 +1,24 @@
-import { Injectable, NotFoundException, type OnModuleInit } from '@nestjs/common'
-import { type FftRules, registerRules } from '@padelja/fft-rules'
+import { Injectable, Logger, NotFoundException, type OnModuleInit } from '@nestjs/common'
+import {
+  activateRules,
+  CURRENT_RULES_VERSION,
+  currentRulesVersion,
+  type FftRules,
+  registerRules,
+} from '@padelja/fft-rules'
 import type { MojaTemplateInput, PlatformClub } from '@padelja/shared'
 import type { Prisma } from '../generated/prisma/client'
+import { JobsService } from '../jobs/jobs.service'
 import { PrismaService } from '../prisma/prisma.service'
+
+/** 00:00 heure de Paris du jour donné (AAAA-MM-JJ), en instant UTC. */
+export function parisMidnight(day: string) {
+  const utc = new Date(`${day}T00:00:00Z`)
+  const paris = new Date(utc.toLocaleString('en-US', { timeZone: 'Europe/Paris' }))
+  const asUtc = new Date(utc.toLocaleString('en-US', { timeZone: 'UTC' }))
+  return new Date(utc.getTime() - (paris.getTime() - asUtc.getTime()))
+}
+const parisDay = (d: Date) => d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' })
 
 const json = (v: unknown) =>
   v === null || v === undefined ? undefined : (v as Prisma.InputJsonValue)
@@ -10,12 +26,22 @@ const json = (v: unknown) =>
 /** Back-office plateforme (PJA-78) : clubs, comptes, abonnements, support, gabarits MOJA, référentiel FFT. */
 @Injectable()
 export class PlatformService implements OnModuleInit {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(PlatformService.name)
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly jobs: JobsService,
+  ) {}
 
   /** Les saisons saisies au back-office sont chargées dans fft-rules dès le démarrage. */
   async onModuleInit() {
     for (const r of await this.prisma.rulesVersion.findMany())
       registerRules(r.version, r.rules as unknown as FftRules)
+    await this.activateDue()
+    // Bascule à 00:00 le 1er janvier, heure de Paris (échec : nouvel essai pg-boss et alerte Sentry)
+    await this.jobs.handle('fft.rules.activate', async () => void (await this.activateDue()), {
+      cron: '0 0 1 1 *',
+    })
   }
 
   private audit(
@@ -138,26 +164,60 @@ export class PlatformService implements OnModuleInit {
     return this.templates()
   }
 
-  rules() {
-    return this.prisma.rulesVersion.findMany({ orderBy: { version: 'asc' } }).then((rows) =>
-      rows.map((r) => ({
+  async rules() {
+    const rows = await this.prisma.rulesVersion.findMany({ orderBy: { version: 'asc' } })
+    return {
+      active: currentRulesVersion(),
+      versions: rows.map((r) => ({
         version: r.version,
+        activatesOn: r.activatesAt ? parisDay(r.activatesAt) : null,
         rules: r.rules as Record<string, unknown> & FftRulesKeys,
       })),
-    )
+    }
   }
 
-  async saveRules(actorId: string, version: string, rules: Record<string, unknown>) {
+  async saveRules(
+    actorId: string,
+    version: string,
+    rules: Record<string, unknown>,
+    activatesOn?: string | null,
+  ) {
     const before = await this.prisma.rulesVersion.findUnique({ where: { version } })
     const value = { ...rules, version }
+    const data = {
+      rules: value as Prisma.InputJsonValue,
+      activatesAt: activatesOn ? parisMidnight(activatesOn) : null,
+    }
     await this.prisma.rulesVersion.upsert({
       where: { version },
-      create: { version, rules: value as Prisma.InputJsonValue },
-      update: { rules: value as Prisma.InputJsonValue },
+      create: { version, ...data },
+      update: data,
     })
     registerRules(version, value as unknown as FftRules)
-    await this.audit(actorId, 'fft.rules', version, before?.rules ?? null, value)
+    await this.audit(actorId, 'fft.rules', version, before?.rules ?? null, {
+      ...value,
+      activatesOn,
+    })
+    await this.activateDue()
     return this.rules()
+  }
+
+  /**
+   * Bascule de saison (PJA-80) : la version programmée la plus récente dont l'heure est passée devient celle des
+   * nouveaux tournois. Les tournois existants gardent la version figée à leur création.
+   */
+  async activateDue(now = new Date()) {
+    const due = await this.prisma.rulesVersion.findFirst({
+      where: { activatesAt: { lte: now } },
+      orderBy: { activatesAt: 'desc' },
+    })
+    const target = due?.version ?? CURRENT_RULES_VERSION
+    if (target === currentRulesVersion()) return target
+    const before = currentRulesVersion()
+    activateRules(target)
+    await this.audit('system', 'fft.activate', target, { active: before }, { active: target })
+    this.logger.log(`Règles FFT ${target} activées pour les nouveaux tournois`)
+    return target
   }
 
   auditLog(limit = 100) {

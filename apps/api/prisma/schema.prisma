@@ -801,7 +801,9 @@ model MojaTemplate {
 
 /// Référentiel FFT d'une saison saisi au back-office (PJA-78) : remplace ou ajoute une version de fft-rules.
 model RulesVersion {
-  version   String   @id
-  rules     Json
-  updatedAt DateTime @updatedAt
+  version     String    @id
+  rules       Json
+  /// Activation pour les nouveaux tournois (00:00 heure de Paris), null = pas encore programmée (PJA-80).
+  activatesAt DateTime?
+  updatedAt   DateTime  @updatedAt
 }

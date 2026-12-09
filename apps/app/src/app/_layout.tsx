@@ -5,7 +5,7 @@ import {
   IBMPlexMono_600SemiBold,
 } from '@expo-google-fonts/ibm-plex-mono'
 import { colors, ThemeProvider } from '@padelja/design-system'
-import { registerRules } from '@padelja/fft-rules'
+import { activateRules, registerRules } from '@padelja/fft-rules'
 import { useFonts } from 'expo-font'
 import { Stack } from 'expo-router'
 import { useEffect } from 'react'
@@ -26,7 +26,10 @@ function RootLayout() {
     api
       .GET('/referential/rules')
       .then(({ data }) => {
-        for (const r of data ?? []) registerRules(r.version, r.rules as never)
+        if (!data) return
+        for (const r of data.versions) registerRules(r.version, r.rules as never)
+        // Saison appliquée aux nouveaux tournois, après la bascule du 1er janvier (PJA-80)
+        activateRules(data.active)
       })
       .catch(() => {})
   }, [])

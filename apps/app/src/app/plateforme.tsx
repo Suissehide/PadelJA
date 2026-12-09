@@ -1,5 +1,5 @@
 import { Button, colors, Field, fonts, rules as lines } from '@padelja/design-system'
-import { CURRENT_RULES_VERSION, getRules } from '@padelja/fft-rules'
+import { currentRulesVersion, getRules } from '@padelja/fft-rules'
 import type { PlatformClub } from '@padelja/shared'
 import { router } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
@@ -38,7 +38,8 @@ export default function PlatformScreen() {
   const [found, setFound] = useState<Search | null>(null)
   const [club, setClub] = useState<PlatformClub | null>(null)
   const [template, setTemplate] = useState(TEMPLATE_EXAMPLE)
-  const [version, setVersion] = useState(CURRENT_RULES_VERSION)
+  const [version, setVersion] = useState(currentRulesVersion)
+  const [activatesOn, setActivatesOn] = useState('')
   const [rulesJson, setRulesJson] = useState(() => JSON.stringify(getRules(), null, 2))
   const [audit, setAudit] = useState<Audit[]>([])
   const [info, setInfo] = useState<string | null>(null)
@@ -102,9 +103,12 @@ export default function PlatformScreen() {
   async function saveRules() {
     try {
       const { error: e } = await api.PUT('/platform/rules', {
-        body: { version, rules: JSON.parse(rulesJson) },
+        body: { version, rules: JSON.parse(rulesJson), activatesOn: activatesOn.trim() || null },
       })
-      done(`Référentiel ${version} enregistré`, e)
+      done(
+        `Référentiel ${version} enregistré${activatesOn.trim() ? `, activé le ${activatesOn.trim()} à 00:00 (Paris)` : ''}`,
+        e,
+      )
     } catch {
       setError('JSON invalide')
     }
@@ -203,6 +207,12 @@ export default function PlatformScreen() {
 
         <Text style={styles.h2}>RÉFÉRENTIEL FFT PAR SAISON</Text>
         <Field label="Saison (ex. 2027-2028)" value={version} onChangeText={setVersion} />
+        <Field
+          label="Activation pour les nouveaux tournois (AAAA-MM-JJ, à 00:00 heure de Paris ; vide = préparée)"
+          value={activatesOn}
+          onChangeText={setActivatesOn}
+          placeholder="2027-01-01"
+        />
         <TextInput
           style={[styles.code, styles.tall]}
           multiline

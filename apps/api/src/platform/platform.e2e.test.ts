@@ -4,12 +4,14 @@ import { getRules, RULES_2026_2027, RULES_VERSIONS } from '@padelja/fft-rules'
 import { parseRows, type Template, UnknownTemplateError } from '@padelja/moja'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { hasDatabase, testPrisma } from '../test/db'
+import { PlatformService } from './platform.service'
 
 // biome-ignore lint/suspicious/noExplicitAny: réponses JSON lues champ par champ
 type AnyBody = any
 
 const ADMIN = 'platform-admin-e2e'
 const TEMPLATE = 'e2e-gabarit-v2'
+const CLUB = 'club-rules-e2e'
 
 /** Back-office plateforme (PJA-78) : accès, recherche, Club Pro journalisé, « en tant que », gabarit MOJA, saison FFT. */
 describe.skipIf(!hasDatabase)('Back-office plateforme (base du seed)', () => {
@@ -34,6 +36,8 @@ describe.skipIf(!hasDatabase)('Back-office plateforme (base du seed)', () => {
     await prisma.auditLog.deleteMany({ where: { actorId: ADMIN } })
     await prisma.mojaTemplate.deleteMany({ where: { id: TEMPLATE } })
     await prisma.rulesVersion.deleteMany({ where: { version: '2027-2028' } })
+    await prisma.tournament.deleteMany({ where: { clubId: CLUB } })
+    await prisma.club.deleteMany({ where: { id: CLUB } })
     await prisma.user.deleteMany({ where: { id: ADMIN } })
   }
 
@@ -46,6 +50,15 @@ describe.skipIf(!hasDatabase)('Back-office plateforme (base du seed)', () => {
     await cleanup()
     await prisma.user.create({
       data: { id: ADMIN, email: `${ADMIN}@example.test`, platformAdmin: true },
+    })
+    await prisma.club.create({
+      data: {
+        id: CLUB,
+        name: 'Bascule e2e',
+        dpaVersion: 'test',
+        dpaAcceptedAt: new Date(),
+        memberships: { create: { userId: 'jap-demo', role: 'JAP' } },
+      },
     })
   })
 
@@ -128,9 +141,58 @@ describe.skipIf(!hasDatabase)('Back-office plateforme (base du seed)', () => {
     ).toBe(200)
     expect(getRules('2027-2028').sportingYear).toBe(2028)
     const pub = await fetch(`${base}/referential/rules`)
-    expect(((await pub.json()) as AnyBody).map((r: AnyBody) => r.version)).toContain('2027-2028')
+    const status = (await pub.json()) as AnyBody
+    expect(status.versions.map((r: AnyBody) => r.version)).toContain('2027-2028')
+    expect(status.active).toBe('2026-2027')
     expect(
       (await call(ADMIN, 'PUT', '/platform/rules', { version: '2027', rules: next })).status,
     ).toBe(400)
+  })
+
+  it('bascule de saison à 00:00 heure de Paris, les tournois existants gardent leurs règles', async () => {
+    const platform = app.get(PlatformService)
+    const tournament = (startsOn: string) =>
+      call('jap-demo', 'POST', `/clubs/${CLUB}/tournaments`, {
+        name: `Tournoi ${startsOn}`,
+        startsOn,
+        endsOn: startsOn,
+        courtIds: [],
+        events: [{ category: 'P100', gender: 'MEN', matchFormat: 'D2', maxTeams: 8 }],
+      })
+    const created = await tournament('2027-06-05')
+    const before = created.body
+    expect(before.rulesVersion).toBe('2026-2027')
+    // Saison préparée en amont (2027-2028 enregistrée par le test précédent), programmée au 1er janvier 2030
+    const next = { ...RULES_2026_2027, sportingYear: 2028 }
+    const saved = await call(ADMIN, 'PUT', '/platform/rules', {
+      version: '2027-2028',
+      rules: next,
+      activatesOn: '2030-01-01',
+    })
+    expect(saved.body.active).toBe('2026-2027')
+    expect(await platform.activateDue(new Date('2029-12-31T22:59:59Z'))).toBe('2026-2027')
+    expect(await platform.activateDue(new Date('2029-12-31T23:00:00Z'))).toBe('2027-2028')
+    const after = (await tournament('2030-03-02')).body
+    expect(after.rulesVersion).toBe('2027-2028')
+    const kept = await prisma.tournament.findUniqueOrThrow({ where: { id: before.id } })
+    expect(kept.rulesVersion).toBe('2026-2027')
+    expect(
+      (
+        await call('jap-demo', 'POST', `/tournaments/${before.id}/events`, {
+          category: 'P250',
+          gender: 'WOMEN',
+          matchFormat: 'D2',
+          maxTeams: 8,
+        })
+      ).status,
+    ).toBe(201)
+    expect(
+      await prisma.auditLog.count({
+        where: { actorId: 'system', action: 'fft.activate', target: '2027-2028' },
+      }),
+    ).toBeGreaterThan(0)
+    // Retour à la saison du code tant que rien n'est échu
+    expect(await platform.activateDue()).toBe('2026-2027')
+    await prisma.auditLog.deleteMany({ where: { actorId: 'system', action: 'fft.activate' } })
   })
 })

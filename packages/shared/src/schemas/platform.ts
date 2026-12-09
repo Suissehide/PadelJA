@@ -33,6 +33,12 @@ export const mojaTemplateSchema = z.object({
 /** Référentiel FFT d'une saison : on contrôle les clés indispensables, le reste suit le type FftRules. */
 export const rulesVersionSchema = z.object({
   version: z.string().regex(/^\d{4}-\d{4}$/),
+  /** Jour d'activation (AAAA-MM-JJ), à 00:00 heure de Paris ; null = préparée sans date. */
+  activatesOn: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .nullable()
+    .optional(),
   rules: z
     .object({
       sportingYear: z.number().int(),
@@ -41,6 +47,10 @@ export const rulesVersionSchema = z.object({
       points: z.record(z.string(), z.unknown()),
     })
     .passthrough(),
+})
+export const rulesStatusSchema = z.object({
+  active: z.string(),
+  versions: z.array(rulesVersionSchema),
 })
 export const auditEntrySchema = z.object({
   id: z.string(),

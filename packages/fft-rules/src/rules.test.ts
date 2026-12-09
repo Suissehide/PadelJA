@@ -214,3 +214,21 @@ describe('âges et genres', () => {
     expect(isPairAllowed('MEN', ['M', 'F'], true)).toBe(true)
   })
 })
+
+describe('bascule de saison (PJA-80)', () => {
+  it('active une version connue pour les nouveaux tournois, refuse une inconnue', async () => {
+    const {
+      activateRules,
+      currentRulesVersion,
+      registerRules,
+      getRules: rules,
+    } = await import('./rules')
+    expect(() => activateRules('2099-2100')).toThrow()
+    registerRules('2027-2028', { ...rules('2026-2027'), sportingYear: 2028 })
+    activateRules('2027-2028')
+    expect(currentRulesVersion()).toBe('2027-2028')
+    expect(rules().sportingYear).toBe(2028)
+    expect(rules('2026-2027').sportingYear).toBe(2027)
+    activateRules('2026-2027')
+  })
+})

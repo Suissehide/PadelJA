@@ -5,8 +5,16 @@ import type { AgeGroup, FftRules, Gender, JapLevel, MatchFormat, MatchFormatCode
 export const RULES_VERSIONS: Record<string, FftRules> = { '2026-2027': RULES_2026_2027 }
 export const CURRENT_RULES_VERSION = '2026-2027'
 
+let active = CURRENT_RULES_VERSION
+/** Saison appliquée aux nouveaux tournois : celle du code, puis celle activée par la bascule (PJA-80). */
+export const currentRulesVersion = () => active
+export function activateRules(version: string) {
+  getRules(version)
+  active = version
+}
+
 /** Règles d'une version (celle figée sur le tournoi) ; la saison en cours par défaut. */
-export function getRules(version: string = CURRENT_RULES_VERSION): FftRules {
+export function getRules(version: string = active): FftRules {
   const rules = RULES_VERSIONS[version]
   if (!rules) throw new Error(`Règles FFT inconnues : ${version}`)
   return rules

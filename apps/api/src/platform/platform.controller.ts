@@ -7,6 +7,7 @@ import {
   platformClubSchema,
   platformClubUpdateSchema,
   platformSearchSchema,
+  rulesStatusSchema,
   rulesVersionSchema,
 } from '@padelja/shared'
 import { z } from 'zod'
@@ -68,12 +69,12 @@ export class PlatformController {
   }
 
   @Put('rules')
-  @ZodResponse(z.array(rulesVersionSchema))
+  @ZodResponse(rulesStatusSchema)
   saveRules(
     @ZodBody(rulesVersionSchema) body: z.infer<typeof rulesVersionSchema>,
     @CurrentUser() user: AuthUser,
   ) {
-    return this.platform.saveRules(user.id, body.version, body.rules)
+    return this.platform.saveRules(user.id, body.version, body.rules, body.activatesOn)
   }
 
   @Get('audit')
@@ -97,7 +98,7 @@ export class ReferentialController {
 
   @Get('rules')
   @Public()
-  @ZodResponse(z.array(rulesVersionSchema))
+  @ZodResponse(rulesStatusSchema)
   rules() {
     return this.platform.rules()
   }

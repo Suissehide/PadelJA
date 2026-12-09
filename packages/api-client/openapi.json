@@ -3311,6 +3311,11 @@
                     "type": "string",
                     "pattern": "^\\d{4}-\\d{4}$"
                   },
+                  "activatesOn": {
+                    "nullable": true,
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
                   "rules": {
                     "type": "object",
                     "properties": {
@@ -3358,52 +3363,69 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "version": {
-                        "type": "string",
-                        "pattern": "^\\d{4}-\\d{4}$"
-                      },
-                      "rules": {
+                  "type": "object",
+                  "properties": {
+                    "active": {
+                      "type": "string"
+                    },
+                    "versions": {
+                      "type": "array",
+                      "items": {
                         "type": "object",
                         "properties": {
-                          "sportingYear": {
-                            "type": "integer",
-                            "minimum": -9007199254740991,
-                            "maximum": 9007199254740991
+                          "version": {
+                            "type": "string",
+                            "pattern": "^\\d{4}-\\d{4}$"
                           },
-                          "categories": {
-                            "minItems": 1,
-                            "type": "array",
-                            "items": {
-                              "type": "string"
-                            }
+                          "activatesOn": {
+                            "nullable": true,
+                            "type": "string",
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
                           },
-                          "formats": {
+                          "rules": {
                             "type": "object",
-                            "additionalProperties": {}
-                          },
-                          "points": {
-                            "type": "object",
+                            "properties": {
+                              "sportingYear": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "categories": {
+                                "minItems": 1,
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "formats": {
+                                "type": "object",
+                                "additionalProperties": {}
+                              },
+                              "points": {
+                                "type": "object",
+                                "additionalProperties": {}
+                              }
+                            },
+                            "required": [
+                              "sportingYear",
+                              "categories",
+                              "formats",
+                              "points"
+                            ],
                             "additionalProperties": {}
                           }
                         },
                         "required": [
-                          "sportingYear",
-                          "categories",
-                          "formats",
-                          "points"
-                        ],
-                        "additionalProperties": {}
+                          "version",
+                          "rules"
+                        ]
                       }
-                    },
-                    "required": [
-                      "version",
-                      "rules"
-                    ]
-                  }
+                    }
+                  },
+                  "required": [
+                    "active",
+                    "versions"
+                  ]
                 }
               }
             }
@@ -3537,52 +3559,69 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "version": {
-                        "type": "string",
-                        "pattern": "^\\d{4}-\\d{4}$"
-                      },
-                      "rules": {
+                  "type": "object",
+                  "properties": {
+                    "active": {
+                      "type": "string"
+                    },
+                    "versions": {
+                      "type": "array",
+                      "items": {
                         "type": "object",
                         "properties": {
-                          "sportingYear": {
-                            "type": "integer",
-                            "minimum": -9007199254740991,
-                            "maximum": 9007199254740991
+                          "version": {
+                            "type": "string",
+                            "pattern": "^\\d{4}-\\d{4}$"
                           },
-                          "categories": {
-                            "minItems": 1,
-                            "type": "array",
-                            "items": {
-                              "type": "string"
-                            }
+                          "activatesOn": {
+                            "nullable": true,
+                            "type": "string",
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
                           },
-                          "formats": {
+                          "rules": {
                             "type": "object",
-                            "additionalProperties": {}
-                          },
-                          "points": {
-                            "type": "object",
+                            "properties": {
+                              "sportingYear": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "categories": {
+                                "minItems": 1,
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "formats": {
+                                "type": "object",
+                                "additionalProperties": {}
+                              },
+                              "points": {
+                                "type": "object",
+                                "additionalProperties": {}
+                              }
+                            },
+                            "required": [
+                              "sportingYear",
+                              "categories",
+                              "formats",
+                              "points"
+                            ],
                             "additionalProperties": {}
                           }
                         },
                         "required": [
-                          "sportingYear",
-                          "categories",
-                          "formats",
-                          "points"
-                        ],
-                        "additionalProperties": {}
+                          "version",
+                          "rules"
+                        ]
                       }
-                    },
-                    "required": [
-                      "version",
-                      "rules"
-                    ]
-                  }
+                    }
+                  },
+                  "required": [
+                    "active",
+                    "versions"
+                  ]
                 }
               }
             }

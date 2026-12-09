@@ -4,12 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common'
-import {
-  allowedFormats,
-  CURRENT_RULES_VERSION,
-  isCategory,
-  sportingYearOf,
-} from '@padelja/fft-rules'
+import { allowedFormats, currentRulesVersion, isCategory, sportingYearOf } from '@padelja/fft-rules'
 import {
   type CreateTournamentInput,
   canEditEvents,
@@ -103,7 +98,7 @@ export class TournamentsService {
 
   /** Création : le créateur devient JAP principal ; les règles FFT de la saison sont figées. */
   async create(clubId: string, userId: string, input: CreateTournamentInput) {
-    const rulesVersion = CURRENT_RULES_VERSION
+    const rulesVersion = currentRulesVersion()
     for (const e of input.events) this.assertEvent(e, rulesVersion)
     await this.assertCourts(clubId, input.courtIds)
     const seasonId = await this.seasonFor(input.startsOn, rulesVersion)
@@ -218,7 +213,7 @@ export class TournamentsService {
     })
     if (!source) throw notFound()
     const shift = day(input.startsOn).getTime() - source.startsOn.getTime()
-    const rulesVersion = CURRENT_RULES_VERSION
+    const rulesVersion = currentRulesVersion()
     const seasonId = await this.seasonFor(input.startsOn, rulesVersion)
     const copy = await this.withUniqueCode((code) =>
       this.prisma.tournament.create({
