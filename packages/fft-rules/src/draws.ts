@@ -96,7 +96,7 @@ export function drawTemplate(format: DrawFormat, size: number): DrawTemplate {
 
 /** Libellé du tour d'un match du tableau principal. */
 export const roundLabel = (t: DrawTemplate, m: TemplateMatch) =>
-  m.section === `1-${t.size}` ? roundName(t.size / 2 ** (m.round - 1)) : `Classement ${m.section}`
+  m.section.startsWith('1-') ? roundName(t.size / 2 ** (m.round - 1)) : `Classement ${m.section}`
 
 /** Défauts d'un gabarit : places non utilisées, renvois orphelins ou en boucle, résultats sans suite. */
 export function validateTemplate(t: DrawTemplate): string[] {

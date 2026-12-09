@@ -1,0 +1,203 @@
+import { Button, Choices, colors, fonts, rules } from '@padelja/design-system'
+import type { DrawMatch, DrawView } from '@padelja/shared'
+import { router, useLocalSearchParams } from 'expo-router'
+import { useCallback, useEffect, useState } from 'react'
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { formatScore, ScoreEntry } from '@/components/ScoreEntry'
+import { api, errorMessage } from '@/lib/api'
+
+type Format = 'TMC' | 'TDL' | 'TEE'
+const FORMATS: { value: Format; label: string }[] = [
+  { value: 'TMC', label: 'Multi-chances' },
+  { value: 'TDL', label: 'Élimination' },
+  { value: 'TEE', label: 'Entrées échelonnées' },
+]
+
+/** Tableau d'une épreuve : génération, matchs par tour, saisie du score, rangs fixés. */
+export default function DrawScreen() {
+  const { id, tournamentId } = useLocalSearchParams<{ id: string; tournamentId: string }>()
+  const [view, setView] = useState<DrawView | null>(null)
+  const [format, setFormat] = useState<Format>('TMC')
+  const [open, setOpen] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const load = useCallback(async () => {
+    const res = await api.GET('/tournaments/{tournamentId}/events/{eventId}/draw', {
+      params: { path: { tournamentId, eventId: id } },
+    })
+    setView(res.data ?? null)
+  }, [tournamentId, id])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  async function generate() {
+    const res = await api.POST('/tournaments/{tournamentId}/events/{eventId}/draw', {
+      params: { path: { tournamentId, eventId: id } },
+      body: { format },
+    })
+    if (res.data) {
+      setView(res.data)
+      setError(null)
+    } else setError(errorMessage(res.error))
+  }
+
+  // Tours affichés dans l'ordre, chaque bloc « tour · section »
+  const groups = new Map<string, DrawMatch[]>()
+  for (const m of view?.matches ?? []) {
+    const key = `${m.round}|${m.label}`
+    groups.set(key, [...(groups.get(key) ?? []), m])
+  }
+
+  return (
+    <SafeAreaView style={styles.page}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.header}>
+          <Text style={styles.kicker}>ÉPREUVE · TABLEAU</Text>
+          <Text style={styles.title}>TABLEAU</Text>
+          <Text style={styles.meta}>
+            {view
+              ? `${view.format} de ${view.size} · graine ${view.seed}`
+              : 'Pas encore généré. Calcule d’abord l’ordre d’entrée dans l’épreuve.'}
+          </Text>
+        </View>
+
+        {[...groups].map(([key, matches]) => (
+          <View key={key}>
+            <Text style={styles.section}>
+              TOUR {key.split('|')[0]} · {key.split('|')[1]?.toUpperCase()}
+            </Text>
+            {matches.map((m) => {
+              const playable = !!m.teamAId && !!m.teamBId && m.status !== 'NOT_PLAYED'
+              return (
+                <View key={m.id}>
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={!playable}
+                    onPress={() => setOpen(open === m.id ? null : m.id)}
+                    style={styles.row}
+                  >
+                    <View style={styles.grow}>
+                      <Text
+                        style={[
+                          styles.name,
+                          m.winnerId && m.winnerId === m.teamAId && styles.winner,
+                        ]}
+                      >
+                        {m.teamA ?? (m.status === 'NOT_PLAYED' ? 'Exempt' : '…')}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.name,
+                          m.winnerId && m.winnerId === m.teamBId && styles.winner,
+                        ]}
+                      >
+                        {m.teamB ?? (m.status === 'NOT_PLAYED' ? 'Exempt' : '…')}
+                      </Text>
+                    </View>
+                    <Text style={styles.score}>
+                      {m.status === 'FINISHED'
+                        ? formatScore(m.score)
+                        : m.status === 'READY'
+                          ? 'à jouer'
+                          : ''}
+                    </Text>
+                  </Pressable>
+                  {open === m.id && playable ? (
+                    <ScoreEntry
+                      tournamentId={tournamentId}
+                      match={m}
+                      teamA={m.teamA ?? ''}
+                      teamB={m.teamB ?? ''}
+                      onSaved={() => {
+                        setOpen(null)
+                        load()
+                      }}
+                    />
+                  ) : null}
+                </View>
+              )
+            })}
+          </View>
+        ))}
+
+        {view?.places.length ? (
+          <>
+            <Text style={styles.section}>RANGS FIXÉS</Text>
+            {view.places.map((p) => (
+              <View key={p.teamId} style={styles.row}>
+                <Text style={styles.big}>{p.place}</Text>
+                <Text style={[styles.name, styles.grow]}>{p.label}</Text>
+              </View>
+            ))}
+          </>
+        ) : null}
+
+        <Text style={styles.section}>{view ? 'RÉGÉNÉRER' : 'GÉNÉRER'}</Text>
+        <Choices options={FORMATS} value={format} onChange={setFormat} />
+        <Text style={styles.meta}>
+          Têtes de série et exempts placés selon l’ordre d’entrée. Impossible dès qu’un match est
+          joué.
+        </Text>
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+        <Button
+          label={view ? 'Régénérer le tableau' : 'Générer le tableau'}
+          arrow
+          onPress={generate}
+        />
+        <Button
+          label="Retour à l’épreuve"
+          variant="discret"
+          onPress={() =>
+            router.replace({ pathname: '/epreuve/[id]', params: { id, tournamentId } })
+          }
+        />
+      </ScrollView>
+    </SafeAreaView>
+  )
+}
+
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: colors.papier },
+  content: { padding: 20, gap: 12, maxWidth: 720, width: '100%' },
+  header: {
+    borderBottomWidth: rules.section,
+    borderColor: colors.encre,
+    paddingBottom: 12,
+    gap: 6,
+  },
+  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
+  title: { fontFamily: fonts.display, fontSize: 48, color: colors.encre },
+  section: {
+    fontFamily: fonts.monoBold,
+    fontSize: 12,
+    letterSpacing: 0.7,
+    color: colors.grisTexte,
+    marginTop: 8,
+    borderBottomWidth: rules.ligne,
+    borderColor: colors.encre,
+    paddingBottom: 8,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderBottomWidth: rules.ligne,
+    borderColor: colors.encre,
+    paddingVertical: 8,
+  },
+  grow: { flex: 1 },
+  name: {
+    fontFamily: fonts.monoMedium,
+    fontSize: 13,
+    color: colors.encre,
+    textTransform: 'uppercase',
+  },
+  winner: { fontFamily: fonts.monoBold, color: colors.piste },
+  score: { fontFamily: fonts.display, fontSize: 20, color: colors.encre },
+  big: { fontFamily: fonts.display, fontSize: 22, color: colors.encre, width: 36 },
+  meta: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.grisTexte },
+  error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
+})

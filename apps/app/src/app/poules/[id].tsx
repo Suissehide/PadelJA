@@ -2,8 +2,9 @@ import { Button, Choices, colors, fonts, rules } from '@padelja/design-system'
 import type { PoolsView } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { ScoreEntry } from '@/components/ScoreEntry'
 import { api, errorMessage } from '@/lib/api'
 
 type Pool = PoolsView['pools'][number]
@@ -17,6 +18,7 @@ export default function PoolsScreen() {
   const [view, setView] = useState<PoolsView | null>(null)
   const [method, setMethod] = useState<'serpentine' | 'byRank'>('serpentine')
   const [error, setError] = useState<string | null>(null)
+  const [open, setOpen] = useState<string | null>(null)
   const path = { tournamentId, eventId: id }
 
   const load = useCallback(async () => {
@@ -84,29 +86,47 @@ export default function PoolsScreen() {
               ))}
               <Text style={styles.sub}>ORDRE DES MATCHS</Text>
               {pool.matches.map((m) => (
-                <View key={m.id} style={styles.match}>
-                  <Text style={styles.cell}>T{m.round}</Text>
-                  <Text
-                    style={[
-                      styles.matchName,
-                      styles.grow,
-                      m.winnerId === m.teamAId && styles.winner,
-                    ]}
+                <View key={m.id}>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => setOpen(open === m.id ? null : m.id)}
+                    style={styles.match}
                   >
-                    {name.get(m.teamAId)}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.matchName,
-                      styles.grow,
-                      m.winnerId === m.teamBId && styles.winner,
-                    ]}
-                  >
-                    {name.get(m.teamBId)}
-                  </Text>
-                  <Text style={styles.cell}>
-                    {DONE.has(m.status) ? score(m) || 'W.O.' : 'à jouer'}
-                  </Text>
+                    <Text style={styles.cell}>T{m.round}</Text>
+                    <Text
+                      style={[
+                        styles.matchName,
+                        styles.grow,
+                        m.winnerId === m.teamAId && styles.winner,
+                      ]}
+                    >
+                      {name.get(m.teamAId)}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.matchName,
+                        styles.grow,
+                        m.winnerId === m.teamBId && styles.winner,
+                      ]}
+                    >
+                      {name.get(m.teamBId)}
+                    </Text>
+                    <Text style={styles.cell}>
+                      {DONE.has(m.status) ? score(m) || 'W.O.' : 'à jouer'}
+                    </Text>
+                  </Pressable>
+                  {open === m.id ? (
+                    <ScoreEntry
+                      tournamentId={tournamentId}
+                      match={m}
+                      teamA={name.get(m.teamAId) ?? ''}
+                      teamB={name.get(m.teamBId) ?? ''}
+                      onSaved={() => {
+                        setOpen(null)
+                        load()
+                      }}
+                    />
+                  ) : null}
                 </View>
               ))}
             </View>

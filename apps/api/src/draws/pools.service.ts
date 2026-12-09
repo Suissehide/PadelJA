@@ -1,10 +1,12 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common'
 import {
+  type MatchFormatCode,
   type PoolResult,
   poolCount,
   poolPlacement,
   poolRounds,
   poolStandings,
+  validateScore,
 } from '@padelja/fft-rules'
 import { canEditEvents } from '@padelja/shared'
 import type { Prisma } from '../generated/prisma/client'
@@ -14,6 +16,13 @@ type Layout = { kind: 'pools'; seed: string; method: string; pools: string[][] }
 const NAMES = 'ABCDEFGHIJKLMNOP'
 /** Numéro d’ordre d’un match de poule : poule × 100 + rang dans le tour (unique par tour). */
 const ORDER_STEP = 100
+
+/** Sets comptés au classement : super jeu décisif = 1 jeu à 0 (score déjà contrôlé à la saisie). */
+function rankingSets(format: MatchFormatCode, score: unknown) {
+  const sets = (score as { a: number; b: number }[] | null) ?? []
+  const check = validateScore(format, sets)
+  return check.ok ? check.rankingSets : sets.map((s) => ({ a: s.a, b: s.b }))
+}
 
 /** Poules d'une épreuve : génération depuis l'ordre d'entrée, classement recalculé à chaque score. */
 @Injectable()
@@ -107,7 +116,7 @@ export class PoolsService {
   async view(tournamentId: string, eventId: string) {
     const stage = await this.prisma.stage.findFirst({
       where: { eventId, type: 'POOL', event: { tournamentId } },
-      include: { matches: { orderBy: [{ round: 'asc' }, { order: 'asc' }] } },
+      include: { event: true, matches: { orderBy: [{ round: 'asc' }, { order: 'asc' }] } },
     })
     if (!stage)
       throw new NotFoundException({
@@ -148,10 +157,7 @@ export class PoolsService {
             a: m.teamAId as string,
             b: m.teamBId as string,
             winner: m.winnerId as string,
-            sets: ((m.score as { a: number; b: number }[] | null) ?? []).map((s) => ({
-              a: s.a,
-              b: s.b,
-            })),
+            sets: rankingSets(stage.event.matchFormat as MatchFormatCode, m.score),
             outcome: m.status === 'WALKOVER' ? 'WALKOVER' : 'PLAYED',
           }))
         const standings = poolStandings(
@@ -170,6 +176,7 @@ export class PoolsService {
             status: m.status,
             score: (m.score as { a: number; b: number }[] | null) ?? null,
             winnerId: m.winnerId,
+            version: m.version,
           })),
           standings: standings.map(({ team, ...s }) => ({ teamId: team, ...s })),
         }

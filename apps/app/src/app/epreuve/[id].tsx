@@ -319,6 +319,15 @@ export default function EventScreen() {
           </View>
           <View style={styles.grow}>
             <Button
+              label="Tableau"
+              variant="contour"
+              onPress={() =>
+                router.push({ pathname: '/tableau/[id]', params: { id, tournamentId } })
+              }
+            />
+          </View>
+          <View style={styles.grow}>
+            <Button
               label="Poules"
               variant="contour"
               onPress={() =>
