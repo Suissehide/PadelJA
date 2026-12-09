@@ -1,0 +1,174 @@
+import { RULES_2026_2027 } from './season-2026-2027'
+import type { AgeGroup, FftRules, Gender, JapLevel, MatchFormat, MatchFormatCode } from './types'
+
+/** Toutes les versions publiées. Une nouvelle saison s'ajoute ici, les anciennes ne bougent plus. */
+export const RULES_VERSIONS: Record<string, FftRules> = { '2026-2027': RULES_2026_2027 }
+export const CURRENT_RULES_VERSION = '2026-2027'
+
+/** Règles d'une version (celle figée sur le tournoi) ; la saison en cours par défaut. */
+export function getRules(version: string = CURRENT_RULES_VERSION): FftRules {
+  const rules = RULES_VERSIONS[version]
+  if (!rules) throw new Error(`Règles FFT inconnues : ${version}`)
+  return rules
+}
+
+export function isCategory(value: string, version?: string): boolean {
+  return getRules(version).categories.includes(value)
+}
+
+/** Points du vainqueur annoncés par la catégorie (P250 → 250). */
+export function categoryPoints(category: string): number {
+  return Number(category.slice(1))
+}
+
+export const MATCH_FORMATS: readonly MatchFormatCode[] = [
+  'A1',
+  'A2',
+  'B1',
+  'B2',
+  'C1',
+  'C2',
+  'D1',
+  'D2',
+  'E',
+  'F',
+]
+export const isMatchFormat = (value: string): value is MatchFormatCode =>
+  (MATCH_FORMATS as readonly string[]).includes(value)
+
+export function getMatchFormat(code: MatchFormatCode, version?: string): MatchFormat {
+  return getRules(version).formats[code]
+}
+
+const isShort = (code: MatchFormatCode) => code === 'E' || code === 'F'
+
+/**
+ * Repos minimum (minutes) avant le match suivant. Pour le format E, le repos de 15 min ne tombe
+ * qu'après 3 matchs E consécutifs : `consecutive` = nombre de matchs E enchaînés, celui-ci compris.
+ */
+export function minRest(code: MatchFormatCode, consecutive = 1, version?: string): number {
+  const rules = getRules(version)
+  if (code === 'E') return consecutive % rules.formatERestEvery === 0 ? 15 : 0
+  return rules.formats[code].restMin
+}
+
+const count = (formats: readonly MatchFormatCode[], codes: readonly MatchFormatCode[]) =>
+  formats.filter((c) => codes.includes(c)).length
+
+const A: MatchFormatCode[] = ['A1', 'A2']
+const B: MatchFormatCode[] = ['B1', 'B2']
+const CD: MatchFormatCode[] = ['C1', 'C2', 'D1', 'D2']
+const EF: MatchFormatCode[] = ['E', 'F']
+
+/**
+ * Contrôle des matchs d'un joueur sur une journée (formats joués ce jour-là), page 17 du guide 2027.
+ * Renvoie la liste des règles enfreintes ; vide si la journée est conforme.
+ */
+export function checkDailyLoad(formats: readonly MatchFormatCode[]): string[] {
+  const n = formats.length
+  const errors: string[] = []
+  const a = count(formats, A)
+  const b = count(formats, B)
+  const cd = count(formats, CD)
+  const ef = count(formats, EF)
+  if (n <= 2) return errors
+  if (n <= 5 && ef) errors.push(`${n} matchs dans la journée : formats E et F interdits`)
+  if (n === 3 && a > 2) errors.push('3 matchs dans la journée : 2 au maximum en A1/A2')
+  if (n === 4) {
+    if (cd < 1) errors.push('4 matchs dans la journée : 1 match obligatoire en C1/C2/D1/D2')
+    if (a > 2) errors.push('4 matchs dans la journée : 2 au maximum en A1/A2')
+  }
+  if (n === 5) {
+    if (a) errors.push('5 matchs dans la journée : formats A1/A2 interdits')
+    if (cd < 3) errors.push('5 matchs dans la journée : 3 matchs minimum en C1/C2/D1/D2')
+    if (b > 2) errors.push('5 matchs dans la journée : 2 au maximum en B1/B2')
+  }
+  if (n === 6 && cd !== 6) errors.push('6 matchs dans la journée : formats C1/C2/D1/D2 uniquement')
+  if (n >= 7 && cd + ef !== n) errors.push(`${n} matchs dans la journée : formats E ou F, et C/D`)
+  if (n >= 7 && cd > 2) errors.push(`${n} matchs dans la journée : 2 au maximum en C1/C2/D1/D2`)
+  return errors
+}
+
+/**
+ * Nombre maximum de matchs par jour pour un joueur qui ne joue que ce format (null = pas de limite
+ * fixée par le guide, cas des formats courts E/F au-delà de 7 matchs).
+ */
+export function maxMatchesPerDay(code: MatchFormatCode): number | null {
+  if (isShort(code)) return null
+  let max = 1
+  for (let n = 2; n <= 12; n++) if (!checkDailyLoad(Array(n).fill(code)).length) max = n
+  return max
+}
+
+/** Matchs minimum à proposer à chaque paire selon le format de l'épreuve. */
+export function minMatchesPerPair(code: MatchFormatCode, version?: string): number {
+  const { minMatchesPerPair: m } = getRules(version)
+  return isShort(code) ? m.shortFormats : m.standard
+}
+
+/** Année sportive d'une date : la saison 2027 va du 1er septembre 2026 au 31 août 2027. */
+export function sportingYearOf(date: Date): number {
+  return date.getUTCMonth() >= 8 ? date.getUTCFullYear() + 1 : date.getUTCFullYear()
+}
+
+/**
+ * Catégorie d'âge FFT : âge = année sportive − année de naissance (millésime). null si le joueur
+ * est trop jeune pour la compétition (8 ans ou moins).
+ */
+export function ageCategory(
+  birthYear: number,
+  sportingYear: number,
+  version?: string,
+): AgeGroup | null {
+  const age = sportingYear - birthYear
+  const rules = getRules(version)
+  if (age < rules.minCompetitionAge) return null
+  return (
+    rules.ageGroups.find((g) => age >= g.minAge && (g.maxAge === null || age <= g.maxAge))?.group ??
+    null
+  )
+}
+
+const ADULTS: AgeGroup[] = ['SENIOR', 'PLUS_45', 'PLUS_55']
+
+/**
+ * Un joueur peut-il entrer dans une épreuve de cette catégorie d'âge ? Adultes : on peut toujours
+ * descendre (un +55 joue en +45 ou en seniors). Jeunes : le U10 se limite aux U10, U12 et U14 ;
+ * les autres sur-classements (tableau page 6, certificat médical) sont à valider par le JAP.
+ */
+export function canEnterAgeGroup(player: AgeGroup, event: AgeGroup): boolean {
+  if (ADULTS.includes(player))
+    return ADULTS.indexOf(event) >= 0 && ADULTS.indexOf(event) <= ADULTS.indexOf(player)
+  if (player === 'U10') return ['U10', 'U12', 'U14'].includes(event)
+  const youth: AgeGroup[] = ['U10', 'U12', 'U14', 'U16', 'U18', 'SENIOR']
+  return youth.indexOf(event) >= youth.indexOf(player)
+}
+
+/** Formats autorisés pour une épreuve : les jeunes jouent avec point décisif (ou au format E). */
+export function allowedFormats(ageGroup: AgeGroup, version?: string): readonly MatchFormatCode[] {
+  return ADULTS.includes(ageGroup) ? MATCH_FORMATS : getRules(version).youthFormats
+}
+
+/** Paire valide pour le genre de l'épreuve : mixte = une femme et un homme. Dames en épreuve messieurs : selon le cahier des charges. */
+export function isPairAllowed(
+  gender: Gender,
+  sexes: readonly ['M' | 'F', 'M' | 'F'],
+  womenAllowedInMen = false,
+) {
+  const women = sexes.filter((s) => s === 'F').length
+  if (gender === 'MIXED') return women === 1
+  if (gender === 'WOMEN') return women === 2
+  return women === 0 || womenAllowedInMen
+}
+
+/** Le JAP peut-il diriger un tournoi de cette catégorie ? JAP1 jusqu'au P100, JAP2 jusqu'au P2000, JAP3 tout. */
+export function canRefereeCategory(level: JapLevel, category: string, version?: string): boolean {
+  const max = getRules(version).japMaxCategory[level]
+  return max === null || categoryPoints(category) <= categoryPoints(max)
+}
+
+/** Heure de début autorisée (minutes depuis minuit) : pas avant 7 h, rien ne commence après minuit. */
+export function isAllowedStart(minutesFromMidnight: number, version?: string): boolean {
+  const { firstStartHour, lastStartHour } = getRules(version)
+  return minutesFromMidnight >= firstStartHour * 60 && minutesFromMidnight < lastStartHour * 60
+}

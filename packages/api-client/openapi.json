@@ -1341,6 +1341,9 @@
                         "TENUP",
                         "ONLINE"
                       ]
+                    },
+                    "rulesVersion": {
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -1352,7 +1355,8 @@
                     "startsOn",
                     "endsOn",
                     "status",
-                    "source"
+                    "source",
+                    "rulesVersion"
                   ]
                 }
               }
@@ -1453,6 +1457,9 @@
                         "TENUP",
                         "ONLINE"
                       ]
+                    },
+                    "rulesVersion": {
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -1464,7 +1471,8 @@
                     "startsOn",
                     "endsOn",
                     "status",
-                    "source"
+                    "source",
+                    "rulesVersion"
                   ]
                 }
               }

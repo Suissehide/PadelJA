@@ -3,6 +3,7 @@ import { config } from 'dotenv'
 // Lit apps/api/.env s'il existe, sinon le .env à la racine du monorepo
 config({ path: ['.env', '../../.env'], quiet: true })
 
+import { CURRENT_RULES_VERSION } from '@padelja/fft-rules'
 import { DPA_VERSION } from '@padelja/shared'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { PrismaClient } from '../src/generated/prisma/client'
@@ -84,10 +85,10 @@ async function main() {
 
   const season = await prisma.season.upsert({
     where: { label: '2026-2027' },
-    update: {},
+    update: { rulesVersion: CURRENT_RULES_VERSION },
     create: {
       label: '2026-2027',
-      rulesVersion: '2026-09',
+      rulesVersion: CURRENT_RULES_VERSION,
       startsOn: new Date('2026-09-01'),
       endsOn: new Date('2027-08-31'),
     },
@@ -104,6 +105,7 @@ async function main() {
       startsOn: day(3),
       endsOn: day(4),
       status: 'REGISTRATION_OPEN',
+      rulesVersion: season.rulesVersion,
     },
   })
   await prisma.tournamentReferee.upsert({

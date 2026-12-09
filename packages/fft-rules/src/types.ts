@@ -1,0 +1,52 @@
+export type MatchFormatCode = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2' | 'D1' | 'D2' | 'E' | 'F'
+export type Gender = 'MEN' | 'WOMEN' | 'MIXED'
+export type AgeGroup = 'U10' | 'U12' | 'U14' | 'U16' | 'U18' | 'SENIOR' | 'PLUS_45' | 'PLUS_55'
+export type JapLevel = 'JAP1' | 'JAP2' | 'JAP3'
+
+export type MatchFormat = {
+  code: MatchFormatCode
+  label: string
+  /** Sets « classiques » à jouer (0 pour le format E). */
+  sets: number
+  gamesPerSet: number
+  /** Score du jeu décisif (6 pour 6-6) ; null si pas de set classique. */
+  tieBreakAt: number | null
+  /** Point décisif à 40-40 (pas d'avantage). */
+  decidingPoint: boolean
+  /** Le set décisif est un super jeu décisif à 10 points (ou tout le match pour E). */
+  superTieBreak: boolean
+  /** Durée par défaut pour le planning, en minutes. La FFT n'en fixe pas : réglable par le JAP. */
+  durationMin: number
+  /** Repos minimum après ce match, en minutes. */
+  restMin: number
+}
+
+export type AgeGroupRule = { group: AgeGroup; minAge: number; maxAge: number | null }
+
+/** Règles d'une saison FFT, figées sur un tournoi à sa création (champ `rulesVersion`). */
+export type FftRules<C extends string = string> = {
+  version: string
+  /** Date de mise à jour du guide FFT source. */
+  source: string
+  /** Année sportive : du 1er septembre (année - 1) au 31 août. */
+  sportingYear: number
+  categories: readonly C[]
+  ageGroups: readonly AgeGroupRule[]
+  /** Âge minimum pour jouer en compétition. */
+  minCompetitionAge: number
+  formats: Record<MatchFormatCode, MatchFormat>
+  /** Formats autorisés en jeunes (point décisif obligatoire, sauf E). */
+  youthFormats: readonly MatchFormatCode[]
+  minMatchesPerPair: { standard: number; shortFormats: number }
+  /** En dessous, l'épreuve se joue sans être homologuée. */
+  minPairsForHomologation: number
+  /** Plage horaire des matchs : début au plus tôt, et aucun match ne commence à cette heure ou après (24 = minuit). */
+  firstStartHour: number
+  lastStartHour: number
+  /** Repos minimum entre deux matchs sur deux journées, en minutes. */
+  restBetweenDaysMin: number
+  /** Repos après une série de matchs E : 15 min tous les 3 matchs consécutifs. */
+  formatERestEvery: number
+  /** Catégorie maximale qu'un JAP peut diriger (null = toutes). */
+  japMaxCategory: Record<JapLevel, C | null>
+}

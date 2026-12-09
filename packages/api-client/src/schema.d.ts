@@ -833,6 +833,7 @@ export interface operations {
                         status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "ARCHIVED";
                         /** @enum {string} */
                         source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
+                        rulesVersion: string;
                     };
                 };
             };
@@ -875,6 +876,7 @@ export interface operations {
                         status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "ARCHIVED";
                         /** @enum {string} */
                         source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
+                        rulesVersion: string;
                     };
                 };
             };

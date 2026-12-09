@@ -44,6 +44,8 @@ export const tournamentSchema = z.object({
   endsOn: isoDate,
   status: tournamentStatusSchema,
   source: dataSourceSchema,
+  // Version des règles FFT figée sur le tournoi (@padelja/fft-rules).
+  rulesVersion: z.string(),
 })
 
 export const eventSchema = z.object({

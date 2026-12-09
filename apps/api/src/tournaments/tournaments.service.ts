@@ -16,6 +16,7 @@ export function toTournamentDto(t: Tournament): TournamentDto {
     endsOn: isoDay(t.endsOn),
     status: t.status,
     source: t.source,
+    rulesVersion: t.rulesVersion,
   }
 }
 
