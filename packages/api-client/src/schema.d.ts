@@ -708,6 +708,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tournaments/{tournamentId}/convocations/sms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["ConvocationsController_setSms"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tournaments/{tournamentId}/convocations/check-in": {
         parameters: {
             query?: never;
@@ -3915,6 +3931,13 @@ export interface operations {
                             readAt: string | null;
                             dueCents: number;
                         }[];
+                        sms: {
+                            credits: number;
+                            sent: number;
+                            delivered: number;
+                            failed: number;
+                            matchCalls: boolean;
+                        };
                     };
                 };
             };
@@ -3934,7 +3957,7 @@ export interface operations {
                 "application/json": {
                     teamIds: string[];
                     /** @enum {string} */
-                    channel: "EMAIL" | "WHATSAPP";
+                    channel: "EMAIL" | "SMS" | "WHATSAPP";
                     /** Format: date-time */
                     sendAt?: string;
                 };
@@ -3955,7 +3978,70 @@ export interface operations {
                             text: string;
                             phone: string | null;
                             emails: number;
+                            sms: number;
                         }[];
+                        smsIssue?: string | null;
+                    };
+                };
+            };
+        };
+    };
+    ConvocationsController_setSms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    matchCalls: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        tournament: string;
+                        teams: {
+                            teamId: string;
+                            team: string;
+                            eventId: string;
+                            eventLabel: string;
+                            /** Format: date-time */
+                            checkedInAt: string | null;
+                            emails: string[];
+                            phone: string | null;
+                            match: {
+                                id: string;
+                                label: string;
+                                /** Format: date-time */
+                                scheduledAt: string;
+                                court: string | null;
+                                opponent: string | null;
+                            } | null;
+                            /** @enum {string} */
+                            status: "NONE" | "TODO" | "SENT" | "READ" | "STALE";
+                            /** Format: date-time */
+                            sentAt: string | null;
+                            /** Format: date-time */
+                            readAt: string | null;
+                            dueCents: number;
+                        }[];
+                        sms: {
+                            credits: number;
+                            sent: number;
+                            delivered: number;
+                            failed: number;
+                            matchCalls: boolean;
+                        };
                     };
                 };
             };
@@ -4011,6 +4097,13 @@ export interface operations {
                             readAt: string | null;
                             dueCents: number;
                         }[];
+                        sms: {
+                            credits: number;
+                            sent: number;
+                            delivered: number;
+                            failed: number;
+                            matchCalls: boolean;
+                        };
                     };
                 };
             };

@@ -131,6 +131,10 @@ model Club {
   /// Règle de remboursement (PJA-57) : désistement remboursé jusqu'à N jours avant le tournoi (null = pas de remboursement automatique), montant retenu en centimes.
   refundDeadlineDays   Int?
   refundRetainedCents  Int      @default(0)
+  /// SMS (PJA-60) : crédits restants (1 crédit = 1 SMS France) et dernière alerte de solde bas envoyée.
+  smsCredits           Int      @default(0)
+  smsAlertAt           DateTime?
+  smsMessages          SmsMessage[]
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
@@ -223,6 +227,8 @@ model Tournament {
   id                 String           @id @default(cuid())
   /// Code court, unique, sans caractères ambigus (QR, champ « code du tournoi »).
   code               String           @unique
+  /// Appel des matchs par SMS au lancement sur une piste (PJA-60), décompté des crédits du club.
+  smsMatchCalls      Boolean          @default(false)
   clubId             String
   club               Club             @relation(fields: [clubId], references: [id], onDelete: Restrict)
   name               String
@@ -656,4 +662,21 @@ model ExternalTournament {
   tournament   Tournament? @relation(fields: [tournamentId], references: [id], onDelete: SetNull)
 
   @@unique([source, externalId])
+}
+
+/// SMS envoyé (PJA-60) : journal, accusé de réception du fournisseur, coût par tournoi.
+model SmsMessage {
+  id           String    @id @default(cuid())
+  clubId       String
+  club         Club      @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  tournamentId String?
+  /// Numéro au format international sans + (33612345678).
+  to           String
+  text         String
+  /// SENT, DELIVERED, FAILED
+  status       String    @default("SENT")
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([tournamentId])
 }

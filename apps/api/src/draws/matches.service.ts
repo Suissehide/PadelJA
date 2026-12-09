@@ -13,10 +13,13 @@ import type {
   startMatchSchema,
   walkoverSchema,
 } from '@padelja/shared'
+import { matchCallSms } from '@padelja/shared'
 import type { z } from 'zod'
 import type { Prisma } from '../generated/prisma/client'
 import { LiveGateway } from '../live/live.gateway'
 import { PrismaService } from '../prisma/prisma.service'
+import { eventLabel } from '../public/registration.mails'
+import { SmsService } from '../sms/sms.service'
 import { BracketsService } from './brackets.service'
 
 type Operation = z.infer<typeof matchOperationSchema>
@@ -30,6 +33,7 @@ export class MatchesService {
     private readonly prisma: PrismaService,
     private readonly brackets: BracketsService,
     private readonly live: LiveGateway,
+    private readonly sms: SmsService,
   ) {}
 
   private async find(tournamentId: string, matchId: string) {
@@ -173,7 +177,7 @@ export class MatchesService {
           details: { matchId, reason: input.underRest },
         },
       })
-    return this.apply(
+    const started = await this.apply(
       tournamentId,
       matchId,
       userId,
@@ -188,6 +192,33 @@ export class MatchesService {
         return { status: 'IN_PROGRESS', courtId: input.courtId, startedAt: new Date() }
       },
     )
+    // Appel par SMS en tâche de fond : le lancement ne dépend pas du fournisseur
+    void this.callBySms(tournamentId, matchId, court.name)
+    return started
+  }
+
+  private async callBySms(tournamentId: string, matchId: string, court: string) {
+    const t = await this.prisma.tournament.findUniqueOrThrow({ where: { id: tournamentId } })
+    if (!t.smsMatchCalls) return
+    const m = await this.prisma.match.findUniqueOrThrow({
+      where: { id: matchId },
+      include: {
+        stage: { include: { event: true } },
+        teamA: { include: { members: { include: { player: true } } } },
+        teamB: { include: { members: { include: { player: true } } } },
+      },
+    })
+    const label = eventLabel(m.stage.event)
+    const phones = [m.teamA, m.teamB].map(
+      (tm) => tm?.members.find((x) => x.player.phone)?.player.phone ?? null,
+    )
+    await this.sms
+      .send(
+        t.clubId,
+        tournamentId,
+        phones.map((to) => ({ to, text: matchCallSms({ tournament: t.name, label, court }) })),
+      )
+      .catch(() => undefined)
   }
 
   /** W.O., abandon (score partiel conservé) ou disqualification, avec motif pour le rapport du JA. */

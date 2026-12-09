@@ -1,18 +1,20 @@
 import { Injectable, NotFoundException, type OnModuleInit } from '@nestjs/common'
-import { type ConvocationTeam, convocationText, printName } from '@padelja/shared'
+import { type ConvocationTeam, convocationSms, convocationText, printName } from '@padelja/shared'
 import { loadEnv } from '../config/env'
 import { JobsService } from '../jobs/jobs.service'
 import { LiveGateway } from '../live/live.gateway'
 import { MailService } from '../mail/mail.service'
 import { creditedCents } from '../payments/payable'
 import { PrismaService } from '../prisma/prisma.service'
+import { SmsService } from '../sms/sms.service'
 import { ScheduleService } from './schedule.service'
 
 const TO_PLAY = new Set(['PENDING', 'READY', 'CALLED'])
 const DAY = 24 * 3600 * 1000
 const SEND_JOB = 'convocations.send'
 const REMINDER_JOB = 'convocations.reminder'
-type Deferred = { tournamentId: string; userId: string; teamIds: string[] }
+type Channel = 'EMAIL' | 'SMS' | 'WHATSAPP'
+type Deferred = { tournamentId: string; userId: string; teamIds: string[]; channel?: Channel }
 
 /** Convocations des paires à leur prochain match : e-mail ou lien WhatsApp, accusé de lecture par lien unique. */
 @Injectable()
@@ -21,6 +23,7 @@ export class ConvocationsService implements OnModuleInit {
   constructor(
     private readonly prisma: PrismaService,
     private readonly schedule: ScheduleService,
+    private readonly sms: SmsService,
     private readonly mail: MailService,
     private readonly live: LiveGateway,
     private readonly jobs: JobsService,
@@ -29,18 +32,28 @@ export class ConvocationsService implements OnModuleInit {
   /** Tâches de fond (PJA-48) : convocations différées et rappel de la veille à 18 h. */
   async onModuleInit() {
     await this.jobs.handle<Deferred>(SEND_JOB, async (d) => {
-      await this.send(d.tournamentId, d.userId, d.teamIds, 'EMAIL')
+      await this.send(d.tournamentId, d.userId, d.teamIds, d.channel ?? 'EMAIL')
     })
     await this.jobs.handle(REMINDER_JOB, () => this.remindTomorrow(), { cron: '0 18 * * *' })
   }
 
   /** Programme l'envoi par e-mail ; la même demande deux fois ne crée qu'une tâche. */
-  async sendLater(tournamentId: string, userId: string, teamIds: string[], sendAt: string) {
+  async sendLater(
+    tournamentId: string,
+    userId: string,
+    teamIds: string[],
+    sendAt: string,
+    channel: Channel = 'EMAIL',
+  ) {
     const ids = [...teamIds].sort()
-    await this.jobs.send(SEND_JOB, { tournamentId, userId, teamIds: ids } satisfies Deferred, {
-      startAfter: new Date(sendAt),
-      key: `convocation:${tournamentId}:${ids.join(',')}:${sendAt}`,
-    })
+    await this.jobs.send(
+      SEND_JOB,
+      { tournamentId, userId, teamIds: ids, channel } satisfies Deferred,
+      {
+        startAfter: new Date(sendAt),
+        key: `convocation:${tournamentId}:${channel}:${ids.join(',')}:${sendAt}`,
+      },
+    )
     return { scheduledFor: sendAt, sent: [] }
   }
 
@@ -77,7 +90,10 @@ export class ConvocationsService implements OnModuleInit {
     const [v, t] = await Promise.all([
       // Adversaire et texte envoyés aux joueurs : noms de la vue publique
       this.schedule.view(tournamentId, true),
-      this.prisma.tournament.findUniqueOrThrow({ where: { id: tournamentId } }),
+      this.prisma.tournament.findUniqueOrThrow({
+        where: { id: tournamentId },
+        include: { club: { select: { smsCredits: true } } },
+      }),
     ])
     const court = new Map(v.courts.map((c) => [c.id, c.name]))
     const teamIds = [...new Set(v.matches.flatMap((m) => [m.teamAId, m.teamBId]))].filter(
@@ -153,17 +169,24 @@ export class ConvocationsService implements OnModuleInit {
         readAt: c?.readAt?.toISOString() ?? null,
       }
     })
-    return { tournament: t.name, teams: rows }
+    return {
+      tournament: t.name,
+      teams: rows,
+      sms: {
+        ...(await this.sms.stats(tournamentId)),
+        credits: t.club.smsCredits,
+        matchCalls: t.smsMatchCalls,
+      },
+    }
   }
 
   /** Crée une convocation par paire (lien unique) ; par e-mail, l'envoie aux joueurs qui ont une adresse. */
-  async send(
-    tournamentId: string,
-    userId: string,
-    teamIds: string[],
-    channel: 'EMAIL' | 'WHATSAPP',
-  ) {
+  async send(tournamentId: string, userId: string, teamIds: string[], channel: Channel) {
     const { tournament, teams } = await this.list(tournamentId)
+    const { clubId } = await this.prisma.tournament.findUniqueOrThrow({
+      where: { id: tournamentId },
+    })
+    let smsIssue: string | null = null
     const wanted = new Set(teamIds)
     const sent = []
     for (const tm of teams) {
@@ -192,7 +215,15 @@ export class ConvocationsService implements OnModuleInit {
           })
           emails++
         }
-      sent.push({ teamId: tm.teamId, url, text, phone: tm.phone, emails })
+      let sms = 0
+      if (channel === 'SMS' && !smsIssue) {
+        const r = await this.sms.send(clubId, tournamentId, [
+          { to: tm.phone, text: convocationSms({ tournament, ...m, url }) },
+        ])
+        sms = r.sent
+        smsIssue = r.reason
+      }
+      sent.push({ teamId: tm.teamId, url, text, phone: tm.phone, emails, sms })
     }
     await this.prisma.tournamentLog.create({
       data: {
@@ -203,7 +234,15 @@ export class ConvocationsService implements OnModuleInit {
       },
     })
     this.live.publish(tournamentId, 'convocation', undefined, true)
-    return { sent }
+    return { sent, smsIssue }
+  }
+
+  async setSms(tournamentId: string, matchCalls: boolean) {
+    await this.prisma.tournament.update({
+      where: { id: tournamentId },
+      data: { smsMatchCalls: matchCalls },
+    })
+    return this.list(tournamentId)
   }
 
   /** Pointage d'une paire à l'accueil (ou annulation). */

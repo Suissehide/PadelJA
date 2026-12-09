@@ -1,10 +1,11 @@
-import { Controller, Get, Param, Post } from '@nestjs/common'
+import { Controller, Get, Param, Post, Put } from '@nestjs/common'
 import { ApiTags } from '@nestjs/swagger'
 import {
   checkInSchema,
   convocationsSchema,
   sendConvocationsSchema,
   sentConvocationsSchema,
+  smsSettingsSchema,
 } from '@padelja/shared'
 import type { z } from 'zod'
 import { CurrentUser, TournamentRoles } from '../auth/auth.decorators'
@@ -33,9 +34,26 @@ export class ConvocationsController {
     @ZodBody(sendConvocationsSchema) body: z.infer<typeof sendConvocationsSchema>,
     @CurrentUser() user: AuthUser,
   ) {
-    if (body.sendAt && new Date(body.sendAt) > new Date() && body.channel === 'EMAIL')
-      return this.convocations.sendLater(tournamentId, user.id, body.teamIds, body.sendAt)
+    if (body.sendAt && new Date(body.sendAt) > new Date() && body.channel !== 'WHATSAPP')
+      return this.convocations.sendLater(
+        tournamentId,
+        user.id,
+        body.teamIds,
+        body.sendAt,
+        body.channel,
+      )
     return this.convocations.send(tournamentId, user.id, body.teamIds, body.channel)
+  }
+
+  /** Appel des matchs par SMS au lancement sur une piste (décompté des crédits du club). */
+  @Put('sms')
+  @TournamentRoles('JAP')
+  @ZodResponse(convocationsSchema)
+  setSms(
+    @Param('tournamentId') tournamentId: string,
+    @ZodBody(smsSettingsSchema) body: z.infer<typeof smsSettingsSchema>,
+  ) {
+    return this.convocations.setSms(tournamentId, body.matchCalls)
   }
 
   /** Pointage à l'accueil : présente ou non pour son prochain match. */

@@ -34,6 +34,8 @@ async function main() {
       dpaVersion: DPA_VERSION,
       dpaAcceptedAt: new Date(),
       dpaAcceptedById: 'admin-demo',
+      // Crédits SMS de démonstration (PJA-60) ; en dev les SMS restent dans le journal de l'API
+      smsCredits: 100,
     },
   })
   for (const [position, name] of ['P1', 'P2', 'P3', 'Central'].entries()) {

@@ -1,5 +1,5 @@
 import { Button, colors, fonts, rules } from '@padelja/design-system'
-import type { ConvocationTeam } from '@padelja/shared'
+import type { Convocations, ConvocationTeam } from '@padelja/shared'
 import { useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -22,6 +22,7 @@ const time = (iso: string) =>
 export default function ConvocationsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const [teams, setTeams] = useState<ConvocationTeam[]>([])
+  const [sms, setSms] = useState<Convocations['sms'] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [info, setInfo] = useState<string | null>(null)
 
@@ -31,13 +32,14 @@ export default function ConvocationsScreen() {
     })
     if (!res.data) return setError(errorMessage(res.error))
     setTeams(res.data.teams)
+    setSms(res.data.sms)
   }, [id])
   useEffect(() => {
     load()
   }, [load])
   useLive(id, 'ja', load)
 
-  async function send(teamIds: string[], channel: 'EMAIL' | 'WHATSAPP') {
+  async function send(teamIds: string[], channel: 'EMAIL' | 'SMS' | 'WHATSAPP') {
     const res = await api.POST('/tournaments/{tournamentId}/convocations', {
       params: { path: { tournamentId: id } },
       body: { teamIds, channel },
@@ -45,11 +47,26 @@ export default function ConvocationsScreen() {
     if (!res.data) return setError(errorMessage(res.error))
     const first = res.data.sent[0]
     if (channel === 'WHATSAPP' && first) await openWhatsApp(first.phone, first.text)
+    else if (channel === 'SMS')
+      setInfo(
+        `${res.data.sent.reduce((n, s) => n + s.sms, 0)} SMS envoyé(s)${res.data.smsIssue === 'NO_CREDITS' ? ' · crédits SMS épuisés, le reste n’est pas parti' : ''}`,
+      )
     else setInfo(`${res.data.sent.reduce((n, s) => n + s.emails, 0)} e-mail(s) envoyé(s)`)
     load()
   }
 
-  const todo = teams.filter((t) => (t.status === 'TODO' || t.status === 'STALE') && t.emails.length)
+  const pending = teams.filter((t) => t.status === 'TODO' || t.status === 'STALE')
+  const todo = pending.filter((t) => t.emails.length)
+  const todoSms = pending.filter((t) => t.phone)
+
+  async function toggleCalls() {
+    const res = await api.PUT('/tournaments/{tournamentId}/convocations/sms', {
+      params: { path: { tournamentId: id } },
+      body: { matchCalls: !sms?.matchCalls },
+    })
+    if (!res.data) return setError(errorMessage(res.error))
+    setSms(res.data.sms)
+  }
   const sorted = [...teams].sort((a, b) =>
     (a.match?.scheduledAt ?? 'z').localeCompare(b.match?.scheduledAt ?? 'z'),
   )
@@ -75,6 +92,34 @@ export default function ConvocationsScreen() {
           }
           disabled={!todo.length}
         />
+        <Button
+          label={`Convoquer par SMS (${todoSms.length} paire${todoSms.length > 1 ? 's' : ''})`}
+          variant="contour"
+          onPress={() =>
+            send(
+              todoSms.map((t) => t.teamId),
+              'SMS',
+            )
+          }
+          disabled={!todoSms.length || !sms?.credits}
+        />
+        {sms ? (
+          <View style={styles.smsRow}>
+            <Text style={[styles.meta, styles.grow]}>
+              SMS : {sms.credits} crédit{sms.credits > 1 ? 's' : ''} restant
+              {sms.credits > 1 ? 's' : ''} · {sms.sent} envoyé{sms.sent > 1 ? 's' : ''} pour ce
+              tournoi ({sms.delivered} reçu{sms.delivered > 1 ? 's' : ''}
+              {sms.failed ? `, ${sms.failed} en échec` : ''})
+            </Text>
+            <Button
+              label={
+                sms.matchCalls ? 'Appel SMS au lancement : oui' : 'Appel SMS au lancement : non'
+              }
+              variant="discret"
+              onPress={toggleCalls}
+            />
+          </View>
+        ) : null}
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {info ? <Text style={styles.meta}>{info}</Text> : null}
         {sorted.map((t) => (
@@ -123,6 +168,7 @@ const styles = StyleSheet.create({
   kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
   title: { fontFamily: fonts.display, fontSize: 48, color: colors.encre },
   grow: { flex: 1, gap: 2 },
+  smsRow: { flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

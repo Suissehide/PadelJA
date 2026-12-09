@@ -53,7 +53,7 @@ export const saveScheduleSchema = z.object({
   ),
 })
 
-export const convocationChannelSchema = z.enum(['EMAIL', 'WHATSAPP'])
+export const convocationChannelSchema = z.enum(['EMAIL', 'SMS', 'WHATSAPP'])
 
 /** Une paire et son prochain match à convoquer. */
 export const convocationTeamSchema = z.object({
@@ -84,14 +84,23 @@ export const convocationTeamSchema = z.object({
 export const convocationsSchema = z.object({
   tournament: z.string(),
   teams: z.array(convocationTeamSchema),
+  /** SMS (PJA-60) : crédits du club, coût du tournoi, appel des matchs au lancement. */
+  sms: z.object({
+    credits: z.number().int(),
+    sent: z.number().int(),
+    delivered: z.number().int(),
+    failed: z.number().int(),
+    matchCalls: z.boolean(),
+  }),
 })
+export const smsSettingsSchema = z.object({ matchCalls: z.boolean() })
 
 export const checkInSchema = z.object({ teamId: z.string(), present: z.boolean() })
 
 export const sendConvocationsSchema = z.object({
   teamIds: z.array(z.string()).min(1),
   channel: convocationChannelSchema,
-  /** Envoi différé (e-mail seulement) : la convocation part à cette heure, sans action du JAP. */
+  /** Envoi différé (e-mail ou SMS) : la convocation part à cette heure, sans action du JAP. */
   sendAt: z.iso.datetime().optional(),
 })
 export const sentConvocationsSchema = z.object({
@@ -104,8 +113,11 @@ export const sentConvocationsSchema = z.object({
       text: z.string(),
       phone: z.string().nullable(),
       emails: z.number().int(),
+      sms: z.number().int(),
     }),
   ),
+  /** NO_CREDITS : crédits SMS épuisés, une partie n'est pas partie. */
+  smsIssue: z.string().nullable().optional(),
 })
 
 /** Page ouverte par le joueur depuis sa convocation (sans compte) : vaut accusé de lecture. */
@@ -200,3 +212,25 @@ export const publicLiveSchema = z.object({
 })
 export type PublicLive = z.infer<typeof publicLiveSchema>
 export type PublicConvocation = z.infer<typeof publicConvocationSchema>
+
+/** SMS de convocation : moins de 160 caractères, sans donnée personnelle, lien vers la convocation. */
+export function convocationSms(c: {
+  tournament: string
+  label: string
+  scheduledAt: string
+  url: string
+}) {
+  const when = new Intl.DateTimeFormat('fr-FR', {
+    weekday: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Europe/Paris',
+  }).format(new Date(c.scheduledAt))
+  return `${c.tournament.slice(0, 30)} : convocation ${when}, ${c.label.slice(0, 30)}. Détails ${c.url}`
+}
+
+/** SMS d'appel au lancement du match sur une piste. */
+export function matchCallSms(c: { tournament: string; label: string; court: string }) {
+  return `${c.tournament.slice(0, 30)} : votre match ${c.label.slice(0, 30)} est appelé sur ${c.court.slice(0, 20)}. Présentez-vous à la piste.`
+}
+export type Convocations = z.infer<typeof convocationsSchema>

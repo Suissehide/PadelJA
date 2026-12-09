@@ -21,6 +21,7 @@ import { PublicModule } from './public/public.module'
 import { RegistrationsModule } from './registrations/registrations.module'
 import { ScheduleModule } from './schedule/schedule.module'
 import { SeasonsModule } from './seasons/seasons.module'
+import { SmsModule } from './sms/sms.module'
 import { TeamsModule } from './teams/teams.module'
 import { TournamentsModule } from './tournaments/tournaments.module'
 
@@ -45,6 +46,7 @@ import { TournamentsModule } from './tournaments/tournaments.module'
     ExportsModule,
     PublicModule,
     PaymentsModule,
+    SmsModule,
     LiveModule,
     JobsModule,
     AuditModule,

@@ -44,6 +44,15 @@ const envSchema = z
     STRIPE_WEBHOOK_SECRET: z.string().optional(),
     /** Commission Padel JA par paire inscrite, en centimes. */
     PLATFORM_FEE_CENTS: z.coerce.number().int().min(0).default(100),
+    /** SMS (PJA-60), jeton d'API SMSFactor : sans jeton, les SMS sont écrits dans le journal de l'API. */
+    SMS_TOKEN: z.string().optional(),
+    /** Expéditeur affiché (11 caractères alphanumériques max, sans accent). */
+    SMS_SENDER: z
+      .string()
+      .regex(/^[A-Za-z0-9]{1,11}$/)
+      .optional(),
+    /** Signature choisie à la création du webhook DLR SMSFactor (en-tête X-SMSFactor-Signature). */
+    SMS_WEBHOOK_SIGNATURE: z.string().optional(),
   })
   .refine((env) => !(env.NODE_ENV === 'production' && env.DEV_AUTH_HEADER), {
     message: 'DEV_AUTH_HEADER interdit en production',
