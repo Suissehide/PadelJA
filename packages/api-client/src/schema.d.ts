@@ -484,6 +484,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tournaments/{tournamentId}/matches/{matchId}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MatchesController_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tournaments/{tournamentId}/matches/{matchId}/walkover": {
         parameters: {
             query?: never;
@@ -2665,6 +2681,54 @@ export interface operations {
             };
         };
     };
+    MatchesController_start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                matchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                    operationId: string;
+                    courtId: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        stageId: string;
+                        round: number;
+                        order: number;
+                        teamAId: string | null;
+                        teamBId: string | null;
+                        courtId: string | null;
+                        /** @enum {string} */
+                        status: "PENDING" | "READY" | "CALLED" | "IN_PROGRESS" | "FINISHED" | "WALKOVER" | "NOT_PLAYED";
+                        score: {
+                            a: number;
+                            b: number;
+                            tbA?: number;
+                            tbB?: number;
+                        }[] | null;
+                        winnerId: string | null;
+                        version: number;
+                    };
+                };
+            };
+        };
+    };
     MatchesController_walkover: {
         parameters: {
             query?: never;
@@ -2956,6 +3020,9 @@ export interface operations {
                             scheduledAt: string | null;
                             /** Format: date-time */
                             startedAt: string | null;
+                            /** Format: date-time */
+                            finishedAt: string | null;
+                            version: number;
                             locked: boolean;
                             after: string[];
                             final: boolean;
@@ -3022,6 +3089,9 @@ export interface operations {
                             scheduledAt: string | null;
                             /** Format: date-time */
                             startedAt: string | null;
+                            /** Format: date-time */
+                            finishedAt: string | null;
+                            version: number;
                             locked: boolean;
                             after: string[];
                             final: boolean;

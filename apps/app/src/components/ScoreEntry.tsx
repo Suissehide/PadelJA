@@ -4,7 +4,8 @@ import { StyleSheet, Text, View } from 'react-native'
 import { api, errorMessage } from '@/lib/api'
 
 // ponytail: identifiant d'opération pseudo-aléatoire, suffisant contre le rejeu ; expo-crypto si la synchro hors ligne arrive
-const operationId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`
+export const operationId = () =>
+  `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`
 
 /** « 6-4 4-6 10-8 » → sets ; null si illisible. */
 export function parseScore(text: string) {

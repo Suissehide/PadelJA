@@ -62,6 +62,8 @@ export class ScheduleService {
           courtId: m.courtId,
           scheduledAt: m.scheduledAt?.toISOString() ?? null,
           startedAt: m.startedAt?.toISOString() ?? null,
+          finishedAt: m.finishedAt?.toISOString() ?? null,
+          version: m.version,
           locked: m.scheduleLocked,
           ...timing,
         })

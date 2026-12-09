@@ -1,0 +1,248 @@
+import { Button, colors, fonts, rules } from '@padelja/design-system'
+import { launchQueue } from '@padelja/scheduler'
+import type { ScheduleView } from '@padelja/shared'
+import { useLocalSearchParams } from 'expo-router'
+import { useCallback, useEffect, useState } from 'react'
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { operationId } from '@/components/ScoreEntry'
+import { api, errorMessage } from '@/lib/api'
+
+const minutes = (iso: string | null) => (iso ? Date.parse(iso) / 60_000 : null)
+
+/** Terrains en temps réel et file de lancement : piste libre → match prêt proposé, lancement en un geste (id = tournoi). */
+export default function CourtsScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>()
+  const [view, setView] = useState<ScheduleView | null>(null)
+  const [present, setPresent] = useState<Set<string>>(new Set())
+  const [selected, setSelected] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [now, setNow] = useState(Date.now())
+
+  const load = useCallback(async () => {
+    const path = { params: { path: { tournamentId: id } } }
+    const [s, c] = await Promise.all([
+      api.GET('/tournaments/{tournamentId}/schedule', path),
+      api.GET('/tournaments/{tournamentId}/convocations', path),
+    ])
+    if (!s.data || !c.data) return setError(errorMessage(s.error ?? c.error))
+    const today = new Date().toDateString()
+    setView(s.data)
+    setPresent(
+      new Set(
+        c.data.teams
+          .filter((t) => t.checkedInAt && new Date(t.checkedInAt).toDateString() === today)
+          .map((t) => t.teamId),
+      ),
+    )
+    setNow(Date.now())
+  }, [id])
+  useEffect(() => {
+    load()
+    // ponytail: rafraîchissement toutes les 15 s en attendant le temps réel (PJA-41)
+    const timer = setInterval(load, 15_000)
+    return () => clearInterval(timer)
+  }, [load])
+
+  async function start(matchId: string, courtId: string) {
+    const m = view?.matches.find((x) => x.id === matchId)
+    if (!m) return
+    const res = await api.POST('/tournaments/{tournamentId}/matches/{matchId}/start', {
+      params: { path: { tournamentId: id, matchId } },
+      body: { version: m.version, operationId: operationId(), courtId },
+    })
+    if (!res.data) return setError(errorMessage(res.error))
+    setError(null)
+    setSelected(null)
+    load()
+  }
+
+  if (!view)
+    return (
+      <SafeAreaView style={styles.page}>
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+      </SafeAreaView>
+    )
+
+  const nowMin = now / 60_000
+  const byId = new Map(view.matches.map((m) => [m.id, m]))
+  const queue = launchQueue(
+    view.matches.map((m) => ({
+      id: m.id,
+      teams: [m.teamAId, m.teamBId].filter((t): t is string => !!t),
+      status: m.status,
+      after: m.after,
+      restMin: m.restMin,
+      scheduledAt: minutes(m.scheduledAt),
+      finishedAt: minutes(m.finishedAt),
+    })),
+    present,
+    nowMin,
+  )
+  const ready = queue.filter((q) => q.ready)
+  const live = new Map(
+    view.matches.filter((m) => m.status === 'IN_PROGRESS' && m.courtId).map((m) => [m.courtId, m]),
+  )
+  const free = view.courts.filter((c) => !live.has(c.id))
+  // Proposition : le n-ième match prêt pour la n-ième piste libre (finale sur le central si possible)
+  const proposal = new Map<string, string>()
+  const pool = [...ready]
+  for (const c of [...free].sort((a, b) => Number(b.central) - Number(a.central))) {
+    const i = Math.max(0, c.central ? pool.findIndex((q) => byId.get(q.id)?.final) : 0)
+    const q = pool.splice(i, 1)[0]
+    if (q) proposal.set(c.id, q.id)
+  }
+  const title = (mid: string) => {
+    const m = byId.get(mid)
+    return m ? `${m.eventLabel} · ${m.label} · ${m.teamA ?? '?'} × ${m.teamB ?? '?'}` : ''
+  }
+
+  return (
+    <SafeAreaView style={styles.page}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.header}>
+          <Text style={styles.kicker}>
+            {live.size} EN COURS · {free.length} LIBRE{free.length > 1 ? 'S' : ''} · {ready.length}{' '}
+            PRÊT{ready.length > 1 ? 'S' : ''}
+          </Text>
+          <Text style={styles.title}>Terrains</Text>
+        </View>
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {selected ? (
+          <Text style={styles.label}>Touche une piste libre pour lancer : {title(selected)}</Text>
+        ) : null}
+        <View style={styles.tiles}>
+          {view.courts.map((c) => {
+            const m = live.get(c.id)
+            const late = m?.startedAt && nowMin - (minutes(m.startedAt) ?? 0) > m.durationMin
+            const next = selected ?? proposal.get(c.id)
+            return (
+              <View
+                key={c.id}
+                style={[
+                  styles.tile,
+                  m ? styles.tileLive : styles.tileFree,
+                  late && styles.tileLate,
+                ]}
+              >
+                <Text style={[styles.court, m && styles.onDark]}>
+                  {c.name}
+                  {c.central ? ' ★' : ''}
+                </Text>
+                {m ? (
+                  <>
+                    <Text style={[styles.meta, styles.onDark]} numberOfLines={2}>
+                      {title(m.id)}
+                    </Text>
+                    <Text style={[styles.big, styles.onDark]}>
+                      {Math.round(nowMin - (minutes(m.startedAt) ?? nowMin))} min
+                      {late ? ' · en retard' : ''}
+                    </Text>
+                  </>
+                ) : (
+                  <>
+                    <Text style={styles.big}>Libre</Text>
+                    {next ? (
+                      <>
+                        <Text style={styles.meta} numberOfLines={2}>
+                          {title(next)}
+                        </Text>
+                        <Button label="Lancer" onPress={() => start(next, c.id)} />
+                      </>
+                    ) : (
+                      <Text style={styles.meta}>Aucun match prêt</Text>
+                    )}
+                  </>
+                )}
+              </View>
+            )
+          })}
+        </View>
+
+        <Text style={styles.section}>File de lancement</Text>
+        {queue.map((q) => (
+          <Pressable
+            key={q.id}
+            onPress={() => setSelected(selected === q.id ? null : q.id)}
+            style={[styles.row, selected === q.id && styles.rowSelected]}
+          >
+            <Text style={[styles.tag, q.ready ? styles.tagReady : styles.tagWait]}>
+              {q.ready ? 'PRÊT' : 'ATTENTE'}
+            </Text>
+            <View style={styles.grow}>
+              <Text style={styles.label}>{title(q.id)}</Text>
+              <Text style={styles.meta}>
+                {byId.get(q.id)?.scheduledAt
+                  ? `Prévu ${new Date(byId.get(q.id)?.scheduledAt ?? '').toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`
+                  : 'Non programmé'}
+                {q.reasons.length ? ` · ${q.reasons.join(' · ')}` : ''}
+              </Text>
+            </View>
+          </Pressable>
+        ))}
+      </ScrollView>
+    </SafeAreaView>
+  )
+}
+
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: colors.papier },
+  content: { padding: 20, gap: 12, width: '100%' },
+  header: {
+    borderBottomWidth: rules.section,
+    borderColor: colors.encre,
+    paddingBottom: 12,
+    gap: 6,
+  },
+  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
+  title: { fontFamily: fonts.display, fontSize: 48, color: colors.encre },
+  section: { fontFamily: fonts.display, fontSize: 28, color: colors.encre, marginTop: 8 },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  tile: {
+    width: 240,
+    minHeight: 170,
+    padding: 12,
+    gap: 6,
+    borderWidth: 2,
+    borderColor: colors.encre,
+  },
+  tileFree: { backgroundColor: colors.blanc },
+  tileLive: { backgroundColor: colors.encre },
+  tileLate: { borderColor: colors.alerte, borderWidth: 4 },
+  court: {
+    fontFamily: fonts.monoBold,
+    fontSize: 14,
+    color: colors.encre,
+    textTransform: 'uppercase',
+  },
+  onDark: { color: colors.papier },
+  big: { fontFamily: fonts.display, fontSize: 28, color: colors.encre },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderBottomWidth: rules.ligne,
+    borderColor: colors.grisFond,
+    paddingVertical: 8,
+  },
+  rowSelected: { backgroundColor: colors.grisFond },
+  tag: {
+    fontFamily: fonts.monoBold,
+    fontSize: 11,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    width: 72,
+    textAlign: 'center',
+  },
+  tagReady: { backgroundColor: colors.encre, color: colors.papier },
+  tagWait: { borderWidth: 1, borderColor: colors.grisTexte, color: colors.grisTexte },
+  grow: { flex: 1, gap: 2 },
+  label: {
+    fontFamily: fonts.monoMedium,
+    fontSize: 13,
+    color: colors.encre,
+    textTransform: 'uppercase',
+  },
+  meta: { fontFamily: fonts.mono, fontSize: 12, color: colors.grisTexte },
+  error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
+})

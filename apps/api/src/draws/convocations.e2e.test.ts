@@ -124,5 +124,23 @@ describe.skipIf(!hasDatabase)('Convocations (base du seed)', () => {
       ((await (await fetch(`${base}/public/convocations/${id}`)).json()) as { changed: boolean })
         .changed,
     ).toBe(true)
+
+    // Lancement sur une piste : en cours, piste occupée refusée pour un autre match
+    const v2 = (await req('/schedule')).body as ScheduleView
+    const [a, b] = v2.matches.filter((m) => m.after.length === 0)
+    const start = (m: typeof a) =>
+      fetch(`${base}/tournaments/${tournamentId}/matches/${m?.id}/start`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-dev-user-id': 'jap-demo' },
+        body: JSON.stringify({
+          version: m?.version,
+          operationId: `start-${m?.id}`,
+          courtId: court.id,
+        }),
+      })
+    const started = await start(a)
+    expect(started.status).toBe(201)
+    expect(await started.json()).toMatchObject({ status: 'IN_PROGRESS' })
+    expect((await start(b)).status).toBe(409)
   })
 })

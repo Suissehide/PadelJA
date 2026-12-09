@@ -10,6 +10,7 @@ import type {
   forfeitSchema,
   matchOperationSchema,
   setMatchScoreSchema,
+  startMatchSchema,
   walkoverSchema,
 } from '@padelja/shared'
 import type { z } from 'zod'
@@ -120,6 +121,46 @@ export class MatchesService {
         }
       },
     )
+  }
+
+  /** Lance le match sur une piste : en cours, heure réelle de début. */
+  async start(
+    tournamentId: string,
+    matchId: string,
+    userId: string,
+    input: z.infer<typeof startMatchSchema>,
+  ) {
+    const court = await this.prisma.court.findFirst({
+      where: {
+        id: input.courtId,
+        OR: [
+          { tournaments: { some: { id: tournamentId } } },
+          { club: { tournaments: { some: { id: tournamentId } } } },
+        ],
+      },
+    })
+    if (!court) throw new NotFoundException({ code: 'NOT_FOUND', message: 'Piste introuvable' })
+    const busy = await this.prisma.match.findFirst({
+      where: {
+        courtId: input.courtId,
+        status: 'IN_PROGRESS',
+        stage: { event: { tournamentId } },
+        NOT: { id: matchId },
+      },
+    })
+    if (busy)
+      throw new ConflictException({
+        code: 'COURT_BUSY',
+        message: 'Un match est déjà en cours sur cette piste',
+      })
+    return this.apply(tournamentId, matchId, userId, input, 'STARTED', (m) => {
+      if (!(['PENDING', 'READY', 'CALLED'] as string[]).includes(m.status))
+        throw new ConflictException({
+          code: 'ALREADY_STARTED',
+          message: 'Match déjà lancé ou terminé',
+        })
+      return { status: 'IN_PROGRESS', courtId: input.courtId, startedAt: new Date() }
+    })
   }
 
   /** W.O., abandon (score partiel conservé) ou disqualification, avec motif pour le rapport du JA. */

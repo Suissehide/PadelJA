@@ -9,6 +9,7 @@ import {
   matchOperationSchema,
   matchSchema,
   setMatchScoreSchema,
+  startMatchSchema,
   walkoverSchema,
 } from '@padelja/shared'
 import { z } from 'zod'
@@ -76,6 +77,18 @@ export class MatchesController {
     @ZodBody(setMatchScoreSchema) body: z.infer<typeof setMatchScoreSchema>,
   ) {
     return this.matches.setScore(tournamentId, matchId, user.id, body)
+  }
+
+  /** Lancement sur une piste libre (file de lancement). */
+  @Post('start')
+  @ZodResponse(matchSchema, 201)
+  start(
+    @Param('tournamentId') tournamentId: string,
+    @Param('matchId') matchId: string,
+    @CurrentUser() user: AuthUser,
+    @ZodBody(startMatchSchema) body: z.infer<typeof startMatchSchema>,
+  ) {
+    return this.matches.start(tournamentId, matchId, user.id, body)
   }
 
   /** W.O., abandon ou disqualification, avec motif (justifié ou non). */

@@ -65,6 +65,9 @@ export const walkoverSchema = z.object({
 /** Match non disputé (météo, incident) ou annulation d'un résultat / W.O. : retour à « à jouer ». */
 export const matchOperationSchema = z.object(operation)
 
+/** Lancement d'un match sur une piste. */
+export const startMatchSchema = z.object({ ...operation, courtId: z.string() })
+
 /** Forfait d'une paire pour la suite de l'épreuve. */
 export const forfeitSchema = z.object({
   teamId: z.string(),

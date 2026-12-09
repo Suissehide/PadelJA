@@ -16,6 +16,9 @@ export const scheduleMatchSchema = z.object({
   scheduledAt: z.iso.datetime().nullable(),
   /** Heure réelle de début (match lancé). */
   startedAt: z.iso.datetime().nullable(),
+  finishedAt: z.iso.datetime().nullable(),
+  /** Version du match (contrôle des saisies concurrentes). */
+  version: z.number().int(),
   locked: z.boolean(),
   /** Matchs à terminer avant (tour précédent, poules avant le tableau). */
   after: z.array(z.string()),
