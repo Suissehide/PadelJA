@@ -7,6 +7,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { operationId } from '@/components/ScoreEntry'
 import { api, errorMessage } from '@/lib/api'
+import { useLive } from '@/lib/live'
 
 const minutes = (iso: string | null) => (iso ? Date.parse(iso) / 60_000 : null)
 
@@ -45,10 +46,11 @@ export default function CourtsScreen() {
   }, [id])
   useEffect(() => {
     load()
-    // ponytail: rafraîchissement toutes les 15 s en attendant le temps réel (PJA-41)
-    const timer = setInterval(load, 15_000)
+    // Durées écoulées et repos : l'horloge avance même sans événement
+    const timer = setInterval(() => setNow(Date.now()), 30_000)
     return () => clearInterval(timer)
   }, [load])
+  useLive(id, 'ja', load)
 
   /** Lance un match ; repos FFT insuffisant : confirmation explicite, tracée dans le journal. */
   async function start(matchId: string, courtId: string, q: QueueItem | undefined, force = false) {

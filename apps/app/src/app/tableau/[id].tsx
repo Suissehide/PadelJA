@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { formatScore, ScoreEntry } from '@/components/ScoreEntry'
 import { api, errorMessage } from '@/lib/api'
+import { useLive } from '@/lib/live'
 
 type Format = 'TMC' | 'TDL' | 'TEE'
 const FORMATS: { value: Format; label: string }[] = [
@@ -39,6 +40,8 @@ export default function DrawScreen() {
   useEffect(() => {
     load()
   }, [load])
+  // Scores saisis sur un autre appareil
+  useLive(tournamentId, 'ja', load)
 
   async function generate() {
     const res = await api.POST('/tournaments/{tournamentId}/events/{eventId}/draw', {

@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common'
 import { type ConvocationTeam, convocationText } from '@padelja/shared'
 import { loadEnv } from '../config/env'
+import { LiveGateway } from '../live/live.gateway'
 import { MailService } from '../mail/mail.service'
 import { PrismaService } from '../prisma/prisma.service'
 import { ScheduleService } from './schedule.service'
@@ -15,6 +16,7 @@ export class ConvocationsService {
     private readonly prisma: PrismaService,
     private readonly schedule: ScheduleService,
     private readonly mail: MailService,
+    private readonly live: LiveGateway,
   ) {}
 
   async list(tournamentId: string) {
@@ -128,6 +130,7 @@ export class ConvocationsService {
         details: { channel, teams: sent.length },
       },
     })
+    this.live.publish(tournamentId, 'convocation', undefined, true)
     return { sent }
   }
 
@@ -146,6 +149,7 @@ export class ConvocationsService {
         details: { teamId },
       },
     })
+    this.live.publish(tournamentId, 'checkin', undefined, true)
     return this.list(tournamentId)
   }
 
@@ -153,8 +157,10 @@ export class ConvocationsService {
   async read(id: string) {
     const c = await this.prisma.convocation.findUnique({ where: { id } })
     if (!c) throw new NotFoundException({ code: 'NOT_FOUND', message: 'Convocation introuvable' })
-    if (!c.readAt)
+    if (!c.readAt) {
       await this.prisma.convocation.update({ where: { id }, data: { readAt: new Date() } })
+      this.live.publish(c.tournamentId, 'convocation', undefined, true)
+    }
     // ponytail: recharge tout le planning du tournoi pour une paire ; à cibler si la page est très consultée
     const { tournament, teams } = await this.list(c.tournamentId)
     const tm = teams.find((x) => x.teamId === c.teamId)

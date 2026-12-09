@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { api, errorMessage } from '@/lib/api'
+import { useLive } from '@/lib/live'
 import { openWhatsApp } from '@/lib/whatsapp'
 
 const hhmm = (iso: string) =>
@@ -32,6 +33,7 @@ export default function CheckInScreen() {
     const timer = setInterval(() => setNow(Date.now()), 30_000)
     return () => clearInterval(timer)
   }, [load])
+  useLive(id, 'ja', load)
 
   async function toggle(t: ConvocationTeam, present: boolean) {
     const res = await api.POST('/tournaments/{tournamentId}/convocations/check-in', {

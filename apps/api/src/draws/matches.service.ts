@@ -15,6 +15,7 @@ import type {
 } from '@padelja/shared'
 import type { z } from 'zod'
 import type { Prisma } from '../generated/prisma/client'
+import { LiveGateway } from '../live/live.gateway'
 import { PrismaService } from '../prisma/prisma.service'
 import { BracketsService } from './brackets.service'
 
@@ -28,6 +29,7 @@ export class MatchesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly brackets: BracketsService,
+    private readonly live: LiveGateway,
   ) {}
 
   private async find(tournamentId: string, matchId: string) {
@@ -92,6 +94,15 @@ export class MatchesService {
       })
       if (match.stage.type !== 'POOL') await this.brackets.propagate(tx, match.stageId)
     })
+    this.live.publish(
+      tournamentId,
+      update.status === 'IN_PROGRESS'
+        ? 'match.started'
+        : update.status === 'READY'
+          ? 'schedule.changed'
+          : 'match.finished',
+      matchId,
+    )
     return this.dto(await this.find(tournamentId, matchId))
   }
 
@@ -315,6 +326,7 @@ export class MatchesService {
         data: { tournamentId, userId, action: 'team.forfeited', details: { eventId, ...input } },
       })
     })
+    this.live.publish(tournamentId, 'match.finished')
     return { walkovers: (await count()) - before }
   }
 

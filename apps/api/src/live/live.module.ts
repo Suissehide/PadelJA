@@ -1,4 +1,6 @@
-import { Module } from '@nestjs/common'
+import { Global, Module } from '@nestjs/common'
+import { LiveGateway } from './live.gateway'
 
-@Module({})
+@Global()
+@Module({ providers: [LiveGateway], exports: [LiveGateway] })
 export class LiveModule {}

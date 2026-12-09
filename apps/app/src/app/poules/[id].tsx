@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { ScoreEntry } from '@/components/ScoreEntry'
 import { api, errorMessage } from '@/lib/api'
+import { useLive } from '@/lib/live'
 
 type Pool = PoolsView['pools'][number]
 const DONE = new Set(['FINISHED', 'WALKOVER'])
@@ -31,6 +32,8 @@ export default function PoolsScreen() {
   useEffect(() => {
     load()
   }, [load])
+  // Scores saisis sur un autre appareil
+  useLive(tournamentId, 'ja', load)
 
   async function generate() {
     const res = await api.POST('/tournaments/{tournamentId}/events/{eventId}/pools', {

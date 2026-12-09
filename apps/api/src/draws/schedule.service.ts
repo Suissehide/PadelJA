@@ -8,6 +8,7 @@ import {
   type Source,
 } from '@padelja/fft-rules'
 import type { ScheduleMatch } from '@padelja/shared'
+import { LiveGateway } from '../live/live.gateway'
 import { PrismaService } from '../prisma/prisma.service'
 import { type BracketLayout, templateKeys } from './brackets.service'
 import { ORDER_STEP } from './pools.service'
@@ -18,7 +19,10 @@ const day = (d: Date) => d.toISOString().slice(0, 10)
 /** Données du planning (toutes épreuves) : le calcul se fait côté app avec @padelja/scheduler, hors ligne. */
 @Injectable()
 export class ScheduleService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly live: LiveGateway,
+  ) {}
 
   async view(tournamentId: string) {
     const t = await this.prisma.tournament.findUnique({
@@ -155,6 +159,7 @@ export class ScheduleService {
         },
       }),
     ])
+    this.live.publish(tournamentId, 'schedule.changed')
     return this.view(tournamentId)
   }
 }

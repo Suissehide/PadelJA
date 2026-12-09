@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { api, errorMessage } from '@/lib/api'
+import { useLive } from '@/lib/live'
 import { openWhatsApp } from '@/lib/whatsapp'
 
 const STATUS = {
@@ -34,6 +35,7 @@ export default function ConvocationsScreen() {
   useEffect(() => {
     load()
   }, [load])
+  useLive(id, 'ja', load)
 
   async function send(teamIds: string[], channel: 'EMAIL' | 'WHATSAPP') {
     const res = await api.POST('/tournaments/{tournamentId}/convocations', {
