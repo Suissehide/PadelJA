@@ -3198,6 +3198,14 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "drawSeed": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "seededAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "registrations": {
                       "type": "array",
                       "items": {
@@ -3230,6 +3238,12 @@
                             "maximum": 9007199254740991
                           },
                           "waitlistRank": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "seed": {
                             "nullable": true,
                             "type": "integer",
                             "minimum": -9007199254740991,
@@ -3299,6 +3313,7 @@
                           "weight",
                           "wildcardNumber",
                           "waitlistRank",
+                          "seed",
                           "source",
                           "players"
                         ]
@@ -3310,6 +3325,8 @@
                     "maxTeams",
                     "blockedSpots",
                     "freeSpots",
+                    "drawSeed",
+                    "seededAt",
                     "registrations"
                   ]
                 }
@@ -3493,6 +3510,14 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "drawSeed": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "seededAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "registrations": {
                       "type": "array",
                       "items": {
@@ -3525,6 +3550,12 @@
                             "maximum": 9007199254740991
                           },
                           "waitlistRank": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "seed": {
                             "nullable": true,
                             "type": "integer",
                             "minimum": -9007199254740991,
@@ -3594,6 +3625,7 @@
                           "weight",
                           "wildcardNumber",
                           "waitlistRank",
+                          "seed",
                           "source",
                           "players"
                         ]
@@ -3605,6 +3637,445 @@
                     "maxTeams",
                     "blockedSpots",
                     "freeSpots",
+                    "drawSeed",
+                    "seededAt",
+                    "registrations"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "registrations"
+        ]
+      }
+    },
+    "/tournaments/{tournamentId}/events/{eventId}/registrations/seeding": {
+      "post": {
+        "operationId": "RegistrationsController_seed",
+        "parameters": [
+          {
+            "name": "tournamentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ncRankMen": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true,
+                    "maximum": 9007199254740991
+                  },
+                  "ncRankWomen": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true,
+                    "maximum": 9007199254740991
+                  },
+                  "seed": {
+                    "type": "string",
+                    "minLength": 4,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "ncRankMen",
+                  "ncRankWomen"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "eventId": {
+                      "type": "string"
+                    },
+                    "maxTeams": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "blockedSpots": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "freeSpots": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "drawSeed": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "seededAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "registrations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "CONFIRMED",
+                              "QUALIFYING",
+                              "WAITLIST",
+                              "WITHDRAWN",
+                              "WILDCARD",
+                              "PENDING_VALIDATION"
+                            ]
+                          },
+                          "weight": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "wildcardNumber": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "waitlistRank": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "seed": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "MANUAL",
+                              "MOJA",
+                              "TENUP",
+                              "ONLINE"
+                            ]
+                          },
+                          "players": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "licence": {
+                                  "type": "string"
+                                },
+                                "firstName": {
+                                  "type": "string"
+                                },
+                                "lastName": {
+                                  "type": "string"
+                                },
+                                "sex": {
+                                  "type": "string",
+                                  "enum": [
+                                    "M",
+                                    "F"
+                                  ]
+                                },
+                                "birthYear": {
+                                  "nullable": true,
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "ranking": {
+                                  "nullable": true,
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "licence",
+                                "firstName",
+                                "lastName",
+                                "sex",
+                                "birthYear",
+                                "ranking"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "status",
+                          "weight",
+                          "wildcardNumber",
+                          "waitlistRank",
+                          "seed",
+                          "source",
+                          "players"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "eventId",
+                    "maxTeams",
+                    "blockedSpots",
+                    "freeSpots",
+                    "drawSeed",
+                    "seededAt",
+                    "registrations"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "registrations"
+        ]
+      }
+    },
+    "/tournaments/{tournamentId}/events/{eventId}/registrations/seeding/swap": {
+      "post": {
+        "operationId": "RegistrationsController_swap",
+        "parameters": [
+          {
+            "name": "tournamentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "string"
+                  },
+                  "b": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "a",
+                  "b",
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "eventId": {
+                      "type": "string"
+                    },
+                    "maxTeams": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "blockedSpots": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "freeSpots": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "drawSeed": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "seededAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "registrations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "CONFIRMED",
+                              "QUALIFYING",
+                              "WAITLIST",
+                              "WITHDRAWN",
+                              "WILDCARD",
+                              "PENDING_VALIDATION"
+                            ]
+                          },
+                          "weight": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "wildcardNumber": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "waitlistRank": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "seed": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "MANUAL",
+                              "MOJA",
+                              "TENUP",
+                              "ONLINE"
+                            ]
+                          },
+                          "players": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "licence": {
+                                  "type": "string"
+                                },
+                                "firstName": {
+                                  "type": "string"
+                                },
+                                "lastName": {
+                                  "type": "string"
+                                },
+                                "sex": {
+                                  "type": "string",
+                                  "enum": [
+                                    "M",
+                                    "F"
+                                  ]
+                                },
+                                "birthYear": {
+                                  "nullable": true,
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "ranking": {
+                                  "nullable": true,
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "licence",
+                                "firstName",
+                                "lastName",
+                                "sex",
+                                "birthYear",
+                                "ranking"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "status",
+                          "weight",
+                          "wildcardNumber",
+                          "waitlistRank",
+                          "seed",
+                          "source",
+                          "players"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "eventId",
+                    "maxTeams",
+                    "blockedSpots",
+                    "freeSpots",
+                    "drawSeed",
+                    "seededAt",
                     "registrations"
                   ]
                 }
@@ -3733,6 +4204,14 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "drawSeed": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "seededAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "registrations": {
                       "type": "array",
                       "items": {
@@ -3765,6 +4244,12 @@
                             "maximum": 9007199254740991
                           },
                           "waitlistRank": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "seed": {
                             "nullable": true,
                             "type": "integer",
                             "minimum": -9007199254740991,
@@ -3834,6 +4319,7 @@
                           "weight",
                           "wildcardNumber",
                           "waitlistRank",
+                          "seed",
                           "source",
                           "players"
                         ]
@@ -3845,6 +4331,8 @@
                     "maxTeams",
                     "blockedSpots",
                     "freeSpots",
+                    "drawSeed",
+                    "seededAt",
                     "registrations"
                   ]
                 }
@@ -3936,6 +4424,14 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "drawSeed": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "seededAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "registrations": {
                       "type": "array",
                       "items": {
@@ -3968,6 +4464,12 @@
                             "maximum": 9007199254740991
                           },
                           "waitlistRank": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "seed": {
                             "nullable": true,
                             "type": "integer",
                             "minimum": -9007199254740991,
@@ -4037,6 +4539,7 @@
                           "weight",
                           "wildcardNumber",
                           "waitlistRank",
+                          "seed",
                           "source",
                           "players"
                         ]
@@ -4048,6 +4551,8 @@
                     "maxTeams",
                     "blockedSpots",
                     "freeSpots",
+                    "drawSeed",
+                    "seededAt",
                     "registrations"
                   ]
                 }
@@ -4131,6 +4636,14 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "drawSeed": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "seededAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "registrations": {
                       "type": "array",
                       "items": {
@@ -4163,6 +4676,12 @@
                             "maximum": 9007199254740991
                           },
                           "waitlistRank": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "seed": {
                             "nullable": true,
                             "type": "integer",
                             "minimum": -9007199254740991,
@@ -4232,6 +4751,7 @@
                           "weight",
                           "wildcardNumber",
                           "waitlistRank",
+                          "seed",
                           "source",
                           "players"
                         ]
@@ -4243,6 +4763,8 @@
                     "maxTeams",
                     "blockedSpots",
                     "freeSpots",
+                    "drawSeed",
+                    "seededAt",
                     "registrations"
                   ]
                 }

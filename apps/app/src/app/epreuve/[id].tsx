@@ -117,6 +117,8 @@ export default function EventScreen() {
   const [status, setStatus] = useState<ManualStatus>('CONFIRMED')
   const [pair, setPair] = useState<PlayerForm[]>([empty('M'), empty('M')])
   const [error, setError] = useState<string | null>(null)
+  const [nc, setNc] = useState({ men: '', women: '' })
+  const [swap, setSwap] = useState({ with: '', reason: '' })
   const path = { tournamentId, eventId: id }
   const event = tournament?.events.find((e) => e.id === id)
 
@@ -209,6 +211,27 @@ export default function EventScreen() {
       ),
     )
 
+  async function seed() {
+    apply(
+      await api.POST('/tournaments/{tournamentId}/events/{eventId}/registrations/seeding', {
+        params: { path },
+        body: { ncRankMen: Number(nc.men), ncRankWomen: Number(nc.women || nc.men) },
+      }),
+    )
+  }
+
+  async function swapWith(r: RegistrationDetail) {
+    const other = list?.registrations.find((x) => x.seed === Number(swap.with))
+    if (!other) return setError(`Aucune paire au rang ${swap.with}`)
+    const ok = apply(
+      await api.POST('/tournaments/{tournamentId}/events/{eventId}/registrations/seeding/swap', {
+        params: { path },
+        body: { a: r.id, b: other.id, reason: swap.reason },
+      }),
+    )
+    if (ok) setSwap({ with: '', reason: '' })
+  }
+
   async function block(delta: number) {
     if (!list) return
     const { error: failure } = await api.PATCH('/tournaments/{tournamentId}/events/{eventId}', {
@@ -256,6 +279,34 @@ export default function EventScreen() {
           <Button label="+" variant="contour" onPress={() => block(1)} />
         </View>
 
+        <Text style={styles.section}>ORDRE D’ENTRÉE ET TÊTES DE SÉRIE</Text>
+        <Text style={styles.meta}>
+          {list.drawSeed
+            ? `Calculé le ${new Date(list.seededAt ?? '').toLocaleString('fr-FR')} · graine ${list.drawSeed} (rejouable)`
+            : 'Pas encore calculé. Rangs des non-classés : indiqués par MOJA.'}
+        </Text>
+        <View style={styles.inline}>
+          <View style={styles.grow}>
+            <Field
+              label="Rang NC Messieurs"
+              value={nc.men}
+              onChangeText={(v) => setNc({ ...nc, men: v })}
+              keyboardType="number-pad"
+              placeholder="13026"
+            />
+          </View>
+          <View style={styles.grow}>
+            <Field
+              label="Rang NC Dames"
+              value={nc.women}
+              onChangeText={(v) => setNc({ ...nc, women: v })}
+              keyboardType="number-pad"
+              placeholder="4501"
+            />
+          </View>
+          <Button label="Calculer" variant="contour" onPress={seed} disabled={!nc.men} />
+        </View>
+
         <Text style={styles.section}>INSCRITS</Text>
         {active.map((r) => (
           <View key={r.id}>
@@ -269,7 +320,10 @@ export default function EventScreen() {
                   </Text>
                 ))}
               </View>
-              <Text style={styles.weight}>{r.weight ?? '—'}</Text>
+              <View style={styles.right}>
+                <Text style={styles.weight}>{r.weight ?? '—'}</Text>
+                {r.seed ? <Text style={styles.meta}>n° {r.seed}</Text> : null}
+              </View>
             </Pressable>
             {open === r.id ? (
               <View style={styles.panel}>
@@ -292,6 +346,26 @@ export default function EventScreen() {
                     />
                   </View>
                 ))}
+                {r.seed ? (
+                  <View style={styles.inline}>
+                    <View style={styles.small}>
+                      <Field
+                        label="Échanger avec le n°"
+                        value={swap.with}
+                        onChangeText={(v) => setSwap({ ...swap, with: v })}
+                        keyboardType="number-pad"
+                      />
+                    </View>
+                    <View style={styles.grow}>
+                      <Field
+                        label="Motif"
+                        value={swap.reason}
+                        onChangeText={(v) => setSwap({ ...swap, reason: v })}
+                      />
+                    </View>
+                    <Button label="Échanger" variant="contour" onPress={() => swapWith(r)} />
+                  </View>
+                ) : null}
                 <Button
                   label="Désister la paire"
                   variant="discret"
@@ -381,6 +455,8 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   weight: { fontFamily: fonts.display, fontSize: 22, color: colors.encre },
+  right: { alignItems: 'flex-end' },
+  small: { width: 140 },
   panel: {
     gap: 10,
     padding: 12,

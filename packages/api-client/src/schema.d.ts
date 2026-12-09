@@ -340,6 +340,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tournaments/{tournamentId}/events/{eventId}/registrations/seeding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RegistrationsController_seed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tournaments/{tournamentId}/events/{eventId}/registrations/seeding/swap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RegistrationsController_swap"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tournaments/{tournamentId}/events/{eventId}/registrations/{registrationId}/players/{position}": {
         parameters: {
             query?: never;
@@ -1616,6 +1648,8 @@ export interface operations {
                         maxTeams: number;
                         blockedSpots: number;
                         freeSpots: number;
+                        drawSeed: string | null;
+                        seededAt: string | null;
                         registrations: {
                             id: string;
                             /** @enum {string} */
@@ -1623,6 +1657,7 @@ export interface operations {
                             weight: number | null;
                             wildcardNumber: number | null;
                             waitlistRank: number | null;
+                            seed: number | null;
                             /** @enum {string} */
                             source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
                             players: {
@@ -1694,6 +1729,8 @@ export interface operations {
                         maxTeams: number;
                         blockedSpots: number;
                         freeSpots: number;
+                        drawSeed: string | null;
+                        seededAt: string | null;
                         registrations: {
                             id: string;
                             /** @enum {string} */
@@ -1701,6 +1738,123 @@ export interface operations {
                             weight: number | null;
                             wildcardNumber: number | null;
                             waitlistRank: number | null;
+                            seed: number | null;
+                            /** @enum {string} */
+                            source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
+                            players: {
+                                id: string;
+                                licence: string;
+                                firstName: string;
+                                lastName: string;
+                                /** @enum {string} */
+                                sex: "M" | "F";
+                                birthYear: number | null;
+                                ranking: number | null;
+                            }[];
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    RegistrationsController_seed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    ncRankMen: number;
+                    ncRankWomen: number;
+                    seed?: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        eventId: string;
+                        maxTeams: number;
+                        blockedSpots: number;
+                        freeSpots: number;
+                        drawSeed: string | null;
+                        seededAt: string | null;
+                        registrations: {
+                            id: string;
+                            /** @enum {string} */
+                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                            weight: number | null;
+                            wildcardNumber: number | null;
+                            waitlistRank: number | null;
+                            seed: number | null;
+                            /** @enum {string} */
+                            source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
+                            players: {
+                                id: string;
+                                licence: string;
+                                firstName: string;
+                                lastName: string;
+                                /** @enum {string} */
+                                sex: "M" | "F";
+                                birthYear: number | null;
+                                ranking: number | null;
+                            }[];
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    RegistrationsController_swap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    a: string;
+                    b: string;
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        eventId: string;
+                        maxTeams: number;
+                        blockedSpots: number;
+                        freeSpots: number;
+                        drawSeed: string | null;
+                        seededAt: string | null;
+                        registrations: {
+                            id: string;
+                            /** @enum {string} */
+                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                            weight: number | null;
+                            wildcardNumber: number | null;
+                            waitlistRank: number | null;
+                            seed: number | null;
                             /** @enum {string} */
                             source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
                             players: {
@@ -1757,6 +1911,8 @@ export interface operations {
                         maxTeams: number;
                         blockedSpots: number;
                         freeSpots: number;
+                        drawSeed: string | null;
+                        seededAt: string | null;
                         registrations: {
                             id: string;
                             /** @enum {string} */
@@ -1764,6 +1920,7 @@ export interface operations {
                             weight: number | null;
                             wildcardNumber: number | null;
                             waitlistRank: number | null;
+                            seed: number | null;
                             /** @enum {string} */
                             source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
                             players: {
@@ -1812,6 +1969,8 @@ export interface operations {
                         maxTeams: number;
                         blockedSpots: number;
                         freeSpots: number;
+                        drawSeed: string | null;
+                        seededAt: string | null;
                         registrations: {
                             id: string;
                             /** @enum {string} */
@@ -1819,6 +1978,7 @@ export interface operations {
                             weight: number | null;
                             wildcardNumber: number | null;
                             waitlistRank: number | null;
+                            seed: number | null;
                             /** @enum {string} */
                             source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
                             players: {
@@ -1867,6 +2027,8 @@ export interface operations {
                         maxTeams: number;
                         blockedSpots: number;
                         freeSpots: number;
+                        drawSeed: string | null;
+                        seededAt: string | null;
                         registrations: {
                             id: string;
                             /** @enum {string} */
@@ -1874,6 +2036,7 @@ export interface operations {
                             weight: number | null;
                             wildcardNumber: number | null;
                             waitlistRank: number | null;
+                            seed: number | null;
                             /** @enum {string} */
                             source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
                             players: {

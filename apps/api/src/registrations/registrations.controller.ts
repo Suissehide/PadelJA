@@ -7,6 +7,9 @@ import {
   eventRegistrationsSchema,
   type PlayerInput,
   playerInputSchema,
+  type SeedingInput,
+  seedingSchema,
+  swapSeedsSchema,
   withdrawSchema,
 } from '@padelja/shared'
 import type { z } from 'zod'
@@ -37,6 +40,31 @@ export class RegistrationsController {
     @ZodBody(createRegistrationSchema) body: CreateRegistrationInput,
   ) {
     return this.registrations.create(tournamentId, eventId, user.id, body)
+  }
+
+  /** Poids FFT et ordre d'entrée (têtes de série) ; graine aléatoire enregistrée, ou imposée pour rejouer. */
+  @Post('seeding')
+  @TournamentRoles('JAP')
+  @ZodResponse(eventRegistrationsSchema, 201)
+  seed(
+    @Param('tournamentId') tournamentId: string,
+    @Param('eventId') eventId: string,
+    @CurrentUser() user: AuthUser,
+    @ZodBody(seedingSchema) body: SeedingInput,
+  ) {
+    return this.registrations.seed(tournamentId, eventId, user.id, body)
+  }
+
+  @Post('seeding/swap')
+  @TournamentRoles('JAP')
+  @ZodResponse(eventRegistrationsSchema, 201)
+  swap(
+    @Param('tournamentId') tournamentId: string,
+    @Param('eventId') eventId: string,
+    @CurrentUser() user: AuthUser,
+    @ZodBody(swapSeedsSchema) body: z.infer<typeof swapSeedsSchema>,
+  ) {
+    return this.registrations.swapSeeds(tournamentId, eventId, user.id, body.a, body.b, body.reason)
   }
 
   /** Corriger le joueur 1 ou 2, ou le remplacer (changement de partenaire). */

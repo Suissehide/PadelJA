@@ -1,15 +1,18 @@
+import { randomBytes } from 'node:crypto'
 import {
   BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common'
+import { entryOrder, teamWeight } from '@padelja/fft-rules'
 import {
   type CreateRegistrationInput,
   canEditEvents,
   type ManualStatus,
   type PlayerInput,
   pairWeight,
+  type SeedingInput,
   wildcardNumbers,
 } from '@padelja/shared'
 import type { Prisma, RegistrationStatus } from '../generated/prisma/client'
@@ -18,7 +21,7 @@ import { PrismaService } from '../prisma/prisma.service'
 const MAIN: RegistrationStatus[] = ['CONFIRMED', 'WILDCARD']
 const ORDER: Record<RegistrationStatus, number> = {
   CONFIRMED: 0,
-  WILDCARD: 1,
+  WILDCARD: 0,
   QUALIFYING: 2,
   WAITLIST: 3,
   PENDING_VALIDATION: 4,
@@ -55,6 +58,7 @@ export class RegistrationsService {
     regs.sort(
       (a, b) =>
         ORDER[a.status] - ORDER[b.status] ||
+        (a.seed ?? 0) - (b.seed ?? 0) ||
         (a.waitlistRank ?? 0) - (b.waitlistRank ?? 0) ||
         (a.weight ?? Number.POSITIVE_INFINITY) - (b.weight ?? Number.POSITIVE_INFINITY),
     )
@@ -63,12 +67,15 @@ export class RegistrationsService {
       maxTeams: event.maxTeams,
       blockedSpots: event.blockedSpots,
       freeSpots: Math.max(0, event.maxTeams - event.blockedSpots - inMain),
+      drawSeed: event.drawSeed,
+      seededAt: event.seededAt?.toISOString() ?? null,
       registrations: regs.map((r) => ({
         id: r.id,
         status: r.status,
         weight: r.weight,
         wildcardNumber: r.wildcardNumber,
         waitlistRank: r.waitlistRank,
+        seed: r.seed,
         source: r.source,
         players: r.team.members.map(({ player: p }) => ({
           id: p.id,
@@ -241,6 +248,86 @@ export class RegistrationsService {
       from: reg.status,
       players: reg.team.members.map((m) => playerName(m.player)),
       promoted: next?.id ?? null,
+    })
+    return this.list(tournamentId, eventId)
+  }
+
+  // ---------- Poids, ordre d'entrée, têtes de série ----------
+
+  /**
+   * Poids FFT de toutes les paires (NC au rang indiqué, joueuses converties en épreuve Messieurs),
+   * puis ordre d'entrée 1 à N du tableau final, égalités tirées au sort avec une graine enregistrée.
+   */
+  async seed(tournamentId: string, eventId: string, userId: string, input: SeedingInput) {
+    await this.editable(tournamentId)
+    const event = await this.event(tournamentId, eventId)
+    const nc = { men: input.ncRankMen, women: input.ncRankWomen }
+    const seed = input.seed ?? randomBytes(6).toString('hex')
+    const regs = await this.prisma.registration.findMany({
+      where: { eventId, status: { not: 'WITHDRAWN' } },
+      include: withPlayers,
+    })
+    const weighted = regs.map((r) => ({
+      id: r.id,
+      status: r.status,
+      weight: teamWeight(
+        r.team.members.map((m) => m.player),
+        event.gender,
+        nc,
+      ),
+    }))
+    const order = entryOrder(
+      weighted.filter((r) => MAIN.includes(r.status)),
+      seed,
+    )
+    const rank = new Map(order.map((r, i) => [r.id, i + 1]))
+    await this.prisma.$transaction([
+      ...weighted.map((r) =>
+        this.prisma.registration.update({
+          where: { id: r.id },
+          data: { weight: r.weight, seed: rank.get(r.id) ?? null },
+        }),
+      ),
+      this.prisma.event.update({
+        where: { id: eventId },
+        data: { drawSeed: seed, seededAt: new Date() },
+      }),
+    ])
+    await this.renumber(eventId)
+    await this.log(tournamentId, userId, 'seeding', {
+      eventId,
+      seed,
+      ncRanks: nc,
+      order: order.map((r) => ({ registrationId: r.id, weight: r.weight })),
+    })
+    return this.list(tournamentId, eventId)
+  }
+
+  /** Échange manuel de deux rangs d'entrée, avec motif, journalisé. */
+  async swapSeeds(
+    tournamentId: string,
+    eventId: string,
+    userId: string,
+    a: string,
+    b: string,
+    reason: string,
+  ) {
+    await this.editable(tournamentId)
+    const [ra, rb] = await Promise.all([
+      this.registration(tournamentId, eventId, a),
+      this.registration(tournamentId, eventId, b),
+    ])
+    if (ra.seed === null || rb.seed === null)
+      throw conflict('NOT_SEEDED', 'Calcule d’abord l’ordre d’entrée de l’épreuve')
+    await this.prisma.$transaction([
+      this.prisma.registration.update({ where: { id: a }, data: { seed: rb.seed } }),
+      this.prisma.registration.update({ where: { id: b }, data: { seed: ra.seed } }),
+    ])
+    await this.log(tournamentId, userId, 'seeding.swap', {
+      eventId,
+      reason,
+      a: { registrationId: a, from: ra.seed, to: rb.seed },
+      b: { registrationId: b, from: rb.seed, to: ra.seed },
     })
     return this.list(tournamentId, eventId)
   }

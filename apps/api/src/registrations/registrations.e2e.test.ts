@@ -144,6 +144,54 @@ describe.skipIf(!hasDatabase)('Paires saisies à la main (base du seed)', () => 
     expect(partner.after).not.toBe(partner.before)
   })
 
+  it('ordre d’entrée : poids FFT (NC au rang indiqué), graine rejouable, échange journalisé', async () => {
+    // Épreuve complète : la paire avec un NC part en attente, son poids est calculé quand même
+    await add('WAITLIST', null, 100)
+    const first = await call(
+      '/registrations/seeding',
+      'POST',
+      { ncRankMen: 13_026, ncRankWomen: 4_501 },
+      'jap-demo',
+    )
+    expect(first.status).toBe(201)
+    const seed = (first.body as unknown as { drawSeed: string }).drawSeed
+    expect(seed).toBeTruthy()
+    const main = (b: List) =>
+      b.registrations.filter((r) => r.status === 'CONFIRMED' || r.status === 'WILDCARD')
+    const nc = first.body.registrations.find((r) => r.weight === 13_126)
+    expect(nc).toBeDefined()
+    const order = main(first.body).map((r) => r.id)
+    const replay = await call(
+      '/registrations/seeding',
+      'POST',
+      { ncRankMen: 13_026, ncRankWomen: 4_501, seed },
+      'jap-demo',
+    )
+    expect(main(replay.body).map((r) => r.id)).toEqual(order)
+    expect(
+      (await call('/registrations/seeding', 'POST', { ncRankMen: 1, ncRankWomen: 1 })).status,
+    ).toBe(403)
+
+    const [a, b] = order
+    const swapped = await call(
+      '/registrations/seeding/swap',
+      'POST',
+      { a, b, reason: 'Erreur de classement MOJA' },
+      'jap-demo',
+    )
+    expect(
+      main(swapped.body)
+        .map((r) => r.id)
+        .slice(0, 2),
+    ).toEqual([b, a])
+    const log = await prisma.tournamentLog.findFirst({
+      where: { tournamentId, action: 'seeding.swap' },
+    })
+    expect((log?.details as { reason?: string } | undefined)?.reason).toBe(
+      'Erreur de classement MOJA',
+    )
+  })
+
   it('après publication des tableaux : plus de modification ici', async () => {
     for (const status of ['REGISTRATION_OPEN', 'REGISTRATION_CLOSED', 'DRAWS_PUBLISHED'])
       await fetch(`${base}/tournaments/${tournamentId}/status`, {

@@ -51,6 +51,8 @@ export const registrationDetailSchema = z.object({
   weight: z.number().int().nullable(),
   wildcardNumber: z.number().int().nullable(),
   waitlistRank: z.number().int().nullable(),
+  /** Rang d'entrée 1 à N par poids (tableau final) ; les premiers sont têtes de série. */
+  seed: z.number().int().nullable(),
   source: dataSourceSchema,
   players: z.array(registrationPlayerSchema),
 })
@@ -61,7 +63,22 @@ export const eventRegistrationsSchema = z.object({
   blockedSpots: z.number().int(),
   /** Places du tableau final encore libres (titulaires et WC comptés, places bloquées déduites). */
   freeSpots: z.number().int(),
+  drawSeed: z.string().nullable(),
+  seededAt: z.string().nullable(),
   registrations: z.array(registrationDetailSchema),
+})
+
+/** Rangs des non-classés, indiqués par MOJA (ex. 13 026 si 25 joueurs sont ex aequo au 13 000e rang). */
+export const seedingSchema = z.object({
+  ncRankMen: z.number().int().positive(),
+  ncRankWomen: z.number().int().positive(),
+  /** Graine imposée pour rejouer un calcul ; sinon tirée au hasard et enregistrée. */
+  seed: z.string().min(4).max(64).optional(),
+})
+export const swapSeedsSchema = z.object({
+  a: z.string(),
+  b: z.string(),
+  reason: z.string().trim().min(3).max(200),
 })
 
 export const REGISTRATION_STATUS_LABEL: Record<RegistrationStatus, string> = {
@@ -92,4 +109,5 @@ export type PlayerInput = z.infer<typeof playerInputSchema>
 export type CreateRegistrationInput = z.infer<typeof createRegistrationSchema>
 export type ManualStatus = z.infer<typeof manualStatusSchema>
 export type RegistrationDetail = z.infer<typeof registrationDetailSchema>
+export type SeedingInput = z.infer<typeof seedingSchema>
 export type EventRegistrations = z.infer<typeof eventRegistrationsSchema>
