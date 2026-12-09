@@ -158,6 +158,7 @@ model Club {
   tournaments Tournament[]
   animations  Animation[]
   leagues     League[]
+  circuits    Circuit[]
   players     Player[]
 }
 
@@ -771,6 +772,26 @@ model League {
   matches   Json
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([clubId])
+}
+
+/// Circuit multi-clubs (PJA-98) : étapes = tournois existants (de n'importe quel club), cumul individuel des points.
+model Circuit {
+  id            String   @id @default(cuid())
+  /// Club organisateur principal.
+  clubId        String
+  club          Club     @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  code          String   @unique
+  name          String
+  /// Points du circuit par place (1re, 2e…) ; au-delà, points de participation.
+  scale         Int[]
+  participation Int      @default(5)
+  /// Nombre de joueurs qualifiés pour le master final.
+  qualifiers    Int      @default(8)
+  /// Ids des tournois étapes, dans l'ordre.
+  stageIds      String[]
+  createdAt     DateTime @default(now())
 
   @@index([clubId])
 }

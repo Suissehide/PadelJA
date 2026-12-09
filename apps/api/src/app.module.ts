@@ -4,6 +4,7 @@ import { SentryModule } from '@sentry/nestjs/setup'
 import { AnimationsModule } from './animations/animations.module'
 import { AuditModule } from './audit/audit.module'
 import { AuthModule } from './auth/auth.module'
+import { CircuitsModule } from './circuits/circuits.module'
 import { ClubsModule } from './clubs/clubs.module'
 import { HttpExceptionFilter } from './common/http-exception.filter'
 import { DrawsModule } from './draws/draws.module'
@@ -35,6 +36,7 @@ import { TournamentsModule } from './tournaments/tournaments.module'
     PrismaModule,
     AnimationsModule,
     LeaguesModule,
+    CircuitsModule,
     PlatformModule,
     MailModule,
     AuthModule,

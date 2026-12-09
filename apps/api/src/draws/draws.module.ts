@@ -43,6 +43,13 @@ import { ScoresService } from './scores.service'
     ReportService,
     PodiumService,
   ],
-  exports: [ConvocationsService, ScheduleService, BracketsService, PoolsService, PodiumService],
+  exports: [
+    RankingService,
+    ConvocationsService,
+    ScheduleService,
+    BracketsService,
+    PoolsService,
+    PodiumService,
+  ],
 })
 export class DrawsModule {}

@@ -268,6 +268,13 @@ export default function ClubScreen() {
               onPress={() => router.push({ pathname: '/ligues/[club]', params: { club: club.id } })}
             />
             <Button
+              label="Circuits multi-clubs"
+              variant="contour"
+              onPress={() =>
+                router.push({ pathname: '/circuits/[club]', params: { club: club.id } })
+              }
+            />
+            <Button
               label="Animations : americano, mexicano, montante"
               variant="contour"
               onPress={() =>
