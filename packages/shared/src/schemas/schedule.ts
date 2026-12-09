@@ -169,6 +169,8 @@ export type ConvocationTeam = z.infer<typeof convocationTeamSchema>
 /** Page publique du tournoi (PJA-44) : ordre de jeu, tableaux et poules, noms des moins de 15 ans masqués. */
 export const publicLiveSchema = z.object({
   tournament: publicTournamentSchema.extend({ id: z.string() }),
+  /** Pistes du tournoi, dans l'ordre du club (mode TV). */
+  courts: z.array(z.string()),
   matches: z.array(
     z.object({
       id: z.string(),

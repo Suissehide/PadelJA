@@ -197,6 +197,16 @@ export default function TournamentScreen() {
           onPress={() => router.push({ pathname: '/convocations/[id]', params: { id: t.id } })}
         />
         <Button
+          label="Page publique"
+          variant="contour"
+          onPress={() => router.push({ pathname: '/t/[code]', params: { code: t.code } })}
+        />
+        <Button
+          label="Mode TV (écran du club)"
+          variant="contour"
+          onPress={() => router.push({ pathname: '/tv/[code]', params: { code: t.code } })}
+        />
+        <Button
           label="Arbitres et adjoints"
           variant="contour"
           onPress={() => router.push({ pathname: '/arbitres/[id]', params: { id: t.id } })}

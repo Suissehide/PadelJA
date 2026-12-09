@@ -48,6 +48,7 @@ export class PublicService {
     const none = () => null
     return {
       tournament: { ...pub, id: t.id },
+      courts: plan.courts.map((c) => c.name),
       matches: plan.matches
         .filter((m) => m.status !== 'NOT_PLAYED')
         .sort((a, b) => (a.scheduledAt ?? 'z').localeCompare(b.scheduledAt ?? 'z'))

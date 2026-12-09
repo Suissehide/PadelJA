@@ -3773,6 +3773,7 @@ export interface operations {
                             clubName: string;
                             id: string;
                         };
+                        courts: string[];
                         matches: {
                             id: string;
                             eventLabel: string;
