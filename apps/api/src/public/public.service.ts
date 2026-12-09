@@ -1,0 +1,74 @@
+import { Injectable } from '@nestjs/common'
+import type { PublicLive } from '@padelja/shared'
+import { BracketsService } from '../draws/brackets.service'
+import { PoolsService } from '../draws/pools.service'
+import { ScheduleService } from '../draws/schedule.service'
+import { PrismaService } from '../prisma/prisma.service'
+import { TournamentsService } from '../tournaments/tournaments.service'
+
+/** Vue publique gardée 2 s : 200 spectateurs qui rechargent au même événement ne font qu'un calcul. */
+const TTL = 2000
+const GENDER = { MEN: 'M', WOMEN: 'D', MIXED: 'X' } as const
+
+@Injectable()
+export class PublicService {
+  private readonly cache = new Map<string, { at: number; view: Promise<PublicLive> }>()
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly tournaments: TournamentsService,
+    private readonly schedule: ScheduleService,
+    private readonly brackets: BracketsService,
+    private readonly pools: PoolsService,
+  ) {}
+
+  view(code: string) {
+    const hit = this.cache.get(code)
+    if (hit && Date.now() - hit.at < TTL) return hit.view
+    const view = this.build(code)
+    this.cache.set(code, { at: Date.now(), view })
+    view.catch(() => this.cache.delete(code))
+    return view
+  }
+
+  private async build(code: string): Promise<PublicLive> {
+    const pub = await this.tournaments.getPublic(code)
+    const t = await this.prisma.tournament.findUniqueOrThrow({
+      where: { code },
+      select: {
+        id: true,
+        events: {
+          select: { id: true, category: true, gender: true },
+          orderBy: { createdAt: 'asc' },
+        },
+      },
+    })
+    const plan = await this.schedule.view(t.id)
+    const courts = new Map(plan.courts.map((c) => [c.id, c.name]))
+    const none = () => null
+    return {
+      tournament: { ...pub, id: t.id },
+      matches: plan.matches
+        .filter((m) => m.status !== 'NOT_PLAYED')
+        .sort((a, b) => (a.scheduledAt ?? 'z').localeCompare(b.scheduledAt ?? 'z'))
+        .map((m) => ({
+          id: m.id,
+          eventLabel: m.eventLabel,
+          label: m.label,
+          teamA: m.teamA,
+          teamB: m.teamB,
+          status: m.status,
+          court: m.courtId ? (courts.get(m.courtId) ?? null) : null,
+          scheduledAt: m.scheduledAt,
+        })),
+      events: await Promise.all(
+        t.events.map(async (e) => ({
+          id: e.id,
+          label: `${e.category} ${GENDER[e.gender]}`,
+          draw: await this.brackets.view(t.id, e.id).catch(none),
+          pools: await this.pools.view(t.id, e.id).catch(none),
+        })),
+      ),
+    }
+  }
+}

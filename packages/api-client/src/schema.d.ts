@@ -756,6 +756,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/tournaments/{code}/live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicController_liveView"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/convocations/{id}": {
         parameters: {
             query?: never;
@@ -3723,6 +3739,133 @@ export interface operations {
                         /** @enum {string} */
                         status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED";
                         clubName: string;
+                    };
+                };
+            };
+        };
+    };
+    PublicController_liveView: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        tournament: {
+                            code: string;
+                            name: string;
+                            /** Format: date */
+                            startsOn: string;
+                            /** Format: date */
+                            endsOn: string;
+                            /** @enum {string} */
+                            status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED";
+                            clubName: string;
+                            id: string;
+                        };
+                        matches: {
+                            id: string;
+                            eventLabel: string;
+                            label: string;
+                            teamA: string | null;
+                            teamB: string | null;
+                            /** @enum {string} */
+                            status: "PENDING" | "READY" | "CALLED" | "IN_PROGRESS" | "FINISHED" | "WALKOVER" | "NOT_PLAYED";
+                            court: string | null;
+                            /** Format: date-time */
+                            scheduledAt: string | null;
+                        }[];
+                        events: {
+                            id: string;
+                            label: string;
+                            draw: {
+                                stageId: string;
+                                matchFormat: string;
+                                format: string;
+                                size: number;
+                                seed: string;
+                                matches: {
+                                    id: string;
+                                    round: number;
+                                    order: number;
+                                    section: string;
+                                    label: string;
+                                    teamAId: string | null;
+                                    teamBId: string | null;
+                                    teamA: string | null;
+                                    teamB: string | null;
+                                    /** @enum {string} */
+                                    status: "PENDING" | "READY" | "CALLED" | "IN_PROGRESS" | "FINISHED" | "WALKOVER" | "NOT_PLAYED";
+                                    score: {
+                                        a: number;
+                                        b: number;
+                                        tbA?: number;
+                                        tbB?: number;
+                                    }[] | null;
+                                    winnerId: string | null;
+                                    walkover: string | null;
+                                    version: number;
+                                }[];
+                                places: {
+                                    teamId: string;
+                                    label: string;
+                                    place: number;
+                                }[];
+                            } | null;
+                            pools: {
+                                stageId: string;
+                                matchFormat: string;
+                                seed: string;
+                                method: string;
+                                pools: {
+                                    name: string;
+                                    teams: {
+                                        registrationId: string;
+                                        teamId: string;
+                                        label: string;
+                                        weight: number | null;
+                                        seed: number | null;
+                                    }[];
+                                    matches: {
+                                        id: string;
+                                        round: number;
+                                        teamAId: string;
+                                        teamBId: string;
+                                        /** @enum {string} */
+                                        status: "PENDING" | "READY" | "CALLED" | "IN_PROGRESS" | "FINISHED" | "WALKOVER" | "NOT_PLAYED";
+                                        score: {
+                                            a: number;
+                                            b: number;
+                                            tbA?: number;
+                                            tbB?: number;
+                                        }[] | null;
+                                        winnerId: string | null;
+                                        walkover: string | null;
+                                        version: number;
+                                    }[];
+                                    standings: {
+                                        teamId: string;
+                                        rank: number;
+                                        points: number;
+                                        played: number;
+                                        won: number;
+                                        setDiff: number;
+                                        gameDiff: number;
+                                        drawn: boolean;
+                                    }[];
+                                }[];
+                            } | null;
+                        }[];
                     };
                 };
             };

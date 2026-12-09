@@ -9529,6 +9529,569 @@
         ]
       }
     },
+    "/public/tournaments/{code}/live": {
+      "get": {
+        "operationId": "PublicController_liveView",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tournament": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "startsOn": {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "endsOn": {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "DRAFT",
+                            "REGISTRATION_OPEN",
+                            "REGISTRATION_CLOSED",
+                            "DRAWS_PUBLISHED",
+                            "IN_PROGRESS",
+                            "FINISHED",
+                            "EXPORTED",
+                            "ARCHIVED"
+                          ]
+                        },
+                        "clubName": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "name",
+                        "startsOn",
+                        "endsOn",
+                        "status",
+                        "clubName",
+                        "id"
+                      ]
+                    },
+                    "matches": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "eventLabel": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "teamA": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "teamB": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "PENDING",
+                              "READY",
+                              "CALLED",
+                              "IN_PROGRESS",
+                              "FINISHED",
+                              "WALKOVER",
+                              "NOT_PLAYED"
+                            ]
+                          },
+                          "court": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "scheduledAt": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "eventLabel",
+                          "label",
+                          "teamA",
+                          "teamB",
+                          "status",
+                          "court",
+                          "scheduledAt"
+                        ]
+                      }
+                    },
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "draw": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "stageId": {
+                                "type": "string"
+                              },
+                              "matchFormat": {
+                                "type": "string"
+                              },
+                              "format": {
+                                "type": "string"
+                              },
+                              "size": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "seed": {
+                                "type": "string"
+                              },
+                              "matches": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "round": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "order": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "section": {
+                                      "type": "string"
+                                    },
+                                    "label": {
+                                      "type": "string"
+                                    },
+                                    "teamAId": {
+                                      "nullable": true,
+                                      "type": "string"
+                                    },
+                                    "teamBId": {
+                                      "nullable": true,
+                                      "type": "string"
+                                    },
+                                    "teamA": {
+                                      "nullable": true,
+                                      "type": "string"
+                                    },
+                                    "teamB": {
+                                      "nullable": true,
+                                      "type": "string"
+                                    },
+                                    "status": {
+                                      "type": "string",
+                                      "enum": [
+                                        "PENDING",
+                                        "READY",
+                                        "CALLED",
+                                        "IN_PROGRESS",
+                                        "FINISHED",
+                                        "WALKOVER",
+                                        "NOT_PLAYED"
+                                      ]
+                                    },
+                                    "score": {
+                                      "nullable": true,
+                                      "maxItems": 5,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "a": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 99
+                                          },
+                                          "b": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 99
+                                          },
+                                          "tbA": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "tbB": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 9007199254740991
+                                          }
+                                        },
+                                        "required": [
+                                          "a",
+                                          "b"
+                                        ]
+                                      }
+                                    },
+                                    "winnerId": {
+                                      "nullable": true,
+                                      "type": "string"
+                                    },
+                                    "walkover": {
+                                      "nullable": true,
+                                      "type": "string"
+                                    },
+                                    "version": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "round",
+                                    "order",
+                                    "section",
+                                    "label",
+                                    "teamAId",
+                                    "teamBId",
+                                    "teamA",
+                                    "teamB",
+                                    "status",
+                                    "score",
+                                    "winnerId",
+                                    "walkover",
+                                    "version"
+                                  ]
+                                }
+                              },
+                              "places": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "teamId": {
+                                      "type": "string"
+                                    },
+                                    "label": {
+                                      "type": "string"
+                                    },
+                                    "place": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": [
+                                    "teamId",
+                                    "label",
+                                    "place"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "stageId",
+                              "matchFormat",
+                              "format",
+                              "size",
+                              "seed",
+                              "matches",
+                              "places"
+                            ]
+                          },
+                          "pools": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "stageId": {
+                                "type": "string"
+                              },
+                              "matchFormat": {
+                                "type": "string"
+                              },
+                              "seed": {
+                                "type": "string"
+                              },
+                              "method": {
+                                "type": "string"
+                              },
+                              "pools": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "name": {
+                                      "type": "string"
+                                    },
+                                    "teams": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "registrationId": {
+                                            "type": "string"
+                                          },
+                                          "teamId": {
+                                            "type": "string"
+                                          },
+                                          "label": {
+                                            "type": "string"
+                                          },
+                                          "weight": {
+                                            "nullable": true,
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "seed": {
+                                            "nullable": true,
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991
+                                          }
+                                        },
+                                        "required": [
+                                          "registrationId",
+                                          "teamId",
+                                          "label",
+                                          "weight",
+                                          "seed"
+                                        ]
+                                      }
+                                    },
+                                    "matches": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": {
+                                            "type": "string"
+                                          },
+                                          "round": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "teamAId": {
+                                            "type": "string"
+                                          },
+                                          "teamBId": {
+                                            "type": "string"
+                                          },
+                                          "status": {
+                                            "type": "string",
+                                            "enum": [
+                                              "PENDING",
+                                              "READY",
+                                              "CALLED",
+                                              "IN_PROGRESS",
+                                              "FINISHED",
+                                              "WALKOVER",
+                                              "NOT_PLAYED"
+                                            ]
+                                          },
+                                          "score": {
+                                            "nullable": true,
+                                            "maxItems": 5,
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "a": {
+                                                  "type": "integer",
+                                                  "minimum": 0,
+                                                  "maximum": 99
+                                                },
+                                                "b": {
+                                                  "type": "integer",
+                                                  "minimum": 0,
+                                                  "maximum": 99
+                                                },
+                                                "tbA": {
+                                                  "type": "integer",
+                                                  "minimum": 0,
+                                                  "maximum": 9007199254740991
+                                                },
+                                                "tbB": {
+                                                  "type": "integer",
+                                                  "minimum": 0,
+                                                  "maximum": 9007199254740991
+                                                }
+                                              },
+                                              "required": [
+                                                "a",
+                                                "b"
+                                              ]
+                                            }
+                                          },
+                                          "winnerId": {
+                                            "nullable": true,
+                                            "type": "string"
+                                          },
+                                          "walkover": {
+                                            "nullable": true,
+                                            "type": "string"
+                                          },
+                                          "version": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991
+                                          }
+                                        },
+                                        "required": [
+                                          "id",
+                                          "round",
+                                          "teamAId",
+                                          "teamBId",
+                                          "status",
+                                          "score",
+                                          "winnerId",
+                                          "walkover",
+                                          "version"
+                                        ]
+                                      }
+                                    },
+                                    "standings": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "teamId": {
+                                            "type": "string"
+                                          },
+                                          "rank": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "points": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "played": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "won": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "setDiff": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "gameDiff": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "drawn": {
+                                            "type": "boolean"
+                                          }
+                                        },
+                                        "required": [
+                                          "teamId",
+                                          "rank",
+                                          "points",
+                                          "played",
+                                          "won",
+                                          "setDiff",
+                                          "gameDiff",
+                                          "drawn"
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "name",
+                                    "teams",
+                                    "matches",
+                                    "standings"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "stageId",
+                              "matchFormat",
+                              "seed",
+                              "method",
+                              "pools"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "label",
+                          "draw",
+                          "pools"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "tournament",
+                    "matches",
+                    "events"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
     "/public/convocations/{id}": {
       "get": {
         "operationId": "PublicController_convocation",

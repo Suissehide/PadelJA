@@ -1,5 +1,8 @@
 import { z } from 'zod'
+import { drawViewSchema } from './draws'
 import { matchStatusSchema } from './enums'
+import { publicTournamentSchema } from './models'
+import { poolsViewSchema } from './pools'
 
 export const scheduleMatchSchema = z.object({
   id: z.string(),
@@ -145,3 +148,29 @@ export function convocationText(c: {
 export type ScheduleView = z.infer<typeof scheduleViewSchema>
 export type ScheduleMatch = z.infer<typeof scheduleMatchSchema>
 export type ConvocationTeam = z.infer<typeof convocationTeamSchema>
+
+/** Page publique du tournoi (PJA-44) : ordre de jeu, tableaux et poules, noms des moins de 15 ans masqués. */
+export const publicLiveSchema = z.object({
+  tournament: publicTournamentSchema.extend({ id: z.string() }),
+  matches: z.array(
+    z.object({
+      id: z.string(),
+      eventLabel: z.string(),
+      label: z.string(),
+      teamA: z.string().nullable(),
+      teamB: z.string().nullable(),
+      status: matchStatusSchema,
+      court: z.string().nullable(),
+      scheduledAt: z.iso.datetime().nullable(),
+    }),
+  ),
+  events: z.array(
+    z.object({
+      id: z.string(),
+      label: z.string(),
+      draw: drawViewSchema.nullable(),
+      pools: poolsViewSchema.nullable(),
+    }),
+  ),
+})
+export type PublicLive = z.infer<typeof publicLiveSchema>

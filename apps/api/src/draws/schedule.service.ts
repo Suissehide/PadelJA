@@ -8,6 +8,7 @@ import {
   type Source,
 } from '@padelja/fft-rules'
 import type { ScheduleMatch } from '@padelja/shared'
+import { printName } from '@padelja/shared'
 import { LiveGateway } from '../live/live.gateway'
 import { PrismaService } from '../prisma/prisma.service'
 import { type BracketLayout, templateKeys } from './brackets.service'
@@ -44,7 +45,7 @@ export class ScheduleService {
       include: { members: { include: { player: true }, orderBy: { position: 'asc' } } },
     })
     const name = new Map(
-      teams.map((tm) => [tm.id, tm.members.map((m) => m.player.lastName).join(' / ')]),
+      teams.map((tm) => [tm.id, tm.members.map((m) => printName(m.player)).join(' / ')]),
     )
 
     const matches: ScheduleMatch[] = []

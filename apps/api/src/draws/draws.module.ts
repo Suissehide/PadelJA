@@ -28,6 +28,6 @@ import { ScheduleService } from './schedule.service'
     ScheduleService,
     ConvocationsService,
   ],
-  exports: [ConvocationsService],
+  exports: [ConvocationsService, ScheduleService, BracketsService, PoolsService],
 })
 export class DrawsModule {}

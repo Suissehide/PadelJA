@@ -41,8 +41,10 @@ export default function Home() {
     const { data, error } = await api.GET('/public/tournaments/{code}', {
       params: { path: { code: parsed.data } },
     })
-    if (data) setFound(data)
-    else setCodeError(errorMessage(error))
+    if (data) {
+      setFound(data)
+      router.push({ pathname: '/t/[code]', params: { code: data.code } })
+    } else setCodeError(errorMessage(error))
   }
 
   return (

@@ -8,7 +8,7 @@ import {
   poolStandings,
   validateScore,
 } from '@padelja/fft-rules'
-import { canEditEvents } from '@padelja/shared'
+import { canEditEvents, printName } from '@padelja/shared'
 import type { Prisma } from '../generated/prisma/client'
 import { PrismaService } from '../prisma/prisma.service'
 import { walkoverLabel } from './brackets.service'
@@ -152,7 +152,7 @@ export class PoolsService {
                 {
                   registrationId: r.id,
                   teamId: r.teamId,
-                  label: r.team.members.map((m) => m.player.lastName).join(' / '),
+                  label: r.team.members.map((m) => printName(m.player)).join(' / '),
                   weight: r.weight,
                   seed: r.seed,
                 },

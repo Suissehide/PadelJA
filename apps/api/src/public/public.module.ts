@@ -4,6 +4,7 @@ import { loadEnv } from '../config/env'
 import { DrawsModule } from '../draws/draws.module'
 import { TournamentsModule } from '../tournaments/tournaments.module'
 import { PublicController } from './public.controller'
+import { PublicService } from './public.service'
 
 @Module({
   imports: [
@@ -15,5 +16,6 @@ import { PublicController } from './public.controller'
     DrawsModule,
   ],
   controllers: [PublicController],
+  providers: [PublicService],
 })
 export class PublicModule {}

@@ -9,9 +9,9 @@ type Player = Pick<
   'firstName' | 'lastName' | 'birthYear' | 'ranking'
 >
 
-/** RGPD : nom d'un mineur de moins de 15 ans réduit à « Prénom N. ». */
-export function printName(p: Player, year = new Date().getFullYear()) {
-  return p.birthYear && year - p.birthYear < 15
+/** RGPD : nom d'un mineur de moins de 15 ans, ou d'un joueur opposé à l'affichage, réduit à « Prénom N. ». */
+export function printName(p: Player & { hideName?: boolean }, year = new Date().getFullYear()) {
+  return p.hideName || (p.birthYear && year - p.birthYear < 15)
     ? `${p.firstName} ${p.lastName.charAt(0)}.`
     : p.lastName
 }

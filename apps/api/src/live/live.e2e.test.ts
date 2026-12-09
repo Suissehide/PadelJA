@@ -122,4 +122,21 @@ describe.skipIf(!hasDatabase)('Temps réel (base du seed)', () => {
     const pubAck = await watch(connect(), 'public', a.seq)
     if (pubAck.ok) expect(pubAck.missed).toEqual([])
   })
+
+  it('page publique : ordre de jeu, tableau, nom des moins de 15 ans masqué', async () => {
+    await prisma.tournament.update({ where: { id: tournamentId }, data: { status: 'IN_PROGRESS' } })
+    const { code } = await prisma.tournament.findUniqueOrThrow({ where: { id: tournamentId } })
+    await prisma.player.updateMany({
+      where: { licence: '9900000' },
+      data: { birthYear: new Date().getFullYear() - 12 },
+    })
+    const res = await fetch(`${base}/public/tournaments/${code}/live`)
+    expect(res.status).toBe(200)
+    const view = (await res.json()) as AnyBody
+    expect(view.tournament.id).toBe(tournamentId)
+    expect(view.events[0].draw.matches.length).toBeGreaterThan(0)
+    const names = JSON.stringify(view)
+    expect(names).toContain('Test C.')
+    expect(names).not.toContain('Cl00')
+  })
 })

@@ -7,7 +7,7 @@ import {
   generateDraw,
   roundLabel,
 } from '@padelja/fft-rules'
-import { canEditEvents, WALKOVER_KIND_LABEL } from '@padelja/shared'
+import { canEditEvents, printName, WALKOVER_KIND_LABEL } from '@padelja/shared'
 import type { Prisma } from '../generated/prisma/client'
 import { PrismaService } from '../prisma/prisma.service'
 
@@ -288,7 +288,7 @@ export class BracketsService {
       include: { members: { include: { player: true }, orderBy: { position: 'asc' } } },
     })
     const label = new Map(
-      teams.map((t) => [t.id, t.members.map((m) => m.player.lastName).join(' / ')]),
+      teams.map((t) => [t.id, t.members.map((m) => printName(m.player)).join(' / ')]),
     )
     const byKey = new Map(stage.matches.map((m) => [`${m.round}:${m.order}`, m]))
     const places = new Map<string, number>()
