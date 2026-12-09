@@ -1,0 +1,237 @@
+import { Button, colors, Field, fonts, rules, Status } from '@padelja/design-system'
+import {
+  canEditEvents,
+  STATUS_LABEL,
+  TOURNAMENT_TRANSITIONS,
+  type TournamentDetail,
+  type TournamentLog,
+  type TournamentStatus,
+} from '@padelja/shared'
+import { router, useLocalSearchParams } from 'expo-router'
+import { useCallback, useEffect, useState } from 'react'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { api, errorMessage } from '@/lib/api'
+
+const GENDER_LABEL = { MEN: 'M', WOMEN: 'D', MIXED: 'X' } as const
+const ORDER = Object.keys(STATUS_LABEL) as TournamentStatus[]
+
+const logText = (l: TournamentLog) => {
+  const d = (l.details ?? {}) as Record<string, string>
+  switch (l.action) {
+    case 'created':
+      return 'a créé le tournoi'
+    case 'status':
+      return `a passé le tournoi en « ${STATUS_LABEL[d.to as TournamentStatus] ?? d.to} »`
+    case 'duplicated':
+      return `a créé ce tournoi en dupliquant ${d.from}`
+    case 'duplicated.to':
+      return `a dupliqué le tournoi (${d.code})`
+    case 'event.created':
+      return `a ajouté l'épreuve ${d.category}`
+    case 'event.updated':
+      return 'a modifié une épreuve'
+    case 'event.deleted':
+      return 'a supprimé une épreuve'
+    default:
+      return 'a modifié le tournoi'
+  }
+}
+
+/** Fiche du tournoi : statut et prochaines étapes, épreuves, duplication, journal. */
+export default function TournamentScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>()
+  const [t, setT] = useState<TournamentDetail | null>(null)
+  const [log, setLog] = useState<TournamentLog[]>([])
+  const [copyDate, setCopyDate] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const params = { path: { tournamentId: id } }
+
+  const load = useCallback(async () => {
+    const [detail, journal] = await Promise.all([
+      api.GET('/tournaments/{tournamentId}', { params: { path: { tournamentId: id } } }),
+      api.GET('/tournaments/{tournamentId}/log', { params: { path: { tournamentId: id } } }),
+    ])
+    if (!detail.data) return setError(errorMessage(detail.error))
+    setT(detail.data)
+    setLog(journal.data ?? [])
+    const next = new Date(`${detail.data.startsOn}T00:00:00Z`)
+    next.setUTCDate(next.getUTCDate() + 7)
+    setCopyDate(next.toISOString().slice(0, 10))
+  }, [id])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  async function go(status: TournamentStatus) {
+    const { error: failure } = await api.POST('/tournaments/{tournamentId}/status', {
+      params,
+      body: { status },
+    })
+    setError(failure ? errorMessage(failure) : null)
+    load()
+  }
+
+  async function removeEvent(eventId: string) {
+    const { error: failure } = await api.DELETE('/tournaments/{tournamentId}/events/{eventId}', {
+      params: { path: { tournamentId: id, eventId } },
+    })
+    setError(failure ? errorMessage(failure) : null)
+    load()
+  }
+
+  async function duplicate() {
+    const { data, error: failure } = await api.POST('/tournaments/{tournamentId}/duplicate', {
+      params,
+      body: { startsOn: copyDate },
+    })
+    if (!data) return setError(errorMessage(failure))
+    router.replace({ pathname: '/tournoi/[id]', params: { id: data.id } })
+  }
+
+  if (!t)
+    return (
+      <SafeAreaView style={styles.page}>
+        <View style={styles.content}>
+          <Text style={styles.meta}>{error ?? 'Chargement…'}</Text>
+        </View>
+      </SafeAreaView>
+    )
+
+  const transitions = TOURNAMENT_TRANSITIONS[t.status]
+  const forward = transitions.filter((s) => ORDER.indexOf(s) > ORDER.indexOf(t.status))
+  const back = transitions.filter((s) => ORDER.indexOf(s) < ORDER.indexOf(t.status))
+
+  return (
+    <SafeAreaView style={styles.page}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.header}>
+          <Text style={styles.kicker}>
+            {t.startsOn === t.endsOn ? t.startsOn : `${t.startsOn} → ${t.endsOn}`} · CODE {t.code} ·
+            RÈGLES {t.rulesVersion}
+          </Text>
+          <Text style={styles.title}>{t.name.toUpperCase()}</Text>
+        </View>
+        <Status
+          status={t.status === 'IN_PROGRESS' ? 'direct' : 'appele'}
+          label={STATUS_LABEL[t.status].toUpperCase()}
+        />
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {forward.map((s) => (
+          <Button key={s} label={STATUS_LABEL[s]} arrow onPress={() => go(s)} />
+        ))}
+        {back.map((s) => (
+          <Button
+            key={s}
+            label={`Revenir à « ${STATUS_LABEL[s]} »`}
+            variant="discret"
+            onPress={() => go(s)}
+          />
+        ))}
+
+        <Text style={styles.section}>
+          ÉPREUVES · {t.events.reduce((n, e) => n + e.maxTeams, 0)} PAIRES MAX · {t.courtIds.length}{' '}
+          PISTES · {t.dayStartsAt}–{t.dayEndsAt}
+        </Text>
+        {t.events.map((e) => (
+          <View key={e.id} style={styles.row}>
+            <Text style={styles.eventCode}>
+              {e.category} {GENDER_LABEL[e.gender]}
+            </Text>
+            <Text style={[styles.meta, styles.grow]}>
+              {e.ageGroup === 'SENIOR' ? '' : `${e.ageGroup} · `}Format {e.matchFormat} ·{' '}
+              {e.maxTeams} paires
+              {e.priceCents ? ` · ${e.priceCents / 100} €` : ''}
+            </Text>
+            {canEditEvents(t.status) && t.events.length > 1 ? (
+              <Button label="Retirer" variant="discret" onPress={() => removeEvent(e.id)} />
+            ) : null}
+          </View>
+        ))}
+        {!canEditEvents(t.status) ? (
+          <Text style={styles.meta}>Tableaux publiés : les épreuves ne se modifient plus.</Text>
+        ) : null}
+
+        <Text style={styles.section}>DUPLIQUER</Text>
+        <Text style={styles.meta}>
+          Mêmes épreuves, pistes et horaires, dates décalées, aucune paire reprise.
+        </Text>
+        <View style={styles.inline}>
+          <View style={styles.grow}>
+            <Field
+              label="Nouvelle date de début"
+              value={copyDate}
+              onChangeText={setCopyDate}
+              placeholder="AAAA-MM-JJ"
+            />
+          </View>
+          <Button label="Dupliquer" variant="contour" onPress={duplicate} />
+        </View>
+
+        <Text style={styles.section}>JOURNAL DES ACTIONS</Text>
+        {log.map((l) => (
+          <View key={l.id} style={styles.logRow}>
+            <Text style={styles.logTime}>
+              {new Date(l.createdAt).toLocaleString('fr-FR', {
+                day: '2-digit',
+                month: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+              })}
+            </Text>
+            <Text style={styles.logText}>
+              {l.userName ?? 'Quelqu’un'} {logText(l)}
+            </Text>
+          </View>
+        ))}
+        <Button label="Accueil" variant="discret" onPress={() => router.replace('/')} />
+      </ScrollView>
+    </SafeAreaView>
+  )
+}
+
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: colors.papier },
+  content: { padding: 20, gap: 12, maxWidth: 720, width: '100%' },
+  header: {
+    borderBottomWidth: rules.section,
+    borderColor: colors.encre,
+    paddingBottom: 12,
+    gap: 8,
+  },
+  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
+  title: { fontFamily: fonts.display, fontSize: 48, color: colors.encre },
+  section: {
+    fontFamily: fonts.monoBold,
+    fontSize: 12,
+    letterSpacing: 0.7,
+    color: colors.grisTexte,
+    marginTop: 16,
+    borderBottomWidth: rules.ligne,
+    borderColor: colors.encre,
+    paddingBottom: 8,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderBottomWidth: rules.ligne,
+    borderColor: colors.encre,
+    paddingVertical: 10,
+  },
+  eventCode: { fontFamily: fonts.display, fontSize: 28, color: colors.piste, minWidth: 96 },
+  inline: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
+  grow: { flex: 1 },
+  logRow: {
+    flexDirection: 'row',
+    gap: 12,
+    borderBottomWidth: rules.ligne,
+    borderColor: colors.encre,
+    paddingVertical: 8,
+  },
+  logTime: { fontFamily: fonts.monoBold, fontSize: 13, color: colors.encre, width: 100 },
+  logText: { flex: 1, fontFamily: fonts.monoMedium, fontSize: 13, color: colors.encre },
+  meta: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.grisTexte },
+  error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
+})

@@ -12,6 +12,7 @@ export const tournamentStatusSchema = z.enum([
   'DRAWS_PUBLISHED',
   'IN_PROGRESS',
   'FINISHED',
+  'EXPORTED',
   'ARCHIVED',
 ])
 export const genderSchema = z.enum(['MEN', 'WOMEN', 'MIXED'])
@@ -45,3 +46,16 @@ export type MatchStatus = z.infer<typeof matchStatusSchema>
 
 export const japLevelSchema = z.enum(['JAP1', 'JAP2', 'JAP3'])
 export type JapLevel = z.infer<typeof japLevelSchema>
+export const ageGroupSchema = z.enum([
+  'U10',
+  'U12',
+  'U14',
+  'U16',
+  'U18',
+  'SENIOR',
+  'PLUS_45',
+  'PLUS_55',
+])
+export const matchFormatSchema = z.enum(['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'D1', 'D2', 'E', 'F'])
+export type AgeGroup = z.infer<typeof ageGroupSchema>
+export type MatchFormatCode = z.infer<typeof matchFormatSchema>

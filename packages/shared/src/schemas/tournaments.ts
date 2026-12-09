@@ -1,0 +1,114 @@
+import { z } from 'zod'
+import {
+  ageGroupSchema,
+  genderSchema,
+  matchFormatSchema,
+  type TournamentStatus,
+  tournamentStatusSchema,
+} from './enums'
+import { eventSchema, tournamentSchema } from './models'
+
+// ---------- Cycle de vie ----------
+
+/** Transitions autorisées : en avant, plus quelques retours (rouvrir les inscriptions, dépublier les tableaux). */
+export const TOURNAMENT_TRANSITIONS: Record<TournamentStatus, readonly TournamentStatus[]> = {
+  DRAFT: ['REGISTRATION_OPEN'],
+  REGISTRATION_OPEN: ['REGISTRATION_CLOSED', 'DRAFT'],
+  REGISTRATION_CLOSED: ['DRAWS_PUBLISHED', 'REGISTRATION_OPEN'],
+  DRAWS_PUBLISHED: ['IN_PROGRESS', 'REGISTRATION_CLOSED'],
+  IN_PROGRESS: ['FINISHED'],
+  FINISHED: ['EXPORTED', 'IN_PROGRESS'],
+  EXPORTED: ['ARCHIVED'],
+  ARCHIVED: [],
+}
+
+export const STATUS_LABEL: Record<TournamentStatus, string> = {
+  DRAFT: 'Brouillon',
+  REGISTRATION_OPEN: 'Inscriptions ouvertes',
+  REGISTRATION_CLOSED: 'Inscriptions closes',
+  DRAWS_PUBLISHED: 'Tableaux publiés',
+  IN_PROGRESS: 'En cours',
+  FINISHED: 'Terminé',
+  EXPORTED: 'Exporté vers MOJA',
+  ARCHIVED: 'Archivé',
+}
+
+export const canTransition = (from: TournamentStatus, to: TournamentStatus) =>
+  TOURNAMENT_TRANSITIONS[from].includes(to)
+
+/** Les épreuves se modifient tant que les tableaux ne sont pas publiés. */
+export const canEditEvents = (status: TournamentStatus) =>
+  status === 'DRAFT' || status === 'REGISTRATION_OPEN' || status === 'REGISTRATION_CLOSED'
+
+/** Les infos du tournoi (nom, dates, pistes, horaires) se modifient jusqu'à la fin du tournoi. */
+export const canEditTournament = (status: TournamentStatus) =>
+  status !== 'FINISHED' && status !== 'EXPORTED' && status !== 'ARCHIVED'
+
+// ---------- Saisie ----------
+
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Heure au format HH:MM')
+const isoDate = z.iso.date()
+
+export const eventInputSchema = z.object({
+  category: z.string().regex(/^P\d+$/, 'Catégorie FFT (P25, P100…)'),
+  gender: genderSchema,
+  ageGroup: ageGroupSchema.default('SENIOR'),
+  matchFormat: matchFormatSchema,
+  maxTeams: z.number().int().min(4).max(128),
+  priceCents: z.number().int().min(0).max(100_000).default(0),
+})
+export const updateEventSchema = eventInputSchema.partial()
+
+const tournamentFields = {
+  name: z.string().trim().min(1).max(120),
+  homologationNumber: z.string().trim().max(40).nullable().optional(),
+  startsOn: isoDate,
+  endsOn: isoDate,
+  courtIds: z.array(z.string()).max(30),
+  dayStartsAt: hhmm.default('09:00'),
+  dayEndsAt: hhmm.default('22:00'),
+}
+const datesInOrder = (v: { startsOn?: string; endsOn?: string }) =>
+  !v.startsOn || !v.endsOn || v.startsOn <= v.endsOn
+
+/** Assistant de création : tournoi, épreuves, pistes et horaires en une requête. */
+export const createTournamentSchema = z
+  .object({ ...tournamentFields, events: z.array(eventInputSchema).min(1).max(12) })
+  .refine(datesInOrder, { message: 'La fin précède le début', path: ['endsOn'] })
+
+export const updateTournamentSchema = z
+  .object(tournamentFields)
+  .partial()
+  .refine((v) => Object.keys(v).length > 0, 'Rien à modifier')
+  .refine(datesInOrder, { message: 'La fin précède le début', path: ['endsOn'] })
+
+export const changeStatusSchema = z.object({ status: tournamentStatusSchema })
+
+/** Duplication : même format, nouvelle date de début (les autres dates suivent). */
+export const duplicateTournamentSchema = z.object({
+  startsOn: isoDate,
+  name: z.string().trim().min(1).max(120).optional(),
+})
+
+// ---------- Réponses ----------
+
+export const tournamentDetailSchema = tournamentSchema.extend({
+  events: z.array(eventSchema),
+  courtIds: z.array(z.string()),
+})
+
+export const tournamentLogSchema = z.object({
+  id: z.string(),
+  action: z.string(),
+  details: z.unknown().nullable(),
+  userName: z.string().nullable(),
+  createdAt: z.iso.datetime(),
+})
+
+export type EventInput = z.infer<typeof eventInputSchema>
+export type UpdateEventInput = z.infer<typeof updateEventSchema>
+export type CreateTournamentInput = z.infer<typeof createTournamentSchema>
+export type UpdateTournamentInput = z.infer<typeof updateTournamentSchema>
+export type DuplicateTournamentInput = z.infer<typeof duplicateTournamentSchema>
+export type TournamentDetail = z.infer<typeof tournamentDetailSchema>
+export type TournamentLog = z.infer<typeof tournamentLogSchema>

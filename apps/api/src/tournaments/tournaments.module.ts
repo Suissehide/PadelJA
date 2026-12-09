@@ -1,9 +1,13 @@
 import { Module } from '@nestjs/common'
-import { TournamentsController } from './tournaments.controller'
+import {
+  ClubTournamentsController,
+  MyTournamentsController,
+  TournamentsController,
+} from './tournaments.controller'
 import { TournamentsService } from './tournaments.service'
 
 @Module({
-  controllers: [TournamentsController],
+  controllers: [MyTournamentsController, ClubTournamentsController, TournamentsController],
   providers: [TournamentsService],
   exports: [TournamentsService],
 })

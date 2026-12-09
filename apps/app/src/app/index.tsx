@@ -1,9 +1,9 @@
 import { Button, colors, fonts, rules, Status } from '@padelja/design-system'
 import type { PublicTournament, Tournament } from '@padelja/shared'
-import { tournamentCodeSchema } from '@padelja/shared'
+import { STATUS_LABEL, tournamentCodeSchema } from '@padelja/shared'
 import { router } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { api, errorMessage } from '@/lib/api'
 import { authClient } from '@/lib/auth'
@@ -15,7 +15,7 @@ export default function Home() {
   const [code, setCode] = useState('')
   const [found, setFound] = useState<PublicTournament | null>(null)
   const [codeError, setCodeError] = useState<string | null>(null)
-  const [mine, setMine] = useState<Tournament | null>(null)
+  const [mine, setMine] = useState<Tournament[] | null>(null)
   const [mineError, setMineError] = useState<string | null>(null)
 
   // Retour de connexion avec une invitation en attente : on la reprend
@@ -27,9 +27,8 @@ export default function Home() {
   }, [session])
 
   useEffect(() => {
-    // ponytail: tournoi de démo en dur, la liste « mes tournois » arrive avec PJA-17
     api
-      .GET('/tournaments/{tournamentId}', { params: { path: { tournamentId: 'tournoi-demo' } } })
+      .GET('/tournaments')
       .then(({ data, error }) => (data ? setMine(data) : setMineError(errorMessage(error))))
       .catch(() => setMineError('Serveur injoignable'))
   }, [])
@@ -89,14 +88,31 @@ export default function Home() {
         ) : (
           <Button label="Se connecter" onPress={() => router.push('/connexion')} />
         )}
+        <Text style={[styles.label, styles.section]}>MES TOURNOIS</Text>
         {mine ? (
-          <View style={styles.card}>
-            <Status status="direct" label="ARBITRE" />
-            <Text style={styles.cardTitle}>{mine.name}</Text>
-            <Text style={styles.text}>
-              Code {mine.code} · {mine.status}
-            </Text>
-          </View>
+          <>
+            {mine.map((t) => (
+              <Pressable
+                key={t.id}
+                accessibilityRole="link"
+                onPress={() => router.push({ pathname: '/tournoi/[id]', params: { id: t.id } })}
+                style={styles.card}
+              >
+                <Status
+                  status={t.status === 'IN_PROGRESS' ? 'direct' : 'attente'}
+                  label={STATUS_LABEL[t.status].toUpperCase()}
+                />
+                <Text style={styles.cardTitle}>{t.name}</Text>
+                <Text style={styles.text}>
+                  {t.startsOn} · code {t.code}
+                </Text>
+              </Pressable>
+            ))}
+            {mine.length === 0 ? (
+              <Text style={styles.text}>Aucun tournoi pour l'instant.</Text>
+            ) : null}
+            <Button label="Nouveau tournoi" arrow onPress={() => router.push('/tournoi-nouveau')} />
+          </>
         ) : (
           <Text style={styles.text}>{mineError ?? 'Chargement…'}</Text>
         )}

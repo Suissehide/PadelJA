@@ -196,6 +196,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tournaments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MyTournamentsController_mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clubs/{clubId}/tournaments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ClubTournamentsController_list"];
+        put?: never;
+        post: operations["ClubTournamentsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tournaments/{tournamentId}": {
         parameters: {
             query?: never;
@@ -210,6 +242,86 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["TournamentsController_update"];
+        trace?: never;
+    };
+    "/tournaments/{tournamentId}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TournamentsController_status"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tournaments/{tournamentId}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TournamentsController_addEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tournaments/{tournamentId}/events/{eventId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["TournamentsController_deleteEvent"];
+        options?: never;
+        head?: never;
+        patch: operations["TournamentsController_updateEvent"];
+        trace?: never;
+    };
+    "/tournaments/{tournamentId}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TournamentsController_duplicate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tournaments/{tournamentId}/log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TournamentsController_log"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/public/tournaments/{code}": {
@@ -803,6 +915,164 @@ export interface operations {
             };
         };
     };
+    MyTournamentsController_mine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        code: string;
+                        clubId: string;
+                        name: string;
+                        homologationNumber: string | null;
+                        /** Format: date */
+                        startsOn: string;
+                        /** Format: date */
+                        endsOn: string;
+                        /** @enum {string} */
+                        status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED";
+                        /** @enum {string} */
+                        source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
+                        rulesVersion: string;
+                        dayStartsAt: string;
+                        dayEndsAt: string;
+                    }[];
+                };
+            };
+        };
+    };
+    ClubTournamentsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        code: string;
+                        clubId: string;
+                        name: string;
+                        homologationNumber: string | null;
+                        /** Format: date */
+                        startsOn: string;
+                        /** Format: date */
+                        endsOn: string;
+                        /** @enum {string} */
+                        status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED";
+                        /** @enum {string} */
+                        source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
+                        rulesVersion: string;
+                        dayStartsAt: string;
+                        dayEndsAt: string;
+                    }[];
+                };
+            };
+        };
+    };
+    ClubTournamentsController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    homologationNumber?: string | null;
+                    /** Format: date */
+                    startsOn: string;
+                    /** Format: date */
+                    endsOn: string;
+                    courtIds: string[];
+                    /** @default 09:00 */
+                    dayStartsAt?: string;
+                    /** @default 22:00 */
+                    dayEndsAt?: string;
+                    events: {
+                        category: string;
+                        /** @enum {string} */
+                        gender: "MEN" | "WOMEN" | "MIXED";
+                        /**
+                         * @default SENIOR
+                         * @enum {string}
+                         */
+                        ageGroup?: "U10" | "U12" | "U14" | "U16" | "U18" | "SENIOR" | "PLUS_45" | "PLUS_55";
+                        /** @enum {string} */
+                        matchFormat: "A1" | "A2" | "B1" | "B2" | "C1" | "C2" | "D1" | "D2" | "E" | "F";
+                        maxTeams: number;
+                        /** @default 0 */
+                        priceCents?: number;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        code: string;
+                        clubId: string;
+                        name: string;
+                        homologationNumber: string | null;
+                        /** Format: date */
+                        startsOn: string;
+                        /** Format: date */
+                        endsOn: string;
+                        /** @enum {string} */
+                        status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED";
+                        /** @enum {string} */
+                        source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
+                        rulesVersion: string;
+                        dayStartsAt: string;
+                        dayEndsAt: string;
+                        events: {
+                            id: string;
+                            tournamentId: string;
+                            category: string;
+                            /** @enum {string} */
+                            gender: "MEN" | "WOMEN" | "MIXED";
+                            /** @enum {string} */
+                            ageGroup: "U10" | "U12" | "U14" | "U16" | "U18" | "SENIOR" | "PLUS_45" | "PLUS_55";
+                            /** @enum {string} */
+                            matchFormat: "A1" | "A2" | "B1" | "B2" | "C1" | "C2" | "D1" | "D2" | "E" | "F";
+                            drawFormat: string | null;
+                            maxTeams: number;
+                            priceCents: number;
+                        }[];
+                        courtIds: string[];
+                    };
+                };
+            };
+        };
+    };
     TournamentsController_get: {
         parameters: {
             query?: never;
@@ -830,10 +1100,27 @@ export interface operations {
                         /** Format: date */
                         endsOn: string;
                         /** @enum {string} */
-                        status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "ARCHIVED";
+                        status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED";
                         /** @enum {string} */
                         source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
                         rulesVersion: string;
+                        dayStartsAt: string;
+                        dayEndsAt: string;
+                        events: {
+                            id: string;
+                            tournamentId: string;
+                            category: string;
+                            /** @enum {string} */
+                            gender: "MEN" | "WOMEN" | "MIXED";
+                            /** @enum {string} */
+                            ageGroup: "U10" | "U12" | "U14" | "U16" | "U18" | "SENIOR" | "PLUS_45" | "PLUS_55";
+                            /** @enum {string} */
+                            matchFormat: "A1" | "A2" | "B1" | "B2" | "C1" | "C2" | "D1" | "D2" | "E" | "F";
+                            drawFormat: string | null;
+                            maxTeams: number;
+                            priceCents: number;
+                        }[];
+                        courtIds: string[];
                     };
                 };
             };
@@ -853,6 +1140,15 @@ export interface operations {
                 "application/json": {
                     name?: string;
                     homologationNumber?: string | null;
+                    /** Format: date */
+                    startsOn?: string;
+                    /** Format: date */
+                    endsOn?: string;
+                    courtIds?: string[];
+                    /** @default 09:00 */
+                    dayStartsAt?: string;
+                    /** @default 22:00 */
+                    dayEndsAt?: string;
                 };
             };
         };
@@ -873,11 +1169,302 @@ export interface operations {
                         /** Format: date */
                         endsOn: string;
                         /** @enum {string} */
-                        status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "ARCHIVED";
+                        status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED";
                         /** @enum {string} */
                         source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
                         rulesVersion: string;
+                        dayStartsAt: string;
+                        dayEndsAt: string;
+                        events: {
+                            id: string;
+                            tournamentId: string;
+                            category: string;
+                            /** @enum {string} */
+                            gender: "MEN" | "WOMEN" | "MIXED";
+                            /** @enum {string} */
+                            ageGroup: "U10" | "U12" | "U14" | "U16" | "U18" | "SENIOR" | "PLUS_45" | "PLUS_55";
+                            /** @enum {string} */
+                            matchFormat: "A1" | "A2" | "B1" | "B2" | "C1" | "C2" | "D1" | "D2" | "E" | "F";
+                            drawFormat: string | null;
+                            maxTeams: number;
+                            priceCents: number;
+                        }[];
+                        courtIds: string[];
                     };
+                };
+            };
+        };
+    };
+    TournamentsController_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED";
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        code: string;
+                        clubId: string;
+                        name: string;
+                        homologationNumber: string | null;
+                        /** Format: date */
+                        startsOn: string;
+                        /** Format: date */
+                        endsOn: string;
+                        /** @enum {string} */
+                        status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED";
+                        /** @enum {string} */
+                        source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
+                        rulesVersion: string;
+                        dayStartsAt: string;
+                        dayEndsAt: string;
+                        events: {
+                            id: string;
+                            tournamentId: string;
+                            category: string;
+                            /** @enum {string} */
+                            gender: "MEN" | "WOMEN" | "MIXED";
+                            /** @enum {string} */
+                            ageGroup: "U10" | "U12" | "U14" | "U16" | "U18" | "SENIOR" | "PLUS_45" | "PLUS_55";
+                            /** @enum {string} */
+                            matchFormat: "A1" | "A2" | "B1" | "B2" | "C1" | "C2" | "D1" | "D2" | "E" | "F";
+                            drawFormat: string | null;
+                            maxTeams: number;
+                            priceCents: number;
+                        }[];
+                        courtIds: string[];
+                    };
+                };
+            };
+        };
+    };
+    TournamentsController_addEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    category: string;
+                    /** @enum {string} */
+                    gender: "MEN" | "WOMEN" | "MIXED";
+                    /**
+                     * @default SENIOR
+                     * @enum {string}
+                     */
+                    ageGroup?: "U10" | "U12" | "U14" | "U16" | "U18" | "SENIOR" | "PLUS_45" | "PLUS_55";
+                    /** @enum {string} */
+                    matchFormat: "A1" | "A2" | "B1" | "B2" | "C1" | "C2" | "D1" | "D2" | "E" | "F";
+                    maxTeams: number;
+                    /** @default 0 */
+                    priceCents?: number;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        tournamentId: string;
+                        category: string;
+                        /** @enum {string} */
+                        gender: "MEN" | "WOMEN" | "MIXED";
+                        /** @enum {string} */
+                        ageGroup: "U10" | "U12" | "U14" | "U16" | "U18" | "SENIOR" | "PLUS_45" | "PLUS_55";
+                        /** @enum {string} */
+                        matchFormat: "A1" | "A2" | "B1" | "B2" | "C1" | "C2" | "D1" | "D2" | "E" | "F";
+                        drawFormat: string | null;
+                        maxTeams: number;
+                        priceCents: number;
+                    };
+                };
+            };
+        };
+    };
+    TournamentsController_deleteEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TournamentsController_updateEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    category?: string;
+                    /** @enum {string} */
+                    gender?: "MEN" | "WOMEN" | "MIXED";
+                    /**
+                     * @default SENIOR
+                     * @enum {string}
+                     */
+                    ageGroup?: "U10" | "U12" | "U14" | "U16" | "U18" | "SENIOR" | "PLUS_45" | "PLUS_55";
+                    /** @enum {string} */
+                    matchFormat?: "A1" | "A2" | "B1" | "B2" | "C1" | "C2" | "D1" | "D2" | "E" | "F";
+                    maxTeams?: number;
+                    /** @default 0 */
+                    priceCents?: number;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        tournamentId: string;
+                        category: string;
+                        /** @enum {string} */
+                        gender: "MEN" | "WOMEN" | "MIXED";
+                        /** @enum {string} */
+                        ageGroup: "U10" | "U12" | "U14" | "U16" | "U18" | "SENIOR" | "PLUS_45" | "PLUS_55";
+                        /** @enum {string} */
+                        matchFormat: "A1" | "A2" | "B1" | "B2" | "C1" | "C2" | "D1" | "D2" | "E" | "F";
+                        drawFormat: string | null;
+                        maxTeams: number;
+                        priceCents: number;
+                    };
+                };
+            };
+        };
+    };
+    TournamentsController_duplicate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date */
+                    startsOn: string;
+                    name?: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        code: string;
+                        clubId: string;
+                        name: string;
+                        homologationNumber: string | null;
+                        /** Format: date */
+                        startsOn: string;
+                        /** Format: date */
+                        endsOn: string;
+                        /** @enum {string} */
+                        status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED";
+                        /** @enum {string} */
+                        source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
+                        rulesVersion: string;
+                        dayStartsAt: string;
+                        dayEndsAt: string;
+                        events: {
+                            id: string;
+                            tournamentId: string;
+                            category: string;
+                            /** @enum {string} */
+                            gender: "MEN" | "WOMEN" | "MIXED";
+                            /** @enum {string} */
+                            ageGroup: "U10" | "U12" | "U14" | "U16" | "U18" | "SENIOR" | "PLUS_45" | "PLUS_55";
+                            /** @enum {string} */
+                            matchFormat: "A1" | "A2" | "B1" | "B2" | "C1" | "C2" | "D1" | "D2" | "E" | "F";
+                            drawFormat: string | null;
+                            maxTeams: number;
+                            priceCents: number;
+                        }[];
+                        courtIds: string[];
+                    };
+                };
+            };
+        };
+    };
+    TournamentsController_log: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        action: string;
+                        details: unknown;
+                        userName: string | null;
+                        /** Format: date-time */
+                        createdAt: string;
+                    }[];
                 };
             };
         };
@@ -906,7 +1493,7 @@ export interface operations {
                         /** Format: date */
                         endsOn: string;
                         /** @enum {string} */
-                        status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "ARCHIVED";
+                        status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED";
                         clubName: string;
                     };
                 };

@@ -1,7 +1,9 @@
 import { z } from 'zod'
 import {
+  ageGroupSchema,
   dataSourceSchema,
   genderSchema,
+  matchFormatSchema,
   matchStatusSchema,
   playerSexSchema,
   registrationStatusSchema,
@@ -46,6 +48,8 @@ export const tournamentSchema = z.object({
   source: dataSourceSchema,
   // Version des règles FFT figée sur le tournoi (@padelja/fft-rules).
   rulesVersion: z.string(),
+  dayStartsAt: z.string(),
+  dayEndsAt: z.string(),
 })
 
 export const eventSchema = z.object({
@@ -53,9 +57,9 @@ export const eventSchema = z.object({
   tournamentId: z.string(),
   category: z.string(),
   gender: genderSchema,
-  ageGroup: z.string(),
-  matchFormat: z.string(),
-  drawFormat: z.string(),
+  ageGroup: ageGroupSchema,
+  matchFormat: matchFormatSchema,
+  drawFormat: z.string().nullable(),
   maxTeams: z.number().int().min(2).max(128),
   priceCents: z.number().int().min(0),
 })
@@ -116,19 +120,9 @@ export type SetScore = z.infer<typeof setScoreSchema>
 export type MatchScore = z.infer<typeof matchScoreSchema>
 export type Match = z.infer<typeof matchSchema>
 
-/** Modification d'un tournoi par son JAP (champs facultatifs, au moins un). */
-export const updateTournamentSchema = z
-  .object({
-    name: z.string().trim().min(1).max(120),
-    homologationNumber: z.string().trim().max(40).nullable(),
-  })
-  .partial()
-  .refine((v) => Object.keys(v).length > 0, 'Rien à modifier')
-
 /** Vue publique d'un tournoi (page /t/[code]) : aucune donnée réservée aux arbitres. */
 export const publicTournamentSchema = tournamentSchema
   .pick({ code: true, name: true, startsOn: true, endsOn: true, status: true })
   .extend({ clubName: z.string() })
 
-export type UpdateTournamentInput = z.infer<typeof updateTournamentSchema>
 export type PublicTournament = z.infer<typeof publicTournamentSchema>

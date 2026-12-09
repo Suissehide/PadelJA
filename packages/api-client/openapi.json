@@ -1272,6 +1272,526 @@
         ]
       }
     },
+    "/tournaments": {
+      "get": {
+        "operationId": "MyTournamentsController_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "code": {
+                        "type": "string"
+                      },
+                      "clubId": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "homologationNumber": {
+                        "nullable": true,
+                        "type": "string"
+                      },
+                      "startsOn": {
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      },
+                      "endsOn": {
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "DRAFT",
+                          "REGISTRATION_OPEN",
+                          "REGISTRATION_CLOSED",
+                          "DRAWS_PUBLISHED",
+                          "IN_PROGRESS",
+                          "FINISHED",
+                          "EXPORTED",
+                          "ARCHIVED"
+                        ]
+                      },
+                      "source": {
+                        "type": "string",
+                        "enum": [
+                          "MANUAL",
+                          "MOJA",
+                          "TENUP",
+                          "ONLINE"
+                        ]
+                      },
+                      "rulesVersion": {
+                        "type": "string"
+                      },
+                      "dayStartsAt": {
+                        "type": "string"
+                      },
+                      "dayEndsAt": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "code",
+                      "clubId",
+                      "name",
+                      "homologationNumber",
+                      "startsOn",
+                      "endsOn",
+                      "status",
+                      "source",
+                      "rulesVersion",
+                      "dayStartsAt",
+                      "dayEndsAt"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tournaments"
+        ]
+      }
+    },
+    "/clubs/{clubId}/tournaments": {
+      "get": {
+        "operationId": "ClubTournamentsController_list",
+        "parameters": [
+          {
+            "name": "clubId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "code": {
+                        "type": "string"
+                      },
+                      "clubId": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "homologationNumber": {
+                        "nullable": true,
+                        "type": "string"
+                      },
+                      "startsOn": {
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      },
+                      "endsOn": {
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "DRAFT",
+                          "REGISTRATION_OPEN",
+                          "REGISTRATION_CLOSED",
+                          "DRAWS_PUBLISHED",
+                          "IN_PROGRESS",
+                          "FINISHED",
+                          "EXPORTED",
+                          "ARCHIVED"
+                        ]
+                      },
+                      "source": {
+                        "type": "string",
+                        "enum": [
+                          "MANUAL",
+                          "MOJA",
+                          "TENUP",
+                          "ONLINE"
+                        ]
+                      },
+                      "rulesVersion": {
+                        "type": "string"
+                      },
+                      "dayStartsAt": {
+                        "type": "string"
+                      },
+                      "dayEndsAt": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "code",
+                      "clubId",
+                      "name",
+                      "homologationNumber",
+                      "startsOn",
+                      "endsOn",
+                      "status",
+                      "source",
+                      "rulesVersion",
+                      "dayStartsAt",
+                      "dayEndsAt"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tournaments"
+        ]
+      },
+      "post": {
+        "operationId": "ClubTournamentsController_create",
+        "parameters": [
+          {
+            "name": "clubId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "homologationNumber": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "startsOn": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "endsOn": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "courtIds": {
+                    "maxItems": 30,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "dayStartsAt": {
+                    "default": "09:00",
+                    "type": "string",
+                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                  },
+                  "dayEndsAt": {
+                    "default": "22:00",
+                    "type": "string",
+                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                  },
+                  "events": {
+                    "minItems": 1,
+                    "maxItems": 12,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "category": {
+                          "type": "string",
+                          "pattern": "^P\\d+$"
+                        },
+                        "gender": {
+                          "type": "string",
+                          "enum": [
+                            "MEN",
+                            "WOMEN",
+                            "MIXED"
+                          ]
+                        },
+                        "ageGroup": {
+                          "default": "SENIOR",
+                          "type": "string",
+                          "enum": [
+                            "U10",
+                            "U12",
+                            "U14",
+                            "U16",
+                            "U18",
+                            "SENIOR",
+                            "PLUS_45",
+                            "PLUS_55"
+                          ]
+                        },
+                        "matchFormat": {
+                          "type": "string",
+                          "enum": [
+                            "A1",
+                            "A2",
+                            "B1",
+                            "B2",
+                            "C1",
+                            "C2",
+                            "D1",
+                            "D2",
+                            "E",
+                            "F"
+                          ]
+                        },
+                        "maxTeams": {
+                          "type": "integer",
+                          "minimum": 4,
+                          "maximum": 128
+                        },
+                        "priceCents": {
+                          "default": 0,
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100000
+                        }
+                      },
+                      "required": [
+                        "category",
+                        "gender",
+                        "matchFormat",
+                        "maxTeams"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "name",
+                  "startsOn",
+                  "endsOn",
+                  "courtIds",
+                  "events"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "clubId": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "homologationNumber": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "startsOn": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "endsOn": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "DRAFT",
+                        "REGISTRATION_OPEN",
+                        "REGISTRATION_CLOSED",
+                        "DRAWS_PUBLISHED",
+                        "IN_PROGRESS",
+                        "FINISHED",
+                        "EXPORTED",
+                        "ARCHIVED"
+                      ]
+                    },
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "MANUAL",
+                        "MOJA",
+                        "TENUP",
+                        "ONLINE"
+                      ]
+                    },
+                    "rulesVersion": {
+                      "type": "string"
+                    },
+                    "dayStartsAt": {
+                      "type": "string"
+                    },
+                    "dayEndsAt": {
+                      "type": "string"
+                    },
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "tournamentId": {
+                            "type": "string"
+                          },
+                          "category": {
+                            "type": "string"
+                          },
+                          "gender": {
+                            "type": "string",
+                            "enum": [
+                              "MEN",
+                              "WOMEN",
+                              "MIXED"
+                            ]
+                          },
+                          "ageGroup": {
+                            "type": "string",
+                            "enum": [
+                              "U10",
+                              "U12",
+                              "U14",
+                              "U16",
+                              "U18",
+                              "SENIOR",
+                              "PLUS_45",
+                              "PLUS_55"
+                            ]
+                          },
+                          "matchFormat": {
+                            "type": "string",
+                            "enum": [
+                              "A1",
+                              "A2",
+                              "B1",
+                              "B2",
+                              "C1",
+                              "C2",
+                              "D1",
+                              "D2",
+                              "E",
+                              "F"
+                            ]
+                          },
+                          "drawFormat": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "maxTeams": {
+                            "type": "integer",
+                            "minimum": 2,
+                            "maximum": 128
+                          },
+                          "priceCents": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "tournamentId",
+                          "category",
+                          "gender",
+                          "ageGroup",
+                          "matchFormat",
+                          "drawFormat",
+                          "maxTeams",
+                          "priceCents"
+                        ]
+                      }
+                    },
+                    "courtIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "code",
+                    "clubId",
+                    "name",
+                    "homologationNumber",
+                    "startsOn",
+                    "endsOn",
+                    "status",
+                    "source",
+                    "rulesVersion",
+                    "dayStartsAt",
+                    "dayEndsAt",
+                    "events",
+                    "courtIds"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tournaments"
+        ]
+      }
+    },
     "/tournaments/{tournamentId}": {
       "get": {
         "operationId": "TournamentsController_get",
@@ -1330,6 +1850,7 @@
                         "DRAWS_PUBLISHED",
                         "IN_PROGRESS",
                         "FINISHED",
+                        "EXPORTED",
                         "ARCHIVED"
                       ]
                     },
@@ -1344,6 +1865,96 @@
                     },
                     "rulesVersion": {
                       "type": "string"
+                    },
+                    "dayStartsAt": {
+                      "type": "string"
+                    },
+                    "dayEndsAt": {
+                      "type": "string"
+                    },
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "tournamentId": {
+                            "type": "string"
+                          },
+                          "category": {
+                            "type": "string"
+                          },
+                          "gender": {
+                            "type": "string",
+                            "enum": [
+                              "MEN",
+                              "WOMEN",
+                              "MIXED"
+                            ]
+                          },
+                          "ageGroup": {
+                            "type": "string",
+                            "enum": [
+                              "U10",
+                              "U12",
+                              "U14",
+                              "U16",
+                              "U18",
+                              "SENIOR",
+                              "PLUS_45",
+                              "PLUS_55"
+                            ]
+                          },
+                          "matchFormat": {
+                            "type": "string",
+                            "enum": [
+                              "A1",
+                              "A2",
+                              "B1",
+                              "B2",
+                              "C1",
+                              "C2",
+                              "D1",
+                              "D2",
+                              "E",
+                              "F"
+                            ]
+                          },
+                          "drawFormat": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "maxTeams": {
+                            "type": "integer",
+                            "minimum": 2,
+                            "maximum": 128
+                          },
+                          "priceCents": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "tournamentId",
+                          "category",
+                          "gender",
+                          "ageGroup",
+                          "matchFormat",
+                          "drawFormat",
+                          "maxTeams",
+                          "priceCents"
+                        ]
+                      }
+                    },
+                    "courtIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
                     }
                   },
                   "required": [
@@ -1356,7 +1967,11 @@
                     "endsOn",
                     "status",
                     "source",
-                    "rulesVersion"
+                    "rulesVersion",
+                    "dayStartsAt",
+                    "dayEndsAt",
+                    "events",
+                    "courtIds"
                   ]
                 }
               }
@@ -1395,6 +2010,33 @@
                     "nullable": true,
                     "type": "string",
                     "maxLength": 40
+                  },
+                  "startsOn": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "endsOn": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "courtIds": {
+                    "maxItems": 30,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "dayStartsAt": {
+                    "default": "09:00",
+                    "type": "string",
+                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                  },
+                  "dayEndsAt": {
+                    "default": "22:00",
+                    "type": "string",
+                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
                   }
                 }
               }
@@ -1446,6 +2088,7 @@
                         "DRAWS_PUBLISHED",
                         "IN_PROGRESS",
                         "FINISHED",
+                        "EXPORTED",
                         "ARCHIVED"
                       ]
                     },
@@ -1460,6 +2103,96 @@
                     },
                     "rulesVersion": {
                       "type": "string"
+                    },
+                    "dayStartsAt": {
+                      "type": "string"
+                    },
+                    "dayEndsAt": {
+                      "type": "string"
+                    },
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "tournamentId": {
+                            "type": "string"
+                          },
+                          "category": {
+                            "type": "string"
+                          },
+                          "gender": {
+                            "type": "string",
+                            "enum": [
+                              "MEN",
+                              "WOMEN",
+                              "MIXED"
+                            ]
+                          },
+                          "ageGroup": {
+                            "type": "string",
+                            "enum": [
+                              "U10",
+                              "U12",
+                              "U14",
+                              "U16",
+                              "U18",
+                              "SENIOR",
+                              "PLUS_45",
+                              "PLUS_55"
+                            ]
+                          },
+                          "matchFormat": {
+                            "type": "string",
+                            "enum": [
+                              "A1",
+                              "A2",
+                              "B1",
+                              "B2",
+                              "C1",
+                              "C2",
+                              "D1",
+                              "D2",
+                              "E",
+                              "F"
+                            ]
+                          },
+                          "drawFormat": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "maxTeams": {
+                            "type": "integer",
+                            "minimum": 2,
+                            "maximum": 128
+                          },
+                          "priceCents": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "tournamentId",
+                          "category",
+                          "gender",
+                          "ageGroup",
+                          "matchFormat",
+                          "drawFormat",
+                          "maxTeams",
+                          "priceCents"
+                        ]
+                      }
+                    },
+                    "courtIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
                     }
                   },
                   "required": [
@@ -1472,8 +2205,882 @@
                     "endsOn",
                     "status",
                     "source",
-                    "rulesVersion"
+                    "rulesVersion",
+                    "dayStartsAt",
+                    "dayEndsAt",
+                    "events",
+                    "courtIds"
                   ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tournaments"
+        ]
+      }
+    },
+    "/tournaments/{tournamentId}/status": {
+      "post": {
+        "operationId": "TournamentsController_status",
+        "parameters": [
+          {
+            "name": "tournamentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "DRAFT",
+                      "REGISTRATION_OPEN",
+                      "REGISTRATION_CLOSED",
+                      "DRAWS_PUBLISHED",
+                      "IN_PROGRESS",
+                      "FINISHED",
+                      "EXPORTED",
+                      "ARCHIVED"
+                    ]
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "clubId": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "homologationNumber": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "startsOn": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "endsOn": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "DRAFT",
+                        "REGISTRATION_OPEN",
+                        "REGISTRATION_CLOSED",
+                        "DRAWS_PUBLISHED",
+                        "IN_PROGRESS",
+                        "FINISHED",
+                        "EXPORTED",
+                        "ARCHIVED"
+                      ]
+                    },
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "MANUAL",
+                        "MOJA",
+                        "TENUP",
+                        "ONLINE"
+                      ]
+                    },
+                    "rulesVersion": {
+                      "type": "string"
+                    },
+                    "dayStartsAt": {
+                      "type": "string"
+                    },
+                    "dayEndsAt": {
+                      "type": "string"
+                    },
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "tournamentId": {
+                            "type": "string"
+                          },
+                          "category": {
+                            "type": "string"
+                          },
+                          "gender": {
+                            "type": "string",
+                            "enum": [
+                              "MEN",
+                              "WOMEN",
+                              "MIXED"
+                            ]
+                          },
+                          "ageGroup": {
+                            "type": "string",
+                            "enum": [
+                              "U10",
+                              "U12",
+                              "U14",
+                              "U16",
+                              "U18",
+                              "SENIOR",
+                              "PLUS_45",
+                              "PLUS_55"
+                            ]
+                          },
+                          "matchFormat": {
+                            "type": "string",
+                            "enum": [
+                              "A1",
+                              "A2",
+                              "B1",
+                              "B2",
+                              "C1",
+                              "C2",
+                              "D1",
+                              "D2",
+                              "E",
+                              "F"
+                            ]
+                          },
+                          "drawFormat": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "maxTeams": {
+                            "type": "integer",
+                            "minimum": 2,
+                            "maximum": 128
+                          },
+                          "priceCents": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "tournamentId",
+                          "category",
+                          "gender",
+                          "ageGroup",
+                          "matchFormat",
+                          "drawFormat",
+                          "maxTeams",
+                          "priceCents"
+                        ]
+                      }
+                    },
+                    "courtIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "code",
+                    "clubId",
+                    "name",
+                    "homologationNumber",
+                    "startsOn",
+                    "endsOn",
+                    "status",
+                    "source",
+                    "rulesVersion",
+                    "dayStartsAt",
+                    "dayEndsAt",
+                    "events",
+                    "courtIds"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tournaments"
+        ]
+      }
+    },
+    "/tournaments/{tournamentId}/events": {
+      "post": {
+        "operationId": "TournamentsController_addEvent",
+        "parameters": [
+          {
+            "name": "tournamentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "category": {
+                    "type": "string",
+                    "pattern": "^P\\d+$"
+                  },
+                  "gender": {
+                    "type": "string",
+                    "enum": [
+                      "MEN",
+                      "WOMEN",
+                      "MIXED"
+                    ]
+                  },
+                  "ageGroup": {
+                    "default": "SENIOR",
+                    "type": "string",
+                    "enum": [
+                      "U10",
+                      "U12",
+                      "U14",
+                      "U16",
+                      "U18",
+                      "SENIOR",
+                      "PLUS_45",
+                      "PLUS_55"
+                    ]
+                  },
+                  "matchFormat": {
+                    "type": "string",
+                    "enum": [
+                      "A1",
+                      "A2",
+                      "B1",
+                      "B2",
+                      "C1",
+                      "C2",
+                      "D1",
+                      "D2",
+                      "E",
+                      "F"
+                    ]
+                  },
+                  "maxTeams": {
+                    "type": "integer",
+                    "minimum": 4,
+                    "maximum": 128
+                  },
+                  "priceCents": {
+                    "default": 0,
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                  }
+                },
+                "required": [
+                  "category",
+                  "gender",
+                  "matchFormat",
+                  "maxTeams"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "tournamentId": {
+                      "type": "string"
+                    },
+                    "category": {
+                      "type": "string"
+                    },
+                    "gender": {
+                      "type": "string",
+                      "enum": [
+                        "MEN",
+                        "WOMEN",
+                        "MIXED"
+                      ]
+                    },
+                    "ageGroup": {
+                      "type": "string",
+                      "enum": [
+                        "U10",
+                        "U12",
+                        "U14",
+                        "U16",
+                        "U18",
+                        "SENIOR",
+                        "PLUS_45",
+                        "PLUS_55"
+                      ]
+                    },
+                    "matchFormat": {
+                      "type": "string",
+                      "enum": [
+                        "A1",
+                        "A2",
+                        "B1",
+                        "B2",
+                        "C1",
+                        "C2",
+                        "D1",
+                        "D2",
+                        "E",
+                        "F"
+                      ]
+                    },
+                    "drawFormat": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "maxTeams": {
+                      "type": "integer",
+                      "minimum": 2,
+                      "maximum": 128
+                    },
+                    "priceCents": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "tournamentId",
+                    "category",
+                    "gender",
+                    "ageGroup",
+                    "matchFormat",
+                    "drawFormat",
+                    "maxTeams",
+                    "priceCents"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tournaments"
+        ]
+      }
+    },
+    "/tournaments/{tournamentId}/events/{eventId}": {
+      "patch": {
+        "operationId": "TournamentsController_updateEvent",
+        "parameters": [
+          {
+            "name": "tournamentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "category": {
+                    "type": "string",
+                    "pattern": "^P\\d+$"
+                  },
+                  "gender": {
+                    "type": "string",
+                    "enum": [
+                      "MEN",
+                      "WOMEN",
+                      "MIXED"
+                    ]
+                  },
+                  "ageGroup": {
+                    "default": "SENIOR",
+                    "type": "string",
+                    "enum": [
+                      "U10",
+                      "U12",
+                      "U14",
+                      "U16",
+                      "U18",
+                      "SENIOR",
+                      "PLUS_45",
+                      "PLUS_55"
+                    ]
+                  },
+                  "matchFormat": {
+                    "type": "string",
+                    "enum": [
+                      "A1",
+                      "A2",
+                      "B1",
+                      "B2",
+                      "C1",
+                      "C2",
+                      "D1",
+                      "D2",
+                      "E",
+                      "F"
+                    ]
+                  },
+                  "maxTeams": {
+                    "type": "integer",
+                    "minimum": 4,
+                    "maximum": 128
+                  },
+                  "priceCents": {
+                    "default": 0,
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "tournamentId": {
+                      "type": "string"
+                    },
+                    "category": {
+                      "type": "string"
+                    },
+                    "gender": {
+                      "type": "string",
+                      "enum": [
+                        "MEN",
+                        "WOMEN",
+                        "MIXED"
+                      ]
+                    },
+                    "ageGroup": {
+                      "type": "string",
+                      "enum": [
+                        "U10",
+                        "U12",
+                        "U14",
+                        "U16",
+                        "U18",
+                        "SENIOR",
+                        "PLUS_45",
+                        "PLUS_55"
+                      ]
+                    },
+                    "matchFormat": {
+                      "type": "string",
+                      "enum": [
+                        "A1",
+                        "A2",
+                        "B1",
+                        "B2",
+                        "C1",
+                        "C2",
+                        "D1",
+                        "D2",
+                        "E",
+                        "F"
+                      ]
+                    },
+                    "drawFormat": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "maxTeams": {
+                      "type": "integer",
+                      "minimum": 2,
+                      "maximum": 128
+                    },
+                    "priceCents": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "tournamentId",
+                    "category",
+                    "gender",
+                    "ageGroup",
+                    "matchFormat",
+                    "drawFormat",
+                    "maxTeams",
+                    "priceCents"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tournaments"
+        ]
+      },
+      "delete": {
+        "operationId": "TournamentsController_deleteEvent",
+        "parameters": [
+          {
+            "name": "tournamentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "tournaments"
+        ]
+      }
+    },
+    "/tournaments/{tournamentId}/duplicate": {
+      "post": {
+        "operationId": "TournamentsController_duplicate",
+        "parameters": [
+          {
+            "name": "tournamentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "startsOn": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  }
+                },
+                "required": [
+                  "startsOn"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "clubId": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "homologationNumber": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "startsOn": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "endsOn": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "DRAFT",
+                        "REGISTRATION_OPEN",
+                        "REGISTRATION_CLOSED",
+                        "DRAWS_PUBLISHED",
+                        "IN_PROGRESS",
+                        "FINISHED",
+                        "EXPORTED",
+                        "ARCHIVED"
+                      ]
+                    },
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "MANUAL",
+                        "MOJA",
+                        "TENUP",
+                        "ONLINE"
+                      ]
+                    },
+                    "rulesVersion": {
+                      "type": "string"
+                    },
+                    "dayStartsAt": {
+                      "type": "string"
+                    },
+                    "dayEndsAt": {
+                      "type": "string"
+                    },
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "tournamentId": {
+                            "type": "string"
+                          },
+                          "category": {
+                            "type": "string"
+                          },
+                          "gender": {
+                            "type": "string",
+                            "enum": [
+                              "MEN",
+                              "WOMEN",
+                              "MIXED"
+                            ]
+                          },
+                          "ageGroup": {
+                            "type": "string",
+                            "enum": [
+                              "U10",
+                              "U12",
+                              "U14",
+                              "U16",
+                              "U18",
+                              "SENIOR",
+                              "PLUS_45",
+                              "PLUS_55"
+                            ]
+                          },
+                          "matchFormat": {
+                            "type": "string",
+                            "enum": [
+                              "A1",
+                              "A2",
+                              "B1",
+                              "B2",
+                              "C1",
+                              "C2",
+                              "D1",
+                              "D2",
+                              "E",
+                              "F"
+                            ]
+                          },
+                          "drawFormat": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "maxTeams": {
+                            "type": "integer",
+                            "minimum": 2,
+                            "maximum": 128
+                          },
+                          "priceCents": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "tournamentId",
+                          "category",
+                          "gender",
+                          "ageGroup",
+                          "matchFormat",
+                          "drawFormat",
+                          "maxTeams",
+                          "priceCents"
+                        ]
+                      }
+                    },
+                    "courtIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "code",
+                    "clubId",
+                    "name",
+                    "homologationNumber",
+                    "startsOn",
+                    "endsOn",
+                    "status",
+                    "source",
+                    "rulesVersion",
+                    "dayStartsAt",
+                    "dayEndsAt",
+                    "events",
+                    "courtIds"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tournaments"
+        ]
+      }
+    },
+    "/tournaments/{tournamentId}/log": {
+      "get": {
+        "operationId": "TournamentsController_log",
+        "parameters": [
+          {
+            "name": "tournamentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "action": {
+                        "type": "string"
+                      },
+                      "details": {
+                        "nullable": true
+                      },
+                      "userName": {
+                        "nullable": true,
+                        "type": "string"
+                      },
+                      "createdAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "action",
+                      "details",
+                      "userName",
+                      "createdAt"
+                    ]
+                  }
                 }
               }
             }
@@ -1532,6 +3139,7 @@
                         "DRAWS_PUBLISHED",
                         "IN_PROGRESS",
                         "FINISHED",
+                        "EXPORTED",
                         "ARCHIVED"
                       ]
                     },
