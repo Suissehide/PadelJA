@@ -3,6 +3,62 @@ import type { MailContent } from '../mail/mail.service'
 const esc = (s: string) =>
   s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? c)
 
+const stateOf = (status: string, rank: number | null) =>
+  status === 'WAITLIST'
+    ? `en liste d'attente (n° ${rank ?? '?'}) : tu seras prévenu si une place se libère`
+    : status === 'PENDING_VALIDATION'
+      ? 'en attente de validation par le juge-arbitre'
+      : status === 'WITHDRAWN'
+        ? 'refusée par le juge-arbitre'
+        : 'enregistrée'
+
+const frame = (
+  body: string,
+) => `<div style="font-family:'IBM Plex Mono',monospace;background:#F2EFE8;padding:32px;color:#111">
+<p style="font:400 32px/1 Anton,Impact,sans-serif;text-transform:uppercase;margin:0 0 16px;border-bottom:4px solid #111;padding-bottom:12px">Padel JA</p>
+${body}
+</div>`
+
+/** Décision du JAP sur une inscription « à valider » (PJA-54), avec son message éventuel. */
+export function decisionMail(
+  to: string,
+  r: {
+    tournament: string
+    event: string
+    players: string[]
+    status: string
+    waitlistRank: number | null
+    message: string
+  },
+): MailContent {
+  const state = stateOf(r.status, r.waitlistRank)
+  const pair = r.players.join(' / ')
+  const note = r.message ? `\n\nMessage du juge-arbitre : ${r.message}` : ''
+  return {
+    to,
+    subject: `Inscription ${r.tournament} · ${r.event}`,
+    text: `Ton inscription au tournoi ${r.tournament} (${r.event}) est ${state}.\nPaire : ${pair}${note}`,
+    html: frame(`<p>Ton inscription au tournoi <b>${esc(r.tournament)}</b> (${esc(r.event)}) est <b>${esc(state)}</b>.</p>
+<p>Paire : ${esc(pair)}</p>${r.message ? `<p>Message du juge-arbitre : ${esc(r.message)}</p>` : ''}`),
+  }
+}
+
+/** Inscription « à valider » : le JAP est prévenu avec les motifs (PJA-54). */
+export function pendingMail(
+  to: string[],
+  r: { tournament: string; event: string; players: string[]; reasons: string[]; url: string },
+): MailContent {
+  const pair = r.players.join(' / ')
+  return {
+    to: to.join(', '),
+    subject: `À valider · ${r.tournament} · ${r.event}`,
+    text: `Inscription en ligne à valider : ${pair}\n${r.reasons.map((x) => `- ${x}`).join('\n')}\n\n${r.url}`,
+    html: frame(`<p>Inscription en ligne à valider : <b>${esc(pair)}</b> (${esc(r.event)})</p>
+<ul>${r.reasons.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+<p><a href="${r.url}">Ouvrir l'épreuve →</a></p>`),
+  }
+}
+
 /** Confirmation d'inscription en ligne, avec le lien de gestion (modifier, se désister). */
 export function registrationMail(
   to: string,
@@ -15,10 +71,7 @@ export function registrationMail(
     url: string
   },
 ): MailContent {
-  const state =
-    r.status === 'WAITLIST'
-      ? `en liste d'attente (n° ${r.waitlistRank ?? '?'}) : tu seras prévenu si une place se libère`
-      : 'enregistrée'
+  const state = stateOf(r.status, r.waitlistRank)
   const pair = r.players.join(' / ')
   return {
     to,

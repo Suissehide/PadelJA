@@ -64,7 +64,7 @@ export class PublicController {
 
   /** Inscription d'une paire, sans compte ; 10 envois par minute et par IP au plus. */
   @Post('events/:eventId/registrations')
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @ZodResponse(onlineRegistrationResultSchema, 201)
   register(
     @Param('eventId') eventId: string,

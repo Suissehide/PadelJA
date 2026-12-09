@@ -59,6 +59,7 @@ const toEventDto = (e: Event) => ({
   blockedSpots: e.blockedSpots,
   priceCents: e.priceCents,
   registrationClosesAt: e.registrationClosesAt?.toISOString() ?? null,
+  minPairWeight: e.minPairWeight,
 })
 
 const notFound = () => new NotFoundException({ code: 'NOT_FOUND', message: 'Tournoi introuvable' })

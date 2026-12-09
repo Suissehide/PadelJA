@@ -6,6 +6,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common'
+import { type AgeGroup, type EntryPlayer, entryIssues, sportingYearOf } from '@padelja/fft-rules'
 import {
   canEditEvents,
   MIN_FILL_MS,
@@ -18,7 +19,7 @@ import type { Event, Tournament } from '../generated/prisma/client'
 import { MailService } from '../mail/mail.service'
 import { PrismaService } from '../prisma/prisma.service'
 import { RegistrationsService } from '../registrations/registrations.service'
-import { registrationMail } from './registration.mails'
+import { pendingMail, registrationMail } from './registration.mails'
 
 const GENDER = { MEN: 'Messieurs', WOMEN: 'Dames', MIXED: 'Mixte' } as const
 const MAIN = ['CONFIRMED', 'WILDCARD'] as const
@@ -117,6 +118,26 @@ export class RegistrationService {
           }),
       ),
     )
+    // Contrôles (PJA-54) : une paire hors catégorie n'entre pas sans la validation du JAP
+    const reasons = entryIssues(
+      {
+        gender: event.gender,
+        ageGroup: event.ageGroup as AgeGroup,
+        sportingYear: sportingYearOf(event.tournament.startsOn),
+        minPairWeight: event.minPairWeight,
+      },
+      players.map((pl, i) => {
+        const p = input.players[i as 0 | 1]
+        return {
+          name: `${pl.firstName} ${pl.lastName}`,
+          sex: pl.sex,
+          birthYear: pl.birthYear ?? p.birthYear ?? null,
+          declaredRanking: p.ranking ?? null,
+          knownRanking: pl.source === 'MOJA' ? pl.ranking : null,
+        }
+      }) as [EntryPlayer, EntryPlayer],
+      event.tournament.rulesVersion,
+    )
     const manageToken = randomBytes(24).toString('base64url')
     // Verrou par épreuve : deux paires sur la dernière place, une seule l'obtient (l'autre en attente)
     const reg = await this.prisma.$transaction(async (tx) => {
@@ -134,11 +155,13 @@ export class RegistrationService {
         where: { eventId, status: { in: [...MAIN] } },
       })
       const full = inMain >= event.maxTeams - event.blockedSpots
+      const status = reasons.length ? 'PENDING_VALIDATION' : full ? 'WAITLIST' : 'CONFIRMED'
       return tx.registration.create({
         data: {
           event: { connect: { id: eventId } },
-          status: full ? 'WAITLIST' : 'CONFIRMED',
-          waitlistRank: full ? 1e6 : null,
+          status,
+          validationReasons: reasons,
+          waitlistRank: status === 'WAITLIST' ? 1e6 : null,
           weight: pairWeight(players.map((p) => p.ranking)),
           source: 'ONLINE',
           manageToken,
@@ -160,6 +183,7 @@ export class RegistrationService {
       players: players.map((p) => `${p.lastName} ${p.firstName} (${p.licence})`),
     })
     const saved = await this.prisma.registration.findUniqueOrThrow({ where: { id: reg.id } })
+    if (reasons.length) await this.notifyJap(event, players, reasons)
     const manageUrl = `${this.appUrl}/inscription/gerer/${manageToken}`
     await this.mail
       .send(
@@ -175,6 +199,33 @@ export class RegistrationService {
       // L'inscription est faite : un e-mail perdu ne doit pas la faire échouer (le lien est aussi affiché)
       .catch((error) => this.logger.error('E-mail de confirmation non envoyé', error))
     return { status: saved.status, waitlistRank: saved.waitlistRank, manageUrl }
+  }
+
+  /** Prévient les JAP du tournoi qu'une inscription attend leur validation. */
+  private async notifyJap(
+    event: Event & { tournament: Tournament },
+    players: { firstName: string; lastName: string }[],
+    reasons: string[],
+  ) {
+    const japs = await this.prisma.tournamentReferee.findMany({
+      where: { tournamentId: event.tournamentId, role: 'JAP' },
+      select: { user: { select: { email: true } } },
+    })
+    if (!japs.length) return
+    await this.mail
+      .send(
+        pendingMail(
+          japs.map((j) => j.user.email),
+          {
+            tournament: event.tournament.name,
+            event: label(event),
+            players: players.map((p) => `${p.firstName} ${p.lastName}`),
+            reasons,
+            url: `${this.appUrl}/epreuve/${event.id}?tournamentId=${event.tournamentId}`,
+          },
+        ),
+      )
+      .catch((error) => this.logger.error('E-mail au JAP non envoyé', error))
   }
 
   async managed(token: string) {

@@ -2195,6 +2195,12 @@
                           "registrationClosesAt": {
                             "nullable": true,
                             "type": "string"
+                          },
+                          "minPairWeight": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
                           }
                         },
                         "required": [
@@ -2208,7 +2214,8 @@
                           "maxTeams",
                           "blockedSpots",
                           "priceCents",
-                          "registrationClosesAt"
+                          "registrationClosesAt",
+                          "minPairWeight"
                         ]
                       }
                     },
@@ -2397,6 +2404,12 @@
                           "registrationClosesAt": {
                             "nullable": true,
                             "type": "string"
+                          },
+                          "minPairWeight": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
                           }
                         },
                         "required": [
@@ -2410,7 +2423,8 @@
                           "maxTeams",
                           "blockedSpots",
                           "priceCents",
-                          "registrationClosesAt"
+                          "registrationClosesAt",
+                          "minPairWeight"
                         ]
                       }
                     },
@@ -2646,6 +2660,12 @@
                           "registrationClosesAt": {
                             "nullable": true,
                             "type": "string"
+                          },
+                          "minPairWeight": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
                           }
                         },
                         "required": [
@@ -2659,7 +2679,8 @@
                           "maxTeams",
                           "blockedSpots",
                           "priceCents",
-                          "registrationClosesAt"
+                          "registrationClosesAt",
+                          "minPairWeight"
                         ]
                       }
                     },
@@ -2876,6 +2897,12 @@
                           "registrationClosesAt": {
                             "nullable": true,
                             "type": "string"
+                          },
+                          "minPairWeight": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
                           }
                         },
                         "required": [
@@ -2889,7 +2916,8 @@
                           "maxTeams",
                           "blockedSpots",
                           "priceCents",
-                          "registrationClosesAt"
+                          "registrationClosesAt",
+                          "minPairWeight"
                         ]
                       }
                     },
@@ -3090,6 +3118,12 @@
                     "registrationClosesAt": {
                       "nullable": true,
                       "type": "string"
+                    },
+                    "minPairWeight": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
@@ -3103,7 +3137,8 @@
                     "maxTeams",
                     "blockedSpots",
                     "priceCents",
-                    "registrationClosesAt"
+                    "registrationClosesAt",
+                    "minPairWeight"
                   ]
                 }
               }
@@ -3211,6 +3246,13 @@
                     "type": "string",
                     "format": "date-time",
                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                  },
+                  "minPairWeight": {
+                    "nullable": true,
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true,
+                    "maximum": 9007199254740991
                   }
                 }
               }
@@ -3292,6 +3334,12 @@
                     "registrationClosesAt": {
                       "nullable": true,
                       "type": "string"
+                    },
+                    "minPairWeight": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
@@ -3305,7 +3353,8 @@
                     "maxTeams",
                     "blockedSpots",
                     "priceCents",
-                    "registrationClosesAt"
+                    "registrationClosesAt",
+                    "minPairWeight"
                   ]
                 }
               }
@@ -3523,6 +3572,12 @@
                           "registrationClosesAt": {
                             "nullable": true,
                             "type": "string"
+                          },
+                          "minPairWeight": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
                           }
                         },
                         "required": [
@@ -3536,7 +3591,8 @@
                           "maxTeams",
                           "blockedSpots",
                           "priceCents",
-                          "registrationClosesAt"
+                          "registrationClosesAt",
+                          "minPairWeight"
                         ]
                       }
                     },
@@ -3819,6 +3875,12 @@
                           "availability": {
                             "nullable": true,
                             "type": "string"
+                          },
+                          "validationReasons": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
                           }
                         },
                         "required": [
@@ -3834,7 +3896,8 @@
                           "players",
                           "contactEmail",
                           "contactPhone",
-                          "availability"
+                          "availability",
+                          "validationReasons"
                         ]
                       }
                     }
@@ -4194,6 +4257,12 @@
                           "availability": {
                             "nullable": true,
                             "type": "string"
+                          },
+                          "validationReasons": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
                           }
                         },
                         "required": [
@@ -4209,7 +4278,8 @@
                           "players",
                           "contactEmail",
                           "contactPhone",
-                          "availability"
+                          "availability",
+                          "validationReasons"
                         ]
                       }
                     }
@@ -4452,6 +4522,12 @@
                           "availability": {
                             "nullable": true,
                             "type": "string"
+                          },
+                          "validationReasons": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
                           }
                         },
                         "required": [
@@ -4467,7 +4543,8 @@
                           "players",
                           "contactEmail",
                           "contactPhone",
-                          "availability"
+                          "availability",
+                          "validationReasons"
                         ]
                       }
                     }
@@ -4705,6 +4782,12 @@
                           "availability": {
                             "nullable": true,
                             "type": "string"
+                          },
+                          "validationReasons": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
                           }
                         },
                         "required": [
@@ -4720,7 +4803,8 @@
                           "players",
                           "contactEmail",
                           "contactPhone",
-                          "availability"
+                          "availability",
+                          "validationReasons"
                         ]
                       }
                     }
@@ -4964,6 +5048,12 @@
                           "availability": {
                             "nullable": true,
                             "type": "string"
+                          },
+                          "validationReasons": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
                           }
                         },
                         "required": [
@@ -4979,7 +5069,8 @@
                           "players",
                           "contactEmail",
                           "contactPhone",
-                          "availability"
+                          "availability",
+                          "validationReasons"
                         ]
                       }
                     }
@@ -5271,6 +5362,12 @@
                           "availability": {
                             "nullable": true,
                             "type": "string"
+                          },
+                          "validationReasons": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
                           }
                         },
                         "required": [
@@ -5286,7 +5383,8 @@
                           "players",
                           "contactEmail",
                           "contactPhone",
-                          "availability"
+                          "availability",
+                          "validationReasons"
                         ]
                       }
                     }
@@ -5528,6 +5626,12 @@
                           "availability": {
                             "nullable": true,
                             "type": "string"
+                          },
+                          "validationReasons": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
                           }
                         },
                         "required": [
@@ -5543,7 +5647,271 @@
                           "players",
                           "contactEmail",
                           "contactPhone",
-                          "availability"
+                          "availability",
+                          "validationReasons"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "eventId",
+                    "maxTeams",
+                    "blockedSpots",
+                    "freeSpots",
+                    "drawSeed",
+                    "seededAt",
+                    "registrations"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "registrations"
+        ]
+      }
+    },
+    "/tournaments/{tournamentId}/events/{eventId}/registrations/{registrationId}/decision": {
+      "post": {
+        "operationId": "RegistrationsController_decide",
+        "parameters": [
+          {
+            "name": "tournamentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "registrationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "accept": {
+                    "type": "boolean"
+                  },
+                  "message": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "accept"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "eventId": {
+                      "type": "string"
+                    },
+                    "maxTeams": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "blockedSpots": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "freeSpots": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "drawSeed": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "seededAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "registrations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "CONFIRMED",
+                              "QUALIFYING",
+                              "WAITLIST",
+                              "WITHDRAWN",
+                              "WILDCARD",
+                              "PENDING_VALIDATION"
+                            ]
+                          },
+                          "weight": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "wildcardNumber": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "waitlistRank": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "seed": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "MANUAL",
+                              "MOJA",
+                              "TENUP",
+                              "ONLINE"
+                            ]
+                          },
+                          "teamId": {
+                            "type": "string"
+                          },
+                          "forfeited": {
+                            "type": "boolean"
+                          },
+                          "players": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "licence": {
+                                  "type": "string"
+                                },
+                                "firstName": {
+                                  "type": "string"
+                                },
+                                "lastName": {
+                                  "type": "string"
+                                },
+                                "sex": {
+                                  "type": "string",
+                                  "enum": [
+                                    "M",
+                                    "F"
+                                  ]
+                                },
+                                "birthYear": {
+                                  "nullable": true,
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "ranking": {
+                                  "nullable": true,
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "email": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "phone": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "hideName": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "licence",
+                                "firstName",
+                                "lastName",
+                                "sex",
+                                "birthYear",
+                                "ranking",
+                                "email",
+                                "phone",
+                                "hideName"
+                              ]
+                            }
+                          },
+                          "contactEmail": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "contactPhone": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "availability": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "validationReasons": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "status",
+                          "weight",
+                          "wildcardNumber",
+                          "waitlistRank",
+                          "seed",
+                          "source",
+                          "teamId",
+                          "forfeited",
+                          "players",
+                          "contactEmail",
+                          "contactPhone",
+                          "availability",
+                          "validationReasons"
                         ]
                       }
                     }
@@ -5777,6 +6145,12 @@
                           "availability": {
                             "nullable": true,
                             "type": "string"
+                          },
+                          "validationReasons": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
                           }
                         },
                         "required": [
@@ -5792,7 +6166,8 @@
                           "players",
                           "contactEmail",
                           "contactPhone",
-                          "availability"
+                          "availability",
+                          "validationReasons"
                         ]
                       }
                     }

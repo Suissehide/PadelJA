@@ -17,7 +17,9 @@ import {
 } from '@padelja/shared'
 import type { Prisma, RegistrationStatus } from '../generated/prisma/client'
 import { LiveGateway } from '../live/live.gateway'
+import { MailService } from '../mail/mail.service'
 import { PrismaService } from '../prisma/prisma.service'
+import { decisionMail } from '../public/registration.mails'
 
 const MAIN: RegistrationStatus[] = ['CONFIRMED', 'WILDCARD']
 const ORDER: Record<RegistrationStatus, number> = {
@@ -50,6 +52,7 @@ export class RegistrationsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly live: LiveGateway,
+    private readonly mail: MailService,
   ) {}
 
   async list(tournamentId: string, eventId: string) {
@@ -86,6 +89,7 @@ export class RegistrationsService {
         contactEmail: r.contactEmail,
         contactPhone: r.contactPhone,
         availability: r.availability,
+        validationReasons: r.validationReasons,
         players: r.team.members.map(({ player: p }) => ({
           id: p.id,
           licence: p.licence,
@@ -240,6 +244,64 @@ export class RegistrationsService {
       from: reg.status,
       to: status,
     })
+    return this.list(tournamentId, eventId)
+  }
+
+  /**
+   * Décision du JAP sur une inscription « à valider » (PJA-54) : acceptée, elle entre au tableau
+   * s'il reste une place, sinon en liste d'attente ; refusée, elle est retirée. Le capitaine est
+   * prévenu par e-mail avec le message du JAP ; la décision est journalisée avec ses motifs.
+   */
+  async decide(
+    tournamentId: string,
+    eventId: string,
+    registrationId: string,
+    userId: string,
+    input: { accept: boolean; message: string },
+  ) {
+    await this.editable(tournamentId)
+    const reg = await this.registration(tournamentId, eventId, registrationId)
+    if (reg.status !== 'PENDING_VALIDATION')
+      throw conflict('NOT_PENDING', 'Cette inscription n’est pas à valider')
+    const { freeSpots } = await this.list(tournamentId, eventId)
+    const status: RegistrationStatus = !input.accept
+      ? 'WITHDRAWN'
+      : freeSpots > 0
+        ? 'CONFIRMED'
+        : 'WAITLIST'
+    await this.prisma.registration.update({
+      where: { id: registrationId },
+      data: { status, waitlistRank: status === 'WAITLIST' ? 1e6 : null },
+    })
+    await this.renumber(eventId)
+    const saved = await this.prisma.registration.findUniqueOrThrow({
+      where: { id: registrationId },
+      include: { event: { include: { tournament: true } } },
+    })
+    await this.log(
+      tournamentId,
+      userId,
+      input.accept ? 'registration.validated' : 'registration.refused',
+      {
+        registrationId,
+        reasons: reg.validationReasons,
+        message: input.message,
+        to: status,
+      },
+    )
+    if (reg.contactEmail)
+      await this.mail
+        .send(
+          decisionMail(reg.contactEmail, {
+            tournament: saved.event.tournament.name,
+            event: `${saved.event.category}`,
+            players: reg.team.members.map((m) => `${m.player.firstName} ${m.player.lastName}`),
+            status,
+            waitlistRank: saved.waitlistRank,
+            message: input.message,
+          }),
+        )
+        .catch(() => undefined)
     return this.list(tournamentId, eventId)
   }
 

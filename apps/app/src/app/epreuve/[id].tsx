@@ -46,7 +46,9 @@ const tag = (r: RegistrationDetail) =>
         ? 'Q'
         : r.status === 'WITHDRAWN'
           ? 'DÉS.'
-          : 'TIT.'
+          : r.status === 'PENDING_VALIDATION'
+            ? 'À VAL.'
+            : 'TIT.'
 
 const empty = (sex: Sex): PlayerForm => ({
   licence: '',
@@ -149,6 +151,8 @@ export default function EventScreen() {
   const [nc, setNc] = useState({ men: '', women: '' })
   const [swap, setSwap] = useState({ with: '', reason: '' })
   const [deadline, setDeadline] = useState('')
+  const [minWeight, setMinWeight] = useState('')
+  const [refusal, setRefusal] = useState('')
   const path = { tournamentId, eventId: id }
   const event = tournament?.events.find((e) => e.id === id)
 
@@ -173,6 +177,7 @@ export default function EventScreen() {
     const at = event.registrationClosesAt ? new Date(event.registrationClosesAt) : null
     // Affichée à l'heure locale, au format saisi (« 2027-03-01 23:59 »)
     setDeadline(at ? at.toLocaleString('sv-SE').slice(0, 16) : '')
+    setMinWeight(event.minPairWeight ? String(event.minPairWeight) : '')
     const s: Sex = event.gender === 'WOMEN' ? 'F' : 'M'
     setPair([empty(s), empty(event.gender === 'MIXED' ? 'F' : s)])
   }, [event])
@@ -223,6 +228,20 @@ export default function EventScreen() {
         },
       ),
     )
+
+  /** Inscription « à valider » : acceptée (titulaire ou attente selon les places) ou refusée. */
+  const decide = async (registrationId: string, accept: boolean) => {
+    apply(
+      await api.POST(
+        '/tournaments/{tournamentId}/events/{eventId}/registrations/{registrationId}/decision',
+        {
+          params: { path: { ...path, registrationId } },
+          body: { accept, message: accept ? '' : refusal },
+        },
+      ),
+    )
+    setRefusal('')
+  }
 
   const withdraw = async (registrationId: string) =>
     apply(
@@ -294,7 +313,10 @@ export default function EventScreen() {
       return setError('Date limite : format AAAA-MM-JJ HH:MM')
     const { error: failure } = await api.PATCH('/tournaments/{tournamentId}/events/{eventId}', {
       params: { path },
-      body: { registrationClosesAt: date?.toISOString() ?? null },
+      body: {
+        registrationClosesAt: date?.toISOString() ?? null,
+        minPairWeight: Number(minWeight) || null,
+      },
     })
     setError(failure ? errorMessage(failure) : null)
     load()
@@ -317,7 +339,10 @@ export default function EventScreen() {
       </SafeAreaView>
     )
 
-  const active = list.registrations.filter((r) => r.status !== 'WITHDRAWN')
+  const active = list.registrations.filter(
+    (r) => r.status !== 'WITHDRAWN' && r.status !== 'PENDING_VALIDATION',
+  )
+  const pending = list.registrations.filter((r) => r.status === 'PENDING_VALIDATION')
   const withdrawn = list.registrations.filter((r) => r.status === 'WITHDRAWN')
   const count = (s: string) => active.filter((r) => r.status === s).length
 
@@ -359,6 +384,17 @@ export default function EventScreen() {
               value={deadline}
               onChangeText={setDeadline}
               placeholder="2027-03-01 23:59"
+            />
+          </View>
+        </View>
+        <View style={styles.inline}>
+          <View style={styles.grow}>
+            <Field
+              label="Poids minimum de paire (plus forte = à valider)"
+              value={minWeight}
+              onChangeText={setMinWeight}
+              keyboardType="number-pad"
+              placeholder="Aucun"
             />
           </View>
           <Button label="Enregistrer" variant="contour" onPress={saveDeadline} />
@@ -430,6 +466,31 @@ export default function EventScreen() {
             />
           </View>
         </View>
+
+        {pending.length ? <Text style={styles.section}>À VALIDER</Text> : null}
+        {pending.map((r) => (
+          <View key={`${r.id}-pending`} style={styles.panel}>
+            {r.players.map((p) => (
+              <Text key={p.id} style={styles.name}>
+                {p.lastName} {p.firstName} <Text style={styles.meta}>· {p.ranking ?? 'NC'}</Text>
+              </Text>
+            ))}
+            {r.validationReasons.map((reason) => (
+              <Text key={reason} style={styles.meta}>
+                ▲ {reason}
+              </Text>
+            ))}
+            <Field
+              label="Message au capitaine si refus (facultatif)"
+              value={refusal}
+              onChangeText={setRefusal}
+            />
+            <View style={styles.inline}>
+              <Button label="Valider" onPress={() => decide(r.id, true)} />
+              <Button label="Refuser" variant="contour" onPress={() => decide(r.id, false)} />
+            </View>
+          </View>
+        ))}
 
         <Text style={styles.section}>INSCRITS</Text>
         {active.map((r) => (

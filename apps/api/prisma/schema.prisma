@@ -316,6 +316,8 @@ model Event {
   priceCents           Int        @default(0)
   /// Date limite des inscriptions en ligne (PJA-53) ; au-delà, le formulaire est fermé.
   registrationClosesAt DateTime?
+  /// Poids minimum d'une paire (PJA-54) : plus forte, l'inscription en ligne passe « à valider ».
+  minPairWeight        Int?
   startsAt             DateTime?
   createdAt            DateTime   @default(now())
   updatedAt            DateTime   @updatedAt
@@ -423,6 +425,8 @@ model Registration {
   contactPhone     String?
   /// Disponibilités ou contraintes de la paire (texte libre).
   availability     String?
+  /// Motifs de l'état « à valider » (âge, genre, classement), lisibles par le JAP (PJA-54).
+  validationReasons String[]         @default([])
   checkedInAt      DateTime?
   source           DataSource         @default(MANUAL)
   fetchedAt        DateTime           @default(now())

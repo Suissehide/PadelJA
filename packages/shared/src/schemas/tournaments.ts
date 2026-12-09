@@ -63,6 +63,7 @@ export const updateEventSchema = eventInputSchema.partial().extend({
   drawFormat: z.string().max(60).nullable().optional(),
   /** Date limite des inscriptions en ligne ; null = jusqu'à la clôture du tournoi. */
   registrationClosesAt: z.iso.datetime().nullable().optional(),
+  minPairWeight: z.number().int().positive().nullable().optional(),
 })
 
 const tournamentFields = {

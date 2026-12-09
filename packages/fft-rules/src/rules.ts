@@ -172,3 +172,69 @@ export function isAllowedStart(minutesFromMidnight: number, version?: string): b
   const { firstStartHour, lastStartHour } = getRules(version)
   return minutesFromMidnight >= firstStartHour * 60 && minutesFromMidnight < lastStartHour * 60
 }
+
+const AGE_LABEL: Record<AgeGroup, string> = {
+  U10: 'U10',
+  U12: 'U12',
+  U14: 'U14',
+  U16: 'U16',
+  U18: 'U18',
+  SENIOR: 'seniors',
+  PLUS_45: '+45',
+  PLUS_55: '+55',
+}
+
+export type EntryPlayer = {
+  name: string
+  sex: 'M' | 'F'
+  birthYear: number | null
+  /** Classement déclaré par la paire. */
+  declaredRanking: number | null
+  /** Classement connu du club (import MOJA) ; null si le joueur est inconnu. */
+  knownRanking: number | null
+}
+
+/**
+ * Motifs pour lesquels une inscription doit être validée par le JAP (PJA-54) : genre et mixité,
+ * catégorie d'âge, classement déclaré différent de l'import, paire plus forte que le plancher de
+ * poids fixé par le JAP. Vide : la paire entre directement.
+ */
+export function entryIssues(
+  event: {
+    gender: Gender
+    ageGroup: AgeGroup
+    sportingYear: number
+    minPairWeight?: number | null
+  },
+  players: readonly [EntryPlayer, EntryPlayer],
+  version?: string,
+): string[] {
+  const issues: string[] = []
+  if (!isPairAllowed(event.gender, [players[0].sex, players[1].sex]))
+    issues.push(
+      event.gender === 'MIXED'
+        ? 'Genre : une femme et un homme en mixte'
+        : `Genre : épreuve ${event.gender === 'MEN' ? 'messieurs' : 'dames'}`,
+    )
+  for (const p of players) {
+    const group =
+      p.birthYear === null ? null : ageCategory(p.birthYear, event.sportingYear, version)
+    if (p.birthYear === null) {
+      if (event.ageGroup !== 'SENIOR')
+        issues.push(`Âge : année de naissance de ${p.name} manquante`)
+    } else if (!group) issues.push(`Âge : ${p.name} trop jeune pour la compétition`)
+    else if (!canEnterAgeGroup(group, event.ageGroup))
+      issues.push(`Âge : ${p.name} est ${AGE_LABEL[group]}, épreuve ${AGE_LABEL[event.ageGroup]}`)
+    if (p.knownRanking !== null && p.declaredRanking !== p.knownRanking)
+      issues.push(
+        `Classement : ${p.name} déclare ${p.declaredRanking ?? 'NC'}, import ${p.knownRanking}`,
+      )
+  }
+  const ranks = players.map((p) => p.knownRanking ?? p.declaredRanking)
+  if (event.minPairWeight && ranks.every((r) => r !== null)) {
+    const weight = (ranks[0] ?? 0) + (ranks[1] ?? 0)
+    if (weight < event.minPairWeight)
+      issues.push(`Classement : poids ${weight}, minimum de l'épreuve ${event.minPairWeight}`)
+  }
+  return issues
+}

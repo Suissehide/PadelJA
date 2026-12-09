@@ -11,6 +11,7 @@ import {
   type SeedingInput,
   seedingSchema,
   swapSeedsSchema,
+  validationDecisionSchema,
   withdrawSchema,
 } from '@padelja/shared'
 import type { z } from 'zod'
@@ -126,6 +127,18 @@ export class RegistrationsController {
       user.id,
       body.status,
     )
+  }
+
+  @Post(':registrationId/decision')
+  @ZodResponse(eventRegistrationsSchema, 201)
+  decide(
+    @Param('tournamentId') tournamentId: string,
+    @Param('eventId') eventId: string,
+    @Param('registrationId') registrationId: string,
+    @CurrentUser() user: AuthUser,
+    @ZodBody(validationDecisionSchema) body: z.infer<typeof validationDecisionSchema>,
+  ) {
+    return this.registrations.decide(tournamentId, eventId, registrationId, user.id, body)
   }
 
   @Post(':registrationId/withdraw')

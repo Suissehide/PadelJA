@@ -72,6 +72,8 @@ export const registrationDetailSchema = z.object({
   contactEmail: z.string().nullable(),
   contactPhone: z.string().nullable(),
   availability: z.string().nullable(),
+  /** Motifs de l'état « à valider » (PJA-54). */
+  validationReasons: z.array(z.string()),
 })
 
 export const eventRegistrationsSchema = z.object({
@@ -96,6 +98,12 @@ export const swapSeedsSchema = z.object({
   a: z.string(),
   b: z.string(),
   reason: z.string().trim().min(3).max(200),
+})
+
+/** Décision du JAP sur une inscription « à valider » ; le message part au capitaine. */
+export const validationDecisionSchema = z.object({
+  accept: z.boolean(),
+  message: z.string().trim().max(500).default(''),
 })
 
 export const REGISTRATION_STATUS_LABEL: Record<RegistrationStatus, string> = {

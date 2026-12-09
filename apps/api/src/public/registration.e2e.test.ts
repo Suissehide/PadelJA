@@ -132,6 +132,51 @@ describe.skipIf(!hasDatabase)('Inscription en ligne (base du seed)', () => {
     expect((await get('/public/registrations/inconnu-inconnu-inconnu')).code).toBe('NOT_FOUND')
   })
 
+  it('paire hors catégorie : à valider, puis décision du JAP journalisée', async () => {
+    const mixed = pair(6)
+    mixed.players[1] = { ...mixed.players[1], sex: 'F' } as (typeof mixed.players)[number]
+    const r = await register(mixed)
+    expect(r.body.status).toBe('PENDING_VALIDATION')
+    // N'occupe pas de place tant que le JAP n'a pas tranché
+    expect((await get(`/public/tournaments/${code}/registration`)).events[0].freeSpots).toBe(0)
+
+    const young = pair(7)
+    young.players[0] = { ...young.players[0], birthYear: 2020 } as (typeof young.players)[number]
+    expect((await register(young)).body.status).toBe('PENDING_VALIDATION')
+
+    const jap = { 'content-type': 'application/json', 'x-dev-user-id': 'jap-demo' }
+    const regs = await (
+      await fetch(`${base}/tournaments/${tournamentId}/events/${eventId}/registrations`, {
+        headers: jap,
+      })
+    ).json()
+    const pending = (regs as AnyBody).registrations.filter(
+      (x: AnyBody) => x.status === 'PENDING_VALIDATION',
+    )
+    expect(pending.map((x: AnyBody) => x.validationReasons[0])).toEqual([
+      expect.stringMatching(/^Genre/),
+      expect.stringMatching(/trop jeune/),
+    ])
+    const decide = async (id: string, body: object) =>
+      (
+        (await (
+          await fetch(
+            `${base}/tournaments/${tournamentId}/events/${eventId}/registrations/${id}/decision`,
+            { method: 'POST', headers: jap, body: JSON.stringify(body) },
+          )
+        ).json()) as AnyBody
+      ).registrations.find((x: AnyBody) => x.id === id)
+    // Tableau complet : acceptée, elle passe en liste d'attente
+    expect((await decide(pending[0].id, { accept: true })).status).toBe('WAITLIST')
+    expect((await decide(pending[1].id, { accept: false, message: 'Trop jeune' })).status).toBe(
+      'WITHDRAWN',
+    )
+    const logs = await prisma.tournamentLog.findMany({
+      where: { tournamentId, action: { in: ['registration.validated', 'registration.refused'] } },
+    })
+    expect(logs).toHaveLength(2)
+  })
+
   it('après la date limite, le formulaire est fermé et l’API refuse', async () => {
     const res = await fetch(`${base}/tournaments/${tournamentId}/events/${eventId}`, {
       method: 'PATCH',
