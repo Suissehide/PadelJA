@@ -24,3 +24,40 @@ export const updateMeSchema = z
 
 export type Me = z.infer<typeof meSchema>
 export type UpdateMeInput = z.infer<typeof updateMeSchema>
+
+// ---------- Espace joueur (PJA-65) ----------
+
+export const myTournamentsSchema = z.object({
+  /** Abonnement calendrier (.ics) : lien secret, à coller dans Google Agenda ou Apple Calendrier. */
+  calendarUrl: z.string(),
+  stats: z.object({
+    tournaments: z.number().int(),
+    played: z.number().int(),
+    won: z.number().int(),
+    categories: z.array(z.string()),
+  }),
+  tournaments: z.array(
+    z.object({
+      code: z.string(),
+      name: z.string(),
+      club: z.string(),
+      startsOn: z.string(),
+      endsOn: z.string(),
+      event: z.string(),
+      pair: z.string(),
+      status: z.string(),
+      upcoming: z.boolean(),
+      convocationId: z.string().nullable(),
+      matches: z.array(
+        z.object({
+          scheduledAt: z.string().nullable(),
+          court: z.string().nullable(),
+          opponent: z.string(),
+          score: z.string(),
+          won: z.boolean().nullable(),
+        }),
+      ),
+    }),
+  ),
+})
+export type MyTournaments = z.infer<typeof myTournamentsSchema>

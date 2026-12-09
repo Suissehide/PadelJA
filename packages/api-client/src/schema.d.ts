@@ -4,6 +4,22 @@
  */
 
 export interface paths {
+    "/me/tournaments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MeController_tournaments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me": {
         parameters: {
             query?: never;
@@ -28,6 +44,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["MeController_export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/calendar/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CalendarController_calendar"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1232,6 +1264,52 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    MeController_tournaments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        calendarUrl: string;
+                        stats: {
+                            tournaments: number;
+                            played: number;
+                            won: number;
+                            categories: string[];
+                        };
+                        tournaments: {
+                            code: string;
+                            name: string;
+                            club: string;
+                            startsOn: string;
+                            endsOn: string;
+                            event: string;
+                            pair: string;
+                            status: string;
+                            upcoming: boolean;
+                            convocationId: string | null;
+                            matches: {
+                                scheduledAt: string | null;
+                                court: string | null;
+                                opponent: string;
+                                score: string;
+                                won: boolean | null;
+                            }[];
+                        }[];
+                    };
+                };
+            };
+        };
+    };
     MeController_get: {
         parameters: {
             query?: never;
@@ -1315,6 +1393,25 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CalendarController_calendar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
             cookie?: never;
         };
         requestBody?: never;

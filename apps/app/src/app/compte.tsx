@@ -136,6 +136,11 @@ export default function Compte() {
         ))}
 
         <Text style={styles.section}>MES DONNÉES</Text>
+        <Button
+          label="Mes tournois (joueur)"
+          variant="contour"
+          onPress={() => router.push('/mes-tournois')}
+        />
         <Button label="Exporter mes données" variant="contour" onPress={exportData} />
         <Button label="Se déconnecter" variant="contour" onPress={signOut} />
         <Button label="Supprimer mon compte" variant="discret" onPress={confirmDelete} />

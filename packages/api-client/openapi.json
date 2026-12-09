@@ -1,6 +1,154 @@
 {
   "openapi": "3.0.0",
   "paths": {
+    "/me/tournaments": {
+      "get": {
+        "operationId": "MeController_tournaments",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "calendarUrl": {
+                      "type": "string"
+                    },
+                    "stats": {
+                      "type": "object",
+                      "properties": {
+                        "tournaments": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "played": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "won": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "categories": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "tournaments",
+                        "played",
+                        "won",
+                        "categories"
+                      ]
+                    },
+                    "tournaments": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "club": {
+                            "type": "string"
+                          },
+                          "startsOn": {
+                            "type": "string"
+                          },
+                          "endsOn": {
+                            "type": "string"
+                          },
+                          "event": {
+                            "type": "string"
+                          },
+                          "pair": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "upcoming": {
+                            "type": "boolean"
+                          },
+                          "convocationId": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "matches": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "scheduledAt": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "court": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "opponent": {
+                                  "type": "string"
+                                },
+                                "score": {
+                                  "type": "string"
+                                },
+                                "won": {
+                                  "nullable": true,
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "scheduledAt",
+                                "court",
+                                "opponent",
+                                "score",
+                                "won"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "name",
+                          "club",
+                          "startsOn",
+                          "endsOn",
+                          "event",
+                          "pair",
+                          "status",
+                          "upcoming",
+                          "convocationId",
+                          "matches"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "calendarUrl",
+                    "stats",
+                    "tournaments"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "me"
+        ]
+      }
+    },
     "/me": {
       "get": {
         "operationId": "MeController_get",
@@ -157,6 +305,29 @@
         },
         "tags": [
           "me"
+        ]
+      }
+    },
+    "/public/calendar/{token}": {
+      "get": {
+        "operationId": "CalendarController_calendar",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "public"
         ]
       }
     },
