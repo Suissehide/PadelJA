@@ -17,9 +17,10 @@ import {
 import type { AuthUser } from '../auth/auth.types'
 import { loadEnv } from '../config/env'
 import type { Club, ClubRole, Invitation } from '../generated/prisma/client'
+import { LiveGateway } from '../live/live.gateway'
 import { MailService } from '../mail/mail.service'
 import { PrismaService } from '../prisma/prisma.service'
-import { invitationMail } from './clubs.mails'
+import { invitationMail, refereeInvitationMail } from './clubs.mails'
 
 export const INVITATION_TTL_MS = 7 * 24 * 3600 * 1000
 const COURT = {
@@ -62,6 +63,7 @@ export class ClubsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly mail: MailService,
+    private readonly live: LiveGateway,
   ) {}
 
   /** Clubs de l'utilisateur et ses rôles dans chacun : alimente le sélecteur de club. */
@@ -245,7 +247,25 @@ export class ClubsService {
         code: 'WRONG_ACCOUNT',
         message: `Cette invitation est pour ${invitation.email} : connecte-toi avec cette adresse`,
       })
-    const { clubId, role } = invitation
+    const { clubId, role, tournamentId } = invitation
+    if (tournamentId) {
+      // Adjoint d'un tournoi : accès à ce tournoi seulement, pas au club
+      await this.prisma.$transaction([
+        this.prisma.tournamentReferee.upsert({
+          where: { tournamentId_userId: { tournamentId, userId: user.id } },
+          update: {},
+          create: { tournamentId, userId: user.id, role: 'ASSISTANT' },
+        }),
+        this.prisma.invitation.update({
+          where: { id: invitation.id },
+          data: { acceptedAt: new Date() },
+        }),
+        this.prisma.tournamentLog.create({
+          data: { tournamentId, userId: user.id, action: 'referee.joined' },
+        }),
+      ])
+      return toClubDto(invitation.club)
+    }
     await this.prisma.$transaction([
       this.prisma.membership.upsert({
         where: { userId_clubId_role: { userId: user.id, clubId, role } },
@@ -258,6 +278,81 @@ export class ClubsService {
       }),
     ])
     return toClubDto(invitation.club)
+  }
+
+  /** Arbitres du tournoi et invitations d'adjoints en attente. */
+  async referees(tournamentId: string) {
+    const [refs, invitations] = await Promise.all([
+      this.prisma.tournamentReferee.findMany({
+        where: { tournamentId },
+        include: { user: { select: { name: true, email: true } } },
+        orderBy: { createdAt: 'asc' },
+      }),
+      this.prisma.invitation.findMany({
+        where: { tournamentId, acceptedAt: null, revokedAt: null, expiresAt: { gt: new Date() } },
+        orderBy: { createdAt: 'desc' },
+      }),
+    ])
+    return {
+      referees: refs.map((r) => ({
+        userId: r.userId,
+        name: r.user.name || r.user.email,
+        email: r.user.email,
+        role: r.role,
+      })),
+      invitations: invitations.map((i) => ({
+        id: i.id,
+        email: i.email,
+        expiresAt: i.expiresAt.toISOString(),
+      })),
+    }
+  }
+
+  /** Le JAP invite un adjoint par e-mail : lien magique, accès à ce tournoi seulement. */
+  async inviteReferee(tournamentId: string, inviter: AuthUser, email: string) {
+    const t = await this.prisma.tournament.findUniqueOrThrow({
+      where: { id: tournamentId },
+      include: { club: { select: { name: true } } },
+    })
+    const token = randomBytes(32).toString('base64url')
+    await this.prisma.invitation.create({
+      data: {
+        clubId: t.clubId,
+        tournamentId,
+        email,
+        role: 'ASSISTANT',
+        tokenHash: hashToken(token),
+        invitedById: inviter.id,
+        expiresAt: new Date(Date.now() + INVITATION_TTL_MS),
+      },
+    })
+    await this.prisma.tournamentLog.create({
+      data: { tournamentId, userId: inviter.id, action: 'referee.invited', details: { email } },
+    })
+    const url = `${this.env.APP_URL}/invitation?token=${token}`
+    await this.mail.send(refereeInvitationMail(email, t.name, t.club.name, url))
+    return this.referees(tournamentId)
+  }
+
+  async revokeRefereeInvitation(tournamentId: string, invitationId: string) {
+    await this.prisma.invitation.updateMany({
+      where: { id: invitationId, tournamentId, acceptedAt: null },
+      data: { revokedAt: new Date() },
+    })
+    return this.referees(tournamentId)
+  }
+
+  /** Retrait d'un adjoint, effet immédiat : ses requêtes sont refusées et il quitte le canal temps réel. */
+  async removeReferee(tournamentId: string, remover: AuthUser, userId: string) {
+    const { count } = await this.prisma.tournamentReferee.deleteMany({
+      where: { tournamentId, userId, role: 'ASSISTANT' },
+    })
+    if (!count) throw notFound('Adjoint introuvable')
+    await this.prisma.tournamentLog.create({
+      data: { tournamentId, userId: remover.id, action: 'referee.removed', details: { userId } },
+    })
+    await this.live.kick(tournamentId, userId)
+    return this.referees(tournamentId)
   }
 
   private async assertCanInvite(clubId: string, userId: string, role: ClubRole) {

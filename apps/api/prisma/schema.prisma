@@ -166,18 +166,21 @@ model Membership {
 
 /// Invitation à rejoindre un club avec un rôle, par e-mail ; valable 7 jours, révocable.
 model Invitation {
-  id          String    @id @default(cuid())
-  clubId      String
-  club        Club      @relation(fields: [clubId], references: [id], onDelete: Cascade)
-  email       String
-  role        ClubRole
+  id           String      @id @default(cuid())
+  clubId       String
+  club         Club        @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  email        String
+  role         ClubRole
+  /// Invitation d'adjoint à un tournoi (PJA-42) : l'acceptation ouvre ce tournoi, pas le club.
+  tournamentId String?
+  tournament   Tournament? @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
   /// Jeton du lien (aléatoire, 32 octets) ; seul son hash SHA-256 est stocké.
-  tokenHash   String    @unique
-  invitedById String?
-  expiresAt   DateTime
-  acceptedAt  DateTime?
-  revokedAt   DateTime?
-  createdAt   DateTime  @default(now())
+  tokenHash    String      @unique
+  invitedById  String?
+  expiresAt    DateTime
+  acceptedAt   DateTime?
+  revokedAt    DateTime?
+  createdAt    DateTime    @default(now())
 
   @@index([clubId])
 }
@@ -240,6 +243,7 @@ model Tournament {
   /// Pistes du club utilisées par le tournoi.
   courts       Court[]
   logs         TournamentLog[]
+  invitations  Invitation[]
 
   @@index([endsOn])
   @@index([clubId, startsOn])

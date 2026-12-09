@@ -6,7 +6,7 @@ import { api, errorMessage } from '@/lib/api'
 import { authClient } from '@/lib/auth'
 import { CURRENT_CLUB, PENDING_INVITATION, storage } from '@/lib/storage'
 
-/** Lien d'invitation reçu par e-mail (/invitation?token=…) : connexion si besoin, puis on rejoint le club. */
+/** Lien d'invitation reçu par e-mail (/invitation?token=…) : connexion si besoin, puis on rejoint le club ou le tournoi. */
 export default function InvitationScreen() {
   const { token } = useLocalSearchParams<{ token?: string }>()
   const { data: session, isPending } = authClient.useSession()
@@ -37,10 +37,10 @@ export default function InvitationScreen() {
       ) : session || devUser ? (
         <>
           <Text style={styles.text}>
-            Tu es invité à rejoindre un club sur Padel JA
+            Tu es invité sur Padel JA (club ou arbitrage d’un tournoi)
             {session ? ` (connecté : ${session.user.email})` : ''}.
           </Text>
-          <Button label="Rejoindre le club" arrow onPress={accept} />
+          <Button label="Accepter l’invitation" arrow onPress={accept} />
         </>
       ) : (
         <>

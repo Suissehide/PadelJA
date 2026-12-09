@@ -105,6 +105,13 @@ export class LiveGateway implements OnGatewayInit {
     if (!ja) this.server.to(room(tournamentId, 'public')).emit(LIVE.EVENT, event)
   }
 
+  /** Adjoint retiré : il quitte le canal JA du tournoi tout de suite. */
+  async kick(tournamentId: string, userId: string) {
+    if (!this.server) return
+    for (const s of await this.server.in(room(tournamentId, 'ja')).fetchSockets())
+      if ((s.data.user as AuthUser | null)?.id === userId) s.leave(room(tournamentId, 'ja'))
+  }
+
   private async isReferee(user: AuthUser | null, tournamentId: string) {
     if (!user) return false
     const t = await this.prisma.tournament.findUnique({

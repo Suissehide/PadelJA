@@ -33,6 +33,25 @@ const logText = (l: TournamentLog) => {
       return 'a modifié une épreuve'
     case 'event.deleted':
       return 'a supprimé une épreuve'
+    case 'referee.invited':
+      return `a invité ${d.email} comme adjoint`
+    case 'referee.joined':
+      return 'a rejoint l’arbitrage'
+    case 'referee.removed':
+      return 'a retiré un adjoint'
+    case 'match.STARTED':
+    case 'match.STARTED_UNDER_REST':
+      return `a lancé ${d.match}`
+    case 'match.SCORE':
+      return `a saisi le score de ${d.match}`
+    case 'match.SCORE_CORRECTED':
+      return `a corrigé le score de ${d.match}`
+    case 'match.WALKOVER':
+    case 'match.WALKOVER_AUTO':
+      return `a déclaré un forfait (${d.match})`
+    case 'match.RESET':
+    case 'match.WALKOVER_CANCELLED':
+      return `a annulé le résultat de ${d.match}`
     default:
       return 'a modifié le tournoi'
   }
@@ -176,6 +195,11 @@ export default function TournamentScreen() {
           label="Convocations"
           variant="contour"
           onPress={() => router.push({ pathname: '/convocations/[id]', params: { id: t.id } })}
+        />
+        <Button
+          label="Arbitres et adjoints"
+          variant="contour"
+          onPress={() => router.push({ pathname: '/arbitres/[id]', params: { id: t.id } })}
         />
         <Button
           label="Pointage des paires"

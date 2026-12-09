@@ -251,20 +251,45 @@ export class TournamentsService {
     return this.get(copy.id)
   }
 
+  /** Journal du tournoi : réglages et arbitres, plus chaque lancement, score et forfait (qui, quoi, quand). */
   async logs(id: string) {
-    const rows = await this.prisma.tournamentLog.findMany({
-      where: { tournamentId: id },
-      include: { user: { select: { name: true, email: true } } },
-      orderBy: { createdAt: 'desc' },
-      take: 200,
-    })
-    return rows.map((l) => ({
-      id: l.id,
-      action: l.action,
-      details: l.details ?? null,
-      userName: l.user ? l.user.name || l.user.email : null,
-      createdAt: l.createdAt.toISOString(),
-    }))
+    const [rows, events] = await Promise.all([
+      this.prisma.tournamentLog.findMany({
+        where: { tournamentId: id },
+        include: { user: { select: { name: true, email: true } } },
+        orderBy: { createdAt: 'desc' },
+        take: 200,
+      }),
+      this.prisma.matchEvent.findMany({
+        where: { match: { stage: { event: { tournamentId: id } } } },
+        include: {
+          user: { select: { name: true, email: true } },
+          match: { select: { round: true, stage: { select: { name: true } } } },
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 200,
+      }),
+    ])
+    const who = (u: { name: string; email: string } | null) => (u ? u.name || u.email : null)
+    return [
+      ...rows.map((l) => ({
+        id: l.id,
+        action: l.action,
+        details: l.details ?? null,
+        userName: who(l.user),
+        createdAt: l.createdAt,
+      })),
+      ...events.map((e) => ({
+        id: e.id,
+        action: `match.${e.type}`,
+        details: { match: `${e.match.stage.name} · T${e.match.round}` },
+        userName: who(e.user),
+        createdAt: e.createdAt,
+      })),
+    ]
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .slice(0, 200)
+      .map((l) => ({ ...l, createdAt: l.createdAt.toISOString() }))
   }
 
   async getPublic(code: string) {

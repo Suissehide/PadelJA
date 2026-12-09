@@ -1,8 +1,13 @@
-import { Controller, Post } from '@nestjs/common'
+import { Controller, Delete, Get, Param, Post } from '@nestjs/common'
 import { ApiTags } from '@nestjs/swagger'
-import { acceptInvitationSchema, clubSchema } from '@padelja/shared'
+import {
+  acceptInvitationSchema,
+  clubSchema,
+  inviteRefereeSchema,
+  refereesViewSchema,
+} from '@padelja/shared'
 import type { z } from 'zod'
-import { CurrentUser } from '../auth/auth.decorators'
+import { CurrentUser, TournamentRoles } from '../auth/auth.decorators'
 import type { AuthUser } from '../auth/auth.types'
 import { ZodBody, ZodResponse } from '../common/zod'
 import { ClubsService } from './clubs.service'
@@ -20,5 +25,48 @@ export class InvitationsController {
     @ZodBody(acceptInvitationSchema) body: z.infer<typeof acceptInvitationSchema>,
   ) {
     return this.clubs.accept(user, body.token)
+  }
+}
+
+/** Arbitres du tournoi : le JAP principal invite et retire ses adjoints (PJA-42). */
+@ApiTags('tournaments')
+@Controller('tournaments/:tournamentId/referees')
+export class RefereesController {
+  constructor(private readonly clubs: ClubsService) {}
+
+  @Get()
+  @TournamentRoles('ASSISTANT')
+  @ZodResponse(refereesViewSchema)
+  list(@Param('tournamentId') tournamentId: string) {
+    return this.clubs.referees(tournamentId)
+  }
+
+  @Post()
+  @TournamentRoles('JAP')
+  @ZodResponse(refereesViewSchema, 201)
+  invite(
+    @Param('tournamentId') tournamentId: string,
+    @CurrentUser() user: AuthUser,
+    @ZodBody(inviteRefereeSchema) body: z.infer<typeof inviteRefereeSchema>,
+  ) {
+    return this.clubs.inviteReferee(tournamentId, user, body.email)
+  }
+
+  @Delete('invitations/:invitationId')
+  @TournamentRoles('JAP')
+  @ZodResponse(refereesViewSchema)
+  revoke(@Param('tournamentId') tournamentId: string, @Param('invitationId') invitationId: string) {
+    return this.clubs.revokeRefereeInvitation(tournamentId, invitationId)
+  }
+
+  @Delete(':userId')
+  @TournamentRoles('JAP')
+  @ZodResponse(refereesViewSchema)
+  remove(
+    @Param('tournamentId') tournamentId: string,
+    @Param('userId') userId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.clubs.removeReferee(tournamentId, user, userId)
   }
 }

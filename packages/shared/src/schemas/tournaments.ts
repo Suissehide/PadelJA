@@ -116,3 +116,22 @@ export type UpdateTournamentInput = z.infer<typeof updateTournamentSchema>
 export type DuplicateTournamentInput = z.infer<typeof duplicateTournamentSchema>
 export type TournamentDetail = z.infer<typeof tournamentDetailSchema>
 export type TournamentLog = z.infer<typeof tournamentLogSchema>
+
+/** Arbitres d'un tournoi (PJA-42) : le JAP principal invite et retire ses adjoints. */
+export const refereeSchema = z.object({
+  userId: z.string(),
+  name: z.string(),
+  email: z.string(),
+  role: z.enum(['JAP', 'ASSISTANT']),
+})
+export const refereesViewSchema = z.object({
+  referees: z.array(refereeSchema),
+  invitations: z.array(
+    z.object({ id: z.string(), email: z.string(), expiresAt: z.iso.datetime() }),
+  ),
+})
+export const inviteRefereeSchema = z.object({
+  email: z.email().transform((e) => e.toLowerCase()),
+})
+export type Referee = z.infer<typeof refereeSchema>
+export type RefereesView = z.infer<typeof refereesViewSchema>
