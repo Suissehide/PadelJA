@@ -420,6 +420,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tournaments/{tournamentId}/events/{eventId}/pools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PoolsController_view"];
+        put?: never;
+        post: operations["PoolsController_generate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tournaments/{tournamentId}/events/{eventId}/imports/preview": {
         parameters: {
             query?: never;
@@ -2048,6 +2064,138 @@ export interface operations {
                                 sex: "M" | "F";
                                 birthYear: number | null;
                                 ranking: number | null;
+                            }[];
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    PoolsController_view: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        stageId: string;
+                        seed: string;
+                        method: string;
+                        pools: {
+                            name: string;
+                            teams: {
+                                registrationId: string;
+                                teamId: string;
+                                label: string;
+                                weight: number | null;
+                                seed: number | null;
+                            }[];
+                            matches: {
+                                id: string;
+                                round: number;
+                                teamAId: string;
+                                teamBId: string;
+                                /** @enum {string} */
+                                status: "PENDING" | "READY" | "CALLED" | "IN_PROGRESS" | "FINISHED" | "WALKOVER" | "NOT_PLAYED";
+                                score: {
+                                    a: number;
+                                    b: number;
+                                    tbA?: number;
+                                    tbB?: number;
+                                }[] | null;
+                                winnerId: string | null;
+                            }[];
+                            standings: {
+                                teamId: string;
+                                rank: number;
+                                points: number;
+                                played: number;
+                                won: number;
+                                setDiff: number;
+                                gameDiff: number;
+                                drawn: boolean;
+                            }[];
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    PoolsController_generate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * @default serpentine
+                     * @enum {string}
+                     */
+                    method?: "serpentine" | "byRank";
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        stageId: string;
+                        seed: string;
+                        method: string;
+                        pools: {
+                            name: string;
+                            teams: {
+                                registrationId: string;
+                                teamId: string;
+                                label: string;
+                                weight: number | null;
+                                seed: number | null;
+                            }[];
+                            matches: {
+                                id: string;
+                                round: number;
+                                teamAId: string;
+                                teamBId: string;
+                                /** @enum {string} */
+                                status: "PENDING" | "READY" | "CALLED" | "IN_PROGRESS" | "FINISHED" | "WALKOVER" | "NOT_PLAYED";
+                                score: {
+                                    a: number;
+                                    b: number;
+                                    tbA?: number;
+                                    tbB?: number;
+                                }[] | null;
+                                winnerId: string | null;
+                            }[];
+                            standings: {
+                                teamId: string;
+                                rank: number;
+                                points: number;
+                                played: number;
+                                won: number;
+                                setDiff: number;
+                                gameDiff: number;
+                                drawn: boolean;
                             }[];
                         }[];
                     };

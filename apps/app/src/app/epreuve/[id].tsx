@@ -307,6 +307,12 @@ export default function EventScreen() {
           <Button label="Calculer" variant="contour" onPress={seed} disabled={!nc.men} />
         </View>
 
+        <Button
+          label="Poules"
+          variant="contour"
+          onPress={() => router.push({ pathname: '/poules/[id]', params: { id, tournamentId } })}
+        />
+
         <Text style={styles.section}>INSCRITS</Text>
         {active.map((r) => (
           <View key={r.id}>
