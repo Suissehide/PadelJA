@@ -9845,6 +9845,35 @@
                         ]
                       }
                     },
+                    "courtClosures": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "courtId": {
+                            "type": "string"
+                          },
+                          "date": {
+                            "type": "string",
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                          },
+                          "from": {
+                            "type": "string",
+                            "pattern": "^([01]\\d|2[0-3]):(00|15|30|45)$|^24:00$"
+                          },
+                          "to": {
+                            "type": "string",
+                            "pattern": "^([01]\\d|2[0-3]):(00|15|30|45)$|^24:00$"
+                          }
+                        },
+                        "required": [
+                          "courtId",
+                          "date",
+                          "from",
+                          "to"
+                        ]
+                      }
+                    },
                     "availability": {
                       "type": "object",
                       "additionalProperties": {
@@ -9930,7 +9959,8 @@
                     "dayEndsAt",
                     "courts",
                     "matches",
-                    "durations"
+                    "durations",
+                    "courtClosures"
                   ]
                 }
               }
@@ -10208,6 +10238,35 @@
                         ]
                       }
                     },
+                    "courtClosures": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "courtId": {
+                            "type": "string"
+                          },
+                          "date": {
+                            "type": "string",
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                          },
+                          "from": {
+                            "type": "string",
+                            "pattern": "^([01]\\d|2[0-3]):(00|15|30|45)$|^24:00$"
+                          },
+                          "to": {
+                            "type": "string",
+                            "pattern": "^([01]\\d|2[0-3]):(00|15|30|45)$|^24:00$"
+                          }
+                        },
+                        "required": [
+                          "courtId",
+                          "date",
+                          "from",
+                          "to"
+                        ]
+                      }
+                    },
                     "availability": {
                       "type": "object",
                       "additionalProperties": {
@@ -10293,7 +10352,399 @@
                     "dayEndsAt",
                     "courts",
                     "matches",
-                    "durations"
+                    "durations",
+                    "courtClosures"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "draws"
+        ]
+      }
+    },
+    "/tournaments/{tournamentId}/schedule/court-closures": {
+      "put": {
+        "operationId": "ScheduleController_setClosures",
+        "parameters": [
+          {
+            "name": "tournamentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "closures": {
+                    "maxItems": 200,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "courtId": {
+                          "type": "string"
+                        },
+                        "date": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                        },
+                        "from": {
+                          "type": "string",
+                          "pattern": "^([01]\\d|2[0-3]):(00|15|30|45)$|^24:00$"
+                        },
+                        "to": {
+                          "type": "string",
+                          "pattern": "^([01]\\d|2[0-3]):(00|15|30|45)$|^24:00$"
+                        }
+                      },
+                      "required": [
+                        "courtId",
+                        "date",
+                        "from",
+                        "to"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "closures"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "startsOn": {
+                      "type": "string"
+                    },
+                    "endsOn": {
+                      "type": "string"
+                    },
+                    "dayStartsAt": {
+                      "type": "string"
+                    },
+                    "dayEndsAt": {
+                      "type": "string"
+                    },
+                    "courts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "central": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "central"
+                        ]
+                      }
+                    },
+                    "matches": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "eventId": {
+                            "type": "string"
+                          },
+                          "eventLabel": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "teamAId": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "teamBId": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "teamA": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "teamB": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "PENDING",
+                              "READY",
+                              "CALLED",
+                              "IN_PROGRESS",
+                              "FINISHED",
+                              "WALKOVER",
+                              "NOT_PLAYED"
+                            ]
+                          },
+                          "courtId": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "scheduledAt": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "startedAt": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "finishedAt": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "version": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "locked": {
+                            "type": "boolean"
+                          },
+                          "after": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "final": {
+                            "type": "boolean"
+                          },
+                          "durationMin": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "restMin": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "section": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "ballBoxes": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "eventId",
+                          "eventLabel",
+                          "label",
+                          "teamAId",
+                          "teamBId",
+                          "teamA",
+                          "teamB",
+                          "status",
+                          "courtId",
+                          "scheduledAt",
+                          "startedAt",
+                          "finishedAt",
+                          "version",
+                          "locked",
+                          "after",
+                          "final",
+                          "durationMin",
+                          "restMin"
+                        ]
+                      }
+                    },
+                    "durations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "format": {
+                            "type": "string"
+                          },
+                          "defaultMin": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "realMin": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "samples": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "applied": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "format",
+                          "defaultMin",
+                          "realMin",
+                          "samples",
+                          "applied"
+                        ]
+                      }
+                    },
+                    "courtClosures": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "courtId": {
+                            "type": "string"
+                          },
+                          "date": {
+                            "type": "string",
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                          },
+                          "from": {
+                            "type": "string",
+                            "pattern": "^([01]\\d|2[0-3]):(00|15|30|45)$|^24:00$"
+                          },
+                          "to": {
+                            "type": "string",
+                            "pattern": "^([01]\\d|2[0-3]):(00|15|30|45)$|^24:00$"
+                          }
+                        },
+                        "required": [
+                          "courtId",
+                          "date",
+                          "from",
+                          "to"
+                        ]
+                      }
+                    },
+                    "availability": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "nullable": true,
+                        "type": "object",
+                        "properties": {
+                          "week": {
+                            "minItems": 7,
+                            "maxItems": 7,
+                            "type": "array",
+                            "items": {
+                              "maxItems": 3,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "from": {
+                                    "type": "string",
+                                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                  },
+                                  "to": {
+                                    "type": "string",
+                                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                  }
+                                },
+                                "required": [
+                                  "from",
+                                  "to"
+                                ]
+                              }
+                            }
+                          },
+                          "exceptions": {
+                            "maxItems": 60,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "date": {
+                                  "type": "string",
+                                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                },
+                                "slots": {
+                                  "maxItems": 3,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "from": {
+                                        "type": "string",
+                                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                      },
+                                      "to": {
+                                        "type": "string",
+                                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                      }
+                                    },
+                                    "required": [
+                                      "from",
+                                      "to"
+                                    ]
+                                  }
+                                }
+                              },
+                              "required": [
+                                "date",
+                                "slots"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "week",
+                          "exceptions"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "startsOn",
+                    "endsOn",
+                    "dayStartsAt",
+                    "dayEndsAt",
+                    "courts",
+                    "matches",
+                    "durations",
+                    "courtClosures"
                   ]
                 }
               }

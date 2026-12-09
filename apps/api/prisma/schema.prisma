@@ -277,6 +277,8 @@ model Tournament {
   /// Créneau quotidien des matchs, « HH:MM ».
   dayStartsAt        String           @default("09:00")
   dayEndsAt          String           @default("22:00")
+  /// Indisponibilités des pistes préparées avant le tournoi (PJA-119) : [{ courtId, date, from, to }].
+  courtClosures      Json             @default("[]")
   fetchedAt          DateTime         @default(now())
   createdAt          DateTime         @default(now())
   updatedAt          DateTime         @updatedAt

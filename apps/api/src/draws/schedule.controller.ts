@@ -1,6 +1,6 @@
 import { Controller, Get, Param, Put } from '@nestjs/common'
 import { ApiTags } from '@nestjs/swagger'
-import { saveScheduleSchema, scheduleViewSchema } from '@padelja/shared'
+import { courtClosuresSchema, saveScheduleSchema, scheduleViewSchema } from '@padelja/shared'
 import type { z } from 'zod'
 import { CurrentUser, TournamentRoles } from '../auth/auth.decorators'
 import type { AuthUser } from '../auth/auth.types'
@@ -18,6 +18,18 @@ export class ScheduleController {
   @ZodResponse(scheduleViewSchema)
   get(@Param('tournamentId') tournamentId: string) {
     return this.schedule.view(tournamentId)
+  }
+
+  /** Indisponibilités des pistes préparées avant le tournoi (PJA-119). */
+  @Put('court-closures')
+  @TournamentRoles('JAP')
+  @ZodResponse(scheduleViewSchema)
+  setClosures(
+    @Param('tournamentId') tournamentId: string,
+    @ZodBody(courtClosuresSchema) body: z.infer<typeof courtClosuresSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.schedule.setClosures(tournamentId, user.id, body.closures)
   }
 
   /** Enregistre créneaux, pistes et verrous. */

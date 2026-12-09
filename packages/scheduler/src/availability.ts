@@ -77,3 +77,23 @@ export function parseSlots(text: string): AvailabilitySlot[] {
 
 export const formatSlots = (slots: AvailabilitySlot[]) =>
   slots.map((s) => `${s.from}-${s.to}`).join(', ')
+
+/** Minute depuis minuit du premier jour du tournoi pour une date et une heure « HH:MM ». */
+export function tournamentMinute(startsOn: string, date: string, time: string) {
+  const days = Math.round(
+    (Date.parse(`${date}T12:00:00Z`) - Date.parse(`${startsOn}T12:00:00Z`)) / 86_400_000,
+  )
+  return days * 1440 + minutes(time)
+}
+
+/** Indisponibilités des pistes préparées avant le tournoi (PJA-119), en intervalles du moteur. */
+export function closureIntervals(
+  closures: readonly { courtId: string; date: string; from: string; to: string }[],
+  startsOn: string,
+) {
+  return closures.map((c) => ({
+    courtId: c.courtId,
+    from: tournamentMinute(startsOn, c.date, c.from),
+    to: tournamentMinute(startsOn, c.date, c.to),
+  }))
+}

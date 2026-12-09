@@ -628,6 +628,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tournaments/{tournamentId}/schedule/court-closures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["ScheduleController_setClosures"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tournaments/{tournamentId}/convocations": {
         parameters: {
             query?: never;
@@ -5073,6 +5089,12 @@ export interface operations {
                             samples: number;
                             applied: boolean;
                         }[];
+                        courtClosures: {
+                            courtId: string;
+                            date: string;
+                            from: string;
+                            to: string;
+                        }[];
                         availability?: {
                             [key: string]: {
                                 week: {
@@ -5165,6 +5187,109 @@ export interface operations {
                             realMin: number | null;
                             samples: number;
                             applied: boolean;
+                        }[];
+                        courtClosures: {
+                            courtId: string;
+                            date: string;
+                            from: string;
+                            to: string;
+                        }[];
+                        availability?: {
+                            [key: string]: {
+                                week: {
+                                    from: string;
+                                    to: string;
+                                }[][];
+                                exceptions: {
+                                    date: string;
+                                    slots: {
+                                        from: string;
+                                        to: string;
+                                    }[];
+                                }[];
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    ScheduleController_setClosures: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    closures: {
+                        courtId: string;
+                        date: string;
+                        from: string;
+                        to: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        startsOn: string;
+                        endsOn: string;
+                        dayStartsAt: string;
+                        dayEndsAt: string;
+                        courts: {
+                            id: string;
+                            name: string;
+                            central: boolean;
+                        }[];
+                        matches: {
+                            id: string;
+                            eventId: string;
+                            eventLabel: string;
+                            label: string;
+                            teamAId: string | null;
+                            teamBId: string | null;
+                            teamA: string | null;
+                            teamB: string | null;
+                            /** @enum {string} */
+                            status: "PENDING" | "READY" | "CALLED" | "IN_PROGRESS" | "FINISHED" | "WALKOVER" | "NOT_PLAYED";
+                            courtId: string | null;
+                            /** Format: date-time */
+                            scheduledAt: string | null;
+                            /** Format: date-time */
+                            startedAt: string | null;
+                            /** Format: date-time */
+                            finishedAt: string | null;
+                            version: number;
+                            locked: boolean;
+                            after: string[];
+                            final: boolean;
+                            durationMin: number;
+                            restMin: number;
+                            section?: string | null;
+                            ballBoxes?: number;
+                        }[];
+                        durations: {
+                            format: string;
+                            defaultMin: number;
+                            realMin: number | null;
+                            samples: number;
+                            applied: boolean;
+                        }[];
+                        courtClosures: {
+                            courtId: string;
+                            date: string;
+                            from: string;
+                            to: string;
                         }[];
                         availability?: {
                             [key: string]: {

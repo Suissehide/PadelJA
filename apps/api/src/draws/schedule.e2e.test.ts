@@ -135,4 +135,28 @@ describe.skipIf(!hasDatabase)('Planning (base du seed)', () => {
       ).status,
     ).toBe(400)
   })
+
+  it('indisponibilités des pistes préparées avant le tournoi (PJA-119)', async () => {
+    const view = (await req('/schedule')).body as ScheduleView
+    const courtId = view.courts[0]?.id ?? 'x'
+    const closures = [{ courtId, date: '2027-02-06', from: '12:00', to: '14:00' }]
+    const saved = await req('/schedule/court-closures', 'PUT', { closures })
+    expect(saved.status).toBe(200)
+    expect(saved.body.courtClosures).toEqual(closures)
+    // Hors quart d'heure ou fin avant le début : refusé
+    expect(
+      (
+        await req('/schedule/court-closures', 'PUT', {
+          closures: [{ ...closures[0], from: '12:10' }],
+        })
+      ).status,
+    ).toBe(400)
+    expect(
+      (
+        await req('/schedule/court-closures', 'PUT', {
+          closures: [{ ...closures[0], to: '11:00' }],
+        })
+      ).status,
+    ).toBe(400)
+  })
 })

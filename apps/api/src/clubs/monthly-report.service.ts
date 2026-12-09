@@ -133,8 +133,9 @@ export class MonthlyReportService implements OnModuleInit {
     })
     let sent = 0
     for (const club of clubs) {
-      const r = await this.report(club.id, month)
-      if (r.empty) continue
+      // Un club supprimé pendant l'envoi ne bloque pas les suivants
+      const r = await this.report(club.id, month).catch(() => null)
+      if (!r || r.empty) continue
       const html = monthlyReportHtml(r, `${loadEnv().APP_URL}/espace-club/${club.id}`)
       for (const m of club.memberships)
         if (m.user.email)

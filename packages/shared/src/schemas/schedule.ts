@@ -36,6 +36,19 @@ export const scheduleMatchSchema = z.object({
   ballBoxes: z.number().int().optional(),
 })
 
+const hhmm15 = z.string().regex(/^([01]\d|2[0-3]):(00|15|30|45)$|^24:00$/)
+/** Plage d'indisponibilité d'une piste, un jour donné, au quart d'heure. */
+export const courtClosureSchema = z
+  .object({
+    courtId: z.string(),
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    from: hhmm15,
+    to: hhmm15,
+  })
+  .refine((c) => c.from < c.to, { message: 'Fin avant le début' })
+export const courtClosuresSchema = z.object({ closures: z.array(courtClosureSchema).max(200) })
+export type CourtClosure = z.infer<typeof courtClosureSchema>
+
 export const scheduleViewSchema = z.object({
   /** Dates « AAAA-MM-JJ » et horaires « HH:MM » du tournoi, en heure locale du club. */
   startsOn: z.string(),
@@ -57,6 +70,8 @@ export const scheduleViewSchema = z.object({
       applied: z.boolean(),
     }),
   ),
+  /** Indisponibilités des pistes préparées avant le tournoi (PJA-119). */
+  courtClosures: z.array(courtClosureSchema),
   /** Disponibilités structurées par paire (PJA-118), vue du JAP seulement. */
   availability: z.record(z.string(), availabilitySlotsSchema).optional(),
 })

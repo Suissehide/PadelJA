@@ -7,7 +7,7 @@ import {
   roundLabel,
   type Source,
 } from '@padelja/fft-rules'
-import type { AvailabilitySlots, ScheduleMatch } from '@padelja/shared'
+import type { AvailabilitySlots, CourtClosure, ScheduleMatch } from '@padelja/shared'
 import { printName } from '@padelja/shared'
 import { Prisma } from '../generated/prisma/client'
 import { LiveGateway } from '../live/live.gateway'
@@ -154,6 +154,7 @@ export class ScheduleService {
       dayEndsAt: t.dayEndsAt,
       courts: t.courts.map((c) => ({ id: c.id, name: c.name, central: c.isCentral })),
       matches,
+      courtClosures: t.courtClosures as CourtClosure[],
       // Disponibilités structurées par paire (PJA-118), jamais dans la vue publique
       ...(!pub && {
         availability: Object.fromEntries(
@@ -170,6 +171,20 @@ export class ScheduleService {
         ),
       }),
     }
+  }
+
+  /** Indisponibilités des pistes préparées avant le tournoi (PJA-119), journalisées. */
+  async setClosures(tournamentId: string, userId: string, closures: CourtClosure[]) {
+    await this.prisma.tournament.update({
+      where: { id: tournamentId },
+      data: {
+        courtClosures: closures,
+        logs: {
+          create: { userId, action: 'courts.closures', details: { count: closures.length } },
+        },
+      },
+    })
+    return this.view(tournamentId)
   }
 
   /** Enregistre le planning validé par le JAP (créneaux, pistes, verrous), journalisé. */

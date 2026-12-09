@@ -1,6 +1,7 @@
 import { Button, Choices, colors, Field, fonts, rules, touch } from '@padelja/design-system'
 import {
   checkSchedule,
+  closureIntervals,
   commonSlots,
   type replan as Replan,
   replan,
@@ -13,8 +14,11 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { CourtClosures } from '@/components/CourtClosures'
 import { ShareButton } from '@/components/ShareButton'
 import { api, errorMessage } from '@/lib/api'
+import { printHtml } from '@/lib/print'
+import { timetableHtml } from '@/lib/timetable'
 
 type Placement = { courtId: string; start: number; locked: boolean }
 const STEP = 15
@@ -97,7 +101,9 @@ export default function PlanningScreen() {
       courts: view.courts.map((c) => ({
         id: c.id,
         central: c.central,
-        unavailable: closed.filter((x) => x.courtId === c.id).map(({ from, to }) => ({ from, to })),
+        unavailable: [...closureIntervals(view.courtClosures, view.startsOn), ...closed]
+          .filter((x) => x.courtId === c.id)
+          .map(({ from, to }) => ({ from, to })),
       })),
       matches: kept.map((m) => {
         const p = plan.get(m.id)
@@ -122,6 +128,14 @@ export default function PlanningScreen() {
       ),
     }
   }, [view, plan, closed])
+
+  const dates = view
+    ? Array.from({ length: dayCount(view.startsOn, view.endsOn) }, (_, i) => {
+        const d = new Date(`${view.startsOn}T12:00:00Z`)
+        d.setUTCDate(d.getUTCDate() + i)
+        return d.toISOString().slice(0, 10)
+      })
+    : []
 
   const placements = [...plan].map(([matchId, p]) => ({
     matchId,
@@ -185,7 +199,7 @@ export default function PlanningScreen() {
       ...input,
       courts: input.courts.map((c) => ({
         ...c,
-        unavailable: closedList
+        unavailable: [...closureIntervals(view.courtClosures, view.startsOn), ...closedList]
           .filter((x) => x.courtId === c.id)
           .map(({ from, to }) => ({ from, to })),
       })),
@@ -429,6 +443,12 @@ export default function PlanningScreen() {
             </View>
           ) : null}
         </View>
+        <CourtClosures tournamentId={id} view={view} days={dates} onSaved={(v) => setView(v)} />
+        <Button
+          label="Programmation horaire du jour (PDF)"
+          variant="contour"
+          onPress={() => printHtml(timetableHtml(view, plan, dayIndex, dates[dayIndex] ?? ''))}
+        />
         {input.days.length > 1 ? (
           <Choices
             options={input.days.map((_, i) => ({ value: String(i), label: `Jour ${i + 1}` }))}
