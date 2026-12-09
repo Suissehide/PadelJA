@@ -2,7 +2,7 @@
   "name": "@padelja/scheduler",
   "version": "0.0.0",
   "private": true,
-  "description": "Moteur de programmation des matchs (pur, exécutable dans l'app et côté serveur)",
+  "description": "Moteur de programmation des matchs : pistes, créneaux, durées, repos, matchs par jour (pur, hors ligne)",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -20,7 +20,9 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run"
   },
-  "dependencies": {},
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
   "devDependencies": {
     "typescript": "~6.0.3",
     "vitest": "^5.0.3"
