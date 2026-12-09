@@ -217,6 +217,11 @@ export default function TournamentScreen() {
           onPress={() => router.push({ pathname: '/pointage/[id]', params: { id: t.id } })}
         />
         <Button
+          label="Tableau de bord jour J"
+          variant="contour"
+          onPress={() => router.push({ pathname: '/jour-j/[id]', params: { id: t.id } })}
+        />
+        <Button
           label="Caisse et récapitulatif"
           variant="contour"
           onPress={() => router.push({ pathname: '/caisse/[id]', params: { id: t.id } })}

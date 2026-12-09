@@ -1,4 +1,5 @@
 export * from './check'
+export * from './dashboard'
 export * from './queue'
 export * from './replan'
 export * from './schedule'
