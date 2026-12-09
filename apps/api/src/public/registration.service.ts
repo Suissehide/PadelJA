@@ -15,6 +15,7 @@ import {
   refundPolicyText,
 } from '@padelja/shared'
 import { z } from 'zod'
+import { brandOf } from '../clubs/clubs.service'
 import { loadEnv } from '../config/env'
 import type { Event, Tournament } from '../generated/prisma/client'
 import { MailService } from '../mail/mail.service'
@@ -76,6 +77,7 @@ export class RegistrationService {
           : null,
       },
       events: t.events.map((e) => eventView(t, e)),
+      brand: brandOf(t.club),
     }
   }
 

@@ -7,9 +7,10 @@ import {
   Patch,
   Post,
   Put,
+  Query,
   UseGuards,
 } from '@nestjs/common'
-import { ApiTags } from '@nestjs/swagger'
+import { ApiQuery, ApiTags } from '@nestjs/swagger'
 import { ThrottlerGuard } from '@nestjs/throttler'
 import {
   addSiteSchema,
@@ -31,6 +32,7 @@ import {
   myClubSchema,
   networkSchema,
   organizationSchema,
+  publicBrandSchema,
   publicClubSchema,
   type TvConfig,
   tvConfigSchema,
@@ -201,7 +203,18 @@ export class ClubsController {
 @UseGuards(ThrottlerGuard)
 @Controller('public/clubs')
 export class PublicClubController {
-  constructor(private readonly statsService: ClubStatsService) {}
+  constructor(
+    private readonly statsService: ClubStatsService,
+    private readonly clubs: ClubsService,
+  ) {}
+
+  /** Marque blanche (PJA-99) : club servi par un sous-domaine ou un domaine personnalisé. */
+  @Get('brand')
+  @ApiQuery({ name: 'host', required: true })
+  @ZodResponse(publicBrandSchema)
+  brand(@Query('host') host: string) {
+    return this.clubs.brandByHost(String(host ?? ''))
+  }
 
   @Get(':clubId')
   @ZodResponse(publicClubSchema)

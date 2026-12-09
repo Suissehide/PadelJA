@@ -16,12 +16,32 @@ const clubFields = {
   openingHours: optionalText(200),
 }
 
+/** Sous-domaines réservés à Padel JA. */
+export const RESERVED_SUBDOMAINS = ['www', 'app', 'api', 'admin', 'mail', 'tv', 'status', 'docs']
+/** Marque blanche Club Pro (PJA-99), réglée par l'admin du club. */
+const brandFields = {
+  subdomain: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/, 'De 3 à 30 lettres, chiffres ou tirets')
+    .refine((v) => !RESERVED_SUBDOMAINS.includes(v), 'Sous-domaine réservé')
+    .nullable(),
+  customDomain: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^(?:[a-z0-9-]+\.)+[a-z]{2,}$/, 'Nom de domaine invalide (ex. tournois.monclub.fr)')
+    .nullable(),
+  hidePoweredBy: z.boolean(),
+}
+
 /** Création d'un club : impossible sans accepter le contrat de sous-traitance. */
 export const createClubSchema = z.object({
   ...clubFields,
   dpaAccepted: z.literal(true, { error: 'Le contrat de sous-traitance doit être accepté' }),
 })
-export const updateClubSchema = z.object(clubFields).partial()
+export const updateClubSchema = z.object({ ...clubFields, ...brandFields }).partial()
 
 /** Club vu par un membre : ses rôles servent au sélecteur de club et à masquer ce qu'il ne peut pas faire. */
 export const myClubSchema = clubSchema.extend({ roles: z.array(clubRoleSchema) })
@@ -197,3 +217,13 @@ export type Organization = z.infer<typeof organizationSchema>
 export const networkSchema = z
   .object({ name: z.string(), mainClubId: z.string(), admin: z.boolean() })
   .nullable()
+
+/** Marque d'un club pour ses pages publiques (Club Pro uniquement, sinon null). */
+export const publicBrandSchema = z.object({
+  clubId: z.string(),
+  clubName: z.string(),
+  color: z.string().nullable(),
+  logoUrl: z.string().nullable(),
+  poweredBy: z.boolean(),
+})
+export type PublicBrand = z.infer<typeof publicBrandSchema>

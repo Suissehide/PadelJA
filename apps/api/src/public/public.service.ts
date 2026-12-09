@@ -6,6 +6,7 @@ import {
   shareText,
   tvConfigSchema,
 } from '@padelja/shared'
+import { brandOf } from '../clubs/clubs.service'
 import { loadEnv } from '../config/env'
 import { BracketsService } from '../draws/brackets.service'
 import { listPng } from '../draws/podium'
@@ -50,7 +51,7 @@ export class PublicService {
       where: { code },
       select: {
         id: true,
-        club: { select: { pro: true, color: true, logoUrl: true, tvConfig: true } },
+        club: true,
         events: {
           select: { id: true, category: true, gender: true },
           orderBy: { createdAt: 'asc' },
@@ -62,6 +63,7 @@ export class PublicService {
     const none = () => null
     return {
       tournament: { ...pub, id: t.id },
+      brand: brandOf(t.club),
       tv: t.club.pro
         ? {
             color: t.club.color,

@@ -145,6 +145,10 @@ model Club {
   tvConfig             Json?
   /// API publique en lecture (PJA-73) : empreinte SHA-256 de la clé du club, la clé n'est montrée qu'une fois.
   apiKeyHash           String?       @unique
+  /// Marque blanche Club Pro (PJA-99) : sous-domaine <sous-domaine>.padelja.fr, domaine du club (CNAME), mention « propulsé par » masquée.
+  subdomain            String?       @unique
+  customDomain         String?       @unique
+  hidePoweredBy        Boolean       @default(false)
   /// Réseau de clubs (PJA-77) : site rattaché à une organisation ; les rôles du club principal valent sur tous les sites.
   organizationId       String?
   organization         Organization? @relation("OrganizationSites", fields: [organizationId], references: [id], onDelete: SetNull)

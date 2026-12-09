@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { tvConfigSchema } from './clubs'
+import { publicBrandSchema, tvConfigSchema } from './clubs'
 import { drawViewSchema } from './draws'
 import { matchStatusSchema } from './enums'
 import { publicTournamentSchema } from './models'
@@ -214,6 +214,8 @@ export const publicLiveSchema = z.object({
       config: tvConfigSchema,
     })
     .nullable(),
+  /** Marque blanche Club Pro (PJA-99) : logo et couleur sur la page publique ; null en offre de base. */
+  brand: publicBrandSchema.nullable(),
   /** Pistes du tournoi, dans l'ordre du club (mode TV). */
   courts: z.array(z.string()),
   matches: z.array(

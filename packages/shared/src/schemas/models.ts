@@ -33,6 +33,9 @@ export const clubSchema = z.object({
     .regex(/^#[0-9A-Fa-f]{6}$/)
     .nullable(),
   openingHours: z.string().nullable(),
+  subdomain: z.string().nullable().optional(),
+  customDomain: z.string().nullable().optional(),
+  hidePoweredBy: z.boolean().optional(),
 })
 
 export const tournamentSchema = z.object({

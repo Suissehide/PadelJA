@@ -46,7 +46,24 @@ const toClubDto = (c: Club) => ({
   logoUrl: c.logoUrl,
   color: c.color,
   openingHours: c.openingHours,
+  subdomain: c.subdomain,
+  customDomain: c.customDomain,
+  hidePoweredBy: c.hidePoweredBy,
 })
+
+/** Marque d'un club sur ses pages publiques (PJA-99) : Club Pro seulement. */
+export const brandOf = (
+  c: Pick<Club, 'id' | 'name' | 'color' | 'logoUrl' | 'pro' | 'hidePoweredBy'>,
+) =>
+  c.pro
+    ? {
+        clubId: c.id,
+        clubName: c.name,
+        color: c.color,
+        logoUrl: c.logoUrl,
+        poweredBy: !c.hidePoweredBy,
+      }
+    : null
 
 const toInvitationDto = (i: Invitation) => ({
   id: i.id,
@@ -116,7 +133,35 @@ export class ClubsService {
   }
 
   async update(clubId: string, input: UpdateClubInput) {
-    return toClubDto(await this.prisma.club.update({ where: { id: clubId }, data: input }))
+    const brand = input.subdomain || input.customDomain || input.hidePoweredBy
+    if (brand && !(await this.prisma.club.findUnique({ where: { id: clubId } }))?.pro)
+      throw new ForbiddenException({
+        code: 'CLUB_PRO_REQUIRED',
+        message: 'Marque blanche réservée au Club Pro',
+      })
+    try {
+      return toClubDto(await this.prisma.club.update({ where: { id: clubId }, data: input }))
+    } catch (e) {
+      if ((e as { code?: string }).code === 'P2002')
+        throw new ConflictException({
+          code: 'DOMAIN_TAKEN',
+          message: 'Sous-domaine ou domaine déjà pris',
+        })
+      throw e
+    }
+  }
+
+  /** Club servi par un hôte (PJA-99) : domaine du club, ou sous-domaine <x>.<domaine Padel JA>. */
+  async brandByHost(host: string) {
+    const h = host.toLowerCase().replace(/:\d+$/, '')
+    const root = new URL(loadEnv().APP_URL).hostname
+    const sub = h.endsWith(`.${root}`) ? h.slice(0, -root.length - 1) : null
+    const club =
+      (await this.prisma.club.findFirst({ where: { pro: true, customDomain: h } })) ??
+      (sub ? await this.prisma.club.findFirst({ where: { pro: true, subdomain: sub } }) : null)
+    const brand = club && brandOf(club)
+    if (!brand) throw notFound('Aucun club pour cette adresse')
+    return brand
   }
 
   // ---------- Pistes ----------

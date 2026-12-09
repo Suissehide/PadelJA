@@ -4,6 +4,7 @@ import { Link, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { ClubBrandBar, PoweredBy } from '@/components/ClubBrand'
 import { api, errorMessage } from '@/lib/api'
 import { payOnline } from '@/lib/payments'
 
@@ -168,6 +169,7 @@ export default function InscriptionPage() {
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ClubBrandBar brand={page?.brand} />
         {page ? (
           <>
             <Text style={styles.kicker}>
@@ -340,6 +342,7 @@ export default function InscriptionPage() {
         ) : error ? (
           <Text style={styles.error}>{error}</Text>
         ) : null}
+        <PoweredBy brand={page?.brand} />
       </ScrollView>
     </SafeAreaView>
   )

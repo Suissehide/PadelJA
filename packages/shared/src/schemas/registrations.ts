@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { publicBrandSchema } from './clubs'
 import {
   dataSourceSchema,
   genderSchema,
@@ -209,6 +210,8 @@ export const registrationPageSchema = z.object({
     refundPolicy: z.string().nullable(),
   }),
   events: z.array(registrationEventSchema),
+  /** Marque blanche Club Pro (PJA-99). */
+  brand: publicBrandSchema.nullable().optional(),
 })
 export type RegistrationPage = z.infer<typeof registrationPageSchema>
 

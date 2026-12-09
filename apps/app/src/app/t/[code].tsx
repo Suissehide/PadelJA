@@ -5,6 +5,7 @@ import Head from 'expo-router/head'
 import { useCallback, useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { ClubBrandBar, PoweredBy } from '@/components/ClubBrand'
 import { ShareButton } from '@/components/ShareButton'
 import { api, errorMessage } from '@/lib/api'
 import { API_URL } from '@/lib/auth'
@@ -70,6 +71,7 @@ export default function PublicTournamentScreen() {
         </Head>
       ) : null}
       <ScrollView contentContainerStyle={styles.content}>
+        <ClubBrandBar brand={view?.brand} />
         <View style={styles.header}>
           <Text style={styles.kicker}>
             {t ? `${t.clubName} · DU ${t.startsOn} AU ${t.endsOn} · CODE ${t.code}` : 'PADEL JA'}
@@ -201,6 +203,7 @@ export default function PublicTournamentScreen() {
         {tab === 'Poules' && view && !view.events.some((e) => e.pools) ? (
           <Text style={styles.meta}>Pas de poules dans ce tournoi</Text>
         ) : null}
+        <PoweredBy brand={view?.brand} />
       </ScrollView>
     </SafeAreaView>
   )

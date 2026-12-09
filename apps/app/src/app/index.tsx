@@ -20,6 +20,16 @@ export default function Home() {
   const [mineError, setMineError] = useState<string | null>(null)
   const [platformAdmin, setPlatformAdmin] = useState(false)
 
+  // Marque blanche (PJA-99) : sur le sous-domaine ou le domaine d'un club, on ouvre la page du club
+  useEffect(() => {
+    if (Platform.OS !== 'web' || /^(localhost|127\.|\[::1\])/.test(window.location.hostname)) return
+    api
+      .GET('/public/clubs/brand', { params: { query: { host: window.location.hostname } } })
+      .then(({ data }) => {
+        if (data) router.replace({ pathname: '/clubs/[id]', params: { id: data.clubId } })
+      })
+  }, [])
+
   // Retour de connexion avec une invitation en attente : on la reprend
   useEffect(() => {
     if (!session) return

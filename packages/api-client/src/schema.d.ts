@@ -1220,6 +1220,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/clubs/brand": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicClubController_brand"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/clubs/{clubId}": {
         parameters: {
             query?: never;
@@ -5663,6 +5679,9 @@ export interface operations {
                         logoUrl: string | null;
                         color: string | null;
                         openingHours: string | null;
+                        subdomain?: string | null;
+                        customDomain?: string | null;
+                        hidePoweredBy?: boolean;
                         roles: ("ADMIN" | "JAP" | "ASSISTANT")[];
                     }[];
                 };
@@ -5705,6 +5724,9 @@ export interface operations {
                         logoUrl: string | null;
                         color: string | null;
                         openingHours: string | null;
+                        subdomain?: string | null;
+                        customDomain?: string | null;
+                        hidePoweredBy?: boolean;
                         roles: ("ADMIN" | "JAP" | "ASSISTANT")[];
                     };
                 };
@@ -5735,6 +5757,9 @@ export interface operations {
                         logoUrl: string | null;
                         color: string | null;
                         openingHours: string | null;
+                        subdomain?: string | null;
+                        customDomain?: string | null;
+                        hidePoweredBy?: boolean;
                     };
                 };
             };
@@ -5759,6 +5784,9 @@ export interface operations {
                     logoUrl?: string | null;
                     color?: string | null;
                     openingHours?: string | null;
+                    subdomain?: string | null;
+                    customDomain?: string | null;
+                    hidePoweredBy?: boolean;
                 };
             };
         };
@@ -5776,6 +5804,9 @@ export interface operations {
                         logoUrl: string | null;
                         color: string | null;
                         openingHours: string | null;
+                        subdomain?: string | null;
+                        customDomain?: string | null;
+                        hidePoweredBy?: boolean;
                     };
                 };
             };
@@ -6371,6 +6402,33 @@ export interface operations {
             };
         };
     };
+    PublicClubController_brand: {
+        parameters: {
+            query: {
+                host: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        clubId: string;
+                        clubName: string;
+                        color: string | null;
+                        logoUrl: string | null;
+                        poweredBy: boolean;
+                    };
+                };
+            };
+        };
+    };
     PublicClubController_page: {
         parameters: {
             query?: never;
@@ -6437,6 +6495,9 @@ export interface operations {
                         logoUrl: string | null;
                         color: string | null;
                         openingHours: string | null;
+                        subdomain?: string | null;
+                        customDomain?: string | null;
+                        hidePoweredBy?: boolean;
                     };
                 };
             };
@@ -8282,6 +8343,13 @@ export interface operations {
                             closesAt: string | null;
                             open: boolean;
                         }[];
+                        brand?: {
+                            clubId: string;
+                            clubName: string;
+                            color: string | null;
+                            logoUrl: string | null;
+                            poweredBy: boolean;
+                        } | null;
                     }[];
                 };
             };
@@ -8384,6 +8452,13 @@ export interface operations {
                                     seconds: number;
                                 }[];
                             };
+                        } | null;
+                        brand: {
+                            clubId: string;
+                            clubName: string;
+                            color: string | null;
+                            logoUrl: string | null;
+                            poweredBy: boolean;
                         } | null;
                         courts: string[];
                         matches: {
@@ -8577,6 +8652,13 @@ export interface operations {
                             closesAt: string | null;
                             open: boolean;
                         }[];
+                        brand?: {
+                            clubId: string;
+                            clubName: string;
+                            color: string | null;
+                            logoUrl: string | null;
+                            poweredBy: boolean;
+                        } | null;
                     };
                 };
             };
@@ -8904,6 +8986,13 @@ export interface operations {
                                     seconds: number;
                                 }[];
                             };
+                        } | null;
+                        brand: {
+                            clubId: string;
+                            clubName: string;
+                            color: string | null;
+                            logoUrl: string | null;
+                            poweredBy: boolean;
                         } | null;
                         courts: string[];
                         matches: {

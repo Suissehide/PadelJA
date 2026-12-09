@@ -12017,6 +12017,17 @@
                         "nullable": true,
                         "type": "string"
                       },
+                      "subdomain": {
+                        "nullable": true,
+                        "type": "string"
+                      },
+                      "customDomain": {
+                        "nullable": true,
+                        "type": "string"
+                      },
+                      "hidePoweredBy": {
+                        "type": "boolean"
+                      },
                       "roles": {
                         "type": "array",
                         "items": {
@@ -12144,6 +12155,17 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "subdomain": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "customDomain": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "hidePoweredBy": {
+                      "type": "boolean"
+                    },
                     "roles": {
                       "type": "array",
                       "items": {
@@ -12225,6 +12247,17 @@
                     "openingHours": {
                       "nullable": true,
                       "type": "string"
+                    },
+                    "subdomain": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "customDomain": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "hidePoweredBy": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -12296,6 +12329,19 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 200
+                  },
+                  "subdomain": {
+                    "nullable": true,
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$"
+                  },
+                  "customDomain": {
+                    "nullable": true,
+                    "type": "string",
+                    "pattern": "^(?:[a-z0-9-]+\\.)+[a-z]{2,}$"
+                  },
+                  "hidePoweredBy": {
+                    "type": "boolean"
                   }
                 }
               }
@@ -12338,6 +12384,17 @@
                     "openingHours": {
                       "nullable": true,
                       "type": "string"
+                    },
+                    "subdomain": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "customDomain": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "hidePoweredBy": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -13962,6 +14019,62 @@
         ]
       }
     },
+    "/public/clubs/brand": {
+      "get": {
+        "operationId": "PublicClubController_brand",
+        "parameters": [
+          {
+            "name": "host",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "clubId": {
+                      "type": "string"
+                    },
+                    "clubName": {
+                      "type": "string"
+                    },
+                    "color": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "logoUrl": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "poweredBy": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "clubId",
+                    "clubName",
+                    "color",
+                    "logoUrl",
+                    "poweredBy"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
     "/public/clubs/{clubId}": {
       "get": {
         "operationId": "PublicClubController_page",
@@ -14130,6 +14243,17 @@
                     "openingHours": {
                       "nullable": true,
                       "type": "string"
+                    },
+                    "subdomain": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "customDomain": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "hidePoweredBy": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -20900,6 +21024,36 @@
                             "open"
                           ]
                         }
+                      },
+                      "brand": {
+                        "nullable": true,
+                        "type": "object",
+                        "properties": {
+                          "clubId": {
+                            "type": "string"
+                          },
+                          "clubName": {
+                            "type": "string"
+                          },
+                          "color": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "logoUrl": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "poweredBy": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "clubId",
+                          "clubName",
+                          "color",
+                          "logoUrl",
+                          "poweredBy"
+                        ]
                       }
                     },
                     "required": [
@@ -21188,6 +21342,36 @@
                         "logoUrl",
                         "centralCourt",
                         "config"
+                      ]
+                    },
+                    "brand": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "clubId": {
+                          "type": "string"
+                        },
+                        "clubName": {
+                          "type": "string"
+                        },
+                        "color": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "logoUrl": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "poweredBy": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "clubId",
+                        "clubName",
+                        "color",
+                        "logoUrl",
+                        "poweredBy"
                       ]
                     },
                     "courts": {
@@ -21740,6 +21924,7 @@
                   "required": [
                     "tournament",
                     "tv",
+                    "brand",
                     "courts",
                     "matches",
                     "events"
@@ -21995,6 +22180,36 @@
                           "open"
                         ]
                       }
+                    },
+                    "brand": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "clubId": {
+                          "type": "string"
+                        },
+                        "clubName": {
+                          "type": "string"
+                        },
+                        "color": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "logoUrl": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "poweredBy": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "clubId",
+                        "clubName",
+                        "color",
+                        "logoUrl",
+                        "poweredBy"
+                      ]
                     }
                   },
                   "required": [
@@ -23037,6 +23252,36 @@
                         "config"
                       ]
                     },
+                    "brand": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "clubId": {
+                          "type": "string"
+                        },
+                        "clubName": {
+                          "type": "string"
+                        },
+                        "color": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "logoUrl": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "poweredBy": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "clubId",
+                        "clubName",
+                        "color",
+                        "logoUrl",
+                        "poweredBy"
+                      ]
+                    },
                     "courts": {
                       "type": "array",
                       "items": {
@@ -23587,6 +23832,7 @@
                   "required": [
                     "tournament",
                     "tv",
+                    "brand",
                     "courts",
                     "matches",
                     "events"

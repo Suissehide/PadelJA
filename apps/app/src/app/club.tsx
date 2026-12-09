@@ -4,6 +4,7 @@ import { router } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { BrandSettings } from '@/components/BrandSettings'
 import { api, errorMessage } from '@/lib/api'
 import { CURRENT_CLUB, storage } from '@/lib/storage'
 
@@ -267,6 +268,7 @@ export default function ClubScreen() {
               variant="contour"
               onPress={() => router.push({ pathname: '/ligues/[club]', params: { club: club.id } })}
             />
+            {isAdmin ? <BrandSettings key={club.id} club={club} /> : null}
             <Button
               label="Circuits multi-clubs"
               variant="contour"
