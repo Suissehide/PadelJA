@@ -6,11 +6,12 @@ import type { Gender } from './types'
 export type NcRanks = { men: number; women: number }
 export type WeightedPlayer = { ranking: number | null; sex: 'M' | 'F' }
 
+/** Chapitre II « Classements, barèmes et assimilations », MAJ février 2026, page 3 : rang Dames → ajout Messieurs. */
 const WOMEN_IN_MEN: [number, number][] = [
-  [10, 1_000],
-  [30, 2_000],
-  [60, 3_000],
-  [100, 5_000],
+  [10, 400],
+  [30, 1_000],
+  [60, 2_000],
+  [100, 3_500],
   [200, 10_000],
   [500, 15_000],
   [1_000, 25_000],
@@ -18,13 +19,12 @@ const WOMEN_IN_MEN: [number, number][] = [
   [3_000, 45_000],
   [5_000, 55_000],
   [10_000, 70_000],
-  [15_000, 90_000],
+  [Number.POSITIVE_INFINITY, 90_000],
 ]
 
 /**
- * Classement Messieurs d'une joueuse (guide FFT, chap. II). L'exemple du guide (23e → 1 023) contredit
- * son tableau (+2 000 entre 11 et 30) : on suit le tableau, à confirmer par le JAP pilote.
- * null au-delà de 15 000 ou non classée = NC Messieurs.
+ * Classement Messieurs d'une joueuse (exemple du guide : 23e → 1 023). Non classée Dames = NC Messieurs (null).
+ * Les épreuves Mixtes n'utilisent pas cette équivalence.
  */
 export function womanInMenRanking(ranking: number | null): number | null {
   if (ranking === null) return null
@@ -36,6 +36,19 @@ export function womanInMenRanking(ranking: number | null): number | null {
 export function playerWeight(p: WeightedPlayer, gender: Gender, nc: NcRanks): number {
   if (gender === 'MEN' && p.sex === 'F') return womanInMenRanking(p.ranking) ?? nc.men
   return p.ranking ?? (p.sex === 'F' ? nc.women : nc.men)
+}
+
+/** Détail du calcul pour le JAP, ex. « 23 (joueuse, +1 000) + NC 13 026 = 14 049 ». */
+export function weightDetail(players: readonly WeightedPlayer[], gender: Gender, nc: NcRanks) {
+  const fmt = (n: number) => n.toLocaleString('fr-FR')
+  const parts = players.map((p) => {
+    const w = playerWeight(p, gender, nc)
+    if (p.ranking === null) return `NC ${fmt(w)}`
+    return gender === 'MEN' && p.sex === 'F'
+      ? `${fmt(p.ranking)} (joueuse, +${fmt(w - p.ranking)})`
+      : fmt(w)
+  })
+  return `${parts.join(' + ')} = ${fmt(teamWeight(players, gender, nc))}`
 }
 
 /** Poids de la paire : somme des deux classements ; plus il est faible, plus la paire est forte. */

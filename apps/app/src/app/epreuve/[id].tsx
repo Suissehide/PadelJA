@@ -1,4 +1,5 @@
 import { Button, Choices, colors, Field, fonts, rules } from '@padelja/design-system'
+import { womanInMenRanking } from '@padelja/fft-rules'
 import type {
   EventRegistrations,
   ManualStatus,
@@ -586,7 +587,12 @@ export default function EventScreen() {
                 {r.players.map((p) => (
                   <Text key={p.id} style={styles.name}>
                     {p.lastName} {p.firstName}{' '}
-                    <Text style={styles.meta}>· {p.ranking ?? 'NC'}</Text>
+                    <Text style={styles.meta}>
+                      · {p.ranking ?? 'NC'}
+                      {event.gender === 'MEN' && p.sex === 'F'
+                        ? ` → ${womanInMenRanking(p.ranking) ?? 'NC'} Messieurs (joueuse)`
+                        : ''}
+                    </Text>
                   </Text>
                 ))}
               </View>

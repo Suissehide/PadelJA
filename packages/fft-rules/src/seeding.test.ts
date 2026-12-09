@@ -6,6 +6,7 @@ import {
   poolPlacement,
   seedCount,
   teamWeight,
+  weightDetail,
   womanInMenRanking,
 } from './seeding'
 
@@ -24,12 +25,25 @@ describe('poids des paires', () => {
       ),
     ).toBe(460)
     expect(playerWeight({ ranking: null, sex: 'M' }, 'MEN', nc)).toBe(13_026)
-    // Le guide donne l'exemple « 23e → 1 023 » mais son tableau dit +2 000 entre 11 et 30 : on suit le tableau
-    expect(womanInMenRanking(23)).toBe(2_023)
-    expect(womanInMenRanking(8)).toBe(1_008)
-    expect(womanInMenRanking(15_001)).toBeNull()
-    expect(playerWeight({ ranking: 23, sex: 'F' }, 'MEN', nc)).toBe(2_023)
-    expect(playerWeight({ ranking: 20_000, sex: 'F' }, 'MEN', nc)).toBe(13_026)
+    // Chapitre II 2026 : exemple du guide 23e → 1 023, bornes des tranches
+    expect(womanInMenRanking(23)).toBe(1_023)
+    expect(womanInMenRanking(10)).toBe(410)
+    expect(womanInMenRanking(11)).toBe(1_011)
+    expect(womanInMenRanking(100)).toBe(3_600)
+    expect(womanInMenRanking(20_000)).toBe(110_000)
+    expect(playerWeight({ ranking: 23, sex: 'F' }, 'MEN', nc)).toBe(1_023)
+    expect(playerWeight({ ranking: null, sex: 'F' }, 'MEN', nc)).toBe(13_026)
+    // Deux joueuses en épreuve Messieurs
+    expect(
+      weightDetail(
+        [
+          { ranking: 23, sex: 'F' },
+          { ranking: null, sex: 'F' },
+        ],
+        'MEN',
+        nc,
+      ),
+    ).toBe('23 (joueuse, +1\u202f000) + NC 13\u202f026 = 14\u202f049')
     // Mixte et Dames : classement de chacun dans le sien
     expect(playerWeight({ ranking: 23, sex: 'F' }, 'MIXED', nc)).toBe(23)
     expect(playerWeight({ ranking: null, sex: 'F' }, 'WOMEN', nc)).toBe(4_501)
