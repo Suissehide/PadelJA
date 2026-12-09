@@ -78,3 +78,28 @@ export const WALKOVER_KIND_LABEL = {
   RETIREMENT: 'Abandon',
   DISQUALIFIED: 'Disqualification',
 } as const
+
+export const rankingRowSchema = z.object({
+  teamId: z.string(),
+  from: z.number().int(),
+  to: z.number().int(),
+  points: z.number().int(),
+  status: z.string(),
+  players: z.array(z.object({ licence: z.string(), lastName: z.string(), firstName: z.string() })),
+})
+export const tournamentRankingSchema = z.object({
+  events: z.array(
+    z.object({
+      eventId: z.string(),
+      label: z.string(),
+      pairs: z.number().int(),
+      rows: z.array(rankingRowSchema),
+      /** Contrôles bloquants avant l'export. */
+      problems: z.array(z.string()),
+    }),
+  ),
+  exportedAt: z.iso.datetime().nullable(),
+})
+export const rankingExportSchema = z.object({ fileName: z.string(), content: z.string() })
+
+export type TournamentRanking = z.infer<typeof tournamentRankingSchema>

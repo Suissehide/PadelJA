@@ -202,6 +202,9 @@ importers:
       '@padelja/fft-rules':
         specifier: workspace:*
         version: link:../../packages/fft-rules
+      '@padelja/moja':
+        specifier: workspace:*
+        version: link:../../packages/moja
       '@padelja/shared':
         specifier: workspace:*
         version: link:../../packages/shared

@@ -167,6 +167,13 @@ export default function TournamentScreen() {
         {!canEditEvents(t.status) ? (
           <Text style={styles.meta}>Tableaux publiés : les épreuves ne se modifient plus.</Text>
         ) : null}
+        {t.status === 'FINISHED' || t.status === 'EXPORTED' || t.status === 'IN_PROGRESS' ? (
+          <Button
+            label="Classement final et export MOJA"
+            variant="contour"
+            onPress={() => router.push({ pathname: '/classement/[id]', params: { id: t.id } })}
+          />
+        ) : null}
 
         <Text style={styles.section}>DUPLIQUER</Text>
         <Text style={styles.meta}>
