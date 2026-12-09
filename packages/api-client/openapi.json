@@ -10852,8 +10852,32 @@
                               "TODO",
                               "SENT",
                               "READ",
-                              "STALE"
+                              "STALE",
+                              "CONFIRMED",
+                              "DECLINED"
                             ]
+                          },
+                          "channel": {
+                            "nullable": true,
+                            "type": "string",
+                            "enum": [
+                              "EMAIL",
+                              "SMS",
+                              "WHATSAPP",
+                              "PUSH",
+                              "ONSITE",
+                              "PHONE"
+                            ]
+                          },
+                          "comment": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "respondedAt": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                           },
                           "sentAt": {
                             "nullable": true,
@@ -10883,6 +10907,9 @@
                           "phone",
                           "match",
                           "status",
+                          "channel",
+                          "comment",
+                          "respondedAt",
                           "sentAt",
                           "readAt",
                           "dueCents"
@@ -11057,6 +11084,264 @@
         ]
       }
     },
+    "/tournaments/{tournamentId}/convocations/teams/{teamId}": {
+      "put": {
+        "operationId": "ConvocationsController_update",
+        "parameters": [
+          {
+            "name": "tournamentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "teamId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "PENDING",
+                      "CONFIRMED",
+                      "DECLINED"
+                    ]
+                  },
+                  "channel": {
+                    "type": "string",
+                    "enum": [
+                      "EMAIL",
+                      "SMS",
+                      "WHATSAPP",
+                      "ONSITE",
+                      "PHONE"
+                    ]
+                  },
+                  "comment": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "status",
+                  "channel"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tournament": {
+                      "type": "string"
+                    },
+                    "teams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "teamId": {
+                            "type": "string"
+                          },
+                          "team": {
+                            "type": "string"
+                          },
+                          "eventId": {
+                            "type": "string"
+                          },
+                          "eventLabel": {
+                            "type": "string"
+                          },
+                          "checkedInAt": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "emails": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "phone": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "match": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "scheduledAt": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              "court": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "opponent": {
+                                "nullable": true,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "label",
+                              "scheduledAt",
+                              "court",
+                              "opponent"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "NONE",
+                              "TODO",
+                              "SENT",
+                              "READ",
+                              "STALE",
+                              "CONFIRMED",
+                              "DECLINED"
+                            ]
+                          },
+                          "channel": {
+                            "nullable": true,
+                            "type": "string",
+                            "enum": [
+                              "EMAIL",
+                              "SMS",
+                              "WHATSAPP",
+                              "PUSH",
+                              "ONSITE",
+                              "PHONE"
+                            ]
+                          },
+                          "comment": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "respondedAt": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "sentAt": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "readAt": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "dueCents": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "teamId",
+                          "team",
+                          "eventId",
+                          "eventLabel",
+                          "checkedInAt",
+                          "emails",
+                          "phone",
+                          "match",
+                          "status",
+                          "channel",
+                          "comment",
+                          "respondedAt",
+                          "sentAt",
+                          "readAt",
+                          "dueCents"
+                        ]
+                      }
+                    },
+                    "sms": {
+                      "type": "object",
+                      "properties": {
+                        "credits": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "sent": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "delivered": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "failed": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "matchCalls": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "credits",
+                        "sent",
+                        "delivered",
+                        "failed",
+                        "matchCalls"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "tournament",
+                    "teams",
+                    "sms"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "draws"
+        ]
+      }
+    },
     "/tournaments/{tournamentId}/convocations/sms": {
       "put": {
         "operationId": "ConvocationsController_setSms",
@@ -11171,8 +11456,32 @@
                               "TODO",
                               "SENT",
                               "READ",
-                              "STALE"
+                              "STALE",
+                              "CONFIRMED",
+                              "DECLINED"
                             ]
+                          },
+                          "channel": {
+                            "nullable": true,
+                            "type": "string",
+                            "enum": [
+                              "EMAIL",
+                              "SMS",
+                              "WHATSAPP",
+                              "PUSH",
+                              "ONSITE",
+                              "PHONE"
+                            ]
+                          },
+                          "comment": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "respondedAt": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                           },
                           "sentAt": {
                             "nullable": true,
@@ -11202,6 +11511,9 @@
                           "phone",
                           "match",
                           "status",
+                          "channel",
+                          "comment",
+                          "respondedAt",
                           "sentAt",
                           "readAt",
                           "dueCents"
@@ -11377,8 +11689,32 @@
                               "TODO",
                               "SENT",
                               "READ",
-                              "STALE"
+                              "STALE",
+                              "CONFIRMED",
+                              "DECLINED"
                             ]
+                          },
+                          "channel": {
+                            "nullable": true,
+                            "type": "string",
+                            "enum": [
+                              "EMAIL",
+                              "SMS",
+                              "WHATSAPP",
+                              "PUSH",
+                              "ONSITE",
+                              "PHONE"
+                            ]
+                          },
+                          "comment": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "respondedAt": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                           },
                           "sentAt": {
                             "nullable": true,
@@ -11408,6 +11744,9 @@
                           "phone",
                           "match",
                           "status",
+                          "channel",
+                          "comment",
+                          "respondedAt",
                           "sentAt",
                           "readAt",
                           "dueCents"
@@ -27655,6 +27994,14 @@
                     "team": {
                       "type": "string"
                     },
+                    "response": {
+                      "nullable": true,
+                      "type": "string",
+                      "enum": [
+                        "CONFIRMED",
+                        "DECLINED"
+                      ]
+                    },
                     "next": {
                       "nullable": true,
                       "type": "object",
@@ -27735,6 +28082,167 @@
                     "code",
                     "eventLabel",
                     "team",
+                    "response",
+                    "next",
+                    "played"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/public/convocations/{id}/response": {
+      "post": {
+        "operationId": "PublicController_respond",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "response": {
+                    "type": "string",
+                    "enum": [
+                      "CONFIRMED",
+                      "DECLINED"
+                    ]
+                  }
+                },
+                "required": [
+                  "response"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tournament": {
+                      "type": "string"
+                    },
+                    "tournamentId": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "eventLabel": {
+                      "type": "string"
+                    },
+                    "team": {
+                      "type": "string"
+                    },
+                    "response": {
+                      "nullable": true,
+                      "type": "string",
+                      "enum": [
+                        "CONFIRMED",
+                        "DECLINED"
+                      ]
+                    },
+                    "next": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string"
+                        },
+                        "scheduledAt": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "court": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "opponent": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "PENDING",
+                            "READY",
+                            "CALLED",
+                            "IN_PROGRESS",
+                            "FINISHED",
+                            "WALKOVER",
+                            "NOT_PLAYED"
+                          ]
+                        },
+                        "changed": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "scheduledAt",
+                        "court",
+                        "opponent",
+                        "status",
+                        "changed"
+                      ]
+                    },
+                    "played": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "label": {
+                            "type": "string"
+                          },
+                          "opponent": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "score": {
+                            "type": "string"
+                          },
+                          "won": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "label",
+                          "opponent",
+                          "score",
+                          "won"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "tournament",
+                    "tournamentId",
+                    "code",
+                    "eventLabel",
+                    "team",
+                    "response",
                     "next",
                     "played"
                   ]

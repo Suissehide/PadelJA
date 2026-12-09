@@ -12,6 +12,7 @@ import {
 import { ApiProduces, ApiQuery, ApiTags } from '@nestjs/swagger'
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler'
 import {
+  convocationResponseSchema,
   managedRegistrationSchema,
   onlineRegistrationResultSchema,
   onlineRegistrationSchema,
@@ -176,6 +177,17 @@ export class PublicController {
   @ZodResponse(publicConvocationSchema)
   convocation(@Param('id') id: string) {
     return this.convocations.read(id)
+  }
+
+  /** Réponse du joueur : « Je confirme » ou « Je ne peux pas » (PJA-120). */
+  @Post('convocations/:id/response')
+  @UseGuards(ThrottlerGuard)
+  @ZodResponse(publicConvocationSchema, 201)
+  respond(
+    @Param('id') id: string,
+    @ZodBody(convocationResponseSchema) body: z.infer<typeof convocationResponseSchema>,
+  ) {
+    return this.convocations.respond(id, body.response)
   }
 
   // ---------- Inscription en ligne (PJA-53) ----------

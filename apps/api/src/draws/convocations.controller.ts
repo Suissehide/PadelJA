@@ -3,6 +3,7 @@ import { ApiTags } from '@nestjs/swagger'
 import {
   checkInSchema,
   convocationsSchema,
+  convocationUpdateSchema,
   sendConvocationsSchema,
   sentConvocationsSchema,
   smsSettingsSchema,
@@ -43,6 +44,19 @@ export class ConvocationsController {
         body.channel,
       )
     return this.convocations.send(tournamentId, user.id, body.teamIds, body.channel)
+  }
+
+  /** Statut, moyen et commentaire posés par le JAP (PJA-120). */
+  @Put('teams/:teamId')
+  @TournamentRoles('ASSISTANT')
+  @ZodResponse(convocationsSchema)
+  update(
+    @Param('tournamentId') tournamentId: string,
+    @Param('teamId') teamId: string,
+    @ZodBody(convocationUpdateSchema) body: z.infer<typeof convocationUpdateSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.convocations.update(tournamentId, user.id, teamId, body)
   }
 
   /** Appel des matchs par SMS au lancement sur une piste (décompté des crédits du club). */

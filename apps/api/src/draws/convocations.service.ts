@@ -142,9 +142,11 @@ export class ConvocationsService implements OnModuleInit {
           ? 'TODO'
           : c.convokedAt.toISOString() !== m.scheduledAt
             ? 'STALE'
-            : c.readAt
-              ? 'READ'
-              : 'SENT'
+            : c.response === 'CONFIRMED' || c.response === 'DECLINED'
+              ? c.response
+              : c.readAt
+                ? 'READ'
+                : 'SENT'
       return {
         teamId: tm.id,
         // Écran du JAP (pointage) : nom complet
@@ -167,6 +169,9 @@ export class ConvocationsService implements OnModuleInit {
         status,
         sentAt: c?.sentAt?.toISOString() ?? null,
         readAt: c?.readAt?.toISOString() ?? null,
+        channel: c?.channel ?? null,
+        comment: c?.comment ?? null,
+        respondedAt: c?.respondedAt?.toISOString() ?? null,
       }
     })
     return {
@@ -235,6 +240,69 @@ export class ConvocationsService implements OnModuleInit {
     })
     this.live.publish(tournamentId, 'convocation', undefined, true)
     return { sent, smsIssue }
+  }
+
+  /**
+   * Statut et moyen posés par le JAP (PJA-120) : met à jour la convocation du prochain match, ou la crée
+   * (convocation de vive voix ou par téléphone).
+   */
+  async update(
+    tournamentId: string,
+    userId: string,
+    teamId: string,
+    input: {
+      status: 'PENDING' | 'CONFIRMED' | 'DECLINED'
+      channel: Channel | 'ONSITE' | 'PHONE'
+      comment: string
+    },
+  ) {
+    const { teams } = await this.list(tournamentId)
+    const tm = teams.find((t) => t.teamId === teamId)
+    if (!tm?.match)
+      throw new NotFoundException({
+        code: 'NO_MATCH',
+        message: 'Pas de match programmé pour cette paire',
+      })
+    const m = tm.match
+    const data = {
+      channel: input.channel,
+      comment: input.comment || null,
+      response: input.status === 'PENDING' ? null : input.status,
+      respondedAt: input.status === 'PENDING' ? null : new Date(),
+    }
+    const current = await this.prisma.convocation.findFirst({
+      where: { tournamentId, teamId, matchId: m.id, convokedAt: new Date(m.scheduledAt) },
+      orderBy: { createdAt: 'desc' },
+    })
+    if (current) await this.prisma.convocation.update({ where: { id: current.id }, data })
+    else
+      await this.prisma.convocation.create({
+        data: {
+          tournamentId,
+          teamId,
+          matchId: m.id,
+          convokedAt: new Date(m.scheduledAt),
+          sentAt: new Date(),
+          ...data,
+        },
+      })
+    await this.prisma.tournamentLog.create({
+      data: { tournamentId, userId, action: 'convocation.updated', details: { teamId, ...input } },
+    })
+    this.live.publish(tournamentId, 'convocation', undefined, true)
+    return this.list(tournamentId)
+  }
+
+  /** Réponse du joueur depuis son lien : confirmée ou refusée, visible du JAP en direct. */
+  async respond(id: string, response: 'CONFIRMED' | 'DECLINED') {
+    const c = await this.prisma.convocation.findUnique({ where: { id } })
+    if (!c) throw new NotFoundException({ code: 'NOT_FOUND', message: 'Convocation introuvable' })
+    await this.prisma.convocation.update({
+      where: { id },
+      data: { response, respondedAt: new Date(), readAt: c.readAt ?? new Date() },
+    })
+    this.live.publish(c.tournamentId, 'convocation', undefined, true)
+    return this.read(id)
   }
 
   async setSms(tournamentId: string, matchCalls: boolean) {
@@ -306,6 +374,7 @@ export class ConvocationsService implements OnModuleInit {
       code: c.tournament.code,
       eventLabel: mine[0]?.eventLabel ?? '',
       team: (mine[0] && side(mine[0]).team) ?? '',
+      response: c.response === 'CONFIRMED' || c.response === 'DECLINED' ? c.response : null,
       next: next
         ? {
             label: next.label,

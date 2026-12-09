@@ -639,6 +639,9 @@ enum ConvocationChannel {
   SMS
   WHATSAPP
   PUSH
+  /// Convoquée de vive voix ou par téléphone, saisie par le JAP (PJA-120).
+  ONSITE
+  PHONE
 }
 
 model Convocation {
@@ -653,6 +656,10 @@ model Convocation {
   channel      ConvocationChannel
   sentAt       DateTime?
   readAt       DateTime?
+  /// Réponse du joueur ou statut posé par le JAP (PJA-120) : CONFIRMED, DECLINED ; null = sans réponse.
+  response     String?
+  respondedAt  DateTime?
+  comment      String?
   createdAt    DateTime           @default(now())
 
   @@index([tournamentId, convokedAt])

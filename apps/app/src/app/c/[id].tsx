@@ -19,6 +19,15 @@ export default function MaPairePage() {
   const [c, setC] = useState<PublicConvocation | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [pushOn, setPushOn] = useState(false)
+  /** Réponse à la convocation (PJA-120), vue du JA en direct. */
+  const respond = async (response: 'CONFIRMED' | 'DECLINED') => {
+    const res = await api.POST('/public/convocations/{id}/response', {
+      params: { path: { id } },
+      body: { response },
+    })
+    if (res.data) setC(res.data)
+    else setError(errorMessage(res.error))
+  }
   const [pushInfo, setPushInfo] = useState<string | null>(null)
   const load = useCallback(async () => {
     const res = await api.GET('/public/convocations/{id}', { params: { path: { id } } })
@@ -90,6 +99,25 @@ export default function MaPairePage() {
                   {n.opponent ? ` contre ${n.opponent}` : ' · adversaire à venir'}
                 </Text>
                 <Text style={styles.meta}>Présente-toi au JA 15 min avant. Bonne partie !</Text>
+                {c.response ? (
+                  <Text style={styles.big}>
+                    {c.response === 'CONFIRMED'
+                      ? 'Présence confirmée'
+                      : 'Indisponibilité signalée au JA'}
+                  </Text>
+                ) : null}
+                <View style={styles.answers}>
+                  <Button
+                    label="Je confirme"
+                    variant={c.response === 'CONFIRMED' ? 'noir' : 'contour'}
+                    onPress={() => respond('CONFIRMED')}
+                  />
+                  <Button
+                    label="Je ne peux pas"
+                    variant={c.response === 'DECLINED' ? 'noir' : 'discret'}
+                    onPress={() => respond('DECLINED')}
+                  />
+                </View>
               </>
             ) : null}
             {c.played.length ? <Text style={styles.kicker}>DÉJÀ JOUÉ</Text> : null}
@@ -123,6 +151,7 @@ export default function MaPairePage() {
 }
 
 const styles = StyleSheet.create({
+  answers: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 24, gap: 10, maxWidth: 520, width: '100%', alignSelf: 'center' },
   kicker: {

@@ -110,8 +110,14 @@ export const convocationTeamSchema = z.object({
       opponent: z.string().nullable(),
     })
     .nullable(),
-  /** TODO : pas convoquée ; SENT : envoyée ; READ : lien ouvert ; STALE : horaire changé depuis l'envoi. */
-  status: z.enum(['NONE', 'TODO', 'SENT', 'READ', 'STALE']),
+  /**
+   * TODO : pas convoquée ; SENT : envoyée ; READ : lien ouvert ; STALE : horaire changé depuis l'envoi ;
+   * CONFIRMED / DECLINED : réponse du joueur ou statut posé par le JAP (PJA-120).
+   */
+  status: z.enum(['NONE', 'TODO', 'SENT', 'READ', 'STALE', 'CONFIRMED', 'DECLINED']),
+  channel: z.enum(['EMAIL', 'SMS', 'WHATSAPP', 'PUSH', 'ONSITE', 'PHONE']).nullable(),
+  comment: z.string().nullable(),
+  respondedAt: z.iso.datetime().nullable(),
   sentAt: z.iso.datetime().nullable(),
   readAt: z.iso.datetime().nullable(),
   /** Reste à payer par la paire (PJA-58), encaissable au pointage. */
@@ -129,6 +135,15 @@ export const convocationsSchema = z.object({
     matchCalls: z.boolean(),
   }),
 })
+/** Statut et moyen de convocation posés par le JAP (PJA-120), avec un commentaire. */
+export const convocationUpdateSchema = z.object({
+  status: z.enum(['PENDING', 'CONFIRMED', 'DECLINED']),
+  channel: z.enum(['EMAIL', 'SMS', 'WHATSAPP', 'ONSITE', 'PHONE']),
+  comment: z.string().trim().max(200).default(''),
+})
+/** Réponse du joueur depuis son lien de convocation. */
+export const convocationResponseSchema = z.object({ response: z.enum(['CONFIRMED', 'DECLINED']) })
+
 export const smsSettingsSchema = z.object({ matchCalls: z.boolean() })
 
 export const checkInSchema = z.object({ teamId: z.string(), present: z.boolean() })
@@ -165,6 +180,8 @@ export const publicConvocationSchema = z.object({
   code: z.string(),
   eventLabel: z.string(),
   team: z.string(),
+  /** Réponse déjà donnée à cette convocation (PJA-120). */
+  response: z.enum(['CONFIRMED', 'DECLINED']).nullable(),
   next: z
     .object({
       label: z.string(),

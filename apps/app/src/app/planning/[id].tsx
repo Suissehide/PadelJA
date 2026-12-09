@@ -17,6 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { CourtClosures } from '@/components/CourtClosures'
 import { ShareButton } from '@/components/ShareButton'
 import { api, errorMessage } from '@/lib/api'
+import { useLive } from '@/lib/live'
 import { printHtml } from '@/lib/print'
 import { timetableHtml } from '@/lib/timetable'
 
@@ -56,6 +57,23 @@ export default function PlanningScreen() {
   // Origine des minutes : minuit (heure locale) du premier jour
   const origin = view ? new Date(`${view.startsOn}T00:00:00`).getTime() : 0
   const toIso = (min: number) => new Date(origin + min * 60_000).toISOString()
+
+  // Convocations envoyées sans réponse et refus (PJA-120), rafraîchis à chaque réponse d'un joueur
+  const [answers, setAnswers] = useState({ waiting: 0, declined: 0 })
+  const loadAnswers = useCallback(async () => {
+    const res = await api.GET('/tournaments/{tournamentId}/convocations', {
+      params: { path: { tournamentId: id } },
+    })
+    const teams = res.data?.teams ?? []
+    setAnswers({
+      waiting: teams.filter((t) => t.status === 'SENT' || t.status === 'READ').length,
+      declined: teams.filter((t) => t.status === 'DECLINED').length,
+    })
+  }, [id])
+  useEffect(() => {
+    loadAnswers()
+  }, [loadAnswers])
+  useLive(id, 'ja', loadAnswers)
 
   const load = useCallback(async () => {
     const res = await api.GET('/tournaments/{tournamentId}/schedule', {
@@ -343,6 +361,18 @@ export default function PlanningScreen() {
               .join(' · ')}
           </Text>
           <Text style={styles.title}>Planning</Text>
+          {answers.waiting || answers.declined ? (
+            <Text
+              style={answers.declined ? styles.error : styles.meta}
+              onPress={() => router.push({ pathname: '/convocations/[id]', params: { id } })}
+            >
+              {answers.waiting} convoquée{answers.waiting > 1 ? 's' : ''} sans réponse
+              {answers.declined
+                ? ` · ${answers.declined} refus : match${answers.declined > 1 ? 's' : ''} à reprogrammer`
+                : ''}{' '}
+              →
+            </Text>
+          ) : null}
         </View>
         <View style={styles.inline}>
           <View style={styles.grow}>

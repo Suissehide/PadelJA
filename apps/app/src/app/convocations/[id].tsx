@@ -1,6 +1,6 @@
-import { Button, colors, fonts, rules } from '@padelja/design-system'
+import { Button, Choices, colors, Field, fonts, rules } from '@padelja/design-system'
 import type { Convocations, ConvocationTeam } from '@padelja/shared'
-import { useLocalSearchParams } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -14,7 +14,29 @@ const STATUS = {
   SENT: 'Envoyée',
   READ: 'Lue',
   STALE: 'Horaire changé : à re-convoquer',
+  CONFIRMED: 'Confirmée',
+  DECLINED: 'Refusée',
 } as const
+const CHANNELS = [
+  { value: 'EMAIL', label: 'E-mail' },
+  { value: 'SMS', label: 'SMS' },
+  { value: 'WHATSAPP', label: 'WhatsApp' },
+  { value: 'ONSITE', label: 'En direct' },
+  { value: 'PHONE', label: 'Téléphone' },
+] as const
+type Edit = {
+  status: 'PENDING' | 'CONFIRMED' | 'DECLINED'
+  channel: (typeof CHANNELS)[number]['value']
+  comment: string
+}
+/** Filtres (PJA-120) : sans réponse = envoyée ou lue sans confirmation. */
+const FILTERS = {
+  ALL: () => true,
+  WAITING: (t: ConvocationTeam) => t.status === 'SENT' || t.status === 'READ',
+  CONFIRMED: (t: ConvocationTeam) => t.status === 'CONFIRMED',
+  DECLINED: (t: ConvocationTeam) => t.status === 'DECLINED',
+  TODO: (t: ConvocationTeam) => t.status === 'TODO' || t.status === 'STALE',
+}
 const time = (iso: string) =>
   new Date(iso).toLocaleString('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit' })
 
@@ -25,6 +47,21 @@ export default function ConvocationsScreen() {
   const [sms, setSms] = useState<Convocations['sms'] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [info, setInfo] = useState<string | null>(null)
+  const [filter, setFilter] = useState<keyof typeof FILTERS>('ALL')
+  const [edit, setEdit] = useState<(Edit & { teamId: string }) | null>(null)
+
+  async function saveEdit() {
+    if (!edit) return
+    const { teamId, ...body } = edit
+    const res = await api.PUT('/tournaments/{tournamentId}/convocations/teams/{teamId}', {
+      params: { path: { tournamentId: id, teamId } },
+      body,
+    })
+    if (res.data) {
+      setTeams(res.data.teams)
+      setEdit(null)
+    } else setError(errorMessage(res.error))
+  }
 
   const load = useCallback(async () => {
     const res = await api.GET('/tournaments/{tournamentId}/convocations', {
@@ -67,15 +104,18 @@ export default function ConvocationsScreen() {
     if (!res.data) return setError(errorMessage(res.error))
     setSms(res.data.sms)
   }
-  const sorted = [...teams].sort((a, b) =>
-    (a.match?.scheduledAt ?? 'z').localeCompare(b.match?.scheduledAt ?? 'z'),
-  )
+  const declined = teams.filter((t) => t.status === 'DECLINED')
+  const sorted = [...teams]
+    .filter(FILTERS[filter])
+    .sort((a, b) => (a.match?.scheduledAt ?? 'z').localeCompare(b.match?.scheduledAt ?? 'z'))
 
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.header}>
           <Text style={styles.kicker}>
+            {teams.filter((t) => t.status === 'CONFIRMED').length} CONFIRMÉES ·{' '}
+            {teams.filter(FILTERS.WAITING).length} SANS RÉPONSE · {declined.length} REFUSÉES ·{' '}
             {teams.filter((t) => t.status === 'READ').length} LUES ·{' '}
             {teams.filter((t) => t.status === 'SENT').length} ENVOYÉES ·{' '}
             {teams.filter((t) => t.status === 'TODO' || t.status === 'STALE').length} À FAIRE
@@ -122,6 +162,30 @@ export default function ConvocationsScreen() {
         ) : null}
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {info ? <Text style={styles.meta}>{info}</Text> : null}
+        {declined.map((t) => (
+          <View key={`refus-${t.teamId}`} style={styles.alert}>
+            <Text style={[styles.error, styles.grow]}>
+              {t.team} ne peut pas jouer {t.match ? time(t.match.scheduledAt) : ''}
+              {t.comment ? ` · ${t.comment}` : ''}
+            </Text>
+            <Button
+              label="Reprogrammer"
+              variant="contour"
+              onPress={() => router.push({ pathname: '/planning/[id]', params: { id } })}
+            />
+          </View>
+        ))}
+        <Choices
+          options={[
+            { value: 'ALL', label: 'Toutes' },
+            { value: 'WAITING', label: 'Sans réponse' },
+            { value: 'CONFIRMED', label: 'Confirmées' },
+            { value: 'DECLINED', label: 'Refusées' },
+            { value: 'TODO', label: 'À convoquer' },
+          ]}
+          value={filter}
+          onChange={setFilter}
+        />
         {sorted.map((t) => (
           <View key={t.teamId} style={styles.row}>
             <View style={styles.grow}>
@@ -139,9 +203,52 @@ export default function ConvocationsScreen() {
                 style={t.status === 'STALE' || t.status === 'TODO' ? styles.error : styles.meta}
               >
                 {STATUS[t.status]}
+                {t.channel
+                  ? ` · ${CHANNELS.find((c) => c.value === t.channel)?.label ?? t.channel}`
+                  : ''}
+                {t.comment ? ` · ${t.comment}` : ''}
                 {t.status === 'TODO' && !t.emails.length ? ' · pas d’e-mail' : ''}
               </Text>
+              {edit?.teamId === t.teamId ? (
+                <View style={styles.edit}>
+                  <Choices
+                    options={[
+                      { value: 'PENDING', label: 'Non confirmée' },
+                      { value: 'CONFIRMED', label: 'Confirmée' },
+                      { value: 'DECLINED', label: 'Refusée' },
+                    ]}
+                    value={edit.status}
+                    onChange={(status) => setEdit({ ...edit, status })}
+                  />
+                  <Choices
+                    options={[...CHANNELS]}
+                    value={edit.channel}
+                    onChange={(channel) => setEdit({ ...edit, channel })}
+                  />
+                  <Field
+                    label="Commentaire"
+                    value={edit.comment}
+                    onChangeText={(comment) => setEdit({ ...edit, comment })}
+                  />
+                  <Button label="Enregistrer" onPress={saveEdit} />
+                </View>
+              ) : null}
             </View>
+            {t.match && edit?.teamId !== t.teamId ? (
+              <Button
+                label="Statut"
+                variant="discret"
+                onPress={() =>
+                  setEdit({
+                    teamId: t.teamId,
+                    status:
+                      t.status === 'CONFIRMED' || t.status === 'DECLINED' ? t.status : 'PENDING',
+                    channel: (t.channel === 'PUSH' ? 'EMAIL' : t.channel) ?? 'PHONE',
+                    comment: t.comment ?? '',
+                  })
+                }
+              />
+            ) : null}
             {t.match ? (
               <Button
                 label="WhatsApp"
@@ -157,6 +264,15 @@ export default function ConvocationsScreen() {
 }
 
 const styles = StyleSheet.create({
+  alert: {
+    flexDirection: 'row',
+    gap: 8,
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: colors.alerte,
+    padding: 8,
+  },
+  edit: { gap: 8, paddingTop: 8 },
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, maxWidth: 820, width: '100%', alignSelf: 'center' },
   header: {

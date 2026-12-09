@@ -166,6 +166,34 @@ describe.skipIf(!hasDatabase)('Convocations (base du seed)', () => {
     list = (await req('/convocations')).body as ConvocationsList
     expect(list.teams.find((t) => t.teamId === sent.body.sent[0].teamId)?.status).toBe('READ')
 
+    // Réponse du joueur, puis statut, moyen et commentaire posés par le JAP (PJA-120)
+    const declined = await fetch(`${base}/public/convocations/${id}/response`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ response: 'DECLINED' }),
+    })
+    expect(((await declined.json()) as { response: string }).response).toBe('DECLINED')
+    list = (await req('/convocations')).body as ConvocationsList
+    const mine = list.teams.find((t) => t.teamId === sent.body.sent[0].teamId)
+    expect(mine?.status).toBe('DECLINED')
+    expect(mine?.respondedAt).not.toBeNull()
+    const other = list.teams.find((t) => t.teamId !== mine?.teamId && t.match)
+    list = (
+      await req(`/convocations/teams/${other?.teamId}`, 'PUT', {
+        status: 'CONFIRMED',
+        channel: 'PHONE',
+        comment: 'appelé à 9 h',
+      })
+    ).body as ConvocationsList
+    expect(list.teams.find((t) => t.teamId === other?.teamId)).toMatchObject({
+      status: 'CONFIRMED',
+      channel: 'PHONE',
+      comment: 'appelé à 9 h',
+    })
+    await req(`/convocations/teams/${mine?.teamId}`, 'PUT', { status: 'PENDING', channel: 'EMAIL' })
+    list = (await req('/convocations')).body as ConvocationsList
+    expect(list.teams.find((t) => t.teamId === mine?.teamId)?.status).toBe('READ')
+
     await req('/schedule', 'PUT', { slots: [slot('2027-02-06T10:00:00.000Z')] })
     await tick()
     expect(pushed.map((m) => m.title)).toEqual(['Horaire modifié'])

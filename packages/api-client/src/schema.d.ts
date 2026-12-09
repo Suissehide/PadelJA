@@ -660,6 +660,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tournaments/{tournamentId}/convocations/teams/{teamId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["ConvocationsController_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tournaments/{tournamentId}/convocations/sms": {
         parameters: {
             query?: never;
@@ -2110,6 +2126,22 @@ export interface paths {
         get: operations["PublicController_convocation"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/convocations/{id}/response": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicController_respond"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5347,7 +5379,12 @@ export interface operations {
                                 opponent: string | null;
                             } | null;
                             /** @enum {string} */
-                            status: "NONE" | "TODO" | "SENT" | "READ" | "STALE";
+                            status: "NONE" | "TODO" | "SENT" | "READ" | "STALE" | "CONFIRMED" | "DECLINED";
+                            /** @enum {string|null} */
+                            channel: "EMAIL" | "SMS" | "WHATSAPP" | "PUSH" | "ONSITE" | "PHONE" | null;
+                            comment: string | null;
+                            /** Format: date-time */
+                            respondedAt: string | null;
                             /** Format: date-time */
                             sentAt: string | null;
                             /** Format: date-time */
@@ -5409,6 +5446,78 @@ export interface operations {
             };
         };
     };
+    ConvocationsController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    status: "PENDING" | "CONFIRMED" | "DECLINED";
+                    /** @enum {string} */
+                    channel: "EMAIL" | "SMS" | "WHATSAPP" | "ONSITE" | "PHONE";
+                    /** @default  */
+                    comment?: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        tournament: string;
+                        teams: {
+                            teamId: string;
+                            team: string;
+                            eventId: string;
+                            eventLabel: string;
+                            /** Format: date-time */
+                            checkedInAt: string | null;
+                            emails: string[];
+                            phone: string | null;
+                            match: {
+                                id: string;
+                                label: string;
+                                /** Format: date-time */
+                                scheduledAt: string;
+                                court: string | null;
+                                opponent: string | null;
+                            } | null;
+                            /** @enum {string} */
+                            status: "NONE" | "TODO" | "SENT" | "READ" | "STALE" | "CONFIRMED" | "DECLINED";
+                            /** @enum {string|null} */
+                            channel: "EMAIL" | "SMS" | "WHATSAPP" | "PUSH" | "ONSITE" | "PHONE" | null;
+                            comment: string | null;
+                            /** Format: date-time */
+                            respondedAt: string | null;
+                            /** Format: date-time */
+                            sentAt: string | null;
+                            /** Format: date-time */
+                            readAt: string | null;
+                            dueCents: number;
+                        }[];
+                        sms: {
+                            credits: number;
+                            sent: number;
+                            delivered: number;
+                            failed: number;
+                            matchCalls: boolean;
+                        };
+                    };
+                };
+            };
+        };
+    };
     ConvocationsController_setSms: {
         parameters: {
             query?: never;
@@ -5451,7 +5560,12 @@ export interface operations {
                                 opponent: string | null;
                             } | null;
                             /** @enum {string} */
-                            status: "NONE" | "TODO" | "SENT" | "READ" | "STALE";
+                            status: "NONE" | "TODO" | "SENT" | "READ" | "STALE" | "CONFIRMED" | "DECLINED";
+                            /** @enum {string|null} */
+                            channel: "EMAIL" | "SMS" | "WHATSAPP" | "PUSH" | "ONSITE" | "PHONE" | null;
+                            comment: string | null;
+                            /** Format: date-time */
+                            respondedAt: string | null;
                             /** Format: date-time */
                             sentAt: string | null;
                             /** Format: date-time */
@@ -5513,7 +5627,12 @@ export interface operations {
                                 opponent: string | null;
                             } | null;
                             /** @enum {string} */
-                            status: "NONE" | "TODO" | "SENT" | "READ" | "STALE";
+                            status: "NONE" | "TODO" | "SENT" | "READ" | "STALE" | "CONFIRMED" | "DECLINED";
+                            /** @enum {string|null} */
+                            channel: "EMAIL" | "SMS" | "WHATSAPP" | "PUSH" | "ONSITE" | "PHONE" | null;
+                            comment: string | null;
+                            /** Format: date-time */
+                            respondedAt: string | null;
                             /** Format: date-time */
                             sentAt: string | null;
                             /** Format: date-time */
@@ -10466,6 +10585,60 @@ export interface operations {
                         code: string;
                         eventLabel: string;
                         team: string;
+                        /** @enum {string|null} */
+                        response: "CONFIRMED" | "DECLINED" | null;
+                        next: {
+                            label: string;
+                            /** Format: date-time */
+                            scheduledAt: string | null;
+                            court: string | null;
+                            opponent: string | null;
+                            /** @enum {string} */
+                            status: "PENDING" | "READY" | "CALLED" | "IN_PROGRESS" | "FINISHED" | "WALKOVER" | "NOT_PLAYED";
+                            changed: boolean;
+                        } | null;
+                        played: {
+                            label: string;
+                            opponent: string | null;
+                            score: string;
+                            won: boolean;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    PublicController_respond: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    response: "CONFIRMED" | "DECLINED";
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        tournament: string;
+                        tournamentId: string;
+                        code: string;
+                        eventLabel: string;
+                        team: string;
+                        /** @enum {string|null} */
+                        response: "CONFIRMED" | "DECLINED" | null;
                         next: {
                             label: string;
                             /** Format: date-time */
