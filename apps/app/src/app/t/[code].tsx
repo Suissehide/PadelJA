@@ -76,6 +76,14 @@ export default function PublicTournamentScreen() {
               S’inscrire en ligne →
             </Link>
           ) : null}
+          {t?.status === 'FINISHED' || t?.status === 'EXPORTED' ? (
+            <Link
+              href={{ pathname: '/podium/[code]', params: { code: t.code } }}
+              style={styles.register}
+            >
+              Podium à partager →
+            </Link>
+          ) : null}
         </View>
         {error ? <Text style={styles.error}>{error}</Text> : null}
         <View style={styles.tabs}>

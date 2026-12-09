@@ -15448,6 +15448,49 @@
         ]
       }
     },
+    "/public/tournaments/{code}/podium.png": {
+      "get": {
+        "operationId": "PublicController_podiumPng",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "event",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "format",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "square",
+                "story"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
     "/public/tournaments/{code}": {
       "get": {
         "operationId": "PublicController_tournament",

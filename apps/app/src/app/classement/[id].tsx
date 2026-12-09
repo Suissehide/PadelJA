@@ -1,6 +1,6 @@
 import { Button, colors, fonts, rules } from '@padelja/design-system'
 import type { TournamentRanking } from '@padelja/shared'
-import { useLocalSearchParams } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { Platform, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -14,6 +14,12 @@ export default function RankingScreen() {
   const [data, setData] = useState<TournamentRanking | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState<string | null>(null)
+  const [code, setCode] = useState<string | null>(null)
+  useEffect(() => {
+    api
+      .GET('/tournaments/{tournamentId}', { params: { path: { tournamentId: id } } })
+      .then((res) => setCode(res.data?.code ?? null))
+  }, [id])
 
   const load = useCallback(async () => {
     const res = await api.GET('/tournaments/{tournamentId}/ranking', {
@@ -68,6 +74,15 @@ export default function RankingScreen() {
                 {p}
               </Text>
             ))}
+            {code && !e.problems.length && e.rows.length ? (
+              <Button
+                label="Visuel podium à partager"
+                variant="contour"
+                onPress={() =>
+                  router.push({ pathname: '/podium/[code]', params: { code, event: e.eventId } })
+                }
+              />
+            ) : null}
             {e.rows.map((r) => (
               <View key={r.teamId} style={styles.row}>
                 <Text style={styles.rank}>{rank(r.from, r.to)}</Text>

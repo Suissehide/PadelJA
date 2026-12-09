@@ -4,6 +4,7 @@ import { BracketsService } from './brackets.service'
 import { ConvocationsController } from './convocations.controller'
 import { ConvocationsService } from './convocations.service'
 import { MatchesService } from './matches.service'
+import { PodiumService } from './podium.service'
 import { PoolsController } from './pools.controller'
 import { PoolsService } from './pools.service'
 import { RankingController } from './ranking.controller'
@@ -36,7 +37,8 @@ import { ScoresService } from './scores.service'
     ConvocationsService,
     ScoresService,
     ReportService,
+    PodiumService,
   ],
-  exports: [ConvocationsService, ScheduleService, BracketsService, PoolsService],
+  exports: [ConvocationsService, ScheduleService, BracketsService, PoolsService, PodiumService],
 })
 export class DrawsModule {}

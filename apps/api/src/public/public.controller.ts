@@ -1,5 +1,15 @@
-import { Controller, Get, Param, Post, Put, UseGuards } from '@nestjs/common'
-import { ApiTags } from '@nestjs/swagger'
+import {
+  Controller,
+  Get,
+  Header,
+  Param,
+  Post,
+  Put,
+  Query,
+  StreamableFile,
+  UseGuards,
+} from '@nestjs/common'
+import { ApiProduces, ApiQuery, ApiTags } from '@nestjs/swagger'
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler'
 import {
   managedRegistrationSchema,
@@ -16,6 +26,7 @@ import type { z } from 'zod'
 import { Public } from '../auth/auth.decorators'
 import { ZodBody, ZodResponse, ZodValidationPipe } from '../common/zod'
 import { ConvocationsService } from '../draws/convocations.service'
+import { PodiumService } from '../draws/podium.service'
 import { TournamentsService } from '../tournaments/tournaments.service'
 import { PublicService } from './public.service'
 import { RegistrationService } from './registration.service'
@@ -31,7 +42,25 @@ export class PublicController {
     private readonly convocations: ConvocationsService,
     private readonly live: PublicService,
     private readonly registration: RegistrationService,
+    private readonly podium: PodiumService,
   ) {}
+
+  /** Visuel podium à partager (PJA-76) : PNG carré (1080²) ou story (1080 x 1920), aux couleurs du club. */
+  @Get('tournaments/:code/podium.png')
+  @Header('Content-Type', 'image/png')
+  @Header('Cache-Control', 'public, max-age=300')
+  @ApiProduces('image/png')
+  @ApiQuery({ name: 'event', required: false })
+  @ApiQuery({ name: 'format', required: false, enum: ['square', 'story'] })
+  async podiumPng(
+    @Param('code') code: string,
+    @Query('event') event?: string,
+    @Query('format') format?: string,
+  ) {
+    return new StreamableFile(
+      await this.podium.png(code, event, format === 'story' ? 'story' : 'square'),
+    )
+  }
 
   @Get('tournaments/:code')
   @ZodResponse(publicTournamentSchema)

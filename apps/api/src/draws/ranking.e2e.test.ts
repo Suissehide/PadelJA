@@ -116,5 +116,17 @@ describe.skipIf(!hasDatabase)('Classement final et export MOJA (base du seed)', 
     // Réexport possible et journalisé
     expect((await req('/ranking/export', 'POST')).status).toBe(201)
     expect((await req('/ranking')).body.exportedAt).toBeTruthy()
+
+    // Visuel podium (PJA-76) : PNG public, format story
+    const code = (await req('')).body.code
+    const png = await fetch(
+      `${base}/public/tournaments/${code}/podium.png?format=story&event=${eventId}`,
+    )
+    expect(png.headers.get('content-type')).toBe('image/png')
+    const bytes = Buffer.from(await png.arrayBuffer())
+    expect(bytes.readUInt32BE(20)).toBe(1920)
+    expect(
+      (await fetch(`${base}/public/tournaments/${code}/podium.png?event=inconnu`)).status,
+    ).toBe(404)
   })
 })

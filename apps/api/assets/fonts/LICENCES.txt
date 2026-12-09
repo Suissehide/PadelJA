@@ -1,0 +1,2 @@
+Anton et IBM Plex Mono : SIL Open Font License 1.1 (https://openfontlicense.org), copiées depuis @expo-google-fonts.
+Utilisées pour le visuel podium (PJA-76).
