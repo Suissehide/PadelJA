@@ -1,4 +1,4 @@
-import type { DrawView, TournamentRanking } from './schemas/draws'
+import type { DrawView, JaReport, TournamentRanking } from './schemas/draws'
 import type { PoolsView } from './schemas/pools'
 import type { RegistrationDetail } from './schemas/registrations'
 
@@ -177,4 +177,58 @@ export function rankingHtml(title: string, ranking: TournamentRanking) {
     })
     .join('')
   return page(title, 'Classement final', body)
+}
+
+const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} €`
+const when = (iso: string) =>
+  new Date(iso).toLocaleString('fr-FR', {
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+
+/** Rapport du JA (PJA-64) : incidents, litiges, forfaits. */
+export function jaReportHtml(r: JaReport) {
+  const head = `${r.club} · ${r.dates}${r.homologation ? ` · homologation ${r.homologation}` : ''} · JA ${r.referee}`
+  const incidents = r.incidents.length
+    ? `<table><tr><th>HEURE</th><th>TYPE</th><th>CONTEXTE</th><th>DESCRIPTION</th></tr>${r.incidents
+        .map(
+          (i) =>
+            `<tr><td>${when(i.at)}</td><td>${i.kind === 'DISPUTE' ? 'Litige' : 'Incident'}</td><td>${esc(i.context)}</td><td>${esc(i.text)}</td></tr>`,
+        )
+        .join('')}</table>`
+    : '<p>Aucun incident ni litige.</p>'
+  const forfeits = r.forfeits.length
+    ? `<table><tr><th>HEURE</th><th>ÉPREUVE</th><th>PAIRE</th><th>JUSTIFIÉ</th><th>MOTIF</th></tr>${r.forfeits
+        .map(
+          (f) =>
+            `<tr><td>${when(f.at)}</td><td>${esc(f.event)}</td><td>${esc(f.team)}</td><td>${f.justified ? 'oui' : '<b>non</b>'}</td><td>${esc(f.reason ?? '')}</td></tr>`,
+        )
+        .join('')}</table>`
+    : '<p>Aucun forfait.</p>'
+  return page(
+    `Rapport du JA · ${r.tournament}`,
+    head,
+    `<h2>INCIDENTS ET LITIGES</h2>${incidents}<h2>FORFAITS</h2>${forfeits}<h2>SIGNATURE DU JA</h2><p style="height:20mm"></p>`,
+  )
+}
+
+/** Note de frais du JA (PJA-64). */
+export function jaExpensesHtml(r: JaReport) {
+  const lines = r.expenses.lines.filter((l) => l.quantity > 0)
+  const total = lines.reduce((s, l) => s + Math.round(l.quantity * l.unitCents), 0)
+  return page(
+    `Note de frais · ${r.tournament}`,
+    `${r.club} · ${r.dates} · JA ${r.referee}`,
+    `<table><tr><th>POSTE</th><th class="r">QUANTITÉ</th><th class="r">PRIX UNITAIRE</th><th class="r">MONTANT</th></tr>${lines
+      .map(
+        (l) =>
+          `<tr><td>${esc(l.label)}</td><td class="r">${l.quantity}</td><td class="r">${euros(l.unitCents)}</td><td class="r">${euros(Math.round(l.quantity * l.unitCents))}</td></tr>`,
+      )
+      .join(
+        '',
+      )}<tr><td class="w">TOTAL</td><td></td><td></td><td class="r w">${euros(total)}</td></tr></table>
+<h2>SIGNATURES</h2><div class="cols"><div><p>Le JA</p><p style="height:20mm"></p></div><div><p>Le club</p><p style="height:20mm"></p></div></div>`,
+  )
 }

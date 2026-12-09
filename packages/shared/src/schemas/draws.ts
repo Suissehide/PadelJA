@@ -170,3 +170,53 @@ export const pendingScoresSchema = z.array(
     dispute: z.boolean(),
   }),
 )
+
+// ---------- Rapport du JA et note de frais (PJA-64) ----------
+
+export const incidentInputSchema = z.object({
+  kind: z.enum(['INCIDENT', 'DISPUTE']),
+  text: z.string().trim().min(1).max(1000),
+  matchId: z.string().optional(),
+  teamId: z.string().optional(),
+})
+export const expenseLineSchema = z.object({
+  label: z.string().trim().min(1).max(80),
+  quantity: z.number().min(0).max(10_000),
+  unitCents: z.number().int().min(0).max(1_000_000),
+})
+export const jaExpensesSchema = z.object({ lines: z.array(expenseLineSchema).max(30) })
+/** Barème de départ, réglable par le JAP. */
+export const DEFAULT_JA_EXPENSES: z.infer<typeof jaExpensesSchema> = {
+  lines: [
+    { label: 'Indemnité journalière', quantity: 0, unitCents: 0 },
+    { label: 'Déplacement (km)', quantity: 0, unitCents: 0 },
+    { label: 'Repas', quantity: 0, unitCents: 0 },
+  ],
+}
+export const jaReportSchema = z.object({
+  tournament: z.string(),
+  club: z.string(),
+  dates: z.string(),
+  homologation: z.string().nullable(),
+  referee: z.string(),
+  incidents: z.array(
+    z.object({
+      id: z.string(),
+      kind: z.enum(['INCIDENT', 'DISPUTE']),
+      text: z.string(),
+      at: z.string(),
+      context: z.string(),
+    }),
+  ),
+  forfeits: z.array(
+    z.object({
+      event: z.string(),
+      team: z.string(),
+      justified: z.boolean(),
+      reason: z.string().nullable(),
+      at: z.string(),
+    }),
+  ),
+  expenses: jaExpensesSchema,
+})
+export type JaReport = z.infer<typeof jaReportSchema>

@@ -166,4 +166,24 @@ describe.skipIf(!hasDatabase)('Forfaits, abandons et W.O. (base du seed)', () =>
     expect(undone.body.status).toBe('READY')
     expect((await draw()).matches.find((m) => m.id === cascaded.id)?.status).toBe('READY')
   })
+
+  it('rapport du JA : incidents, forfait non justifié, note de frais', async () => {
+    const send = (path: string, method: string, body: unknown) =>
+      fetch(`${base}/tournaments/${tournamentId}${path}`, {
+        method,
+        body: JSON.stringify(body),
+        headers: { 'content-type': 'application/json', 'x-dev-user-id': 'jap-demo' },
+      })
+    expect(
+      (await send('/incidents', 'POST', { kind: 'DISPUTE', text: 'Balle contestée' })).status,
+    ).toBe(204)
+    const lines = [{ label: 'Déplacement (km)', quantity: 42, unitCents: 32 }]
+    expect((await send('/ja-expenses', 'PUT', { lines })).status).toBe(204)
+    const report = (await req('/ja-report')).body
+    expect(report.incidents).toMatchObject([{ kind: 'DISPUTE', text: 'Balle contestée' }])
+    expect(report.forfeits).toContainEqual(
+      expect.objectContaining({ justified: false, reason: 'Absente' }),
+    )
+    expect(report.expenses).toEqual({ lines })
+  })
 })

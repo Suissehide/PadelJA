@@ -229,6 +229,8 @@ model Tournament {
   code               String           @unique
   /// Appel des matchs par SMS au lancement sur une piste (PJA-60), décompté des crédits du club.
   smsMatchCalls      Boolean          @default(false)
+  /// Note de frais du JA (PJA-64) : barème et quantités saisis par le JAP.
+  jaExpenses         Json?
   clubId             String
   club               Club             @relation(fields: [clubId], references: [id], onDelete: Restrict)
   name               String
@@ -261,6 +263,7 @@ model Tournament {
 
   @@index([endsOn])
   @@index([clubId, startsOn])
+  incidents          Incident[]
 }
 
 enum RefereeRole {
@@ -683,6 +686,22 @@ model SmsMessage {
   status       String    @default("SENT")
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
+
+  @@index([tournamentId])
+}
+
+/// Incident ou litige noté pendant le tournoi (PJA-64), repris dans le rapport du JA.
+model Incident {
+  id           String   @id @default(cuid())
+  tournamentId String
+  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  /// INCIDENT ou DISPUTE
+  kind         String
+  text         String
+  matchId      String?
+  teamId       String?
+  userId       String?
+  createdAt    DateTime @default(now())
 
   @@index([tournamentId])
 }

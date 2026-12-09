@@ -8,6 +8,8 @@ import { PoolsController } from './pools.controller'
 import { PoolsService } from './pools.service'
 import { RankingController } from './ranking.controller'
 import { RankingService } from './ranking.service'
+import { ReportController } from './report.controller'
+import { ReportService } from './report.service'
 import { ScheduleController } from './schedule.controller'
 import { ScheduleService } from './schedule.service'
 import { PlayerScoresController, ScoresController } from './scores.controller'
@@ -23,6 +25,7 @@ import { ScoresService } from './scores.service'
     ConvocationsController,
     ScoresController,
     PlayerScoresController,
+    ReportController,
   ],
   providers: [
     PoolsService,
@@ -32,6 +35,7 @@ import { ScoresService } from './scores.service'
     ScheduleService,
     ConvocationsService,
     ScoresService,
+    ReportService,
   ],
   exports: [ConvocationsService, ScheduleService, BracketsService, PoolsService],
 })
