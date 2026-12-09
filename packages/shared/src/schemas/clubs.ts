@@ -53,6 +53,9 @@ const courtFields = {
   isCentral: z.boolean().optional(),
   active: z.boolean().optional(),
   position: courtSchema.shape.position.optional(),
+  mapX: courtSchema.shape.mapX.optional(),
+  mapY: courtSchema.shape.mapY.optional(),
+  mapVertical: z.boolean().optional(),
 }
 export const createCourtSchema = z.object(courtFields)
 export const updateCourtSchema = z.object(courtFields).partial()
@@ -89,9 +92,10 @@ export type Invitation = z.infer<typeof invitationSchema>
 
 // ---------- Mode TV Club Pro (PJA-71) ----------
 
-export const TV_VIEWS = ['COURTS', 'NEXT', 'RESULTS', 'CENTRAL', 'SPONSORS'] as const
+export const TV_VIEWS = ['COURTS', 'MAP', 'NEXT', 'RESULTS', 'CENTRAL', 'SPONSORS'] as const
 export const TV_VIEW_LABELS: Record<(typeof TV_VIEWS)[number], string> = {
   COURTS: 'Pistes',
+  MAP: 'Plan du club',
   NEXT: 'À suivre',
   RESULTS: 'Classements',
   CENTRAL: 'Piste centrale',

@@ -1748,6 +1748,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/tournaments/{code}/qr.png": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicController_qrPng"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/tournaments/{code}/poster.png": {
         parameters: {
             query?: never;
@@ -6177,7 +6193,7 @@ export interface operations {
                             channels: {
                                 id: string;
                                 name: string;
-                                views: ("COURTS" | "NEXT" | "RESULTS" | "CENTRAL" | "SPONSORS")[];
+                                views: ("COURTS" | "MAP" | "NEXT" | "RESULTS" | "CENTRAL" | "SPONSORS")[];
                                 rotateSec: number;
                             }[];
                             sponsors: {
@@ -6207,7 +6223,7 @@ export interface operations {
                     channels: {
                         id: string;
                         name: string;
-                        views: ("COURTS" | "NEXT" | "RESULTS" | "CENTRAL" | "SPONSORS")[];
+                        views: ("COURTS" | "MAP" | "NEXT" | "RESULTS" | "CENTRAL" | "SPONSORS")[];
                         rotateSec: number;
                     }[];
                     sponsors: {
@@ -6231,7 +6247,7 @@ export interface operations {
                             channels: {
                                 id: string;
                                 name: string;
-                                views: ("COURTS" | "NEXT" | "RESULTS" | "CENTRAL" | "SPONSORS")[];
+                                views: ("COURTS" | "MAP" | "NEXT" | "RESULTS" | "CENTRAL" | "SPONSORS")[];
                                 rotateSec: number;
                             }[];
                             sponsors: {
@@ -6270,6 +6286,9 @@ export interface operations {
                         lighting: boolean;
                         isCentral: boolean;
                         active: boolean;
+                        mapX: number | null;
+                        mapY: number | null;
+                        mapVertical: boolean;
                     }[];
                 };
             };
@@ -6293,6 +6312,9 @@ export interface operations {
                     isCentral?: boolean;
                     active?: boolean;
                     position?: number;
+                    mapX?: number | null;
+                    mapY?: number | null;
+                    mapVertical?: boolean;
                 };
             };
         };
@@ -6310,6 +6332,9 @@ export interface operations {
                         lighting: boolean;
                         isCentral: boolean;
                         active: boolean;
+                        mapX: number | null;
+                        mapY: number | null;
+                        mapVertical: boolean;
                     };
                 };
             };
@@ -6354,6 +6379,9 @@ export interface operations {
                     isCentral?: boolean;
                     active?: boolean;
                     position?: number;
+                    mapX?: number | null;
+                    mapY?: number | null;
+                    mapVertical?: boolean;
                 };
             };
         };
@@ -6371,6 +6399,9 @@ export interface operations {
                         lighting: boolean;
                         isCentral: boolean;
                         active: boolean;
+                        mapX: number | null;
+                        mapY: number | null;
+                        mapVertical: boolean;
                     };
                 };
             };
@@ -8638,6 +8669,25 @@ export interface operations {
             };
         };
     };
+    PublicController_qrPng: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     PublicController_posterPng: {
         parameters: {
             query?: {
@@ -8855,7 +8905,7 @@ export interface operations {
                                 channels: {
                                     id: string;
                                     name: string;
-                                    views: ("COURTS" | "NEXT" | "RESULTS" | "CENTRAL" | "SPONSORS")[];
+                                    views: ("COURTS" | "MAP" | "NEXT" | "RESULTS" | "CENTRAL" | "SPONSORS")[];
                                     rotateSec: number;
                                 }[];
                                 sponsors: {
@@ -8874,6 +8924,13 @@ export interface operations {
                             poweredBy: boolean;
                         } | null;
                         courts: string[];
+                        courtMap?: {
+                            name: string;
+                            x: number;
+                            y: number;
+                            vertical: boolean;
+                            active: boolean;
+                        }[];
                         matches: {
                             id: string;
                             eventLabel: string;
@@ -9390,7 +9447,7 @@ export interface operations {
                                 channels: {
                                     id: string;
                                     name: string;
-                                    views: ("COURTS" | "NEXT" | "RESULTS" | "CENTRAL" | "SPONSORS")[];
+                                    views: ("COURTS" | "MAP" | "NEXT" | "RESULTS" | "CENTRAL" | "SPONSORS")[];
                                     rotateSec: number;
                                 }[];
                                 sponsors: {
@@ -9409,6 +9466,13 @@ export interface operations {
                             poweredBy: boolean;
                         } | null;
                         courts: string[];
+                        courtMap?: {
+                            name: string;
+                            x: number;
+                            y: number;
+                            vertical: boolean;
+                            active: boolean;
+                        }[];
                         matches: {
                             id: string;
                             eventLabel: string;

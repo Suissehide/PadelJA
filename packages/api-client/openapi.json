@@ -12927,6 +12927,7 @@
                                   "type": "string",
                                   "enum": [
                                     "COURTS",
+                                    "MAP",
                                     "NEXT",
                                     "RESULTS",
                                     "CENTRAL",
@@ -13037,6 +13038,7 @@
                             "type": "string",
                             "enum": [
                               "COURTS",
+                              "MAP",
                               "NEXT",
                               "RESULTS",
                               "CENTRAL",
@@ -13131,6 +13133,7 @@
                                   "type": "string",
                                   "enum": [
                                     "COURTS",
+                                    "MAP",
                                     "NEXT",
                                     "RESULTS",
                                     "CENTRAL",
@@ -13248,6 +13251,21 @@
                       },
                       "active": {
                         "type": "boolean"
+                      },
+                      "mapX": {
+                        "nullable": true,
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 11
+                      },
+                      "mapY": {
+                        "nullable": true,
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 7
+                      },
+                      "mapVertical": {
+                        "type": "boolean"
                       }
                     },
                     "required": [
@@ -13257,7 +13275,10 @@
                       "indoor",
                       "lighting",
                       "isCentral",
-                      "active"
+                      "active",
+                      "mapX",
+                      "mapY",
+                      "mapVertical"
                     ]
                   }
                 }
@@ -13309,6 +13330,21 @@
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 9007199254740991
+                  },
+                  "mapX": {
+                    "nullable": true,
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 11
+                  },
+                  "mapY": {
+                    "nullable": true,
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 7
+                  },
+                  "mapVertical": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -13350,6 +13386,21 @@
                     },
                     "active": {
                       "type": "boolean"
+                    },
+                    "mapX": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 11
+                    },
+                    "mapY": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 7
+                    },
+                    "mapVertical": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -13359,7 +13410,10 @@
                     "indoor",
                     "lighting",
                     "isCentral",
-                    "active"
+                    "active",
+                    "mapX",
+                    "mapY",
+                    "mapVertical"
                   ]
                 }
               }
@@ -13420,6 +13474,21 @@
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 9007199254740991
+                  },
+                  "mapX": {
+                    "nullable": true,
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 11
+                  },
+                  "mapY": {
+                    "nullable": true,
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 7
+                  },
+                  "mapVertical": {
+                    "type": "boolean"
                   }
                 }
               }
@@ -13458,6 +13527,21 @@
                     },
                     "active": {
                       "type": "boolean"
+                    },
+                    "mapX": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 11
+                    },
+                    "mapY": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 7
+                    },
+                    "mapVertical": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -13467,7 +13551,10 @@
                     "indoor",
                     "lighting",
                     "isCentral",
-                    "active"
+                    "active",
+                    "mapX",
+                    "mapY",
+                    "mapVertical"
                   ]
                 }
               }
@@ -21372,6 +21459,29 @@
         ]
       }
     },
+    "/public/tournaments/{code}/qr.png": {
+      "get": {
+        "operationId": "PublicController_qrPng",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
     "/public/tournaments/{code}/poster.png": {
       "get": {
         "operationId": "PublicController_posterPng",
@@ -21963,6 +22073,7 @@
                                       "type": "string",
                                       "enum": [
                                         "COURTS",
+                                        "MAP",
                                         "NEXT",
                                         "RESULTS",
                                         "CENTRAL",
@@ -22060,6 +22171,40 @@
                       "type": "array",
                       "items": {
                         "type": "string"
+                      }
+                    },
+                    "courtMap": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "x": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "y": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "vertical": {
+                            "type": "boolean"
+                          },
+                          "active": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "x",
+                          "y",
+                          "vertical",
+                          "active"
+                        ]
                       }
                     },
                     "matches": {
@@ -23875,6 +24020,7 @@
                                       "type": "string",
                                       "enum": [
                                         "COURTS",
+                                        "MAP",
                                         "NEXT",
                                         "RESULTS",
                                         "CENTRAL",
@@ -23972,6 +24118,40 @@
                       "type": "array",
                       "items": {
                         "type": "string"
+                      }
+                    },
+                    "courtMap": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "x": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "y": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "vertical": {
+                            "type": "boolean"
+                          },
+                          "active": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "x",
+                          "y",
+                          "vertical",
+                          "active"
+                        ]
                       }
                     },
                     "matches": {

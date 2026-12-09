@@ -3,7 +3,9 @@ import { type PublicLive, TV_VIEW_LABELS, type TV_VIEWS } from '@padelja/shared'
 import { useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { Image, Platform, StyleSheet, Text, View } from 'react-native'
+import { CourtMap } from '@/components/CourtMap'
 import { api } from '@/lib/api'
+import { API_URL } from '@/lib/auth'
 import { useLive } from '@/lib/live'
 
 type TvView = (typeof TV_VIEWS)[number]
@@ -32,8 +34,13 @@ export default function TvScreen() {
   const [s, setS] = useState(0)
   const tv = view?.tv ?? null
   const channel = tv?.config.channels.find((c) => c.id === canal) ?? tv?.config.channels[0]
-  const views = (channel?.views ?? BASE.views).filter(
-    (v) => v !== 'SPONSORS' || tv?.config.sponsors.length,
+  // Offre de base : le plan s'ajoute à la rotation dès que des pistes y sont placées (PJA-105)
+  const baseViews: TvView[] = view?.courtMap?.length
+    ? ['COURTS', 'MAP', 'NEXT', 'RESULTS']
+    : BASE.views
+  const views = (channel?.views ?? baseViews).filter(
+    (v) =>
+      (v !== 'SPONSORS' || tv?.config.sponsors.length) && (v !== 'MAP' || view?.courtMap?.length),
   )
   const sponsors = tv?.config.sponsors ?? []
   const drawLive = view?.events.find(
@@ -156,6 +163,8 @@ export default function TvScreen() {
           />
           <Text style={styles.line}>{sponsor.name}</Text>
         </View>
+      ) : current === 'MAP' ? (
+        <CourtMap view={view} />
       ) : current === 'CENTRAL' ? (
         <View style={styles.list}>
           <Text style={styles.courtName}>{central ?? ''}</Text>
@@ -224,9 +233,16 @@ export default function TvScreen() {
           ))}
         </View>
       )}
-      <Text style={styles.foot}>
-        Suis le tournoi sur ton téléphone : code {view.tournament.code}
-      </Text>
+      <View style={styles.footer}>
+        <Text style={[styles.foot, styles.grow]}>
+          Suis le tournoi sur ton téléphone : scanne le QR ou tape le code {view.tournament.code}
+        </Text>
+        <Image
+          source={{ uri: `${API_URL}/public/tournaments/${view.tournament.code}/qr.png` }}
+          style={styles.qr}
+          accessibilityLabel="QR vers la page publique du tournoi"
+        />
+      </View>
     </View>
   )
 }
@@ -275,5 +291,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   small: { fontFamily: fonts.mono, fontSize: 32, color: colors.grisTexte },
+  footer: { flexDirection: 'row', alignItems: 'center', gap: 24 },
+  qr: { width: 140, height: 140 },
   foot: { fontFamily: fonts.monoBold, fontSize: 36, color: colors.papier },
 })

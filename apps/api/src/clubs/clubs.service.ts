@@ -34,6 +34,9 @@ const COURT = {
   lighting: true,
   isCentral: true,
   active: true,
+  mapX: true,
+  mapY: true,
+  mapVertical: true,
 } as const
 
 export const hashToken = (token: string) => createHash('sha256').update(token).digest('hex')

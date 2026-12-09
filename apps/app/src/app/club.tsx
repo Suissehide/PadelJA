@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { BrandSettings } from '@/components/BrandSettings'
+import { CourtMapEditor } from '@/components/CourtMapEditor'
 import { api, errorMessage } from '@/lib/api'
 import { CURRENT_CLUB, storage } from '@/lib/storage'
 
@@ -327,6 +328,12 @@ export default function ClubScreen() {
             </View>
             <Button label="Ajouter" variant="noir" onPress={addCourt} />
           </View>
+        ) : null}
+        {canEdit && club && courts.length ? (
+          <>
+            <Text style={styles.section}>PLAN DU CLUB (MODE TV)</Text>
+            <CourtMapEditor clubId={club.id} courts={courts} onChange={load} />
+          </>
         ) : null}
 
         <Text style={styles.section}>ÉQUIPE ET RÔLES</Text>

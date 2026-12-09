@@ -26,9 +26,11 @@ import {
   tournamentSearchResultSchema,
   updateManagedRegistrationSchema,
 } from '@padelja/shared'
+import QRCode from 'qrcode'
 import type { z } from 'zod'
 import { Public } from '../auth/auth.decorators'
 import { ZodBody, ZodResponse, ZodValidationPipe } from '../common/zod'
+import { loadEnv } from '../config/env'
 import { ConvocationsService } from '../draws/convocations.service'
 import { PodiumService } from '../draws/podium.service'
 import { TournamentsService } from '../tournaments/tournaments.service'
@@ -63,6 +65,20 @@ export class PublicController {
   ) {
     return new StreamableFile(
       await this.podium.png(code, event, format === 'story' ? 'story' : 'square'),
+    )
+  }
+
+  /** QR vers la page publique du tournoi (mode TV, PJA-105) : seulement le code, aucune donnée lue. */
+  @Get('tournaments/:code/qr.png')
+  @Header('Content-Type', 'image/png')
+  @Header('Cache-Control', 'public, max-age=86400')
+  @ApiProduces('image/png')
+  async qrPng(@Param('code', new ZodValidationPipe(tournamentCodeSchema)) code: string) {
+    return new StreamableFile(
+      await QRCode.toBuffer(`${loadEnv().APP_URL}/t/${code.toUpperCase()}`, {
+        margin: 1,
+        width: 360,
+      }),
     )
   }
 

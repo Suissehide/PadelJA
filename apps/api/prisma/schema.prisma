@@ -178,6 +178,10 @@ model Court {
   /// Court central : finales en priorité.
   isCentral Boolean @default(false)
   active    Boolean @default(true)
+  /// Plan du club (PJA-105) : case de la grille (colonne, ligne) et orientation ; null = hors plan.
+  mapX        Int?
+  mapY        Int?
+  mapVertical Boolean @default(false)
 
   matches     Match[]
   tournaments Tournament[]

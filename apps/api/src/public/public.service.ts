@@ -76,6 +76,18 @@ export class PublicService {
           }
         : null,
       courts: plan.courts.map((c) => c.name),
+      courtMap: (
+        await this.prisma.court.findMany({
+          where: { clubId: t.club.id, mapX: { not: null }, mapY: { not: null } },
+          orderBy: { position: 'asc' },
+        })
+      ).map((c) => ({
+        name: c.name,
+        x: c.mapX ?? 0,
+        y: c.mapY ?? 0,
+        vertical: c.mapVertical,
+        active: c.active,
+      })),
       matches: plan.matches
         .filter((m) => m.status !== 'NOT_PLAYED')
         .sort((a, b) => (a.scheduledAt ?? 'z').localeCompare(b.scheduledAt ?? 'z'))

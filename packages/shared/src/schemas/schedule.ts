@@ -218,6 +218,18 @@ export const publicLiveSchema = z.object({
   brand: publicBrandSchema.nullable(),
   /** Pistes du tournoi, dans l'ordre du club (mode TV). */
   courts: z.array(z.string()),
+  /** Plan du club (PJA-105) : pistes placées, indisponibles comprises. */
+  courtMap: z
+    .array(
+      z.object({
+        name: z.string(),
+        x: z.number().int(),
+        y: z.number().int(),
+        vertical: z.boolean(),
+        active: z.boolean(),
+      }),
+    )
+    .optional(),
   matches: z.array(
     z.object({
       id: z.string(),
