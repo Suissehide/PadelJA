@@ -172,6 +172,11 @@ export default function TournamentScreen() {
           variant="contour"
           onPress={() => router.push({ pathname: '/planning/[id]', params: { id: t.id } })}
         />
+        <Button
+          label="Convocations"
+          variant="contour"
+          onPress={() => router.push({ pathname: '/convocations/[id]', params: { id: t.id } })}
+        />
         {t.status === 'FINISHED' || t.status === 'EXPORTED' || t.status === 'IN_PROGRESS' ? (
           <Button
             label="Classement final et export MOJA"

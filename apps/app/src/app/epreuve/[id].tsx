@@ -17,6 +17,8 @@ type PlayerForm = {
   lastName: string
   firstName: string
   ranking: string
+  email: string
+  phone: string
   sex: Sex
 }
 const GENDER = { MEN: 'MESSIEURS', WOMEN: 'DAMES', MIXED: 'MIXTE' } as const
@@ -47,6 +49,8 @@ const empty = (sex: Sex): PlayerForm => ({
   lastName: '',
   firstName: '',
   ranking: '',
+  email: '',
+  phone: '',
   sex,
 })
 const toInput = (p: PlayerForm) => ({
@@ -55,6 +59,8 @@ const toInput = (p: PlayerForm) => ({
   firstName: p.firstName,
   sex: p.sex,
   ranking: p.ranking ? Number(p.ranking) : null,
+  email: p.email.trim() || null,
+  phone: p.phone.trim() || null,
 })
 
 function PlayerFields({
@@ -100,6 +106,25 @@ function PlayerFields({
         </View>
         <View style={styles.grow}>
           <Field label="Prénom" value={value.firstName} onChangeText={set('firstName')} />
+        </View>
+      </View>
+      <View style={styles.inline}>
+        <View style={styles.grow}>
+          <Field
+            label="E-mail (convocations)"
+            value={value.email}
+            onChangeText={set('email')}
+            keyboardType="email-address"
+            autoCapitalize="none"
+          />
+        </View>
+        <View style={styles.grow}>
+          <Field
+            label="Mobile"
+            value={value.phone}
+            onChangeText={set('phone')}
+            keyboardType="phone-pad"
+          />
         </View>
       </View>
       <Choices options={SEXES} value={value.sex} onChange={(sex) => onChange({ ...value, sex })} />
@@ -173,6 +198,8 @@ export default function EventScreen() {
         lastName: p.lastName,
         firstName: p.firstName,
         ranking: p.ranking ? String(p.ranking) : '',
+        email: p.email ?? '',
+        phone: p.phone ?? '',
         sex: p.sex,
       })),
     )

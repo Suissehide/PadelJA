@@ -203,7 +203,15 @@ export default function PlanningScreen() {
       ]),
     )
     setPlan(next)
-    await save(next, preview.reason)
+    const ok = await save(next, preview.reason)
+    // Re-convocation par e-mail des seules paires dont l'horaire change
+    if (ok && preview.teams.length) {
+      const res = await api.POST('/tournaments/{tournamentId}/convocations', {
+        params: { path: { tournamentId: id } },
+        body: { teamIds: preview.teams, channel: 'EMAIL' },
+      })
+      if (!res.data) setError(errorMessage(res.error))
+    }
     setPreview(null)
   }
 
@@ -224,8 +232,12 @@ export default function PlanningScreen() {
         }),
       },
     })
-    if (!res.data) return setError(errorMessage(res.error))
+    if (!res.data) {
+      setError(errorMessage(res.error))
+      return false
+    }
     setSaved(true)
+    return true
   }
 
   if (!view || !input)
@@ -373,7 +385,7 @@ export default function PlanningScreen() {
               ) : null}
               <View style={styles.inline}>
                 <View style={styles.grow}>
-                  <Button label="Valider et enregistrer" onPress={applyPreview} />
+                  <Button label="Valider, enregistrer et re-convoquer" onPress={applyPreview} />
                 </View>
                 <View style={styles.grow}>
                   <Button label="Annuler" variant="contour" onPress={() => setPreview(null)} />

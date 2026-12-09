@@ -207,6 +207,8 @@ export class ImportsService {
           sex: p.sex ?? sexFor(gender, i + 1),
           birthYear: p.birthYear,
           ranking: p.ranking,
+          email: null,
+          phone: null,
         }),
       ),
     )

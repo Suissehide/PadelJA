@@ -596,6 +596,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tournaments/{tournamentId}/convocations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ConvocationsController_list"];
+        put?: never;
+        post: operations["ConvocationsController_send"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tournaments/{tournamentId}/events/{eventId}/imports/preview": {
         parameters: {
             query?: never;
@@ -652,6 +668,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["PublicController_tournament"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/convocations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicController_convocation"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1848,6 +1880,8 @@ export interface operations {
                                 sex: "M" | "F";
                                 birthYear: number | null;
                                 ranking: number | null;
+                                email: string | null;
+                                phone: string | null;
                             }[];
                         }[];
                     };
@@ -1878,6 +1912,13 @@ export interface operations {
                         birthYear?: number | null;
                         /** @default null */
                         ranking?: number | null;
+                        /**
+                         * Format: email
+                         * @default null
+                         */
+                        email?: string | null;
+                        /** @default null */
+                        phone?: string | null;
                     } | {
                         licence: string;
                         firstName: string;
@@ -1888,6 +1929,13 @@ export interface operations {
                         birthYear?: number | null;
                         /** @default null */
                         ranking?: number | null;
+                        /**
+                         * Format: email
+                         * @default null
+                         */
+                        email?: string | null;
+                        /** @default null */
+                        phone?: string | null;
                     })[];
                     /**
                      * @default CONFIRMED
@@ -1931,6 +1979,8 @@ export interface operations {
                                 sex: "M" | "F";
                                 birthYear: number | null;
                                 ranking: number | null;
+                                email: string | null;
+                                phone: string | null;
                             }[];
                         }[];
                     };
@@ -1991,6 +2041,8 @@ export interface operations {
                                 sex: "M" | "F";
                                 birthYear: number | null;
                                 ranking: number | null;
+                                email: string | null;
+                                phone: string | null;
                             }[];
                         }[];
                     };
@@ -2051,6 +2103,8 @@ export interface operations {
                                 sex: "M" | "F";
                                 birthYear: number | null;
                                 ranking: number | null;
+                                email: string | null;
+                                phone: string | null;
                             }[];
                         }[];
                     };
@@ -2082,6 +2136,13 @@ export interface operations {
                     birthYear?: number | null;
                     /** @default null */
                     ranking?: number | null;
+                    /**
+                     * Format: email
+                     * @default null
+                     */
+                    email?: string | null;
+                    /** @default null */
+                    phone?: string | null;
                 };
             };
         };
@@ -2119,6 +2180,8 @@ export interface operations {
                                 sex: "M" | "F";
                                 birthYear: number | null;
                                 ranking: number | null;
+                                email: string | null;
+                                phone: string | null;
                             }[];
                         }[];
                     };
@@ -2179,6 +2242,8 @@ export interface operations {
                                 sex: "M" | "F";
                                 birthYear: number | null;
                                 ranking: number | null;
+                                email: string | null;
+                                phone: string | null;
                             }[];
                         }[];
                     };
@@ -2239,6 +2304,8 @@ export interface operations {
                                 sex: "M" | "F";
                                 birthYear: number | null;
                                 ranking: number | null;
+                                email: string | null;
+                                phone: string | null;
                             }[];
                         }[];
                     };
@@ -2950,6 +3017,87 @@ export interface operations {
             };
         };
     };
+    ConvocationsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        tournament: string;
+                        teams: {
+                            teamId: string;
+                            team: string;
+                            eventLabel: string;
+                            emails: string[];
+                            phone: string | null;
+                            match: {
+                                id: string;
+                                label: string;
+                                /** Format: date-time */
+                                scheduledAt: string;
+                                court: string | null;
+                                opponent: string | null;
+                            } | null;
+                            /** @enum {string} */
+                            status: "NONE" | "TODO" | "SENT" | "READ" | "STALE";
+                            /** Format: date-time */
+                            sentAt: string | null;
+                            /** Format: date-time */
+                            readAt: string | null;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    ConvocationsController_send: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    teamIds: string[];
+                    /** @enum {string} */
+                    channel: "EMAIL" | "WHATSAPP";
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        sent: {
+                            teamId: string;
+                            url: string;
+                            text: string;
+                            phone: string | null;
+                            emails: number;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
     ImportsController_preview: {
         parameters: {
             query?: never;
@@ -3230,6 +3378,37 @@ export interface operations {
                         /** @enum {string} */
                         status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED";
                         clubName: string;
+                    };
+                };
+            };
+        };
+    };
+    PublicController_convocation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        tournament: string;
+                        eventLabel: string;
+                        label: string;
+                        /** Format: date-time */
+                        scheduledAt: string;
+                        court: string | null;
+                        team: string;
+                        opponent: string | null;
+                        changed: boolean;
                     };
                 };
             };

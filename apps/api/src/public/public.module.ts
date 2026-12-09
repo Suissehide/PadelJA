@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common'
 import { ThrottlerModule } from '@nestjs/throttler'
 import { loadEnv } from '../config/env'
+import { DrawsModule } from '../draws/draws.module'
 import { TournamentsModule } from '../tournaments/tournaments.module'
 import { PublicController } from './public.controller'
 
@@ -11,6 +12,7 @@ import { PublicController } from './public.controller'
       errorMessage: 'Trop de requêtes, réessaie dans une minute',
     }),
     TournamentsModule,
+    DrawsModule,
   ],
   controllers: [PublicController],
 })

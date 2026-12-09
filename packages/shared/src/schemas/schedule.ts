@@ -47,5 +47,93 @@ export const saveScheduleSchema = z.object({
   ),
 })
 
+export const convocationChannelSchema = z.enum(['EMAIL', 'WHATSAPP'])
+
+/** Une paire et son prochain match à convoquer. */
+export const convocationTeamSchema = z.object({
+  teamId: z.string(),
+  team: z.string(),
+  eventLabel: z.string(),
+  emails: z.array(z.string()),
+  phone: z.string().nullable(),
+  match: z
+    .object({
+      id: z.string(),
+      label: z.string(),
+      scheduledAt: z.iso.datetime(),
+      court: z.string().nullable(),
+      opponent: z.string().nullable(),
+    })
+    .nullable(),
+  /** TODO : pas convoquée ; SENT : envoyée ; READ : lien ouvert ; STALE : horaire changé depuis l'envoi. */
+  status: z.enum(['NONE', 'TODO', 'SENT', 'READ', 'STALE']),
+  sentAt: z.iso.datetime().nullable(),
+  readAt: z.iso.datetime().nullable(),
+})
+export const convocationsSchema = z.object({
+  tournament: z.string(),
+  teams: z.array(convocationTeamSchema),
+})
+
+export const sendConvocationsSchema = z.object({
+  teamIds: z.array(z.string()).min(1),
+  channel: convocationChannelSchema,
+})
+export const sentConvocationsSchema = z.object({
+  sent: z.array(
+    z.object({
+      teamId: z.string(),
+      url: z.string(),
+      text: z.string(),
+      phone: z.string().nullable(),
+      emails: z.number().int(),
+    }),
+  ),
+})
+
+/** Page ouverte par le joueur depuis sa convocation (sans compte) : vaut accusé de lecture. */
+export const publicConvocationSchema = z.object({
+  tournament: z.string(),
+  eventLabel: z.string(),
+  label: z.string(),
+  scheduledAt: z.iso.datetime(),
+  court: z.string().nullable(),
+  team: z.string(),
+  opponent: z.string().nullable(),
+  /** Horaire changé depuis la convocation : le joueur voit le nouvel horaire. */
+  changed: z.boolean(),
+})
+
+/** Texte de convocation (e-mail et WhatsApp). Heure de Paris. */
+export function convocationText(c: {
+  tournament: string
+  eventLabel: string
+  label: string
+  scheduledAt: string
+  court: string | null
+  opponent: string | null
+  url: string
+}) {
+  // ponytail: fuseau Europe/Paris en dur, tous les clubs pilotes sont en France métropolitaine
+  const when = new Intl.DateTimeFormat('fr-FR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Europe/Paris',
+  }).format(new Date(c.scheduledAt))
+  return [
+    `Convocation ${c.tournament}`,
+    `${c.eventLabel} · ${c.label}`,
+    `${when}${c.court ? `, ${c.court}` : ''}`,
+    c.opponent ? `Contre ${c.opponent}` : null,
+    `Confirme ta lecture : ${c.url}`,
+  ]
+    .filter(Boolean)
+    .join('\n')
+}
+
 export type ScheduleView = z.infer<typeof scheduleViewSchema>
 export type ScheduleMatch = z.infer<typeof scheduleMatchSchema>
+export type ConvocationTeam = z.infer<typeof convocationTeamSchema>

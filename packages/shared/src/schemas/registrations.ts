@@ -20,6 +20,9 @@ export const playerInputSchema = z.object({
   sex: playerSexSchema,
   birthYear: z.number().int().min(1900).max(2100).nullable().default(null),
   ranking: z.number().int().positive().nullable().default(null),
+  /** Contacts pour les convocations, facultatifs. */
+  email: z.email().nullable().default(null),
+  phone: z.string().trim().max(20).nullable().default(null),
 })
 
 /** Statuts qu'un JAP donne à la main ; « désisté » passe par le désistement. */
@@ -43,6 +46,8 @@ export const registrationPlayerSchema = z.object({
   sex: playerSexSchema,
   birthYear: z.number().int().nullable(),
   ranking: z.number().int().nullable(),
+  email: z.string().nullable(),
+  phone: z.string().nullable(),
 })
 
 export const registrationDetailSchema = z.object({

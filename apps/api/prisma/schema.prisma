@@ -344,6 +344,9 @@ model Player {
   clubName  String?
   /// Opposition à l'affichage public du nom.
   hideName  Boolean    @default(false)
+  /// Contact pour les convocations (facultatif).
+  email     String?
+  phone     String?
   source    DataSource @default(MANUAL)
   fetchedAt DateTime   @default(now())
   createdAt DateTime   @default(now())
@@ -547,6 +550,8 @@ model Convocation {
   tournament   Tournament         @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
   teamId       String
   team         Team               @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  /// Match convoqué ; convokedAt = son horaire au moment de l'envoi (re-convocation si l'horaire change).
+  matchId      String?
   convokedAt   DateTime
   channel      ConvocationChannel
   sentAt       DateTime?

@@ -87,6 +87,8 @@ export class RegistrationsService {
           sex: p.sex,
           birthYear: p.birthYear,
           ranking: p.ranking,
+          email: p.email,
+          phone: p.phone,
         })),
       })),
     }
@@ -382,6 +384,9 @@ export class RegistrationsService {
       sex: p.sex,
       birthYear: p.birthYear,
       ranking: p.ranking,
+      // Un contact absent ne doit pas effacer celui déjà connu
+      ...(p.email && { email: p.email }),
+      ...(p.phone && { phone: p.phone }),
     }
     return this.prisma.player.upsert({
       where: { clubId_licence: { clubId, licence: p.licence } },

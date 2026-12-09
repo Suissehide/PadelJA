@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common'
 import { BracketsController, MatchesController } from './brackets.controller'
 import { BracketsService } from './brackets.service'
+import { ConvocationsController } from './convocations.controller'
+import { ConvocationsService } from './convocations.service'
 import { MatchesService } from './matches.service'
 import { PoolsController } from './pools.controller'
 import { PoolsService } from './pools.service'
@@ -16,7 +18,16 @@ import { ScheduleService } from './schedule.service'
     MatchesController,
     RankingController,
     ScheduleController,
+    ConvocationsController,
   ],
-  providers: [PoolsService, BracketsService, MatchesService, RankingService, ScheduleService],
+  providers: [
+    PoolsService,
+    BracketsService,
+    MatchesService,
+    RankingService,
+    ScheduleService,
+    ConvocationsService,
+  ],
+  exports: [ConvocationsService],
 })
 export class DrawsModule {}
