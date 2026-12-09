@@ -39,6 +39,7 @@ cp apps/app/.env.example apps/app/.env
 pnpm db:up            # PostgreSQL dans Docker (port 5470)
 pnpm db:migrate       # applique les migrations
 pnpm db:seed          # club démo, 4 pistes, saison 2026-2027, tournoi K7M2QP
+pnpm db:demo          # + démo complète : tournoi terminé, en cours, à venir, ligue (API compilée requise : pnpm dev ou pnpm build)
 pnpm dev              # API + app Expo (web : touche w, iOS : i, Android : a)
 ```
 

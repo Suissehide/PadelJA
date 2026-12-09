@@ -22,6 +22,7 @@
     "db:generate": "pnpm --filter @padelja/api db:generate",
     "db:migrate": "pnpm --filter @padelja/api db:migrate",
     "db:seed": "pnpm --filter @padelja/api db:seed",
+    "db:demo": "pnpm --filter @padelja/api db:demo",
     "db:studio": "pnpm --filter @padelja/api db:studio",
     "db:reset": "pnpm --filter @padelja/api db:reset"
   },
