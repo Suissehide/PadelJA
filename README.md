@@ -1,0 +1,73 @@
+# Padel JA
+
+L'outil du juge-arbitre de padel, de l'import MOJA au classement final, et le tournoi en direct pour les joueurs et le club.
+
+Monorepo TypeScript, même socle que Lucko : une seule app Expo (iOS, Android et web), une API NestJS, des packages purs partagés.
+
+```
+padelja/
+├── apps/
+│   ├── app/    → Expo + Expo Router : app iOS / Android et site web (rendu serveur)   http://localhost:8081
+│   └── api/    → API NestJS (OpenAPI sur /docs)                                        http://localhost:3000
+├── packages/
+│   ├── shared/          → schémas Zod, types, constantes (API ↔ app)
+│   ├── fft-rules/       → référentiel FFT par saison + moteurs purs (tableaux, poules, points)
+│   ├── scheduler/       → moteur de programmation des matchs (pur)
+│   ├── moja/            → lecture des exports MOJA, écriture du classement
+│   ├── fft-connectors/  → interface des sources de données externes (Ten'Up désactivé par défaut)
+│   ├── api-client/      → client typé généré depuis l'OpenAPI
+│   └── design-system/   → tokens et composants React Native (maquettes dans docs/design)
+├── biome.json           → lint + format (remplace ESLint et Prettier, comme Lucko)
+├── turbo.json           → orchestration des tâches et cache
+└── lefthook.yml         → hooks Git (Biome + Conventional Commits)
+```
+
+Les packages purs (`shared`, `fft-rules`, `scheduler`, `moja`, `fft-connectors`) n'ont ni base ni réseau : ils tournent côté serveur **et** dans l'app hors ligne. Biome interdit qu'un package importe une app.
+
+## Prérequis
+
+- **Node.js 22+** (`nvm use` lit `.nvmrc`)
+- **pnpm 12** (`npm i -g pnpm` ou Corepack ; version fixée dans `package.json`)
+- Pour l'app sur téléphone : un build de développement (voir « App mobile ») ou un simulateur iOS / émulateur Android
+
+## Démarrer
+
+```bash
+pnpm install          # installe tout + les hooks Git
+cp .env.example .env  # variables locales (ne jamais committer .env)
+pnpm dev              # API + app Expo (web : touche w, iOS : i, Android : a)
+```
+
+Une seule app : `pnpm dev:api` ou `pnpm dev:app`. Vérifier : http://localhost:3000/health répond `{"status":"ok"}`.
+
+## Commandes
+
+| Commande | Rôle |
+|---|---|
+| `pnpm check` / `pnpm check:fix` | Lint + format Biome |
+| `pnpm typecheck` | TypeScript strict sur tous les workspaces |
+| `pnpm test` | Tests Vitest |
+| `pnpm build` | Build de tout le monorepo (dont l'export web de l'app) |
+| `pnpm api:generate` | Régénère l'OpenAPI et le client typé après un changement de route (la CI vérifie qu'il est à jour) |
+
+## App mobile (EAS)
+
+Profils `development`, `preview`, `production` dans `apps/app/eas.json`. Une seule fois, depuis `apps/app` :
+
+```bash
+npx eas-cli login
+npx eas-cli init                                            # lie le projet Expo
+npx eas-cli build --profile development --platform ios      # build de dev installable
+npx eas-cli build --profile development --platform android
+```
+
+## Ajouter une dépendance
+
+```bash
+pnpm --filter @padelja/api add nom-du-paquet
+cd apps/app && npx expo install --pnpm nom-du-paquet   # côté Expo : toujours via expo install
+```
+
+## Travailler
+
+Tickets : Notion « Padel JA » › 🎫 Tickets (`PJA-n`). Commits en Conventional Commits avec l'identifiant du ticket, ex. `feat(api): import MOJA (PJA-18)`. Maquettes : `docs/design/` (copie de l'artifact « PadelJA — Design »).

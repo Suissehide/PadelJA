@@ -1,0 +1,28 @@
+packages:
+  - apps/*
+  - packages/*
+
+# React Native / Expo fonctionnent de façon plus fiable avec des node_modules « à plat »
+nodeLinker: hoisted
+
+allowBuilds:
+  '@biomejs/biome': true
+  '@nestjs/core': true
+  '@prisma/engines': true
+  esbuild: true
+  lefthook: true
+  prisma: true
+  '@scarf/scarf': false
+
+minimumReleaseAgeExclude:
+  - '@expo/cli@58.1.24'
+  - '@expo/log-box@58.0.16'
+  - '@expo/metro-config@58.0.26'
+  - '@expo/metro-file-map@58.0.9'
+  - '@expo/router-server@58.0.26'
+  - babel-preset-expo@58.0.29
+  - expo-file-system@58.0.17
+  - expo@58.1.2
+  - '@expo/metro-runtime@58.0.19'
+  - expo-router@58.0.35
+  - expo-status-bar@58.0.6

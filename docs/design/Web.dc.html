@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="padel-data.js"></script>
+<style>body{margin:0;background:#D9D6CF;color:#111}a{color:oklch(0.45 0.14 245)}a:hover{color:#111}</style>
+</helmet>
+<div style="padding:64px;display:flex;flex-direction:column;gap:40px;font-family:'IBM Plex Mono',monospace;color:#111">
+  <div style="display:flex;align-items:baseline;gap:24px;flex-wrap:wrap"><span style="font:400 64px/1 'Anton',sans-serif">WEB · JUGE-ARBITRE</span><div style="display:flex;gap:20px;flex-wrap:wrap"><a href="Design System.dc.html" style="font:600 14px/1 'IBM Plex Mono',monospace">Design system</a><a href="Web.dc.html" style="font:600 14px/1 'IBM Plex Mono',monospace;color:#111;text-decoration:none;border-bottom:3px solid #111;padding-bottom:3px">Web</a><a href="TV - Ecran du club.dc.html" style="font:600 14px/1 'IBM Plex Mono',monospace">TV</a><a href="App.dc.html" style="font:600 14px/1 'IBM Plex Mono',monospace">App</a></div></div>
+  <div style="display:flex;flex-wrap:wrap;gap:64px;align-items:flex-start">
+
+  <!-- 01 TABLEAU DE BORD -->
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <span style="font:600 14px/1 'IBM Plex Mono',monospace">01 · TABLEAU DE BORD</span>
+    <div data-screen-label="01 Tableau de bord" style="flex:none;width:1440px;height:900px;background:#F2EFE8;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.15);display:grid;grid-template-columns:240px minmax(0,1fr);grid-template-rows:900px">
+      <dc-import name="PJ-Rail" active="Tableau de bord" hint-size="240px,900px"></dc-import>
+      <div style="display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;padding:28px 40px 16px;border-bottom:4px solid #111;gap:24px">
+          <div style="display:flex;flex-direction:column;gap:10px"><span style="font:600 13px/1 'IBM Plex Mono',monospace;color:#555">SAMEDI 17 OCTOBRE · 11:47</span><span style="font:400 112px/0.85 'Anton',sans-serif">EN DIRECT</span></div>
+          <div style="display:flex;border:1.5px solid #111">
+            <div style="padding:12px 18px;display:flex;flex-direction:column;gap:6px"><span style="font:600 11px/1 'IBM Plex Mono',monospace;color:#555">JOUÉS</span><span style="font:400 40px/1 'Anton',sans-serif">18/42</span></div>
+            <div style="padding:12px 18px;display:flex;flex-direction:column;gap:6px;border-left:1.5px solid #111"><span style="font:600 11px/1 'IBM Plex Mono',monospace;color:#555">EN JEU</span><span style="font:400 40px/1 'Anton',sans-serif">3</span></div>
+            <div style="padding:12px 18px;display:flex;flex-direction:column;gap:6px;border-left:1.5px solid #111"><span style="font:600 11px/1 'IBM Plex Mono',monospace;color:#555">FIN EST.</span><span style="font:400 40px/1 'Anton',sans-serif">19:40</span></div>
+            <div style="padding:12px 18px;display:flex;flex-direction:column;gap:6px;border-left:1.5px solid #111;background:oklch(0.5 0.17 40);color:#fff"><span style="font:600 11px/1 'IBM Plex Mono',monospace">RETARD</span><span style="font:400 40px/1 'Anton',sans-serif">+12</span></div>
+          </div>
+        </div>
+        <div style="flex:1;display:grid;grid-template-columns:minmax(0,1fr) 440px;min-height:0">
+          <div style="display:flex;flex-direction:column;min-width:0">
+            <div style="padding:12px 40px;border-bottom:1.5px solid #111;font:600 12px/1 'IBM Plex Mono',monospace;color:#555">PISTES</div>
+            <div style="flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;min-height:0">
+              <sc-for list="{{ courts }}" as="c" hint-placeholder-count="4">
+                <sc-if value="{{ c.live }}" hint-placeholder-val="{{ true }}">
+                  <div style="background:oklch(0.5 0.14 245);color:#fff;padding:22px 28px;display:flex;flex-direction:column;justify-content:space-between;border-right:1.5px solid #111;border-bottom:1.5px solid #111">
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><span style="font:400 88px/0.9 'Anton',sans-serif">P{{ c.n }}</span><span style="font:500 12px/1.4 'IBM Plex Mono',monospace;text-align:right;text-transform:uppercase;padding-top:6px">{{ c.ev }}</span></div>
+                    <div style="display:flex;flex-direction:column;gap:8px">
+                      <div style="display:flex;justify-content:space-between;gap:12px;align-items:baseline"><span style="font:400 26px/1.25 'Anton',sans-serif;text-transform:uppercase">{{ c.a }}</span><span style="font:400 30px/1.1 'Anton',sans-serif;letter-spacing:.06em">{{ c.sa }}</span></div>
+                      <div style="display:flex;justify-content:space-between;gap:12px;align-items:baseline"><span style="font:400 26px/1.25 'Anton',sans-serif;text-transform:uppercase">{{ c.b }}</span><span style="font:400 30px/1.1 'Anton',sans-serif;letter-spacing:.06em">{{ c.sb }}</span></div>
+                    </div>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ c.free }}" hint-placeholder-val="{{ false }}">
+                  <div style="padding:22px 28px;display:flex;flex-direction:column;justify-content:space-between;border-right:1.5px solid #111;border-bottom:1.5px solid #111">
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><span style="font:400 88px/0.9 'Anton',sans-serif;color:oklch(0.5 0.14 245)">P{{ c.n }}</span><dc-import name="PJ-Statut" status="appele" hint-size="80px,28px"></dc-import></div>
+                    <div style="display:flex;flex-direction:column;gap:6px"><span style="font:500 12px/1.4 'IBM Plex Mono',monospace;text-transform:uppercase;color:oklch(0.45 0.17 40)">{{ c.ev }}</span><span style="font:400 26px/1.25 'Anton',sans-serif;text-transform:uppercase">{{ c.a }} × {{ c.b }}</span></div>
+                    <div style="display:flex;gap:10px"><dc-import name="PJ-Bouton" label="Lancer le match" variant="noir" hint-size="200px,52px"></dc-import><dc-import name="PJ-Bouton" label="Rappeler" variant="contour" hint-size="140px,52px"></dc-import></div>
+                  </div>
+                </sc-if>
+              </sc-for>
+            </div>
+          </div>
+          <div style="border-left:1.5px solid #111;display:flex;flex-direction:column;min-width:0">
+            <div style="padding:12px 28px;border-bottom:1.5px solid #111;font:600 12px/1 'IBM Plex Mono',monospace;color:#555">À FAIRE · 4</div>
+            <sc-for list="{{ todo }}" as="d" hint-placeholder-count="4">
+              <div style="padding:18px 28px;border-bottom:1.5px solid #111;display:flex;flex-direction:column;gap:8px">
+                <sc-if value="{{ d.urgent }}" hint-placeholder-val="{{ false }}"><span style="font:600 12px/1 'IBM Plex Mono',monospace;color:oklch(0.45 0.17 40)">● {{ d.k }}</span></sc-if>
+                <sc-if value="{{ d.calm }}" hint-placeholder-val="{{ true }}"><span style="font:600 12px/1 'IBM Plex Mono',monospace;color:#555">{{ d.k }}</span></sc-if>
+                <span style="font:400 24px/1.2 'Anton',sans-serif;text-transform:uppercase">{{ d.t }}</span>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:16px"><span style="font:500 13px/1.4 'IBM Plex Mono',monospace;color:#333">{{ d.d }}</span><dc-import name="PJ-Bouton" label="{{ d.cta }}" variant="contour" hint-size="130px,52px"></dc-import></div>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 02 PLANNING -->
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <span style="font:600 14px/1 'IBM Plex Mono',monospace">02 · PLANNING</span>
+    <div data-screen-label="02 Planning" style="flex:none;width:1440px;height:900px;background:#F2EFE8;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.15);display:grid;grid-template-columns:240px minmax(0,1fr);grid-template-rows:900px">
+      <dc-import name="PJ-Rail" active="Planning" hint-size="240px,900px"></dc-import>
+      <div style="display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;padding:28px 32px 16px;border-bottom:4px solid #111;gap:24px">
+          <div style="display:flex;flex-direction:column;gap:10px"><span style="font:600 13px/1 'IBM Plex Mono',monospace;color:#555">4 PISTES · CRÉNEAUX DE 40 MIN · RETARD +12 MIN</span><span style="font:400 112px/0.85 'Anton',sans-serif">PLANNING</span></div>
+          <div style="display:flex;gap:16px;align-items:center"><dc-import name="PJ-Onglets" items="{{ epreuves }}" active="Toutes" hint-size="320px,52px"></dc-import><dc-import name="PJ-Bouton" label="Appeler le suivant" variant="bleu" fleche="{{ true }}" hint-size="260px,52px"></dc-import></div>
+        </div>
+        <div style="display:grid;grid-template-columns:120px 90px minmax(0,1fr) 200px 140px;column-gap:16px;padding:10px 32px;border-bottom:1.5px solid #111;font:600 12px/1 'IBM Plex Mono',monospace;color:#555"><span>HEURE</span><span>PISTE</span><span>PAIRES</span><span>SCORE</span><span>STATUT</span></div>
+        <sc-for list="{{ boardShown }}" as="r" hint-placeholder-count="8">
+          <dc-import name="PJ-Ligne-Match" t="{{ r.t }}" p="{{ r.p }}" ev="{{ r.ev }}" a="{{ r.a }}" b="{{ r.b }}" s="{{ r.s }}" status="{{ r.status }}" status-label="{{ r.statusLabel }}" live="{{ r.live }}" hint-size="100%,84px"></dc-import>
+        </sc-for>
+      </div>
+    </div>
+  </div>
+
+  <!-- 03 POULES -->
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <span style="font:600 14px/1 'IBM Plex Mono',monospace">03 · POULES</span>
+    <div data-screen-label="03 Poules" style="flex:none;width:1440px;height:900px;background:#F2EFE8;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.15);display:grid;grid-template-columns:240px minmax(0,1fr);grid-template-rows:900px">
+      <dc-import name="PJ-Rail" active="Poules" hint-size="240px,900px"></dc-import>
+      <div style="display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;padding:28px 32px 16px;border-bottom:4px solid #111;gap:24px">
+          <div style="display:flex;flex-direction:column;gap:10px"><span style="font:600 13px/1 'IBM Plex Mono',monospace;color:#555">P100 MESSIEURS · 4 POULES DE 4 · 2 QUALIFIÉS</span><span style="font:400 112px/0.85 'Anton',sans-serif">POULE A</span></div>
+          <dc-import name="PJ-Onglets" items="{{ poules }}" active="A" hint-size="220px,52px"></dc-import>
+        </div>
+        <div style="flex:1;display:grid;grid-template-columns:minmax(0,1fr) 420px;min-height:0">
+          <div style="display:flex;flex-direction:column;border-right:1.5px solid #111;min-width:0">
+            <div style="display:grid;grid-template-columns:96px minmax(0,1fr) 64px 64px 90px 100px;padding:10px 32px;border-bottom:1.5px solid #111;font:600 12px/1 'IBM Plex Mono',monospace;color:#555"><span>RANG</span><span>PAIRE</span><span>V</span><span>D</span><span>SETS</span><span>JEUX</span></div>
+            <sc-for list="{{ standings }}" as="s" hint-placeholder-count="4">
+              <dc-import name="PJ-Ligne-Classement" rk="{{ s.rk }}" p="{{ s.p }}" v="{{ s.v }}" d="{{ s.d }}" sets="{{ s.sets }}" jeux="{{ s.jeux }}" q="{{ s.q }}" hint-size="100%,100px"></dc-import>
+            </sc-for>
+            <div style="padding:18px 32px;font:500 13px/1.5 'IBM Plex Mono',monospace;color:#333;max-width:640px">Départage : victoires, puis différence de sets, puis différence de jeux. Le classement se met à jour à chaque score validé.</div>
+            <div style="margin-top:auto;padding:20px 32px;border-top:1.5px solid #111;display:flex;gap:12px;align-items:center"><dc-import name="PJ-Bouton" label="Valider la poule" variant="noir" fleche="{{ true }}" hint-size="250px,52px"></dc-import><dc-import name="PJ-Bouton" label="Imprimer la feuille" variant="discret" hint-size="180px,52px"></dc-import></div>
+          </div>
+          <div style="display:flex;flex-direction:column;min-width:0">
+            <div style="padding:10px 24px;border-bottom:1.5px solid #111;font:600 12px/1 'IBM Plex Mono',monospace;color:#555">RENCONTRES · 5/6</div>
+            <sc-for list="{{ pmatches }}" as="m" hint-placeholder-count="6">
+              <div style="padding:14px 24px;border-bottom:1.5px solid #111;display:flex;flex-direction:column;gap:6px">
+                <sc-if value="{{ m.live }}" hint-placeholder-val="{{ false }}"><span style="font:600 12px/1 'IBM Plex Mono',monospace;color:oklch(0.45 0.14 245)">● {{ m.st }}</span></sc-if>
+                <sc-if value="{{ m.done }}" hint-placeholder-val="{{ true }}"><span style="font:500 12px/1 'IBM Plex Mono',monospace;color:#555">{{ m.st }}</span></sc-if>
+                <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><span style="font:400 18px/1.3 'Anton',sans-serif;text-transform:uppercase">{{ m.a }} × {{ m.b }}</span><span style="font:600 14px/1 'IBM Plex Mono',monospace;white-space:nowrap">{{ m.s }}</span></div>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 04 TABLEAUX -->
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <span style="font:600 14px/1 'IBM Plex Mono',monospace">04 · TABLEAU FINAL</span>
+    <div data-screen-label="04 Tableaux" style="flex:none;width:1440px;height:900px;background:#F2EFE8;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.15);display:grid;grid-template-columns:240px minmax(0,1fr);grid-template-rows:900px">
+      <dc-import name="PJ-Rail" active="Tableaux" hint-size="240px,900px"></dc-import>
+      <div style="display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;padding:28px 32px 16px;border-bottom:4px solid #111;gap:24px">
+          <div style="display:flex;flex-direction:column;gap:10px"><span style="font:600 13px/1 'IBM Plex Mono',monospace;color:#555">P100 MESSIEURS · 8 PAIRES · PLACEMENT FFT</span><span style="font:400 112px/0.85 'Anton',sans-serif">TABLEAU</span></div>
+          <div style="display:flex;gap:16px;align-items:center"><dc-import name="PJ-Onglets" items="{{ epreuvesSeules }}" active="P100 M" hint-size="220px,52px"></dc-import><dc-import name="PJ-Bouton" label="Imprimer" variant="contour" hint-size="140px,52px"></dc-import></div>
+        </div>
+        <div style="flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));min-height:0">
+          <sc-for list="{{ bracket }}" as="col" hint-placeholder-count="3">
+            <div style="display:flex;flex-direction:column;border-right:1.5px solid #111;min-width:0">
+              <div style="padding:12px 28px;border-bottom:1.5px solid #111;font:400 28px/1 'Anton',sans-serif">{{ col.title }}</div>
+              <div style="flex:1;display:flex;flex-direction:column;justify-content:space-around;padding:20px 28px;gap:16px">
+                <sc-for list="{{ col.matches }}" as="m" hint-placeholder-count="2">
+                  <div style="background:#fff;border:1.5px solid #111">
+                    <div style="padding:8px 14px;border-bottom:1.5px solid #111;font:600 12px/1 'IBM Plex Mono',monospace">{{ m.where }}</div>
+                    <div style="padding:10px 14px;border-bottom:1px solid #DDD;display:flex;justify-content:space-between;gap:10px">
+                      <sc-if value="{{ m.ak }}" hint-placeholder-val="{{ true }}"><span style="font:400 22px/1.25 'Anton',sans-serif;text-transform:uppercase">{{ m.a }}</span></sc-if>
+                      <sc-if value="{{ m.au }}" hint-placeholder-val="{{ false }}"><span style="font:500 15px/1.6 'IBM Plex Mono',monospace;color:#555">{{ m.a }}</span></sc-if>
+                      <span style="font:400 22px/1.25 'Anton',sans-serif">{{ m.sa }}</span>
+                    </div>
+                    <div style="padding:10px 14px;display:flex;justify-content:space-between;gap:10px">
+                      <sc-if value="{{ m.bk }}" hint-placeholder-val="{{ true }}"><span style="font:400 22px/1.25 'Anton',sans-serif;text-transform:uppercase">{{ m.b }}</span></sc-if>
+                      <sc-if value="{{ m.bu }}" hint-placeholder-val="{{ false }}"><span style="font:500 15px/1.6 'IBM Plex Mono',monospace;color:#555">{{ m.b }}</span></sc-if>
+                      <span style="font:400 22px/1.25 'Anton',sans-serif">{{ m.sb }}</span>
+                    </div>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 05 PAIRES -->
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <span style="font:600 14px/1 'IBM Plex Mono',monospace">05 · PAIRES</span>
+    <div data-screen-label="05 Paires" style="flex:none;width:1440px;height:900px;background:#F2EFE8;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.15);display:grid;grid-template-columns:240px minmax(0,1fr);grid-template-rows:900px">
+      <dc-import name="PJ-Rail" active="Paires" hint-size="240px,900px"></dc-import>
+      <div style="display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;padding:28px 32px 16px;border-bottom:4px solid #111;gap:24px">
+          <div style="display:flex;flex-direction:column;gap:10px"><span style="font:600 13px/1 'IBM Plex Mono',monospace;color:#555">P100 MESSIEURS · 16 INSCRITES · 2 ABSENTES</span><span style="font:400 112px/0.85 'Anton',sans-serif">PAIRES</span></div>
+          <dc-import name="PJ-Onglets" items="{{ epreuvesSeules }}" active="P100 M" hint-size="220px,52px"></dc-import>
+        </div>
+        <div style="flex:1;display:grid;grid-template-columns:minmax(0,1fr) 400px;min-height:0">
+          <div style="display:flex;flex-direction:column;border-right:1.5px solid #111;min-width:0">
+            <div style="display:grid;grid-template-columns:60px minmax(0,1fr) 100px 220px 120px 110px;padding:10px 32px;border-bottom:1.5px solid #111;font:600 12px/1 'IBM Plex Mono',monospace;color:#555"><span>N°</span><span>PAIRE</span><span>POIDS</span><span>LICENCES</span><span>PRÉSENCE</span><span>PAIEMENT</span></div>
+            <sc-for list="{{ paires }}" as="x" hint-placeholder-count="10">
+              <div style="display:grid;grid-template-columns:60px minmax(0,1fr) 100px 220px 120px 110px;align-items:center;padding:0 32px;height:62px;border-bottom:1.5px solid #111" style-hover="background:#fff">
+                <span style="font:400 24px/1 'Anton',sans-serif;color:oklch(0.5 0.14 245)">{{ x.n }}</span>
+                <span style="font:400 22px/1.3 'Anton',sans-serif;text-transform:uppercase">{{ x.p }}</span>
+                <span style="font:600 15px/1 'IBM Plex Mono',monospace">{{ x.pts }}</span>
+                <span style="font:500 13px/1 'IBM Plex Mono',monospace;color:#333">{{ x.lic }}</span>
+                <sc-if value="{{ x.pres }}" hint-placeholder-val="{{ true }}"><span style="font:600 12px/1 'IBM Plex Mono',monospace;color:oklch(0.45 0.14 245)">● PRÉSENTE</span></sc-if>
+                <sc-if value="{{ x.abs }}" hint-placeholder-val="{{ false }}"><span style="font:600 12px/1 'IBM Plex Mono',monospace;color:oklch(0.45 0.17 40)">○ ABSENTE</span></sc-if>
+                <span style="font:600 12px/1 'IBM Plex Mono',monospace">{{ x.paye }}</span>
+              </div>
+            </sc-for>
+          </div>
+          <div style="padding:24px 28px;display:flex;flex-direction:column;gap:18px">
+            <span style="font:400 32px/1 'Anton',sans-serif">AJOUTER UNE PAIRE</span>
+            <dc-import name="PJ-Champ" label="Licence joueur 1" value="6011 245" hint="Faure Thomas · 720 pts · valide" hint-size="100%,100px"></dc-import>
+            <dc-import name="PJ-Champ" label="Licence joueur 2" placeholder="N° de licence FFT" hint-size="100%,80px"></dc-import>
+            <dc-import name="PJ-Champ" label="Téléphone (convocations)" placeholder="06 …" hint-size="100%,80px"></dc-import>
+            <div style="font:500 13px/1.5 'IBM Plex Mono',monospace;color:#333;padding:14px;border:1.5px solid #111;background:#fff">Le poids de la paire et la tête de série sont calculés automatiquement à partir du classement FFT.</div>
+            <div style="margin-top:auto"><dc-import name="PJ-Bouton" label="Inscrire la paire" variant="bleu" fleche="{{ true }}" hint-size="100%,52px"></dc-import></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 06 CONVOCATIONS -->
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <span style="font:600 14px/1 'IBM Plex Mono',monospace">06 · CONVOCATIONS</span>
+    <div data-screen-label="06 Convocations" style="flex:none;width:1440px;height:900px;background:#F2EFE8;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.15);display:grid;grid-template-columns:240px minmax(0,1fr);grid-template-rows:900px">
+      <dc-import name="PJ-Rail" active="Convocations" hint-size="240px,900px"></dc-import>
+      <div style="display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;padding:28px 32px 16px;border-bottom:4px solid #111;gap:24px">
+          <div style="display:flex;flex-direction:column;gap:10px"><span style="font:600 13px/1 'IBM Plex Mono',monospace;color:#555">QUARTS DE FINALE P100 M · 13:00 · PAR SMS ET WHATSAPP</span><span style="font:400 112px/0.85 'Anton',sans-serif">CONVOCATIONS</span></div>
+        </div>
+        <div style="flex:1;display:grid;grid-template-columns:minmax(0,1fr) 480px;min-height:0">
+          <div style="display:flex;flex-direction:column;border-right:1.5px solid #111;min-width:0">
+            <div style="display:grid;grid-template-columns:minmax(0,1fr) 110px 90px 140px;padding:10px 32px;border-bottom:1.5px solid #111;font:600 12px/1 'IBM Plex Mono',monospace;color:#555"><span>PAIRE</span><span>RDV</span><span>PISTE</span><span>MESSAGE</span></div>
+            <sc-for list="{{ convoc }}" as="c" hint-placeholder-count="8">
+              <div style="display:grid;grid-template-columns:minmax(0,1fr) 110px 90px 140px;align-items:center;padding:0 32px;height:70px;border-bottom:1.5px solid #111">
+                <span style="font:400 24px/1.3 'Anton',sans-serif;text-transform:uppercase">{{ c.p }}</span>
+                <span style="font:400 26px/1 'Anton',sans-serif">{{ c.h }}</span>
+                <span style="font:400 26px/1 'Anton',sans-serif;color:oklch(0.5 0.14 245)">{{ c.piste }}</span>
+                <sc-if value="{{ c.lue }}" hint-placeholder-val="{{ false }}"><dc-import name="PJ-Statut" status="direct" label="LUE" hint-size="60px,28px"></dc-import></sc-if>
+                <sc-if value="{{ c.env }}" hint-placeholder-val="{{ false }}"><dc-import name="PJ-Statut" status="attente" label="ENVOYÉE" hint-size="90px,28px"></dc-import></sc-if>
+                <sc-if value="{{ c.todo }}" hint-placeholder-val="{{ true }}"><dc-import name="PJ-Statut" status="forfait" label="À ENVOYER" hint-size="100px,28px"></dc-import></sc-if>
+              </div>
+            </sc-for>
+          </div>
+          <div style="padding:24px 28px;display:flex;flex-direction:column;gap:16px">
+            <span style="font:400 32px/1 'Anton',sans-serif">MESSAGE</span>
+            <div style="background:#fff;border:1.5px solid #111;padding:18px;font:500 15px/1.6 'IBM Plex Mono',monospace;white-space:pre-line">Open d'automne · Padel Club Lyon Gerland
+Quart de finale P100 M
+Rendez-vous à 12:45 à la table du JA, match à 13:00 sur la piste {piste}.
+Adversaires : {adversaires}
+Merci de confirmer en répondant OK.</div>
+            <span style="font:500 12px/1.5 'IBM Plex Mono',monospace;color:#555">Les champs entre accolades sont remplis pour chaque paire. Un rappel part 15 min avant si le message n'est pas lu.</span>
+            <div style="margin-top:auto;display:flex;flex-direction:column;gap:10px"><dc-import name="PJ-Bouton" label="Envoyer aux 3 paires restantes" variant="bleu" fleche="{{ true }}" hint-size="100%,52px"></dc-import><dc-import name="PJ-Bouton" label="Tout renvoyer" variant="discret" hint-size="100%,52px"></dc-import></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 07 EXPORT MOJA -->
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <span style="font:600 14px/1 'IBM Plex Mono',monospace">07 · EXPORT MOJA</span>
+    <div data-screen-label="07 Export MOJA" style="flex:none;width:1440px;height:900px;background:#F2EFE8;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.15);display:grid;grid-template-columns:240px minmax(0,1fr);grid-template-rows:900px">
+      <dc-import name="PJ-Rail" active="Export MOJA" hint-size="240px,900px"></dc-import>
+      <div style="display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;padding:28px 32px 16px;border-bottom:4px solid #111;gap:24px">
+          <div style="display:flex;flex-direction:column;gap:10px"><span style="font:600 13px/1 'IBM Plex Mono',monospace;color:#555">TRANSMISSION DES RÉSULTATS À LA FFT</span><span style="font:400 112px/0.85 'Anton',sans-serif">EXPORT MOJA</span></div>
+          <span style="font:400 64px/0.9 'Anton',sans-serif;color:oklch(0.5 0.14 245)">2/5</span>
+        </div>
+        <div style="flex:1;display:grid;grid-template-columns:minmax(0,1fr) 420px;min-height:0">
+          <div style="display:flex;flex-direction:column;border-right:1.5px solid #111;min-width:0">
+            <sc-for list="{{ moja }}" as="m" hint-placeholder-count="5">
+              <div style="display:grid;grid-template-columns:110px minmax(0,1fr);align-items:center;padding:0 32px;height:110px;border-bottom:1.5px solid #111">
+                <sc-if value="{{ m.ok }}" hint-placeholder-val="{{ true }}"><span style="font:400 48px/1.1 'Anton',sans-serif;color:oklch(0.5 0.14 245)">OK</span></sc-if>
+                <sc-if value="{{ m.ko }}" hint-placeholder-val="{{ false }}"><span style="font:400 48px/1.1 'Anton',sans-serif;color:#999">—</span></sc-if>
+                <div style="display:flex;flex-direction:column;gap:8px"><span style="font:400 30px/1.2 'Anton',sans-serif;text-transform:uppercase">{{ m.t }}</span><span style="font:500 14px/1.4 'IBM Plex Mono',monospace;color:#333">{{ m.d }}</span></div>
+              </div>
+            </sc-for>
+          </div>
+          <div style="padding:24px 28px;display:flex;flex-direction:column;gap:16px">
+            <span style="font:400 32px/1 'Anton',sans-serif">FICHIER</span>
+            <div style="display:grid;grid-template-columns:auto 1fr;gap:10px 18px;font:500 14px/1.3 'IBM Plex Mono',monospace;padding:16px;border:1.5px solid #111;background:#fff"><span style="color:#555">FORMAT</span><span>MOJA .xml</span><span style="color:#555">ÉPREUVES</span><span>P100 M · P25 D</span><span style="color:#555">MATCHS</span><span>42</span><span style="color:#555">ÉTAT</span><span style="color:oklch(0.45 0.17 40)">3 points à régler</span></div>
+            <span style="font:500 13px/1.5 'IBM Plex Mono',monospace;color:#333">Le fichier sera disponible quand tous les points seront validés. Il s'importe tel quel dans MOJA.</span>
+            <div style="margin-top:auto;display:flex;flex-direction:column;gap:10px"><dc-import name="PJ-Bouton" label="Générer le fichier" variant="contour" hint-size="100%,52px"></dc-import><dc-import name="PJ-Bouton" label="Voir les 24 matchs restants" variant="discret" hint-size="100%,52px"></dc-import></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- 08 CONNEXION · PJA-13 -->
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <span style="font:600 14px/1 'IBM Plex Mono',monospace">08 · CONNEXION · PJA-13</span>
+    <div data-screen-label="08 Connexion" style="flex:none;width:1440px;height:900px;background:#F2EFE8;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.15);display:grid;grid-template-columns:1fr 560px">
+      <div style="background:oklch(0.5 0.14 245);color:#fff;padding:48px;display:flex;flex-direction:column;justify-content:space-between">
+        <span style="font:600 13px/1 'IBM Plex Mono',monospace">V1 · POUR LES JUGES-ARBITRES DE PADEL</span>
+        <span style="font:400 220px/0.82 'Anton',sans-serif">PADEL<br>JA</span>
+        <span style="font:500 17px/1.5 'IBM Plex Mono',monospace;max-width:560px">De l'import MOJA au classement final : tableaux, planning des pistes, scores et convocations au même endroit.</span>
+      </div>
+      <div style="padding:64px 56px;display:flex;flex-direction:column;justify-content:center;gap:20px">
+        <span style="font:400 64px/0.9 'Anton',sans-serif;padding-bottom:12px;border-bottom:4px solid #111">CONNEXION</span>
+        <dc-import name="PJ-Champ" label="Adresse e-mail" placeholder="vous@club.fr" hint-size="100%,80px"></dc-import>
+        <dc-import name="PJ-Bouton" label="Recevoir un lien de connexion" variant="noir" fleche="{{ true }}" hint-size="100%,52px"></dc-import>
+        <div style="display:flex;align-items:center;gap:14px;font:600 12px/1 'IBM Plex Mono',monospace;color:#555"><span style="flex:1;height:1.5px;background:#111"></span>OU<span style="flex:1;height:1.5px;background:#111"></span></div>
+        <dc-import name="PJ-Bouton" label="Continuer avec Google" variant="contour" hint-size="100%,52px"></dc-import>
+        <dc-import name="PJ-Bouton" label="Continuer avec Apple" variant="contour" hint-size="100%,52px"></dc-import>
+        <span style="font:500 13px/1.5 'IBM Plex Mono',monospace;color:#333">Pas de mot de passe. Le lien reçu par e-mail est valable 15 minutes.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 09 NOUVEAU TOURNOI · PJA-17, 25 -->
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <span style="font:600 14px/1 'IBM Plex Mono',monospace">09 · NOUVEAU TOURNOI · PJA-17, PJA-25</span>
+    <div data-screen-label="09 Nouveau tournoi" style="flex:none;width:1440px;height:900px;background:#F2EFE8;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.15);display:flex;flex-direction:column">
+      <div style="height:64px;background:oklch(0.5 0.14 245);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 32px"><span style="font:400 28px/1 'Anton',sans-serif">PADEL JA</span><span style="font:600 13px/1 'IBM Plex Mono',monospace">FERMER ✕</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;padding:28px 40px 16px;border-bottom:4px solid #111;gap:24px">
+        <span style="font:400 112px/0.85 'Anton',sans-serif">NOUVEAU TOURNOI</span>
+        <div style="display:flex;border:1.5px solid #111">
+          <sc-for list="{{ steps }}" as="s" hint-placeholder-count="4">
+            <sc-if value="{{ s.on }}" hint-placeholder-val="{{ false }}"><span style="padding:14px 18px;background:#111;color:#fff;font:600 13px/1 'IBM Plex Mono',monospace">{{ s.n }} {{ s.l }}</span></sc-if>
+            <sc-if value="{{ s.off }}" hint-placeholder-val="{{ true }}"><span style="padding:14px 18px;font:600 13px/1 'IBM Plex Mono',monospace;color:#555">{{ s.n }} {{ s.l }}</span></sc-if>
+          </sc-for>
+        </div>
+      </div>
+      <div style="flex:1;display:grid;grid-template-columns:420px minmax(0,1fr) 400px;min-height:0">
+        <div style="padding:24px 40px;border-right:1.5px solid #111;display:flex;flex-direction:column;gap:18px">
+          <span style="font:400 28px/1 'Anton',sans-serif">INFOS</span>
+          <dc-import name="PJ-Champ" label="Nom du tournoi" value="Open d'automne" hint-size="100%,80px"></dc-import>
+          <dc-import name="PJ-Champ" label="Date" value="Samedi 17 octobre 2026" hint-size="100%,80px"></dc-import>
+          <dc-import name="PJ-Champ" label="N° d'homologation" value="P100-2026-1187" hint="Lié au tournoi MOJA, import des inscrits possible" hint-size="100%,100px"></dc-import>
+          <dc-import name="PJ-Bouton" label="Pré-remplir depuis Ten'Up" variant="discret" hint-size="100%,52px"></dc-import>
+        </div>
+        <div style="display:flex;flex-direction:column;border-right:1.5px solid #111;min-width:0">
+          <div style="padding:24px 32px 14px;display:flex;justify-content:space-between;align-items:baseline;border-bottom:1.5px solid #111"><span style="font:400 28px/1 'Anton',sans-serif">ÉPREUVES</span><span style="font:600 12px/1 'IBM Plex Mono',monospace">2 ÉPREUVES · 28 PAIRES MAX</span></div>
+          <sc-for list="{{ epreuvesInfo }}" as="e" hint-placeholder-count="2">
+            <div style="display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:20px;align-items:center;padding:20px 32px;border-bottom:1.5px solid #111">
+              <span style="font:400 48px/1.05 'Anton',sans-serif;color:oklch(0.5 0.14 245)">{{ e.code }}</span>
+              <div style="display:flex;flex-direction:column;gap:6px"><span style="font:400 24px/1.2 'Anton',sans-serif;text-transform:uppercase">{{ e.nom }}</span><span style="font:500 13px/1.4 'IBM Plex Mono',monospace;color:#333">{{ e.detail }}</span></div>
+              <span style="font:600 12px/1 'IBM Plex Mono',monospace;text-decoration:underline;text-underline-offset:4px">MODIFIER</span>
+            </div>
+          </sc-for>
+          <div style="padding:20px 32px"><dc-import name="PJ-Bouton" label="+ Ajouter une épreuve" variant="contour" hint-size="260px,52px"></dc-import></div>
+        </div>
+        <div style="padding:24px 28px;display:flex;flex-direction:column;gap:16px">
+          <span style="font:400 28px/1 'Anton',sans-serif">FORMAT SUGGÉRÉ</span>
+          <div style="background:oklch(0.5 0.14 245);color:#fff;padding:20px;display:flex;flex-direction:column;gap:12px">
+            <span style="font:600 12px/1 'IBM Plex Mono',monospace">P100 M · 16 PAIRES · 4 PISTES · 9:00–19:00</span>
+            <span style="font:400 34px/1.1 'Anton',sans-serif">4 POULES DE 4<br>+ TABLEAU À 8</span>
+            <span style="font:500 13px/1.5 'IBM Plex Mono',monospace">Matchs en 2 sets, super tie-break au 3e. 32 matchs, fin estimée 18:30.</span>
+          </div>
+          <span style="font:500 13px/1.5 'IBM Plex Mono',monospace;color:#333">Autres formats possibles : tableau à élimination directe (fin 15:10), 2 poules de 8 (fin 20:40, dépasse l'horaire).</span>
+          <div style="margin-top:auto;display:flex;flex-direction:column;gap:10px"><dc-import name="PJ-Bouton" label="Continuer : pistes et horaires" variant="noir" fleche="{{ true }}" hint-size="100%,52px"></dc-import><dc-import name="PJ-Bouton" label="Dupliquer un tournoi passé" variant="discret" hint-size="100%,52px"></dc-import></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 10 IMPORT MOJA · PJA-19 -->
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <span style="font:600 14px/1 'IBM Plex Mono',monospace">10 · IMPORT MOJA · PJA-19</span>
+    <div data-screen-label="10 Import MOJA" style="flex:none;width:1440px;height:900px;background:#F2EFE8;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.15);display:grid;grid-template-columns:240px minmax(0,1fr);grid-template-rows:900px">
+      <dc-import name="PJ-Rail" active="Import MOJA" hint-size="240px,900px"></dc-import>
+      <div style="display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;padding:28px 32px 16px;border-bottom:4px solid #111;gap:24px">
+          <div style="display:flex;flex-direction:column;gap:10px"><span style="font:600 13px/1 'IBM Plex Mono',monospace;color:#555">INSCRITS_P100M.XML · REÇU AUJOURD'HUI À 10:42</span><span style="font:400 112px/0.85 'Anton',sans-serif">IMPORT MOJA</span></div>
+          <div style="display:flex;border:1.5px solid #111">
+            <div style="padding:12px 18px;display:flex;flex-direction:column;gap:6px;background:oklch(0.5 0.14 245);color:#fff"><span style="font:600 11px/1 'IBM Plex Mono',monospace">AJOUTS</span><span style="font:400 40px/1 'Anton',sans-serif">3</span></div>
+            <div style="padding:12px 18px;display:flex;flex-direction:column;gap:6px;border-left:1.5px solid #111"><span style="font:600 11px/1 'IBM Plex Mono',monospace;color:#555">MODIFIÉES</span><span style="font:400 40px/1 'Anton',sans-serif">2</span></div>
+            <div style="padding:12px 18px;display:flex;flex-direction:column;gap:6px;border-left:1.5px solid #111;background:oklch(0.5 0.17 40);color:#fff"><span style="font:600 11px/1 'IBM Plex Mono',monospace">RETRAITS</span><span style="font:400 40px/1 'Anton',sans-serif">1</span></div>
+            <div style="padding:12px 18px;display:flex;flex-direction:column;gap:6px;border-left:1.5px solid #111"><span style="font:600 11px/1 'IBM Plex Mono',monospace;color:#555">INCHANGÉES</span><span style="font:400 40px/1 'Anton',sans-serif">14</span></div>
+          </div>
+        </div>
+        <div style="flex:1;display:grid;grid-template-columns:minmax(0,1fr) 400px;min-height:0">
+          <div style="display:flex;flex-direction:column;border-right:1.5px solid #111;min-width:0">
+            <div style="display:grid;grid-template-columns:130px minmax(0,1fr) 340px 110px;column-gap:16px;padding:10px 32px;border-bottom:1.5px solid #111;font:600 12px/1 'IBM Plex Mono',monospace;color:#555"><span>CHANGEMENT</span><span>PAIRE</span><span>DÉTAIL</span><span>APPLIQUER</span></div>
+            <sc-for list="{{ diff }}" as="d" hint-placeholder-count="6">
+              <div style="display:grid;grid-template-columns:130px minmax(0,1fr) 340px 110px;column-gap:16px;align-items:center;padding:0 32px;height:84px;border-bottom:1.5px solid #111">
+                <div><sc-if value="{{ d.add }}" hint-placeholder-val="{{ true }}"><dc-import name="PJ-Statut" status="direct" label="AJOUT" hint-size="70px,28px"></dc-import></sc-if><sc-if value="{{ d.mod }}" hint-placeholder-val="{{ false }}"><dc-import name="PJ-Statut" status="appele" label="MODIFIÉE" hint-size="90px,28px"></dc-import></sc-if><sc-if value="{{ d.del }}" hint-placeholder-val="{{ false }}"><dc-import name="PJ-Statut" status="retard" label="RETRAIT" hint-size="80px,28px"></dc-import></sc-if></div>
+                <span style="font:400 24px/1.3 'Anton',sans-serif;text-transform:uppercase">{{ d.p }}</span>
+                <span style="font:500 13px/1.45 'IBM Plex Mono',monospace;color:#333">{{ d.detail }}</span>
+                <span style="width:32px;height:32px;background:#111;color:#fff;display:flex;align-items:center;justify-content:center;font:600 16px/1 'IBM Plex Mono',monospace">✓</span>
+              </div>
+            </sc-for>
+          </div>
+          <div style="padding:24px 28px;display:flex;flex-direction:column;gap:16px">
+            <span style="font:400 32px/1 'Anton',sans-serif">AVANT D'APPLIQUER</span>
+            <span style="font:500 14px/1.55 'IBM Plex Mono',monospace">Le retrait de Caron / Dumas libère une place : Arnaud / Joly, 1ers de la liste d'attente, seront promus et prévenus.</span>
+            <span style="font:500 14px/1.55 'IBM Plex Mono',monospace">Les poules ne sont pas encore générées : aucun match n'est touché.</span>
+            <div style="margin-top:auto;display:flex;flex-direction:column;gap:10px"><dc-import name="PJ-Bouton" label="Appliquer 6 changements" variant="bleu" fleche="{{ true }}" hint-size="100%,52px"></dc-import><dc-import name="PJ-Bouton" label="Réimporter un fichier" variant="contour" hint-size="100%,52px"></dc-import></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 11 INSCRIPTIONS · PJA-54, 55, 58 -->
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <span style="font:600 14px/1 'IBM Plex Mono',monospace">11 · INSCRIPTIONS · PJA-54, PJA-55</span>
+    <div data-screen-label="11 Inscriptions" style="flex:none;width:1440px;height:900px;background:#F2EFE8;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.15);display:grid;grid-template-columns:240px minmax(0,1fr);grid-template-rows:900px">
+      <dc-import name="PJ-Rail" active="Inscriptions" hint-size="240px,900px"></dc-import>
+      <div style="display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;padding:28px 32px 16px;border-bottom:4px solid #111;gap:24px">
+          <div style="display:flex;flex-direction:column;gap:10px"><span style="font:600 13px/1 'IBM Plex Mono',monospace;color:#555">P100 M · 15/16 PLACES · 2 À VALIDER · 3 EN ATTENTE</span><span style="font:400 112px/0.85 'Anton',sans-serif">INSCRIPTIONS</span></div>
+          <dc-import name="PJ-Onglets" items="{{ ep }}" active="P100 M" hint-size="220px,52px"></dc-import>
+        </div>
+        <div style="flex:1;display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0">
+          <div style="display:flex;flex-direction:column;border-right:1.5px solid #111;min-width:0">
+            <div style="padding:10px 32px;border-bottom:1.5px solid #111;font:600 12px/1 'IBM Plex Mono',monospace;color:#555">À VALIDER · 2</div>
+            <sc-for list="{{ aValider }}" as="v" hint-placeholder-count="2">
+              <div style="padding:18px 32px;border-bottom:1.5px solid #111;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 24px;align-items:center">
+                <div style="display:flex;flex-direction:column;gap:6px"><span style="font:400 28px/1.2 'Anton',sans-serif;text-transform:uppercase">{{ v.p }}</span><span style="font:500 13px/1 'IBM Plex Mono',monospace;color:#333">{{ v.info }}</span></div>
+                <div style="display:flex;gap:10px"><dc-import name="PJ-Bouton" label="Accepter" variant="noir" hint-size="130px,52px"></dc-import><dc-import name="PJ-Bouton" label="Refuser" variant="contour" hint-size="120px,52px"></dc-import></div>
+                <div style="grid-column:1 / -1;display:flex;gap:8px;flex-wrap:wrap">
+                  <sc-for list="{{ v.checks }}" as="c" hint-placeholder-count="4">
+                    <sc-if value="{{ c.ok }}" hint-placeholder-val="{{ true }}"><dc-import name="PJ-Statut" status="attente" label="{{ c.l }}" hint-size="140px,28px"></dc-import></sc-if>
+                    <sc-if value="{{ c.ko }}" hint-placeholder-val="{{ false }}"><dc-import name="PJ-Statut" status="retard" label="{{ c.l }}" hint-size="180px,28px"></dc-import></sc-if>
+                  </sc-for>
+                </div>
+              </div>
+            </sc-for>
+            <div style="padding:10px 32px;border-bottom:1.5px solid #111;font:600 12px/1 'IBM Plex Mono',monospace;color:#555;margin-top:12px;border-top:1.5px solid #111">LISTE D'ATTENTE · PROMOTION AUTOMATIQUE</div>
+            <sc-for list="{{ attente }}" as="w" hint-placeholder-count="3">
+              <div style="display:grid;grid-template-columns:80px minmax(0,1fr) 180px;align-items:center;padding:0 32px;height:70px;border-bottom:1.5px solid #111">
+                <span style="font:400 40px/1.1 'Anton',sans-serif;color:oklch(0.5 0.14 245)">{{ w.rk }}</span>
+                <span style="font:400 24px/1.3 'Anton',sans-serif;text-transform:uppercase">{{ w.p }}</span>
+                <span style="font:500 13px/1 'IBM Plex Mono',monospace;color:#333">{{ w.d }}</span>
+              </div>
+            </sc-for>
+          </div>
+          <div style="padding:24px 28px;display:flex;flex-direction:column;gap:14px">
+            <span style="font:400 32px/1 'Anton',sans-serif">RÈGLES DE L'ÉPREUVE</span>
+            <div style="display:grid;grid-template-columns:auto 1fr;gap:12px 18px;font:500 14px/1.3 'IBM Plex Mono',monospace;padding:16px;border:1.5px solid #111;background:#fff"><span style="color:#555">CATÉGORIE</span><span>P100 Messieurs</span><span style="color:#555">ÂGE</span><span>15 ans et plus</span><span style="color:#555">PLAFOND</span><span>16 paires</span><span style="color:#555">CLÔTURE</span><span>Jeudi 15.10 · 20:00</span><span style="color:#555">PRIX</span><span>30 € / paire</span></div>
+            <span style="font:500 13px/1.5 'IBM Plex Mono',monospace;color:#333">Une inscription qui ne passe pas un contrôle attend votre validation. Les autres sont acceptées dès le paiement.</span>
+            <div style="margin-top:auto"><dc-import name="PJ-Bouton" label="Partager le lien d'inscription" variant="bleu" hint-size="100%,52px"></dc-import></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 12 REPLANIFICATION · PJA-34, 35 -->
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <span style="font:600 14px/1 'IBM Plex Mono',monospace">12 · REPLANIFICATION · PJA-34, PJA-35</span>
+    <div data-screen-label="12 Replanification" style="flex:none;width:1440px;height:900px;background:#F2EFE8;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.15);display:grid;grid-template-columns:240px minmax(0,1fr);grid-template-rows:900px">
+      <dc-import name="PJ-Rail" active="Planning" hint-size="240px,900px"></dc-import>
+      <div style="display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;padding:28px 32px 16px;border-bottom:4px solid #111;gap:24px">
+          <div style="display:flex;flex-direction:column;gap:10px"><span style="font:600 13px/1 'IBM Plex Mono',monospace;color:oklch(0.45 0.17 40)">● PISTE 4 INDISPONIBLE DE 12:00 À 13:20 · VITRE CASSÉE</span><span style="font:400 112px/0.85 'Anton',sans-serif">REPLANIFIER</span></div>
+          <span style="font:600 13px/1.4 'IBM Plex Mono',monospace;text-align:right">GLISSEZ UN MATCH<br>POUR LE DÉPLACER</span>
+        </div>
+        <div style="flex:1;display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0">
+          <div style="display:grid;grid-template-columns:90px repeat(4,minmax(0,1fr));grid-template-rows:44px repeat(4,1fr);border-right:1.5px solid #111;min-width:0">
+            <span style="border-bottom:1.5px solid #111"></span>
+            <sc-for list="{{ pistes }}" as="pi" hint-placeholder-count="4"><span style="display:flex;align-items:center;padding:0 14px;border-left:1.5px solid #111;border-bottom:1.5px solid #111;font:400 24px/1 'Anton',sans-serif">{{ pi }}</span></sc-for>
+            <sc-for list="{{ grid }}" as="row" hint-placeholder-count="4">
+              <span style="padding:12px 14px;border-bottom:1.5px solid #111;font:400 28px/1 'Anton',sans-serif">{{ row.h }}</span>
+              <sc-for list="{{ row.cells }}" as="c" hint-placeholder-count="4">
+                <div style="border-left:1.5px solid #111;border-bottom:1.5px solid #111;padding:8px;display:flex">
+                  <sc-if value="{{ c.isMatch }}" hint-placeholder-val="{{ true }}"><div style="flex:1;background:#fff;border:1.5px solid #111;padding:10px;display:flex;flex-direction:column;gap:6px;cursor:grab"><span style="font:600 11px/1 'IBM Plex Mono',monospace;color:#555">{{ c.ev }}</span><span style="font:400 17px/1.25 'Anton',sans-serif;text-transform:uppercase">{{ c.a }}<br>{{ c.b }}</span></div></sc-if>
+                  <sc-if value="{{ c.isMoved }}" hint-placeholder-val="{{ false }}"><div style="flex:1;background:#fff;box-shadow:inset 0 0 0 3px oklch(0.5 0.17 40);padding:10px;display:flex;flex-direction:column;gap:6px;cursor:grab"><span style="font:600 11px/1 'IBM Plex Mono',monospace;color:oklch(0.45 0.17 40)">DÉPLACÉ · {{ c.from }}</span><span style="font:400 17px/1.25 'Anton',sans-serif;text-transform:uppercase">{{ c.a }}<br>{{ c.b }}</span></div></sc-if>
+                  <sc-if value="{{ c.isLive }}" hint-placeholder-val="{{ false }}"><div style="flex:1;background:oklch(0.5 0.14 245);color:#fff;padding:10px;display:flex;flex-direction:column;gap:6px"><span style="font:600 11px/1 'IBM Plex Mono',monospace">● EN JEU</span><span style="font:400 17px/1.25 'Anton',sans-serif;text-transform:uppercase">{{ c.a }}<br>{{ c.b }}</span></div></sc-if>
+                  <sc-if value="{{ c.isOff }}" hint-placeholder-val="{{ false }}"><div style="flex:1;background:repeating-linear-gradient(135deg,#F2EFE8 0 8px,#D9D6CF 8px 10px);display:flex;align-items:center;justify-content:center;font:600 12px/1 'IBM Plex Mono',monospace">INDISPONIBLE</div></sc-if>
+                  <sc-if value="{{ c.isFree }}" hint-placeholder-val="{{ false }}"><div style="flex:1;border:1.5px dashed #999"></div></sc-if>
+                </div>
+              </sc-for>
+            </sc-for>
+          </div>
+          <div style="padding:24px 28px;display:flex;flex-direction:column;gap:16px">
+            <span style="font:400 32px/1 'Anton',sans-serif">IMPACT</span>
+            <div style="display:flex;flex-direction:column;border-top:1.5px solid #111">
+              <div style="display:flex;justify-content:space-between;align-items:baseline;padding:14px 0;border-bottom:1.5px solid #111"><span style="font:600 12px/1 'IBM Plex Mono',monospace">MATCHS DÉPLACÉS</span><span style="font:400 40px/1 'Anton',sans-serif">2</span></div>
+              <div style="display:flex;justify-content:space-between;align-items:baseline;padding:14px 0;border-bottom:1.5px solid #111"><span style="font:600 12px/1 'IBM Plex Mono',monospace">FIN ESTIMÉE</span><span style="font:400 40px/1 'Anton',sans-serif">19:40 → <span style="color:oklch(0.5 0.17 40)">20:05</span></span></div>
+              <div style="display:flex;justify-content:space-between;align-items:baseline;padding:14px 0;border-bottom:1.5px solid #111"><span style="font:600 12px/1 'IBM Plex Mono',monospace">PAIRES À RE-CONVOQUER</span><span style="font:400 40px/1 'Anton',sans-serif">4</span></div>
+              <div style="display:flex;justify-content:space-between;align-items:baseline;padding:14px 0;border-bottom:1.5px solid #111"><span style="font:600 12px/1 'IBM Plex Mono',monospace">REPOS LE PLUS COURT</span><span style="font:400 40px/1 'Anton',sans-serif">40 MIN</span></div>
+            </div>
+            <span style="font:500 13px/1.5 'IBM Plex Mono',monospace;color:#333">Masson / Roche passent de P4 11:55 à P3 13:00. Picard / Roger – Bonnet / Fabre passent de P4 12:40 à P2 13:00.</span>
+            <div style="margin-top:auto;display:flex;flex-direction:column;gap:10px"><dc-import name="PJ-Bouton" label="Appliquer et re-convoquer" variant="bleu" fleche="{{ true }}" hint-size="100%,52px"></dc-import><dc-import name="PJ-Bouton" label="Annuler" variant="discret" hint-size="100%,52px"></dc-import></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 13 CLUB · PJA-14, 42 -->
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <span style="font:600 14px/1 'IBM Plex Mono',monospace">13 · CLUB, PISTES ET ÉQUIPE · PJA-14, PJA-42</span>
+    <div data-screen-label="13 Club" style="flex:none;width:1440px;height:900px;background:#F2EFE8;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.15);display:grid;grid-template-columns:240px minmax(0,1fr);grid-template-rows:900px">
+      <dc-import name="PJ-Rail" active="Club" hint-size="240px,900px"></dc-import>
+      <div style="display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;padding:28px 32px 16px;border-bottom:4px solid #111;gap:24px">
+          <div style="display:flex;flex-direction:column;gap:10px"><span style="font:600 13px/1 'IBM Plex Mono',monospace;color:#555">PADEL CLUB LYON GERLAND · 4 PISTES · 5 MEMBRES</span><span style="font:400 112px/0.85 'Anton',sans-serif">CLUB</span></div>
+        </div>
+        <div style="flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:0">
+          <div style="display:flex;flex-direction:column;border-right:1.5px solid #111;min-width:0">
+            <div style="padding:10px 32px;border-bottom:1.5px solid #111;font:600 12px/1 'IBM Plex Mono',monospace;color:#555">PISTES</div>
+            <sc-for list="{{ clubPistes }}" as="p" hint-placeholder-count="4">
+              <div style="display:grid;grid-template-columns:90px minmax(0,1fr) auto;align-items:center;gap:16px;padding:0 32px;height:84px;border-bottom:1.5px solid #111">
+                <span style="font:400 48px/1.1 'Anton',sans-serif;color:oklch(0.5 0.14 245)">{{ p.n }}</span>
+                <div style="display:flex;flex-direction:column;gap:5px"><span style="font:400 22px/1.25 'Anton',sans-serif;text-transform:uppercase">{{ p.nom }}</span><span style="font:500 12px/1 'IBM Plex Mono',monospace;color:#333">{{ p.d }}</span></div>
+                <sc-if value="{{ p.ok }}" hint-placeholder-val="{{ true }}"><dc-import name="PJ-Statut" status="attente" label="DISPONIBLE" hint-size="100px,28px"></dc-import></sc-if>
+                <sc-if value="{{ p.ko }}" hint-placeholder-val="{{ false }}"><dc-import name="PJ-Statut" status="retard" label="INDISPONIBLE" hint-size="110px,28px"></dc-import></sc-if>
+              </div>
+            </sc-for>
+            <div style="padding:10px 32px;border-bottom:1.5px solid #111;border-top:1.5px solid #111;margin-top:12px;font:600 12px/1 'IBM Plex Mono',monospace;color:#555">JOURNAL DES ACTIONS</div>
+            <sc-for list="{{ journal }}" as="j" hint-placeholder-count="4">
+              <div style="display:grid;grid-template-columns:70px minmax(0,1fr);gap:12px;padding:10px 32px;border-bottom:1.5px solid #111;font:500 13px/1.4 'IBM Plex Mono',monospace"><span style="font-weight:600">{{ j.t }}</span><span>{{ j.txt }}</span></div>
+            </sc-for>
+          </div>
+          <div style="display:flex;flex-direction:column;min-width:0">
+            <div style="padding:10px 32px;border-bottom:1.5px solid #111;font:600 12px/1 'IBM Plex Mono',monospace;color:#555">ÉQUIPE ET RÔLES</div>
+            <sc-for list="{{ membres }}" as="m" hint-placeholder-count="5">
+              <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px;padding:0 32px;height:76px;border-bottom:1.5px solid #111">
+                <div style="display:flex;flex-direction:column;gap:5px"><span style="font:400 22px/1.25 'Anton',sans-serif;text-transform:uppercase">{{ m.nom }}</span><span style="font:500 12px/1 'IBM Plex Mono',monospace;color:#333">{{ m.d }}</span></div>
+                <sc-if value="{{ m.pending }}" hint-placeholder-val="{{ false }}"><dc-import name="PJ-Statut" status="forfait" label="INVITATION ENVOYÉE" hint-size="160px,28px"></dc-import></sc-if>
+                <sc-if value="{{ m.active }}" hint-placeholder-val="{{ true }}"><dc-import name="PJ-Statut" status="appele" label="{{ m.role }}" hint-size="100px,28px"></dc-import></sc-if>
+              </div>
+            </sc-for>
+            <div style="padding:24px 32px;display:flex;flex-direction:column;gap:14px;margin-top:auto;border-top:1.5px solid #111">
+              <span style="font:400 28px/1 'Anton',sans-serif">INVITER</span>
+              <div style="display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:12px;align-items:end"><dc-import name="PJ-Champ" label="E-mail" placeholder="adjoint@club.fr" hint-size="100%,80px"></dc-import><dc-import name="PJ-Bouton" label="Inviter adjoint" variant="noir" hint-size="100%,52px"></dc-import></div>
+              <span style="font:500 12px/1.5 'IBM Plex Mono',monospace;color:#333">Un adjoint saisit les scores et appelle les matchs. Il ne modifie ni les tableaux ni les inscriptions.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  
+
+  <!-- 14 TIRAGE AU SORT · PJA-21, PJA-90 -->
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <span style="font:600 14px/1 'IBM Plex Mono',monospace">14 · TIRAGE AU SORT · PJA-21, PJA-90</span>
+    <div data-screen-label="14 Tirage" style="flex:none;width:1440px;height:900px;background:#F2EFE8;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.15);display:grid;grid-template-columns:240px minmax(0,1fr);grid-template-rows:900px">
+      <dc-import name="PJ-Rail" active="Tirage" hint-size="240px,900px"></dc-import>
+      <div style="display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden"><div style="display:flex;justify-content:space-between;align-items:flex-end;padding:28px 32px 16px;border-bottom:4px solid #111;gap:24px"><div style="display:flex;flex-direction:column;gap:10px"><span style="font:600 13px/1 'IBM Plex Mono',monospace;color:#555">P100 M · 16 PAIRES · 4 POULES DE 4</span><span style="font:400 112px/0.85 'Anton',sans-serif">TIRAGE</span></div></div><div style="flex:1;display:grid;grid-template-columns:360px minmax(0,1fr) 380px;min-height:0"><div style="padding:20px 32px;border-right:1.5px solid #111;display:flex;flex-direction:column;gap:14px"><span style="font:400 28px/1 'Anton',sans-serif">TÊTES DE SÉRIE</span><div style="display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:12px;padding:0;min-height:50px;border-bottom:1.5px solid #111"><span style="font:400 26px/1.2 'Anton',sans-serif;text-transform:uppercase">1</span><span style="font:400 20px/1.2 'Anton',sans-serif;text-transform:uppercase">Dupont / Martin</span><span style="font:600 12px/1.4 'IBM Plex Mono',monospace;color:#555">2 410 pts</span></div><div style="display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:12px;padding:0;min-height:50px;border-bottom:1.5px solid #111"><span style="font:400 26px/1.2 'Anton',sans-serif;text-transform:uppercase">2</span><span style="font:400 20px/1.2 'Anton',sans-serif;text-transform:uppercase">Leroy / Garcia</span><span style="font:600 12px/1.4 'IBM Plex Mono',monospace;color:#555">2 280 pts</span></div><div style="display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:12px;padding:0;min-height:50px;border-bottom:1.5px solid #111"><span style="font:400 26px/1.2 'Anton',sans-serif;text-transform:uppercase">3</span><span style="font:400 20px/1.2 'Anton',sans-serif;text-transform:uppercase">Faure / Girard</span><span style="font:600 12px/1.4 'IBM Plex Mono',monospace;color:#555">2 105 pts</span></div><div style="display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:12px;padding:0;min-height:50px;border-bottom:1.5px solid #111"><span style="font:400 26px/1.2 'Anton',sans-serif;text-transform:uppercase">4</span><span style="font:400 20px/1.2 'Anton',sans-serif;text-transform:uppercase">Roux / Lambert</span><span style="font:600 12px/1.4 'IBM Plex Mono',monospace;color:#555">1 990 pts</span></div><div style="margin-top:8px;padding:14px;background:#fff;border:1.5px solid #111;display:flex;flex-direction:column;gap:6px"><span style="font:600 12px/1 'IBM Plex Mono',monospace;color:#555;text-transform:uppercase">Graine du tirage</span><span style="font:400 30px/1 'Anton',sans-serif">7F3A-21</span><span style="font:500 12px/1.4 'IBM Plex Mono',monospace;color:#333">Le même tirage se rejoue à l'identique avec cette graine. Elle figure au rapport du JA.</span></div></div><div style="padding:20px 28px;display:flex;flex-direction:column;gap:14px;border-right:1.5px solid #111"><span style="font:400 28px/1 'Anton',sans-serif">POULES P100 M · 11 / 16 PLACÉES</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:16px"><div style="border:1.5px solid #111;background:#fff"><div style="padding:8px 12px;border-bottom:4px solid #111;font:400 24px/1 'Anton',sans-serif">POULE A</div><div style="padding:9px 12px;border-top:none;font:400 17px/1.2 'Anton',sans-serif;text-transform:uppercase;">Dupont / Martin</div><div style="padding:9px 12px;border-top:1.5px solid #111;font:400 17px/1.2 'Anton',sans-serif;text-transform:uppercase;">Caron / Dumas</div><div style="padding:9px 12px;border-top:1.5px solid #111;font:400 17px/1.2 'Anton',sans-serif;text-transform:uppercase;">Bertin / Roux</div><div style="padding:9px 12px;border-top:1.5px solid #111;font:400 17px/1.2 'Anton',sans-serif;text-transform:uppercase;color:#999">—</div></div><div style="border:1.5px solid #111;background:#fff"><div style="padding:8px 12px;border-bottom:4px solid #111;font:400 24px/1 'Anton',sans-serif">POULE B</div><div style="padding:9px 12px;border-top:none;font:400 17px/1.2 'Anton',sans-serif;text-transform:uppercase;">Leroy / Garcia</div><div style="padding:9px 12px;border-top:1.5px solid #111;font:400 17px/1.2 'Anton',sans-serif;text-transform:uppercase;">Picard / Roger</div><div style="padding:9px 12px;border-top:1.5px solid #111;font:400 17px/1.2 'Anton',sans-serif;text-transform:uppercase;">André / Morel</div><div style="padding:9px 12px;border-top:1.5px solid #111;font:400 17px/1.2 'Anton',sans-serif;text-transform:uppercase;color:#999">—</div></div><div style="border:1.5px solid #111;background:#fff"><div style="padding:8px 12px;border-bottom:4px solid #111;font:400 24px/1 'Anton',sans-serif">POULE C</div><div style="padding:9px 12px;border-top:none;font:400 17px/1.2 'Anton',sans-serif;text-transform:uppercase;">Faure / Girard</div><div style="padding:9px 12px;border-top:1.5px solid #111;font:400 17px/1.2 'Anton',sans-serif;text-transform:uppercase;">Simon / Laurent</div><div style="padding:9px 12px;border-top:1.5px solid #111;font:400 17px/1.2 'Anton',sans-serif;text-transform:uppercase;background:oklch(0.5 0.14 245);color:#fff">Masson / Roche</div><div style="padding:9px 12px;border-top:1.5px solid #111;font:400 17px/1.2 'Anton',sans-serif;text-transform:uppercase;color:#999">—</div></div><div style="border:1.5px solid #111;background:#fff"><div style="padding:8px 12px;border-bottom:4px solid #111;font:400 24px/1 'Anton',sans-serif">POULE D</div><div style="padding:9px 12px;border-top:none;font:400 17px/1.2 'Anton',sans-serif;text-transform:uppercase;">Roux / Lambert</div><div style="padding:9px 12px;border-top:1.5px solid #111;font:400 17px/1.2 'Anton',sans-serif;text-transform:uppercase;">Guerin / Boyer</div><div style="padding:9px 12px;border-top:1.5px solid #111;font:400 17px/1.2 'Anton',sans-serif;text-transform:uppercase;color:#999">—</div><div style="padding:9px 12px;border-top:1.5px solid #111;font:400 17px/1.2 'Anton',sans-serif;text-transform:uppercase;color:#999">—</div></div></div></div><div style="padding:20px 28px;display:flex;flex-direction:column;gap:16px"><div style="background:oklch(0.5 0.14 245);color:#fff;padding:20px;display:flex;flex-direction:column;gap:10px"><span style="font:600 12px/1 'IBM Plex Mono',monospace">DERNIÈRE BOULE · 11E</span><span style="font:400 40px/1.05 'Anton',sans-serif">MASSON / ROCHE</span><span style="font:400 72px/0.9 'Anton',sans-serif">→ POULE C</span></div><div style="display:flex;align-items:center;gap:10px"><dc-import name="PJ-Statut" status="direct" label="● EN DIRECT TV + PAGE" hint-size="190px,28px"></dc-import></div><span style="font:500 13px/1.4 'IBM Plex Mono',monospace;color:#333">5 paires restent dans le chapeau. Les têtes de série sont placées d'office, une par poule.</span><div style="margin-top:auto;display:flex;flex-direction:column;gap:10px"><dc-import name="PJ-Bouton" label="Tirer la boule suivante" variant="bleu" fleche="{{ true }}" hint-size="100%,52px"></dc-import><dc-import name="PJ-Bouton" label="Annuler la dernière" variant="contour" hint-size="100%,52px"></dc-import></div></div></div></div>
+    </div>
+  </div>
+
+  <!-- 15 PLACEMENT MANUEL · PJA-88 -->
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <span style="font:600 14px/1 'IBM Plex Mono',monospace">15 · PLACEMENT MANUEL · PJA-88</span>
+    <div data-screen-label="15 Placement manuel" style="flex:none;width:1440px;height:900px;background:#F2EFE8;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.15);display:grid;grid-template-columns:240px minmax(0,1fr);grid-template-rows:900px">
+      <dc-import name="PJ-Rail" active="Tableaux" hint-size="240px,900px"></dc-import>
+      <div style="display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden"><div style="display:flex;justify-content:space-between;align-items:flex-end;padding:28px 32px 16px;border-bottom:4px solid #111;gap:24px"><div style="display:flex;flex-direction:column;gap:10px"><span style="font:600 13px/1 'IBM Plex Mono',monospace;color:#555">TABLEAU FINAL P100 M · GLISSE UNE PAIRE POUR L'ÉCHANGER</span><span style="font:400 112px/0.85 'Anton',sans-serif">PLACEMENT</span></div></div><div style="flex:1;display:grid;grid-template-columns:minmax(0,1fr) 400px;min-height:0"><div style="padding:24px 32px;display:flex;gap:28px;border-right:1.5px solid #111;min-width:0"><div style="display:flex;flex-direction:column;gap:22px;justify-content:center;flex:1;min-width:0"><span style="font:600 12px/1 'IBM Plex Mono',monospace;color:#555;text-transform:uppercase">Quarts</span><dc-import name="PJ-Match-Tableau" info="Quart 1 · P1 · 13:00" ta="1" a="Dupont / Martin" sa="" tb="8" b="Picard / Roger" sb="" gagnant="aucun" hint-size="100%,96px"></dc-import><dc-import name="PJ-Match-Tableau" info="Quart 2 · P2 · 13:00" ta="5" a="Faure / Girard" sa="" tb="4" b="Roux / Lambert" sb="" gagnant="aucun" hint-size="100%,96px"></dc-import><div style="outline:3px dashed oklch(0.5 0.14 245);outline-offset:4px"><dc-import name="PJ-Match-Tableau" info="Quart 3 · P3 · 13:40" ta="3" a="Leroy / Garcia" sa="" tb="6" b="Bonnet / Fabre" sb="" gagnant="aucun" hint-size="100%,96px"></dc-import></div><dc-import name="PJ-Match-Tableau" info="Quart 4 · P4 · 13:40" ta="7" a="Simon / Laurent" sa="" tb="2" b="Guerin / Boyer" sb="" gagnant="aucun" hint-size="100%,96px"></dc-import></div><div style="display:flex;flex-direction:column;gap:140px;justify-content:center;flex:1;min-width:0"><span style="font:600 12px/1 'IBM Plex Mono',monospace;color:#555;text-transform:uppercase">Demies</span><dc-import name="PJ-Match-Tableau" info="Demie 1 · P1 · 15:00" ta="" a="Vainq. Q1" sa="" tb="" b="Vainq. Q2" sb="" gagnant="aucun" hint-size="100%,96px"></dc-import><dc-import name="PJ-Match-Tableau" info="Demie 2 · P2 · 15:00" ta="" a="Vainq. Q3" sa="" tb="" b="Vainq. Q4" sb="" gagnant="aucun" hint-size="100%,96px"></dc-import></div><div style="display:flex;flex-direction:column;gap:0px;justify-content:center;flex:1;min-width:0"><span style="font:600 12px/1 'IBM Plex Mono',monospace;color:#555;text-transform:uppercase">Finale</span><dc-import name="PJ-Match-Tableau" info="Finale · P1 · 16:30" ta="" a="Vainq. D1" sa="" tb="" b="Vainq. D2" sb="" gagnant="aucun" hint-size="100%,96px"></dc-import></div></div><div style="padding:24px 28px;display:flex;flex-direction:column;gap:14px"><span style="font:400 28px/1 'Anton',sans-serif">ÉCHANGER DEUX PAIRES</span><div style="background:#fff;border:1.5px solid #111;padding:14px;display:flex;flex-direction:column;gap:8px"><span style="font:600 12px/1 'IBM Plex Mono',monospace;color:#555;text-transform:uppercase">Sélection</span><span style="font:400 20px/1.2 'Anton',sans-serif;text-transform:uppercase">Bonnet / Fabre ↔ Picard / Roger</span><span style="font:600 12px/1.4 'IBM Plex Mono',monospace;color:#555">Quart 3 ↔ Quart 1</span></div><dc-import name="PJ-Champ" label="Motif (obligatoire)" value="Deux paires du même club au même quart" hint-size="100%,80px"></dc-import><span style="font:500 13px/1.4 'IBM Plex Mono',monospace;color:#333">L'échange est inscrit au journal avec ton nom et l'heure. Les convocations des 4 paires sont renvoyées.</span><div style="margin-top:4px;display:flex;flex-direction:column;gap:10px"><dc-import name="PJ-Bouton" label="Échanger et re-convoquer" variant="noir" fleche="{{ true }}" hint-size="100%,52px"></dc-import><dc-import name="PJ-Bouton" label="Annuler" variant="discret" hint-size="100%,52px"></dc-import></div><div style="margin-top:auto;border-top:1.5px solid #111;padding-top:10px;display:flex;flex-direction:column;gap:6px"><span style="font:600 12px/1 'IBM Plex Mono',monospace;color:#555;text-transform:uppercase">Journal</span><span style="font:500 12px/1.4 'IBM Plex Mono',monospace;color:#333">11:02 · J. Mercier · Placement initial validé</span><span style="font:500 12px/1.4 'IBM Plex Mono',monospace;color:#333">10:58 · Tirage au sort, graine 7F3A-21</span></div></div></div></div>
+    </div>
+  </div>
+
+  <!-- 16 PAIEMENTS · PJA-57, PJA-58 -->
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <span style="font:600 14px/1 'IBM Plex Mono',monospace">16 · PAIEMENTS · PJA-57, PJA-58</span>
+    <div data-screen-label="16 Paiements" style="flex:none;width:1440px;height:900px;background:#F2EFE8;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.15);display:grid;grid-template-columns:240px minmax(0,1fr);grid-template-rows:900px">
+      <dc-import name="PJ-Rail" active="Paiements" hint-size="240px,900px"></dc-import>
+      <div style="display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden"><div style="display:flex;justify-content:space-between;align-items:flex-end;padding:28px 32px 16px;border-bottom:4px solid #111;gap:24px"><div style="display:flex;flex-direction:column;gap:10px"><span style="font:600 13px/1 'IBM Plex Mono',monospace;color:#555">OPEN D'AUTOMNE · 26 PAIRES · VIA STRIPE CONNECT</span><span style="font:400 112px/0.85 'Anton',sans-serif">PAIEMENTS</span></div><div style="display:flex;border:1.5px solid #111"><div style="padding:12px 18px;display:flex;flex-direction:column;gap:6px;"><span style="font:600 11px/1 'IBM Plex Mono',monospace;color:#555">EN LIGNE</span><span style="font:400 40px/1 'Anton',sans-serif">540 €</span></div><div style="padding:12px 18px;display:flex;flex-direction:column;gap:6px;border-left:1.5px solid #111"><span style="font:600 11px/1 'IBM Plex Mono',monospace;color:#555">SUR PLACE</span><span style="font:400 40px/1 'Anton',sans-serif">90 €</span></div><div style="padding:12px 18px;display:flex;flex-direction:column;gap:6px;border-left:1.5px solid #111"><span style="font:600 11px/1 'IBM Plex Mono',monospace;color:#555">À RÉGLER</span><span style="font:400 40px/1 'Anton',sans-serif">70 €</span></div><div style="padding:12px 18px;display:flex;flex-direction:column;gap:6px;border-left:1.5px solid #111"><span style="font:600 11px/1 'IBM Plex Mono',monospace;color:#555">REMBOURSÉ</span><span style="font:400 40px/1 'Anton',sans-serif">30 €</span></div></div></div><div style="flex:1;display:grid;grid-template-columns:minmax(0,1fr) 400px;min-height:0"><div style="display:flex;flex-direction:column;border-right:1.5px solid #111;min-width:0"><div style="display:grid;grid-template-columns:minmax(0,1fr) 120px 140px 130px;align-items:center;gap:12px;padding:0 32px;min-height:38px;border-bottom:1.5px solid #111"><span style="font:600 12px/1 'IBM Plex Mono',monospace;color:#555;text-transform:uppercase">Paire</span><span style="font:600 12px/1 'IBM Plex Mono',monospace;color:#555;text-transform:uppercase">Montant</span><span style="font:600 12px/1 'IBM Plex Mono',monospace;color:#555;text-transform:uppercase">Mode</span><span style="font:600 12px/1 'IBM Plex Mono',monospace;color:#555;text-transform:uppercase">Statut</span></div><dc-import name="PJ-Ligne-Paiement" p="Dupont / Martin" ep="P100 M" montant="30 €" mode="En ligne" statut="paye" hint-size="100%,64px"></dc-import><dc-import name="PJ-Ligne-Paiement" p="Leroy / Garcia" ep="P100 M" montant="30 €" mode="En ligne" statut="paye" hint-size="100%,64px"></dc-import><dc-import name="PJ-Ligne-Paiement" p="Picard / Roger" ep="P100 M" montant="30 €" mode="Sur place · CB" statut="paye" hint-size="100%,64px"></dc-import><dc-import name="PJ-Ligne-Paiement" p="Marchand / Rey" ep="P25 D" montant="20 €" mode="En ligne" statut="paye" hint-size="100%,64px"></dc-import><dc-import name="PJ-Ligne-Paiement" p="Masson / Roche" ep="P25 D" montant="20 €" mode="Sur place" statut="du" hint-size="100%,64px"></dc-import><dc-import name="PJ-Ligne-Paiement" p="Hubert / Lemoine" ep="P25 D" montant="20 €" mode="Sur place" statut="du" hint-size="100%,64px"></dc-import><dc-import name="PJ-Ligne-Paiement" p="Caron / Dumas" ep="P100 M" montant="30 €" mode="En ligne" statut="rembourse" hint-size="100%,64px"></dc-import><dc-import name="PJ-Ligne-Paiement" p="Guerin / Boyer" ep="P100 M" montant="30 €" mode="Sur place · espèces" statut="du" hint-size="100%,64px"></dc-import></div><div style="padding:24px 28px;display:flex;flex-direction:column;gap:14px"><span style="font:400 28px/1 'Anton',sans-serif">REMBOURSER</span><div style="background:#fff;border:1.5px solid #111;padding:14px;display:flex;flex-direction:column;gap:6px"><span style="font:400 22px/1.2 'Anton',sans-serif;text-transform:uppercase">Caron / Dumas</span><span style="font:600 12px/1.4 'IBM Plex Mono',monospace;color:#555">Désistement le 10.10, avant le tirage</span></div><dc-import name="PJ-Onglets" items="{{ rembMode }}" active="Total" hint-size="100%,52px"></dc-import><dc-import name="PJ-Champ" label="Montant" value="30,00 €" hint="Remboursé sur la carte d'origine sous 5 à 10 jours" hint-size="100%,100px"></dc-import><dc-import name="PJ-Bouton" label="Rembourser 30 €" variant="noir" fleche="{{ true }}" hint-size="100%,52px"></dc-import><div style="margin-top:auto;border-top:1.5px solid #111;padding-top:12px;display:flex;justify-content:space-between;align-items:center"><span style="font:600 12px/1 'IBM Plex Mono',monospace;color:#555;text-transform:uppercase">Litiges Stripe</span><span style="font:400 22px/1.2 'Anton',sans-serif;text-transform:uppercase">0 en cours</span></div></div></div></div>
+    </div>
+  </div>
+
+  <!-- 17 IMPRESSION · PJA-29 -->
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <span style="font:600 14px/1 'IBM Plex Mono',monospace">17 · IMPRESSION · PJA-29</span>
+    <div data-screen-label="17 Impression" style="flex:none;width:1440px;height:900px;background:#F2EFE8;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.15);display:grid;grid-template-columns:240px minmax(0,1fr);grid-template-rows:900px">
+      <dc-import name="PJ-Rail" active="Tableaux" hint-size="240px,900px"></dc-import>
+      <div style="display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden"><div style="display:flex;justify-content:space-between;align-items:flex-end;padding:28px 32px 16px;border-bottom:4px solid #111;gap:24px"><div style="display:flex;flex-direction:column;gap:10px"><span style="font:600 13px/1 'IBM Plex Mono',monospace;color:#555">APERÇU AVANT IMPRESSION · NOIR ET BLANC</span><span style="font:400 112px/0.85 'Anton',sans-serif">IMPRESSION</span></div></div><div style="flex:1;display:grid;grid-template-columns:420px minmax(0,1fr);min-height:0"><div style="padding:24px 32px;border-right:1.5px solid #111;display:flex;flex-direction:column;gap:6px"><span style="font:400 28px/1 'Anton',sans-serif">DOCUMENTS</span><label style="display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1.5px solid #111;font:500 14px/1.3 'IBM Plex Mono',monospace;cursor:pointer"><input type="checkbox" checked style="width:20px;height:20px;accent-color:#111"> Tableau final P100 M</label><label style="display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1.5px solid #111;font:500 14px/1.3 'IBM Plex Mono',monospace;cursor:pointer"><input type="checkbox" style="width:20px;height:20px;accent-color:#111"> Tableau final P25 D</label><label style="display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1.5px solid #111;font:500 14px/1.3 'IBM Plex Mono',monospace;cursor:pointer"><input type="checkbox" checked style="width:20px;height:20px;accent-color:#111"> Feuilles de poule A à D (P100 M)</label><label style="display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1.5px solid #111;font:500 14px/1.3 'IBM Plex Mono',monospace;cursor:pointer"><input type="checkbox" checked style="width:20px;height:20px;accent-color:#111"> Ordre de jeu de l'après-midi</label><label style="display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1.5px solid #111;font:500 14px/1.3 'IBM Plex Mono',monospace;cursor:pointer"><input type="checkbox" style="width:20px;height:20px;accent-color:#111"> Liste des paires et licences</label><div style="margin-top:14px;display:flex;flex-direction:column;gap:10px"><span style="font:600 12px/1 'IBM Plex Mono',monospace;color:#555;text-transform:uppercase">Format</span><dc-import name="PJ-Onglets" items="{{ formats }}" active="A4" hint-size="100%,52px"></dc-import><dc-import name="PJ-Onglets" items="{{ orient }}" active="Portrait" hint-size="100%,52px"></dc-import></div><div style="margin-top:auto;display:flex;flex-direction:column;gap:10px"><dc-import name="PJ-Bouton" label="Imprimer 6 pages" variant="noir" fleche="{{ true }}" hint-size="100%,52px"></dc-import><dc-import name="PJ-Bouton" label="Télécharger le PDF" variant="contour" hint-size="100%,52px"></dc-import></div></div><div style="background:#D9D6CF;display:flex;align-items:flex-start;justify-content:center;padding:28px;min-width:0"><div style="width:520px;height:690px;background:#fff;box-shadow:0 10px 30px rgba(0,0,0,.15);padding:28px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px"><div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:4px solid #111;padding-bottom:10px"><span style="font:400 40px/0.9 'Anton',sans-serif">FEUILLE DE POULE</span><span style="font:600 11px/1.4 'IBM Plex Mono',monospace;color:#555">PAGE 2 / 6</span></div><span style="font:500 11px/1.4 'IBM Plex Mono',monospace;color:#333">Open d'automne · Padel Club Lyon Gerland · samedi 17 octobre</span><dc-import name="PJ-Grille-Poule" titre="Poule A" info="P100 M · 2 qualifiés" hint-size="100%,230px"></dc-import><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:auto"><div style="border-top:1.5px solid #111;padding-top:6px;font:500 11px/1 'IBM Plex Mono',monospace;color:#555">SIGNATURE JA</div><div style="border-top:1.5px solid #111;padding-top:6px;font:500 11px/1 'IBM Plex Mono',monospace;color:#555">SIGNATURE ADJOINT</div></div></div></div></div></div>
+    </div>
+  </div>
+
+  <!-- 18 RAPPORT DU JA · PJA-64 -->
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <span style="font:600 14px/1 'IBM Plex Mono',monospace">18 · RAPPORT DU JA · PJA-64</span>
+    <div data-screen-label="18 Rapport du JA" style="flex:none;width:1440px;height:900px;background:#F2EFE8;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.15);display:grid;grid-template-columns:240px minmax(0,1fr);grid-template-rows:900px">
+      <dc-import name="PJ-Rail" active="Rapport" hint-size="240px,900px"></dc-import>
+      <div style="display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden"><div style="display:flex;justify-content:space-between;align-items:flex-end;padding:28px 32px 16px;border-bottom:4px solid #111;gap:24px"><div style="display:flex;flex-direction:column;gap:10px"><span style="font:600 13px/1 'IBM Plex Mono',monospace;color:#555">JULIEN MERCIER · JA N° 0482 731 · OPEN D'AUTOMNE</span><span style="font:400 112px/0.85 'Anton',sans-serif">RAPPORT</span></div></div><div style="flex:1;display:grid;grid-template-columns:minmax(0,1fr) 440px;min-height:0"><div style="padding:24px 32px;border-right:1.5px solid #111;display:flex;flex-direction:column;gap:12px;min-width:0"><span style="font:400 28px/1 'Anton',sans-serif">INCIDENTS</span><div style="display:grid;grid-template-columns:70px minmax(0,1fr);align-items:center;gap:12px;padding:6px 0;min-height:60px;border-bottom:1.5px solid #111"><span style="font:400 22px/1 'Anton',sans-serif">10:42</span><div style="display:flex;flex-direction:column;gap:4px"><span style="font:400 20px/1.2 'Anton',sans-serif;text-transform:uppercase">Retard de 25 min</span><span style="font:500 12px/1.4 'IBM Plex Mono',monospace;color:#333">Masson / Roche · arrivés après l'appel, match maintenu</span></div></div><div style="display:grid;grid-template-columns:70px minmax(0,1fr);align-items:center;gap:12px;padding:6px 0;min-height:60px;border-bottom:1.5px solid #111"><span style="font:400 22px/1 'Anton',sans-serif">12:02</span><div style="display:flex;flex-direction:column;gap:4px"><span style="font:400 20px/1.2 'Anton',sans-serif;text-transform:uppercase">Abandon</span><span style="font:500 12px/1.4 'IBM Plex Mono',monospace;color:#333">Mercier / Noël · blessure au poignet, set 3</span></div></div><div style="display:grid;grid-template-columns:70px minmax(0,1fr);align-items:center;gap:12px;padding:6px 0;min-height:60px;border-bottom:1.5px solid #111"><span style="font:400 22px/1 'Anton',sans-serif">14:15</span><div style="display:flex;flex-direction:column;gap:4px"><span style="font:400 20px/1.2 'Anton',sans-serif;text-transform:uppercase">Piste fermée</span><span style="font:500 12px/1.4 'IBM Plex Mono',monospace;color:#333">P4 · vitre à remplacer, matchs déplacés sur P2</span></div></div><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;border:1.5px solid #111;margin-top:8px"><div style="padding:12px 14px;display:flex;flex-direction:column;gap:6px;"><span style="font:600 12px/1 'IBM Plex Mono',monospace;color:#555;text-transform:uppercase">Forfaits non justifiés</span><span style="font:400 32px/1 'Anton',sans-serif">1</span></div><div style="padding:12px 14px;display:flex;flex-direction:column;gap:6px;border-left:1.5px solid #111"><span style="font:600 12px/1 'IBM Plex Mono',monospace;color:#555;text-transform:uppercase">Boîtes de balles</span><span style="font:400 32px/1 'Anton',sans-serif">21</span></div><div style="padding:12px 14px;display:flex;flex-direction:column;gap:6px;border-left:1.5px solid #111"><span style="font:600 12px/1 'IBM Plex Mono',monospace;color:#555;text-transform:uppercase">Avertissements</span><span style="font:400 32px/1 'Anton',sans-serif">0</span></div></div><dc-import name="PJ-Champ" label="Observations" value="Bonne tenue générale. Prévoir une 5e piste pour 26 paires." hint-size="100%,80px"></dc-import></div><div style="padding:24px 28px;display:flex;flex-direction:column;gap:12px"><span style="font:400 28px/1 'Anton',sans-serif">NOTE DE FRAIS</span><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:0;min-height:50px;border-bottom:1.5px solid #111"><span style="font:500 14px/1.4 'IBM Plex Mono',monospace;color:#111">Déplacement · 84 km × 0,35 €</span><span style="font:400 22px/1.2 'Anton',sans-serif;text-transform:uppercase">29,40 €</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:0;min-height:50px;border-bottom:1.5px solid #111"><span style="font:500 14px/1.4 'IBM Plex Mono',monospace;color:#111">Péage</span><span style="font:400 22px/1.2 'Anton',sans-serif;text-transform:uppercase">6,80 €</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:0;min-height:50px;border-bottom:1.5px solid #111"><span style="font:500 14px/1.4 'IBM Plex Mono',monospace;color:#111">Repas</span><span style="font:400 22px/1.2 'Anton',sans-serif;text-transform:uppercase">15,00 €</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:0;min-height:50px;border-bottom:1.5px solid #111"><span style="font:500 14px/1.4 'IBM Plex Mono',monospace;color:#111">Indemnité de journée</span><span style="font:400 22px/1.2 'Anton',sans-serif;text-transform:uppercase">60,00 €</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:0;min-height:60px;border-bottom:1.5px solid #111"><span style="font:400 26px/1.2 'Anton',sans-serif;text-transform:uppercase">TOTAL</span><span style="font:400 32px/1.2 'Anton',sans-serif;text-transform:uppercase">111,20 €</span></div><span style="font:500 12px/1.4 'IBM Plex Mono',monospace;color:#555">Versée par le club organisateur. Barème kilométrique FFT 2026-2027.</span><div style="margin-top:auto;display:flex;flex-direction:column;gap:10px"><dc-import name="PJ-Bouton" label="Générer le PDF signé" variant="noir" fleche="{{ true }}" hint-size="100%,52px"></dc-import><dc-import name="PJ-Bouton" label="Envoyer au club et à la ligue" variant="contour" hint-size="100%,52px"></dc-import></div></div></div></div>
+    </div>
+  </div>
+
+  <!-- 19 BILAN DU TOURNOI · PJA-92, PJA-40, PJA-89 -->
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <span style="font:600 14px/1 'IBM Plex Mono',monospace">19 · BILAN DU TOURNOI · PJA-92, PJA-40, PJA-89</span>
+    <div data-screen-label="19 Bilan" style="flex:none;width:1440px;height:900px;background:#F2EFE8;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.15);display:grid;grid-template-columns:240px minmax(0,1fr);grid-template-rows:900px">
+      <dc-import name="PJ-Rail" active="Rapport" hint-size="240px,900px"></dc-import>
+      <div style="display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden"><div style="display:flex;justify-content:space-between;align-items:flex-end;padding:28px 32px 16px;border-bottom:4px solid #111;gap:24px"><div style="display:flex;flex-direction:column;gap:10px"><span style="font:600 13px/1 'IBM Plex Mono',monospace;color:#555">OPEN D'AUTOMNE · TERMINÉ À 19:52</span><span style="font:400 112px/0.85 'Anton',sans-serif">BILAN</span></div><div style="display:flex;border:1.5px solid #111"><div style="padding:12px 18px;display:flex;flex-direction:column;gap:6px;"><span style="font:600 11px/1 'IBM Plex Mono',monospace;color:#555">DURÉE RÉELLE</span><span style="font:400 40px/1 'Anton',sans-serif">10H52</span></div><div style="padding:12px 18px;display:flex;flex-direction:column;gap:6px;border-left:1.5px solid #111"><span style="font:600 11px/1 'IBM Plex Mono',monospace;color:#555">PRÉVUE</span><span style="font:400 40px/1 'Anton',sans-serif">10H40</span></div><div style="padding:12px 18px;display:flex;flex-direction:column;gap:6px;border-left:1.5px solid #111"><span style="font:600 11px/1 'IBM Plex Mono',monospace;color:#555">MATCHS</span><span style="font:400 40px/1 'Anton',sans-serif">42</span></div><div style="padding:12px 18px;display:flex;flex-direction:column;gap:6px;border-left:1.5px solid #111"><span style="font:600 11px/1 'IBM Plex Mono',monospace;color:#555">ATTENTE MOY.</span><span style="font:400 40px/1 'Anton',sans-serif">48 MIN</span></div></div></div><div style="flex:1;display:grid;grid-template-columns:minmax(0,1fr) 420px;min-height:0"><div style="padding:24px 32px;border-right:1.5px solid #111;display:flex;flex-direction:column;gap:14px;min-width:0"><span style="font:400 28px/1 'Anton',sans-serif">MATCHS PAR HEURE</span><div style="display:flex"><span style="width:56px;text-align:center;font:600 12px/1 'IBM Plex Mono',monospace">3</span><span style="width:56px;text-align:center;font:600 12px/1 'IBM Plex Mono',monospace">4</span><span style="width:56px;text-align:center;font:600 12px/1 'IBM Plex Mono',monospace">4</span><span style="width:56px;text-align:center;font:600 12px/1 'IBM Plex Mono',monospace">5</span><span style="width:56px;text-align:center;font:600 12px/1 'IBM Plex Mono',monospace">4</span><span style="width:56px;text-align:center;font:600 12px/1 'IBM Plex Mono',monospace">4</span><span style="width:56px;text-align:center;font:600 12px/1 'IBM Plex Mono',monospace">5</span><span style="width:56px;text-align:center;font:600 12px/1 'IBM Plex Mono',monospace">4</span><span style="width:56px;text-align:center;font:600 12px/1 'IBM Plex Mono',monospace">3</span><span style="width:56px;text-align:center;font:600 12px/1 'IBM Plex Mono',monospace">4</span><span style="width:56px;text-align:center;font:600 12px/1 'IBM Plex Mono',monospace">2</span></div><svg role="img" aria-label="Matchs joués par heure, de 9 h à 19 h, entre 2 et 5 par heure" width="616" height="200" viewBox="0 0 616 200"><rect x="8" y="84" width="40" height="96" fill="#111"/><rect x="64" y="52" width="40" height="128" fill="#111"/><rect x="120" y="52" width="40" height="128" fill="#111"/><rect x="176" y="20" width="40" height="160" fill="oklch(0.5 0.14 245)"/><rect x="232" y="52" width="40" height="128" fill="#111"/><rect x="288" y="52" width="40" height="128" fill="#111"/><rect x="344" y="20" width="40" height="160" fill="oklch(0.5 0.14 245)"/><rect x="400" y="52" width="40" height="128" fill="#111"/><rect x="456" y="84" width="40" height="96" fill="#111"/><rect x="512" y="52" width="40" height="128" fill="#111"/><rect x="568" y="116" width="40" height="64" fill="#111"/><line x1="0" y1="180" x2="616" y2="180" stroke="#111" stroke-width="1.5"/></svg><div style="display:flex"><span style="width:56px;text-align:center;font:600 11px/1 'IBM Plex Mono',monospace;color:#555">9h</span><span style="width:56px;text-align:center;font:600 11px/1 'IBM Plex Mono',monospace;color:#555">10h</span><span style="width:56px;text-align:center;font:600 11px/1 'IBM Plex Mono',monospace;color:#555">11h</span><span style="width:56px;text-align:center;font:600 11px/1 'IBM Plex Mono',monospace;color:#555">12h</span><span style="width:56px;text-align:center;font:600 11px/1 'IBM Plex Mono',monospace;color:#555">13h</span><span style="width:56px;text-align:center;font:600 11px/1 'IBM Plex Mono',monospace;color:#555">14h</span><span style="width:56px;text-align:center;font:600 11px/1 'IBM Plex Mono',monospace;color:#555">15h</span><span style="width:56px;text-align:center;font:600 11px/1 'IBM Plex Mono',monospace;color:#555">16h</span><span style="width:56px;text-align:center;font:600 11px/1 'IBM Plex Mono',monospace;color:#555">17h</span><span style="width:56px;text-align:center;font:600 11px/1 'IBM Plex Mono',monospace;color:#555">18h</span><span style="width:56px;text-align:center;font:600 11px/1 'IBM Plex Mono',monospace;color:#555">19h</span></div><div style="margin-top:12px"><span style="font:400 28px/1 'Anton',sans-serif">DURÉE MOYENNE PAR FORMAT</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) 120px 120px;align-items:center;gap:12px;padding:0;min-height:48px;border-bottom:1.5px solid #111"><span style="font:500 14px/1.4 'IBM Plex Mono',monospace;color:#111">Format</span><span style="font:400 22px/1.2 'Anton',sans-serif;text-transform:uppercase">PRÉVUE</span><span style="font:400 22px/1.2 'Anton',sans-serif;text-transform:uppercase">RÉELLE</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) 120px 120px;align-items:center;gap:12px;padding:0;min-height:48px;border-bottom:1.5px solid #111"><span style="font:500 14px/1.4 'IBM Plex Mono',monospace;color:#111">2 sets + super tie-break (poules)</span><span style="font:400 22px/1.2 'Anton',sans-serif;text-transform:uppercase">55 MIN</span><span style="font:400 22px/1.2 'Anton',sans-serif;text-transform:uppercase">1H02</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) 120px 120px;align-items:center;gap:12px;padding:0;min-height:48px;border-bottom:1.5px solid #111"><span style="font:500 14px/1.4 'IBM Plex Mono',monospace;color:#111">2 sets + 3e set (tableau)</span><span style="font:400 22px/1.2 'Anton',sans-serif;text-transform:uppercase">1H15</span><span style="font:400 22px/1.2 'Anton',sans-serif;text-transform:uppercase">1H08</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) 120px 120px;align-items:center;gap:12px;padding:0;min-height:48px;border-bottom:1.5px solid #111"><span style="font:500 14px/1.4 'IBM Plex Mono',monospace;color:#111">1 set à 9 jeux (consolante)</span><span style="font:400 22px/1.2 'Anton',sans-serif;text-transform:uppercase">40 MIN</span><span style="font:400 22px/1.2 'Anton',sans-serif;text-transform:uppercase">38 MIN</span></div></div><div style="padding:24px 28px;display:flex;flex-direction:column;gap:6px"><span style="font:400 28px/1 'Anton',sans-serif">ATTENTE PAR PAIRE</span><span style="height:8px"></span><div style="display:grid;grid-template-columns:minmax(0,1fr) 70px;align-items:center;gap:12px;padding:6px 0;min-height:62px;border-bottom:1.5px solid #111"><div style="display:flex;flex-direction:column;gap:6px"><span style="font:400 20px/1.2 'Anton',sans-serif;text-transform:uppercase">Masson / Roche</span><dc-import name="PJ-Statut" status="retard" label="REPOS 18 MIN" hint-size="130px,28px"></dc-import></div><span style="font:400 24px/1.2 'Anton',sans-serif;text-transform:uppercase">2H40</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) 70px;align-items:center;gap:12px;padding:6px 0;min-height:62px;border-bottom:1.5px solid #111"><div style="display:flex;flex-direction:column;gap:6px"><span style="font:400 20px/1.2 'Anton',sans-serif;text-transform:uppercase">Picard / Roger</span></div><span style="font:400 24px/1.2 'Anton',sans-serif;text-transform:uppercase">2H05</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) 70px;align-items:center;gap:12px;padding:6px 0;min-height:62px;border-bottom:1.5px solid #111"><div style="display:flex;flex-direction:column;gap:6px"><span style="font:400 20px/1.2 'Anton',sans-serif;text-transform:uppercase">Leroy / Garcia</span></div><span style="font:400 24px/1.2 'Anton',sans-serif;text-transform:uppercase">1H50</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) 70px;align-items:center;gap:12px;padding:6px 0;min-height:62px;border-bottom:1.5px solid #111"><div style="display:flex;flex-direction:column;gap:6px"><span style="font:400 20px/1.2 'Anton',sans-serif;text-transform:uppercase">Hubert / Lemoine</span></div><span style="font:400 24px/1.2 'Anton',sans-serif;text-transform:uppercase">1H45</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) 70px;align-items:center;gap:12px;padding:6px 0;min-height:62px;border-bottom:1.5px solid #111"><div style="display:flex;flex-direction:column;gap:6px"><span style="font:400 20px/1.2 'Anton',sans-serif;text-transform:uppercase">Dupont / Martin</span></div><span style="font:400 24px/1.2 'Anton',sans-serif;text-transform:uppercase">1H20</span></div><span style="margin-top:12px;font:500 12px/1.5 'IBM Plex Mono',monospace;color:#333">Repos minimum FFT entre deux matchs : 30 min. Une alerte s'affiche dans le planning dès qu'il n'est pas tenu.</span></div></div></div>
+    </div>
+  </div>
+
+  <!-- 20 ESPACE CLUB · PJA-72 -->
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <span style="font:600 14px/1 'IBM Plex Mono',monospace">20 · ESPACE CLUB · PJA-72</span>
+    <div data-screen-label="20 Espace club" style="flex:none;width:1440px;height:900px;background:#F2EFE8;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.15);display:grid;grid-template-columns:240px minmax(0,1fr);grid-template-rows:900px">
+      <dc-import name="PJ-Rail" active="Club" hint-size="240px,900px"></dc-import>
+      <div style="display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden"><div style="display:flex;justify-content:space-between;align-items:flex-end;padding:28px 32px 16px;border-bottom:4px solid #111;gap:24px"><div style="display:flex;flex-direction:column;gap:10px"><span style="font:600 13px/1 'IBM Plex Mono',monospace;color:#555">PADEL CLUB LYON GERLAND · SAISON 2026-2027</span><span style="font:400 112px/0.85 'Anton',sans-serif">ESPACE CLUB</span></div><div style="display:flex;border:1.5px solid #111"><div style="padding:12px 18px;display:flex;flex-direction:column;gap:6px;"><span style="font:600 11px/1 'IBM Plex Mono',monospace;color:#555">TOURNOIS</span><span style="font:400 40px/1 'Anton',sans-serif">14</span></div><div style="padding:12px 18px;display:flex;flex-direction:column;gap:6px;border-left:1.5px solid #111"><span style="font:600 11px/1 'IBM Plex Mono',monospace;color:#555">JOUEURS</span><span style="font:400 40px/1 'Anton',sans-serif">412</span></div><div style="padding:12px 18px;display:flex;flex-direction:column;gap:6px;border-left:1.5px solid #111"><span style="font:600 11px/1 'IBM Plex Mono',monospace;color:#555">REMPLISSAGE</span><span style="font:400 40px/1 'Anton',sans-serif">87 %</span></div><div style="padding:12px 18px;display:flex;flex-direction:column;gap:6px;border-left:1.5px solid #111"><span style="font:600 11px/1 'IBM Plex Mono',monospace;color:#555">INSCRIPTIONS</span><span style="font:400 40px/1 'Anton',sans-serif">9 860 €</span></div></div></div><div style="flex:1;display:grid;grid-template-columns:minmax(0,1fr) 400px;min-height:0"><div style="padding:24px 32px;border-right:1.5px solid #111;display:flex;flex-direction:column;gap:14px;min-width:0"><span style="font:400 28px/1 'Anton',sans-serif">CALENDRIER</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:16px"><dc-import name="PJ-Carte-Tournoi" jour="17" mois="Oct." titre="Open d'automne" club="Padel Club Lyon Gerland" epreuves="P100 M · P25 D" places="" est-complet="{{ true }}" hint-size="100%,110px"></dc-import><dc-import name="PJ-Carte-Tournoi" jour="7" mois="Nov." titre="Tournoi de la Toussaint" club="Padel Club Lyon Gerland" epreuves="P250 M · P100 X" places="6 places" hint-size="100%,110px"></dc-import><dc-import name="PJ-Carte-Tournoi" jour="28" mois="Nov." titre="Nocturne Club" club="Padel Club Lyon Gerland" epreuves="P25 M · P25 D" places="11 places" hint-size="100%,110px"></dc-import><dc-import name="PJ-Carte-Tournoi" jour="13" mois="Déc." titre="Open de Noël" club="Padel Club Lyon Gerland" epreuves="P500 M" places="Inscriptions le 15.11" hint-size="100%,110px"></dc-import></div><dc-import name="PJ-Bouton" label="Nouveau tournoi" variant="noir" fleche="{{ true }}" hint-size="260px,52px"></dc-import></div><div style="padding:24px 28px;display:flex;flex-direction:column;gap:14px"><span style="font:400 28px/1 'Anton',sans-serif">PAGE PUBLIQUE DU CLUB</span><div style="background:#fff;border:1.5px solid #111;padding:14px;display:flex;flex-direction:column;gap:6px"><span style="font:600 15px/1.4 'IBM Plex Mono',monospace;color:oklch(0.45 0.14 245)">padelja.fr/c/plg-padel</span><span style="font:500 12px/1.4 'IBM Plex Mono',monospace;color:#555">4 tournois à venir · 2 812 visites en octobre</span></div><dc-import name="PJ-Bouton" label="Copier le lien" variant="contour" hint-size="100%,52px"></dc-import><dc-import name="PJ-Bouton" label="Intégrer sur le site du club" variant="discret" hint-size="100%,52px"></dc-import><div style="margin-top:auto;display:flex;flex-direction:column;gap:6px"><span style="font:600 12px/1 'IBM Plex Mono',monospace;color:#555;text-transform:uppercase">Pistes</span><span style="font:500 13px/1.4 'IBM Plex Mono',monospace;color:#111">4 pistes · 3 indoor · 1 extérieure (fermée)</span><span style="font:600 12px/1 'IBM Plex Mono',monospace;color:#555;text-transform:uppercase">Équipe</span><span style="font:500 13px/1.4 'IBM Plex Mono',monospace;color:#111">1 admin · 1 JAP · 2 adjoints</span></div></div></div></div>
+    </div>
+  </div>
+
+  <!-- 21 ABONNEMENT ET FACTURES · PJA-70 -->
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <span style="font:600 14px/1 'IBM Plex Mono',monospace">21 · ABONNEMENT ET FACTURES · PJA-70</span>
+    <div data-screen-label="21 Abonnement" style="flex:none;width:1440px;height:900px;background:#F2EFE8;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.15);display:grid;grid-template-columns:240px minmax(0,1fr);grid-template-rows:900px">
+      <dc-import name="PJ-Rail" active="Club" hint-size="240px,900px"></dc-import>
+      <div style="display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden"><div style="display:flex;justify-content:space-between;align-items:flex-end;padding:28px 32px 16px;border-bottom:4px solid #111;gap:24px"><div style="display:flex;flex-direction:column;gap:10px"><span style="font:600 13px/1 'IBM Plex Mono',monospace;color:#555">PADEL CLUB LYON GERLAND · FACTURATION</span><span style="font:400 112px/0.85 'Anton',sans-serif">ABONNEMENT</span></div></div><div style="flex:1;display:grid;grid-template-columns:minmax(0,1fr) 420px;min-height:0"><div style="padding:24px 32px;border-right:1.5px solid #111;display:grid;grid-template-columns:1fr 1fr;gap:20px;align-content:start"><div style="border:1.5px solid #111;background:#fff;padding:20px;display:flex;flex-direction:column;gap:10px"><span style="font:600 12px/1 'IBM Plex Mono',monospace;color:#555;text-transform:uppercase">Formule actuelle</span><span style="font:400 44px/1 'Anton',sans-serif">GRATUIT</span><span style="font:500 13px/1.4 'IBM Plex Mono',monospace;color:#333">Commission de 1,50 € par inscription payée en ligne</span><div style="padding:9px 0;border-top:1.5px solid currentColor;font:500 14px/1.3 'IBM Plex Mono',monospace">Tournois illimités</div><div style="padding:9px 0;border-top:1.5px solid currentColor;font:500 14px/1.3 'IBM Plex Mono',monospace">Page publique et écran TV</div><div style="padding:9px 0;border-top:1.5px solid currentColor;font:500 14px/1.3 'IBM Plex Mono',monospace">1 JAP + adjoints</div></div><div style="background:oklch(0.5 0.14 245);color:#fff;padding:20px;display:flex;flex-direction:column;gap:10px"><span style="font:600 12px/1 'IBM Plex Mono',monospace">RECOMMANDÉ AU-DELÀ DE 3 TOURNOIS PAR MOIS</span><span style="font:400 44px/1 'Anton',sans-serif">CLUB PRO · 39 € / MOIS</span><span style="font:500 13px/1.4 'IBM Plex Mono',monospace">Commission réduite à 0,50 €</span><div style="padding:9px 0;border-top:1.5px solid currentColor;font:500 14px/1.3 'IBM Plex Mono',monospace">TV multi-canaux et sponsors</div><div style="padding:9px 0;border-top:1.5px solid currentColor;font:500 14px/1.3 'IBM Plex Mono',monospace">Couleurs et logo du club partout</div><div style="padding:9px 0;border-top:1.5px solid currentColor;font:500 14px/1.3 'IBM Plex Mono',monospace">Statistiques du club</div><div style="padding:9px 0;border-top:1.5px solid currentColor;font:500 14px/1.3 'IBM Plex Mono',monospace">Factures électroniques (Factur-X)</div><div style="margin-top:8px"><button type="button" style="width:100%;height:52px;border:none;background:#fff;color:#111;font:400 20px/1 'Anton',sans-serif;cursor:pointer">PASSER À CLUB PRO →</button></div></div></div><div style="padding:24px 28px;display:flex;flex-direction:column;gap:12px"><span style="font:400 28px/1 'Anton',sans-serif">FACTURES</span><div style="display:grid;grid-template-columns:minmax(0,1fr) 80px 60px;align-items:center;gap:12px;padding:4px 0;min-height:58px;border-bottom:1.5px solid #111"><div style="display:flex;flex-direction:column;gap:4px"><span style="font:400 18px/1.2 'Anton',sans-serif;text-transform:uppercase">F-2026-0011</span><span style="font:500 12px/1.4 'IBM Plex Mono',monospace;color:#555">01.10.2026</span></div><span style="font:400 20px/1.2 'Anton',sans-serif;text-transform:uppercase">12,00 €</span><a href="#" style="font:600 12px/1 'IBM Plex Mono',monospace">PDF</a></div><div style="display:grid;grid-template-columns:minmax(0,1fr) 80px 60px;align-items:center;gap:12px;padding:4px 0;min-height:58px;border-bottom:1.5px solid #111"><div style="display:flex;flex-direction:column;gap:4px"><span style="font:400 18px/1.2 'Anton',sans-serif;text-transform:uppercase">F-2026-0009</span><span style="font:500 12px/1.4 'IBM Plex Mono',monospace;color:#555">01.09.2026</span></div><span style="font:400 20px/1.2 'Anton',sans-serif;text-transform:uppercase">18,50 €</span><a href="#" style="font:600 12px/1 'IBM Plex Mono',monospace">PDF</a></div><div style="display:grid;grid-template-columns:minmax(0,1fr) 80px 60px;align-items:center;gap:12px;padding:4px 0;min-height:58px;border-bottom:1.5px solid #111"><div style="display:flex;flex-direction:column;gap:4px"><span style="font:400 18px/1.2 'Anton',sans-serif;text-transform:uppercase">F-2026-0007</span><span style="font:500 12px/1.4 'IBM Plex Mono',monospace;color:#555">01.08.2026</span></div><span style="font:400 20px/1.2 'Anton',sans-serif;text-transform:uppercase">4,50 €</span><a href="#" style="font:600 12px/1 'IBM Plex Mono',monospace">PDF</a></div><span style="font:500 12px/1.4 'IBM Plex Mono',monospace;color:#555">Commissions du mois facturées le 1er. Format Factur-X, prêt pour l'obligation de facture électronique de 2027.</span><div style="margin-top:auto;display:flex;flex-direction:column;gap:6px"><span style="font:600 12px/1 'IBM Plex Mono',monospace;color:#555;text-transform:uppercase">Moyen de paiement</span><span style="font:500 13px/1.4 'IBM Plex Mono',monospace;color:#111">Prélèvement SEPA · FR76 •••• 4417</span></div></div></div></div>
+    </div>
+  </div>
+
+  <!-- 22 SITE VITRINE · PJA-66 -->
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <span style="font:600 14px/1 'IBM Plex Mono',monospace">22 · SITE VITRINE · PJA-66</span>
+    <div data-screen-label="22 Site vitrine" style="flex:none;width:1440px;height:900px;background:#F2EFE8;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.15);display:flex;flex-direction:column">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:22px 48px;border-bottom:4px solid #111"><span style="font:400 34px/1 'Anton',sans-serif">PADEL JA</span><nav style="display:flex;gap:32px;font:600 14px/1 'IBM Plex Mono',monospace"><a href="#" style="color:#111">Pour les JAP</a><a href="#" style="color:#111">Clubs</a><a href="#" style="color:#111">Outils gratuits</a><a href="#" style="color:#111">Tarifs</a><a href="#" style="color:#111">Connexion</a></nav></div><div style="display:grid;grid-template-columns:minmax(0,1fr) 520px;flex:1;min-height:0"><div style="background:oklch(0.5 0.14 245);color:#fff;padding:48px;display:flex;flex-direction:column;justify-content:space-between"><span style="font:600 13px/1 'IBM Plex Mono',monospace">POUR LES JUGES-ARBITRES ET LES CLUBS DE PADEL</span><span style="font:400 104px/0.88 'Anton',sans-serif">TON TOURNOI,<br>DE L'IMPORT MOJA<br>AU CLASSEMENT.</span><div style="display:flex;gap:16px;align-items:center"><a href="#" style="display:inline-flex;align-items:center;height:56px;padding:0 26px;background:#fff;color:#111;text-decoration:none;font:400 22px/1 'Anton',sans-serif">CRÉER UN TOURNOI GRATUIT →</a><a href="#" style="color:#fff;font:600 14px/1 'IBM Plex Mono',monospace">Voir une démo de 2 min</a></div></div><div style="display:flex;flex-direction:column"><div style="flex:1;padding:24px 32px;border-bottom:1.5px solid #111;display:flex;flex-direction:column;gap:8px;justify-content:center"><span style="font:400 34px/1 'Anton',sans-serif">IMPORT ET EXPORT MOJA</span><span style="font:500 14px/1.5 'IBM Plex Mono',monospace;color:#333">Les paires arrivent de MOJA, le classement final y retourne sans ressaisie.</span></div><div style="flex:1;padding:24px 32px;border-bottom:1.5px solid #111;display:flex;flex-direction:column;gap:8px;justify-content:center"><span style="font:400 34px/1 'Anton',sans-serif">PLANNING DES PISTES</span><span style="font:500 14px/1.5 'IBM Plex Mono',monospace;color:#333">Grille pistes × heures, retards absorbés, convocations renvoyées en un geste.</span></div><div style="flex:1;padding:24px 32px;border-bottom:1.5px solid #111;display:flex;flex-direction:column;gap:8px;justify-content:center"><span style="font:400 34px/1 'Anton',sans-serif">MARCHE HORS LIGNE</span><span style="font:500 14px/1.5 'IBM Plex Mono',monospace;color:#333">Les scores se saisissent même sans réseau et se synchronisent tout seuls.</span></div><div style="padding:22px 32px;background:#111;color:#fff;display:flex;justify-content:space-between;align-items:center"><span style="font:400 24px/1 'Anton',sans-serif">OUTILS GRATUITS SANS COMPTE</span><a href="#" style="color:#fff;font:600 13px/1 'IBM Plex Mono',monospace">Calculateur de tableau →</a></div></div></div>
+    </div>
+  </div>
+
+  <!-- 23 OUTIL GRATUIT · CALCULATEUR · PJA-66, PJA-95 -->
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <span style="font:600 14px/1 'IBM Plex Mono',monospace">23 · OUTIL GRATUIT · CALCULATEUR · PJA-66, PJA-95</span>
+    <div data-screen-label="23 Calculateur" style="flex:none;width:1440px;height:900px;background:#F2EFE8;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.15);display:flex;flex-direction:column">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:22px 48px;border-bottom:4px solid #111"><span style="font:400 34px/1 'Anton',sans-serif">PADEL JA</span><nav style="display:flex;gap:32px;font:600 14px/1 'IBM Plex Mono',monospace"><a href="#" style="color:#111">Pour les JAP</a><a href="#" style="color:#111">Clubs</a><a href="#" style="color:#111">Outils gratuits</a><a href="#" style="color:#111">Tarifs</a><a href="#" style="color:#111">Connexion</a></nav></div><div style="flex:1;display:grid;grid-template-columns:minmax(0,1fr) 600px;min-height:0"><div style="padding:32px 48px;border-right:1.5px solid #111;display:flex;flex-direction:column;gap:16px"><span style="font:400 72px/0.9 'Anton',sans-serif">CALCULATEUR<br>DE TABLEAU</span><span style="font:500 14px/1.4 'IBM Plex Mono',monospace;color:#333">Outil gratuit, sans compte. Indique tes contraintes, on propose le format FFT qui tient dans la journée.</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:16px"><dc-import name="PJ-Champ" label="Nombre de paires" value="14" hint-size="100%,80px"></dc-import><dc-import name="PJ-Champ" label="Pistes" value="4" hint-size="100%,80px"></dc-import><dc-import name="PJ-Champ" label="Début" value="09:00" hint-size="100%,80px"></dc-import><dc-import name="PJ-Champ" label="Fin au plus tard" value="19:00" hint-size="100%,80px"></dc-import></div><span style="font:600 12px/1 'IBM Plex Mono',monospace;color:#555;text-transform:uppercase">Format de match</span><dc-import name="PJ-Onglets" items="{{ formatsMatch }}" active="2 sets + STB" hint-size="100%,52px"></dc-import><dc-import name="PJ-Bouton" label="Calculer" variant="noir" fleche="{{ true }}" hint-size="220px,52px"></dc-import></div><div style="padding:32px 40px;display:flex;flex-direction:column;gap:14px"><div style="background:oklch(0.5 0.14 245);color:#fff;padding:20px;display:flex;flex-direction:column;gap:8px"><span style="font:600 12px/1 'IBM Plex Mono',monospace">FORMAT CONSEILLÉ</span><span style="font:400 40px/1.05 'Anton',sans-serif">2 POULES DE 4 + 2 POULES DE 3, PUIS QUARTS</span><span style="font:500 13px/1.4 'IBM Plex Mono',monospace">28 matchs · fin estimée 18:20 · marge 40 min</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) 90px 90px;align-items:center;gap:12px;padding:0;min-height:48px;border-bottom:1.5px solid #111"><span style="font:500 14px/1.4 'IBM Plex Mono',monospace;color:#111">Alternative</span><span style="font:400 22px/1.2 'Anton',sans-serif;text-transform:uppercase">MATCHS</span><span style="font:400 22px/1.2 'Anton',sans-serif;text-transform:uppercase">FIN</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) 90px 90px;align-items:center;gap:12px;padding:0;min-height:48px;border-bottom:1.5px solid #111"><span style="font:500 14px/1.4 'IBM Plex Mono',monospace;color:#111">Tableau à élimination directe + consolante</span><span style="font:400 22px/1.2 'Anton',sans-serif;text-transform:uppercase">21</span><span style="font:400 22px/1.2 'Anton',sans-serif;text-transform:uppercase">16:50</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) 90px 90px;align-items:center;gap:12px;padding:0;min-height:48px;border-bottom:1.5px solid #111"><span style="font:500 14px/1.4 'IBM Plex Mono',monospace;color:#111">4 poules + tableau final (TMC)</span><span style="font:400 22px/1.2 'Anton',sans-serif;text-transform:uppercase">34</span><span style="font:400 22px/1.2 'Anton',sans-serif;text-transform:uppercase">19:40</span></div><span style="font:600 12px/1.4 'IBM Plex Mono',monospace;color:oklch(0.5 0.17 40)">Le 3e choix dépasse l'heure de fin : il faudrait 5 pistes ou des sets à 9 jeux.</span><div style="margin-top:auto;background:#fff;border:1.5px solid #111;padding:16px;display:flex;justify-content:space-between;align-items:center;gap:16px"><span style="font:400 22px/1.15 'Anton',sans-serif">CRÉER CE TOURNOI AVEC CE FORMAT</span><dc-import name="PJ-Bouton" label="Créer un compte" variant="bleu" fleche="{{ true }}" hint-size="220px,52px"></dc-import></div></div></div>
+    </div>
+  </div>
+
+
+  <!-- 24 PERSONNALISATION DU TOURNOI · PJA-71, PJA-99 -->
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <span style="font:600 14px/1 'IBM Plex Mono',monospace">24 · PERSONNALISATION DU TOURNOI · PJA-71, PJA-99</span>
+    <div data-screen-label="24 Personnalisation" style="flex:none;width:1440px;height:900px;background:#F2EFE8;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.15);display:grid;grid-template-columns:240px minmax(0,1fr);grid-template-rows:900px">
+      <dc-import name="PJ-Rail" active="Personnalisation" hint-size="240px,900px"></dc-import>
+      <div style="display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden"><div style="display:flex;justify-content:space-between;align-items:flex-end;padding:28px 32px 16px;border-bottom:4px solid #111;gap:24px"><div style="display:flex;flex-direction:column;gap:10px"><span style="font:600 13px/1 'IBM Plex Mono',monospace;color:#555">LOGO, COULEURS, ÉCRANS TV ET SPONSORS · OPEN D'AUTOMNE</span><span style="font:400 112px/0.85 'Anton',sans-serif">PERSONNALISER</span></div></div><div style="flex:1;display:grid;grid-template-columns:minmax(0,1fr) 580px;min-height:0"><div style="padding:22px 32px;border-right:1.5px solid #111;display:grid;grid-template-columns:1fr 1fr;gap:20px 28px;align-content:start;min-width:0"><div style="display:flex;flex-direction:column;gap:18px"><span style="font:400 28px/1 'Anton',sans-serif">IDENTITÉ</span><dc-import name="PJ-Depot-Fichier" label="Logo affiché" etat="charge" fichier="logo-plg.svg" sigle="PLG" couleur="{{ teinte }}" hint-size="100%,124px"></dc-import><dc-import name="PJ-Nuancier" label="Couleur du tournoi" valeur="{{ teinte }}" on-pick="{{ pickTeinte }}" hint-size="100%,110px"></dc-import><dc-import name="PJ-Champ" label="Nom affiché à l'écran" value="Open d'automne" hint-size="100%,80px"></dc-import><dc-import name="PJ-Depot-Fichier" label="Image de fond (facultatif)" etat="vide" aide="JPG 1920 × 1080 · assombrie à 70 %" hint-size="100%,124px"></dc-import></div><div style="display:flex;flex-direction:column;gap:8px"><span style="font:400 28px/1 'Anton',sans-serif">ÉCRAN TV</span><span style="font:600 12px/1 'IBM Plex Mono',monospace;color:#555;text-transform:uppercase">Écrans en rotation</span><label style="display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1.5px solid #111;font:500 14px/1.3 'IBM Plex Mono',monospace;cursor:pointer"><input type="checkbox" checked style="width:20px;height:20px;accent-color:#111"> <span style="flex:1">En jeu et à venir</span><span style="font:600 12px/1.4 'IBM Plex Mono',monospace;color:#555">15 S</span></label><label style="display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1.5px solid #111;font:500 14px/1.3 'IBM Plex Mono',monospace;cursor:pointer"><input type="checkbox" checked style="width:20px;height:20px;accent-color:#111"> <span style="flex:1">Classements des poules</span><span style="font:600 12px/1.4 'IBM Plex Mono',monospace;color:#555">15 S</span></label><label style="display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1.5px solid #111;font:500 14px/1.3 'IBM Plex Mono',monospace;cursor:pointer"><input type="checkbox" checked style="width:20px;height:20px;accent-color:#111"> <span style="flex:1">Tableau final</span><span style="font:600 12px/1.4 'IBM Plex Mono',monospace;color:#555">20 S</span></label><label style="display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1.5px solid #111;font:500 14px/1.3 'IBM Plex Mono',monospace;cursor:pointer"><input type="checkbox" checked style="width:20px;height:20px;accent-color:#111"> <span style="flex:1">Sponsors</span><span style="font:600 12px/1.4 'IBM Plex Mono',monospace;color:#555">8 S</span></label><label style="display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1.5px solid #111;font:500 14px/1.3 'IBM Plex Mono',monospace;cursor:pointer"><input type="checkbox" style="width:20px;height:20px;accent-color:#111"> <span style="flex:1">Tirage au sort en direct</span></label><div style="height:6px"></div><dc-import name="PJ-Champ" label="Message défilant" value="Buvette ouverte jusqu'à 22h · Remise des prix à 19:30" hint-size="100%,80px"></dc-import><div style="height:6px"></div><span style="font:600 12px/1 'IBM Plex Mono',monospace;color:#555;text-transform:uppercase">Sponsors</span><div style="display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 0;border-bottom:1.5px solid #111"><dc-import name="PJ-Logo-Club" sigle="BR" nom="Brasserie du Rhône" couleur="#111111" taille="{{ 44 }}" hint-size="44px,44px"></dc-import><span style="font:400 18px/1.2 'Anton',sans-serif;text-transform:uppercase">Brasserie du Rhône</span><button type="button" style="border:none;background:transparent;font:600 12px/1 'IBM Plex Mono',monospace;text-decoration:underline;cursor:pointer">Retirer</button></div><div style="display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 0;border-bottom:1.5px solid #111"><dc-import name="PJ-Logo-Club" sigle="IP" nom="Intersport Gerland" couleur="#111111" taille="{{ 44 }}" hint-size="44px,44px"></dc-import><span style="font:400 18px/1.2 'Anton',sans-serif;text-transform:uppercase">Intersport Gerland</span><button type="button" style="border:none;background:transparent;font:600 12px/1 'IBM Plex Mono',monospace;text-decoration:underline;cursor:pointer">Retirer</button></div><button type="button" style="align-self:flex-start;margin-top:4px;border:none;background:transparent;font:600 13px/1 'IBM Plex Mono',monospace;text-decoration:underline;cursor:pointer">+ Ajouter un sponsor</button></div></div><div style="padding:22px 28px;display:flex;flex-direction:column;gap:14px;background:#D9D6CF"><span style="font:400 28px/1 'Anton',sans-serif">APERÇU EN DIRECT</span><div style="width:524px;height:295px;overflow:hidden;border:6px solid #111;background:#F2EFE8"><div style="width:1280px;height:720px;transform:scale(0.40);transform-origin:0 0;display:flex;flex-direction:column"><dc-import name="PJ-Entete-TV" couleur="{{ teinte }}" sigle="PLG" tournoi="Open d'automne" club="Padel Club Lyon Gerland" info="En jeu · 15:42" hint-size="100%,92px"></dc-import><div style="flex:1;display:grid;grid-template-columns:1fr 1fr"><div style="background:{{ teinte }};padding:8px 32px"><dc-import name="PJ-Piste-TV" couleur="{{ teinte }}" n="1" a="Marchand / Rey" b="Colin / Vidal" sa="4" sb="3" hint-size="100%,118px"></dc-import><dc-import name="PJ-Piste-TV" couleur="{{ teinte }}" n="2" a="Roux / Lambert" b="Faure / Girard" sa="6 3 5" sb="4 6 4" hint-size="100%,118px"></dc-import><dc-import name="PJ-Piste-TV" couleur="{{ teinte }}" n="4" a="Leroy / Garcia" b="Mercier / Noël" sa="2 6 3" sb="6 4 1" hint-size="100%,118px"></dc-import></div><div style="padding:8px 32px"><span style="display:block;font:400 72px/1 'Anton',sans-serif;padding:10px 0;border-bottom:4px solid #111">ENSUITE</span><dc-import name="PJ-Suivant-TV" t="11:40" p="P3" ev="P100 M · Poule D" a="Guerin / Boyer" b="Simon / Laurent" hint-size="100%,86px"></dc-import><dc-import name="PJ-Suivant-TV" t="11:55" p="P4" ev="P25 D · Poule B" a="Masson / Roche" b="Hubert / Lemoine" hint-size="100%,86px"></dc-import></div></div><div style="height:52px;background:#111;color:#fff;display:flex;align-items:center;padding:0 32px;font:600 20px/1 'IBM Plex Mono',monospace;white-space:nowrap;overflow:hidden">BUVETTE OUVERTE JUSQU'À 22H · REMISE DES PRIX À 19:30</div></div></div><span style="font:500 12px/1.4 'IBM Plex Mono',monospace;color:#333">Clique une couleur à gauche : l'aperçu suit. Le texte reste blanc sur la couleur choisie, en-tête comme pistes.</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:auto"><dc-import name="PJ-Bouton" label="Ouvrir sur la TV" variant="contour" hint-size="100%,52px"></dc-import><dc-import name="PJ-Bouton" label="Enregistrer" variant="noir" fleche="{{ true }}" hint-size="100%,52px"></dc-import></div><label style="display:flex;gap:10px;align-items:center;font:500 13px/1.3 'IBM Plex Mono',monospace"><input type="checkbox" checked style="width:18px;height:18px;accent-color:#111"> Appliquer aussi à la page publique et aux convocations</label></div></div></div>
+    </div>
+  </div>
+
+  <!-- 25 IDENTITÉ DU CLUB · PJA-99, PJA-71 -->
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <span style="font:600 14px/1 'IBM Plex Mono',monospace">25 · IDENTITÉ DU CLUB · PJA-99, PJA-71</span>
+    <div data-screen-label="25 Identite club" style="flex:none;width:1440px;height:900px;background:#F2EFE8;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.15);display:grid;grid-template-columns:240px minmax(0,1fr);grid-template-rows:900px">
+      <dc-import name="PJ-Rail" active="Club" hint-size="240px,900px"></dc-import>
+      <div style="display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden"><div style="display:flex;justify-content:space-between;align-items:flex-end;padding:28px 32px 16px;border-bottom:4px solid #111;gap:24px"><div style="display:flex;flex-direction:column;gap:10px"><span style="font:600 13px/1 'IBM Plex Mono',monospace;color:#555">PADEL CLUB LYON GERLAND · RÉGLAGES PAR DÉFAUT DE TOUS LES TOURNOIS</span><span style="font:400 112px/0.85 'Anton',sans-serif">IDENTITÉ</span></div><dc-import name="PJ-Statut" status="direct" label="CLUB PRO" hint-size="90px,28px"></dc-import></div><div style="flex:1;display:grid;grid-template-columns:minmax(0,1fr) 520px;min-height:0"><div style="padding:22px 32px;border-right:1.5px solid #111;display:flex;flex-direction:column;gap:16px;min-width:0"><span style="font:400 28px/1 'Anton',sans-serif">LOGO ET COULEURS DU CLUB</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:16px"><div style="background:#fff;border:1.5px solid #111;height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px"><dc-import name="PJ-Logo-Club" sigle="PLG" couleur="oklch(0.42 0.11 160)" taille="{{ 80 }}" hint-size="80px,80px"></dc-import><span style="font:600 11px/1.4 'IBM Plex Mono',monospace;color:#555">Sur fond clair</span></div><div style="background:oklch(0.42 0.11 160);height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px"><dc-import name="PJ-Logo-Club" sigle="PLG" inverse="{{ true }}" taille="{{ 80 }}" hint-size="80px,80px"></dc-import><span style="font:600 11px/1 'IBM Plex Mono',monospace;color:#fff">Sur fond couleur</span></div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:16px"><dc-import name="PJ-Depot-Fichier" label="Logo, version claire" etat="charge" fichier="logo-plg.svg" sigle="PLG" hint-size="100%,124px"></dc-import><dc-import name="PJ-Depot-Fichier" label="Logo, version blanche" etat="vide" aide="Pour les fonds de couleur" hint-size="100%,124px"></dc-import></div><dc-import name="PJ-Nuancier" label="Couleur du club" valeur="oklch(0.42 0.11 160)" hint-size="100%,110px"></dc-import><label style="display:flex;gap:12px;align-items:center;padding-top:6px;font:500 14px/1.3 'IBM Plex Mono',monospace"><input type="checkbox" checked style="width:20px;height:20px;accent-color:#111"> Utiliser ces réglages par défaut pour chaque nouveau tournoi</label></div><div style="padding:22px 28px;display:flex;flex-direction:column;gap:14px"><span style="font:400 28px/1 'Anton',sans-serif">MARQUE BLANCHE · CLUB PRO</span><dc-import name="PJ-Champ" label="Adresse des pages publiques" value="tournois.plg-padel.fr" hint="Enregistrement CNAME vérifié · certificat actif" hint-size="100%,100px"></dc-import><dc-import name="PJ-Champ" label="Expéditeur des convocations" value="Padel Club Lyon Gerland" hint-size="100%,80px"></dc-import><label style="display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1.5px solid #111;font:500 14px/1.3 'IBM Plex Mono',monospace;cursor:pointer"><input type="checkbox" checked style="width:20px;height:20px;accent-color:#111"> <span style="flex:1">Masquer la mention « Padel JA » sur la TV</span></label><label style="display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1.5px solid #111;font:500 14px/1.3 'IBM Plex Mono',monospace;cursor:pointer"><input type="checkbox" style="width:20px;height:20px;accent-color:#111"> <span style="flex:1">Masquer la mention sur la page publique</span></label><div style="margin-top:auto;display:flex;flex-direction:column;gap:6px"><span style="font:600 12px/1 'IBM Plex Mono',monospace;color:#555;text-transform:uppercase">Aperçu de l'en-tête TV</span><div style="width:100%;overflow:hidden;height:46px"><div style="width:1256px;transform:scale(0.5);transform-origin:0 0"><dc-import name="PJ-Entete-TV" couleur="oklch(0.42 0.11 160)" sigle="PLG" tournoi="Tournoi de la Toussaint" club="Padel Club Lyon Gerland" info="Canal 1 · 09:12" hint-size="100%,92px"></dc-import></div></div><dc-import name="PJ-Bouton" label="Enregistrer" variant="noir" fleche="{{ true }}" hint-size="100%,52px"></dc-import></div></div></div></div>
+    </div>
+  </div>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = { teinte: 'oklch(0.42 0.11 160)' };
+  componentDidMount() { const t = () => window.PADEL ? this.forceUpdate() : setTimeout(t, 50); t(); }
+
+  valsSuite() {
+    const M = (ev, a, b) => ({ ev, a, b, isMatch: true, isMoved: false, isLive: false, isOff: false, isFree: false });
+    const L = (a, b) => ({ a, b, isMatch: false, isMoved: false, isLive: true, isOff: false, isFree: false });
+    const MV = (from, a, b) => ({ from, a, b, isMatch: false, isMoved: true, isLive: false, isOff: false, isFree: false });
+    const OFF = { isMatch: false, isMoved: false, isLive: false, isOff: true, isFree: false };
+    const FREE = { isMatch: false, isMoved: false, isLive: false, isOff: false, isFree: true };
+    const steps = ['Infos et épreuves','Pistes et horaires','Format','Inscriptions'].map((l, i) => ({ n: String(i + 1).padStart(2, '0'), l: l.toUpperCase(), on: i === 0, off: i !== 0 }));
+    return {
+      steps,
+      epreuvesInfo: [
+        { code:'P100 M', nom:'Messieurs · P100', detail:'16 paires max · classement jusqu\'à 1 500e · 30 € / paire' },
+        { code:'P25 D', nom:'Dames · P25', detail:'12 paires max · ouvert à toutes · 20 € / paire' }
+      ],
+      diff: [
+        { add:true, mod:false, del:false, p:'Arnaud / Joly', detail:'Nouvelle paire · 1 040 pts' },
+        { add:true, mod:false, del:false, p:'Brun / Gauthier', detail:'Nouvelle paire · 860 pts' },
+        { add:true, mod:false, del:false, p:'Lucas / Perrin', detail:'Nouvelle paire · 1 120 pts' },
+        { add:false, mod:true, del:false, p:'André / Roux', detail:'Changement de partenaire : Morel → Roux' },
+        { add:false, mod:true, del:false, p:'Faure / Girard', detail:'Classement mis à jour : 1 310 → 1 395 pts' },
+        { add:false, mod:false, del:true, p:'Caron / Dumas', detail:'Désistement enregistré dans MOJA le 10.10' }
+      ],
+      ep: ['P100 M','P25 D'],
+      aValider: [
+        { p:'Hubert / Picard', info:'Inscrits hier à 21:14 · payé 30 €', checks:[{l:'LICENCES ✓',ok:true,ko:false},{l:'SEXE ✓',ok:true,ko:false},{l:'CLASSEMENT 1 620E > 1 500E',ok:false,ko:true},{l:'ÂGE ✓',ok:true,ko:false}] },
+        { p:'Noël / Lefèvre', info:'Inscrits aujourd\'hui à 08:02 · paiement sur place', checks:[{l:'LICENCES ✓',ok:true,ko:false},{l:'ÂGE 14 ANS < 15 ANS',ok:false,ko:true},{l:'SEXE ✓',ok:true,ko:false}] }
+      ],
+      attente: [
+        { rk:'1', p:'Arnaud / Joly', d:'Prévenus si une place se libère' },
+        { rk:'2', p:'Masson / Roux', d:'Inscrits le 12.10' },
+        { rk:'3', p:'Bertin / Caron', d:'Inscrits le 14.10' }
+      ],
+      pistes: ['P1','P2','P3','P4'],
+      grid: [
+        { h:'11:40', cells:[ L('Marchand / Rey','Colin / Vidal'), L('Roux / Lambert','Faure / Girard'), M('P100 M · POULE D','Guerin / Boyer','Simon / Laurent'), L('Leroy / Garcia','Mercier / Noël') ] },
+        { h:'12:20', cells:[ M('P100 M · POULE B','Picard / Roger','André / Morel'), M('P25 D · POULE C','Arnaud / Joly','Brun / Gauthier'), FREE, OFF ] },
+        { h:'13:00', cells:[ M('P100 M · QUART','Dupont / Martin','Picard / Roger'), MV('P4 12:40','Picard / Roger','Bonnet / Fabre'), MV('P4 11:55','Masson / Roche','Hubert / Lemoine'), OFF ] },
+        { h:'13:40', cells:[ M('P100 M · QUART','Leroy / Garcia','2e Poule C'), M('P25 D · DEMIE','Marchand / Rey','Vainq. C'), FREE, M('P100 M · QUART','1er Poule D','2e Poule B') ] }
+      ],
+      clubPistes: [
+        { n:'P1', nom:'Centrale', d:'Indoor · éclairée · tribune', ok:true, ko:false },
+        { n:'P2', nom:'Indoor 2', d:'Indoor · éclairée', ok:true, ko:false },
+        { n:'P3', nom:'Indoor 3', d:'Indoor · éclairée', ok:true, ko:false },
+        { n:'P4', nom:'Extérieure', d:'Extérieur · vitre à remplacer', ok:false, ko:true }
+      ],
+      membres: [
+        { nom:'Claire Bonnet', d:'claire@plg-padel.fr', role:'ADMIN CLUB', active:true, pending:false },
+        { nom:'Julien Mercier', d:'JA n° 0482 731 · arbitre principal', role:'JAP', active:true, pending:false },
+        { nom:'Sarah Vidal', d:'Saisie des scores, appels', role:'ADJOINTE', active:true, pending:false },
+        { nom:'Hugo Lambert', d:'Saisie des scores, appels', role:'ADJOINT', active:true, pending:false },
+        { nom:'nathan.roux@gmail.com', d:'Invité le 16.10 comme adjoint', role:'', active:false, pending:true }
+      ],
+      journal: [
+        { t:'11:46', txt:'Sarah Vidal a appelé Guerin / Boyer sur P3' },
+        { t:'11:38', txt:'Julien Mercier a décalé le planning de +12 min' },
+        { t:'11:31', txt:'Hugo Lambert a saisi 6-3 6-4 · Leroy / Garcia – Caron / Dumas' },
+        { t:'11:05', txt:'Julien Mercier a validé la poule C' }
+      ]
+    };
+  }
+  renderVals() {
+    return { ...(window.PADEL || {}), ...this.valsSuite(), poules: ['A','B','C','D'], epreuves: ['Toutes','P100 M','P25 D'], epreuvesSeules: ['P100 M','P25 D'], rembMode: ['Total','Partiel'], formats: ['A4','A3'], orient: ['Portrait','Paysage'], formatsMatch: ['2 sets + STB','9 jeux','3 sets'], teinte: this.state.teinte, pickTeinte: (c) => this.setState({ teinte: c }), boardShown: ((window.PADEL || {}).board || []).slice(0, 8) };
+  }
+}
+</script>
+</body>
+</html>

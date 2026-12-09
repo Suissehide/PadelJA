@@ -1,0 +1,27 @@
+{
+  "name": "padelja",
+  "private": true,
+  "packageManager": "pnpm@12.8.1",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "dev:api": "turbo run dev --filter=@padelja/api",
+    "dev:app": "turbo run dev --filter=@padelja/app",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "check": "biome check .",
+    "check:fix": "biome check --write .",
+    "lint:ci": "biome ci .",
+    "api:generate": "pnpm --filter @padelja/api openapi && pnpm --filter @padelja/api-client generate",
+    "prepare": "lefthook install || exit 0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.5.15",
+    "lefthook": "^2.1.15",
+    "turbo": "^2.11.6",
+    "typescript": "~6.0.3"
+  }
+}

@@ -1,0 +1,34 @@
+graphify-out/
+
+# Dépendances
+node_modules/
+.pnpm-store/
+
+# Builds
+dist/
+.openapi/
+build/
+out/
+.turbo/
+*.tsbuildinfo
+
+# Expo
+.expo/
+web-build/
+expo-env.d.ts
+apps/app/ios/
+apps/app/android/
+
+# Prisma (client généré)
+apps/api/src/generated/
+
+# Environnement (ne jamais committer de secrets)
+.env
+.env.*
+!.env.example
+
+# Divers
+.DS_Store
+*.log
+coverage/
+.idea/

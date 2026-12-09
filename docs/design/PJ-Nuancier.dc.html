@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><link href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet"></helmet>
+<div style="display:flex;flex-direction:column;gap:10px;color:#111">
+  <span style="font:600 12px/1 'IBM Plex Mono',monospace;color:#555;text-transform:uppercase">{{ label }}</span>
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
+    <sc-for list="{{ items }}" as="s" hint-placeholder-count="6">
+      <sc-if value="{{ s.on }}" hint-placeholder-val="{{ false }}"><button type="button" aria-label="{{ s.nom }}, choisie" aria-pressed="true" onClick="{{ s.pick }}" style="width:44px;height:44px;border:none;background:{{ s.c }};box-shadow:0 0 0 3px #F2EFE8,0 0 0 6px #111;cursor:pointer"></button></sc-if>
+      <sc-if value="{{ s.off }}" hint-placeholder-val="{{ true }}"><button type="button" aria-label="{{ s.nom }}" aria-pressed="false" onClick="{{ s.pick }}" style="width:44px;height:44px;border:none;background:{{ s.c }};cursor:pointer"></button></sc-if>
+    </sc-for>
+  </div>
+  <span style="font:500 12px/1.4 'IBM Plex Mono',monospace;color:#333">{{ aide }}</span>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;: {&quot;width&quot;: 340, &quot;height&quot;: 110}, &quot;label&quot;: {&quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;Couleur principale&quot;, &quot;tsType&quot;: &quot;string&quot;}, &quot;valeur&quot;: {&quot;editor&quot;: &quot;color&quot;, &quot;default&quot;: &quot;oklch(0.42 0.11 160)&quot;, &quot;options&quot;: [&quot;oklch(0.5 0.14 245)&quot;, &quot;oklch(0.42 0.11 160)&quot;, &quot;oklch(0.48 0.17 25)&quot;, &quot;#111111&quot;], &quot;tsType&quot;: &quot;string&quot;}, &quot;aide&quot;: {&quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;Seules les teintes lisibles avec du texte blanc sont proposées.&quot;, &quot;tsType&quot;: &quot;string&quot;}, &quot;onPick&quot;: {&quot;editor&quot;: null, &quot;tsType&quot;: &quot;(c: string) =&gt; void&quot;}}">
+class Component extends DCLogic {
+  renderVals() {
+    const p = this.props;
+    const C = [['oklch(0.5 0.14 245)','Bleu piste'],['oklch(0.42 0.11 160)','Vert club'],['oklch(0.48 0.17 25)','Rouge'],['oklch(0.45 0.14 300)','Violet'],['oklch(0.5 0.15 50)','Orange brûlé'],['#111111','Encre']];
+    const v = p.valeur ?? this.state?.v ?? 'oklch(0.42 0.11 160)';
+    return { label: p.label ?? 'Couleur principale', aide: p.aide ?? 'Seules les teintes lisibles avec du texte blanc sont proposées.',
+      items: C.map(([c, nom]) => ({ c, nom, on: c === v, off: c !== v, pick: () => { if (p.onPick) p.onPick(c); else this.setState({ v: c }); } })) };
+  }
+}
+</script>
+</body>
+</html>

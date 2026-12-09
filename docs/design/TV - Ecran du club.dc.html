@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="padel-data.js"></script>
+<style>body{margin:0;background:#D9D6CF;color:#111}a{color:oklch(0.45 0.14 245)}a:hover{color:#111}</style>
+</helmet>
+<div style="padding:64px;display:flex;flex-direction:column;gap:40px;font-family:'IBM Plex Mono',monospace;color:#111">
+  <div style="display:flex;align-items:baseline;gap:24px;flex-wrap:wrap"><span style="font:400 64px/1 'Anton',sans-serif">TV · ÉCRAN DU CLUB</span><div style="display:flex;gap:20px;flex-wrap:wrap"><a href="Design System.dc.html" style="font:600 14px/1 'IBM Plex Mono',monospace">Design system</a><a href="Web.dc.html" style="font:600 14px/1 'IBM Plex Mono',monospace">Web</a><a href="TV - Ecran du club.dc.html" style="font:600 14px/1 'IBM Plex Mono',monospace;color:#111;text-decoration:none;border-bottom:3px solid #111;padding-bottom:3px">TV</a><a href="App.dc.html" style="font:600 14px/1 'IBM Plex Mono',monospace">App</a></div></div>
+  <div style="display:flex;flex-wrap:wrap;gap:48px;align-items:flex-start">
+  <!-- TV -->
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <span style="font:600 14px/1 'IBM Plex Mono',monospace">TV · ÉCRAN DU CLUB</span>
+    <div data-screen-label="TV Club" style="flex:none;width:1280px;height:720px;background:#F2EFE8;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.15);border:12px solid #111;box-sizing:border-box;display:grid;grid-template-columns:1fr 1fr">
+      <div style="background:oklch(0.5 0.14 245);color:#fff;padding:28px 32px;display:flex;flex-direction:column;gap:6px">
+        <span style="font:600 14px/1 'IBM Plex Mono',monospace">EN JEU · 11:47</span>
+        <sc-for list="{{ courts }}" as="c" hint-placeholder-count="4">
+          <dc-import name="PJ-Piste-TV" n="{{ c.n }}" a="{{ c.a }}" b="{{ c.b }}" sa="{{ c.sa }}" sb="{{ c.sb }}" hint-size="100%,118px"></dc-import>
+        </sc-for>
+      </div>
+      <div style="padding:28px 32px;display:flex;flex-direction:column">
+        <span style="font:400 96px/0.9 'Anton',sans-serif;padding-bottom:16px;border-bottom:4px solid #111">ENSUITE</span>
+        <sc-for list="{{ nextFour }}" as="q" hint-placeholder-count="4">
+          <dc-import name="PJ-Suivant-TV" t="{{ q.t }}" p="{{ q.p }}" ev="{{ q.ev }}" a="{{ q.a }}" b="{{ q.b }}" hint-size="100%,86px"></dc-import>
+        </sc-for>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- TV2 -->
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <span style="font:600 14px/1 'IBM Plex Mono',monospace">TV2 · CLASSEMENT DES POULES · PJA-46</span>
+    <div data-screen-label="TV2 TV Classements" style="flex:none;width:1280px;height:720px;background:#F2EFE8;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.15);border:12px solid #111;box-sizing:border-box;display:flex;flex-direction:column">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;padding:22px 32px 14px;border-bottom:4px solid #111"><span style="font:400 72px/0.9 'Anton',sans-serif">CLASSEMENTS P100 M</span><span style="font:600 16px/1 'IBM Plex Mono',monospace">ÉCRAN 2 / 4 · ROTATION 15 S</span></div><div style="flex:1;display:grid;grid-template-columns:1fr 1fr;gap:20px 36px;padding:20px 32px"><div style="display:flex;flex-direction:column;min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:4px solid #111;padding-bottom:6px"><span style="font:400 40px/1 'Anton',sans-serif">POULE A</span><span style="font:600 14px/1 'IBM Plex Mono',monospace;color:#555">V · SETS</span></div><div style="display:grid;grid-template-columns:36px minmax(0,1fr) 40px 70px;gap:10px;align-items:center;padding:9px 0;border-bottom:1.5px solid #111;color:oklch(0.45 0.14 245)"><span style="font:400 26px/1 'Anton',sans-serif">1</span><span style="font:400 24px/1.2 'Anton',sans-serif;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Leroy / Garcia</span><span style="font:400 26px/1 'Anton',sans-serif">3</span><span style="font:600 16px/1 'IBM Plex Mono',monospace">6-0</span></div><div style="display:grid;grid-template-columns:36px minmax(0,1fr) 40px 70px;gap:10px;align-items:center;padding:9px 0;border-bottom:1.5px solid #111;color:oklch(0.45 0.14 245)"><span style="font:400 26px/1 'Anton',sans-serif">2</span><span style="font:400 24px/1.2 'Anton',sans-serif;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Dupont / Martin</span><span style="font:400 26px/1 'Anton',sans-serif">2</span><span style="font:600 16px/1 'IBM Plex Mono',monospace">4-2</span></div><div style="display:grid;grid-template-columns:36px minmax(0,1fr) 40px 70px;gap:10px;align-items:center;padding:9px 0;border-bottom:1.5px solid #111;"><span style="font:400 26px/1 'Anton',sans-serif">3</span><span style="font:400 24px/1.2 'Anton',sans-serif;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Caron / Dumas</span><span style="font:400 26px/1 'Anton',sans-serif">1</span><span style="font:600 16px/1 'IBM Plex Mono',monospace">2-4</span></div><div style="display:grid;grid-template-columns:36px minmax(0,1fr) 40px 70px;gap:10px;align-items:center;padding:9px 0;border-bottom:1.5px solid #111;"><span style="font:400 26px/1 'Anton',sans-serif">4</span><span style="font:400 24px/1.2 'Anton',sans-serif;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Bertin / Roux</span><span style="font:400 26px/1 'Anton',sans-serif">0</span><span style="font:600 16px/1 'IBM Plex Mono',monospace">0-6</span></div></div><div style="display:flex;flex-direction:column;min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:4px solid #111;padding-bottom:6px"><span style="font:400 40px/1 'Anton',sans-serif">POULE B</span><span style="font:600 14px/1 'IBM Plex Mono',monospace;color:#555">V · SETS</span></div><div style="display:grid;grid-template-columns:36px minmax(0,1fr) 40px 70px;gap:10px;align-items:center;padding:9px 0;border-bottom:1.5px solid #111;color:oklch(0.45 0.14 245)"><span style="font:400 26px/1 'Anton',sans-serif">1</span><span style="font:400 24px/1.2 'Anton',sans-serif;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Picard / Roger</span><span style="font:400 26px/1 'Anton',sans-serif">2</span><span style="font:600 16px/1 'IBM Plex Mono',monospace">4-1</span></div><div style="display:grid;grid-template-columns:36px minmax(0,1fr) 40px 70px;gap:10px;align-items:center;padding:9px 0;border-bottom:1.5px solid #111;color:oklch(0.45 0.14 245)"><span style="font:400 26px/1 'Anton',sans-serif">2</span><span style="font:400 24px/1.2 'Anton',sans-serif;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">André / Morel</span><span style="font:400 26px/1 'Anton',sans-serif">2</span><span style="font:600 16px/1 'IBM Plex Mono',monospace">4-2</span></div><div style="display:grid;grid-template-columns:36px minmax(0,1fr) 40px 70px;gap:10px;align-items:center;padding:9px 0;border-bottom:1.5px solid #111;"><span style="font:400 26px/1 'Anton',sans-serif">3</span><span style="font:400 24px/1.2 'Anton',sans-serif;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Bonnet / Fabre</span><span style="font:400 26px/1 'Anton',sans-serif">1</span><span style="font:600 16px/1 'IBM Plex Mono',monospace">2-3</span></div><div style="display:grid;grid-template-columns:36px minmax(0,1fr) 40px 70px;gap:10px;align-items:center;padding:9px 0;border-bottom:1.5px solid #111;"><span style="font:400 26px/1 'Anton',sans-serif">4</span><span style="font:400 24px/1.2 'Anton',sans-serif;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Colin / Vidal</span><span style="font:400 26px/1 'Anton',sans-serif">0</span><span style="font:600 16px/1 'IBM Plex Mono',monospace">0-4</span></div></div><div style="display:flex;flex-direction:column;min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:4px solid #111;padding-bottom:6px"><span style="font:400 40px/1 'Anton',sans-serif">POULE C</span><span style="font:600 14px/1 'IBM Plex Mono',monospace;color:#555">V · SETS</span></div><div style="display:grid;grid-template-columns:36px minmax(0,1fr) 40px 70px;gap:10px;align-items:center;padding:9px 0;border-bottom:1.5px solid #111;color:oklch(0.45 0.14 245)"><span style="font:400 26px/1 'Anton',sans-serif">1</span><span style="font:400 24px/1.2 'Anton',sans-serif;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Faure / Girard</span><span style="font:400 26px/1 'Anton',sans-serif">2</span><span style="font:600 16px/1 'IBM Plex Mono',monospace">4-1</span></div><div style="display:grid;grid-template-columns:36px minmax(0,1fr) 40px 70px;gap:10px;align-items:center;padding:9px 0;border-bottom:1.5px solid #111;color:oklch(0.45 0.14 245)"><span style="font:400 26px/1 'Anton',sans-serif">2</span><span style="font:400 24px/1.2 'Anton',sans-serif;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Roux / Lambert</span><span style="font:400 26px/1 'Anton',sans-serif">1</span><span style="font:600 16px/1 'IBM Plex Mono',monospace">3-2</span></div><div style="display:grid;grid-template-columns:36px minmax(0,1fr) 40px 70px;gap:10px;align-items:center;padding:9px 0;border-bottom:1.5px solid #111;"><span style="font:400 26px/1 'Anton',sans-serif">3</span><span style="font:400 24px/1.2 'Anton',sans-serif;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Masson / Roche</span><span style="font:400 26px/1 'Anton',sans-serif">0</span><span style="font:600 16px/1 'IBM Plex Mono',monospace">1-2</span></div></div><div style="display:flex;flex-direction:column;min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:4px solid #111;padding-bottom:6px"><span style="font:400 40px/1 'Anton',sans-serif">POULE D</span><span style="font:600 14px/1 'IBM Plex Mono',monospace;color:#555">V · SETS</span></div><div style="display:grid;grid-template-columns:36px minmax(0,1fr) 40px 70px;gap:10px;align-items:center;padding:9px 0;border-bottom:1.5px solid #111;color:oklch(0.45 0.14 245)"><span style="font:400 26px/1 'Anton',sans-serif">1</span><span style="font:400 24px/1.2 'Anton',sans-serif;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Guerin / Boyer</span><span style="font:400 26px/1 'Anton',sans-serif">2</span><span style="font:600 16px/1 'IBM Plex Mono',monospace">4-0</span></div><div style="display:grid;grid-template-columns:36px minmax(0,1fr) 40px 70px;gap:10px;align-items:center;padding:9px 0;border-bottom:1.5px solid #111;color:oklch(0.45 0.14 245)"><span style="font:400 26px/1 'Anton',sans-serif">2</span><span style="font:400 24px/1.2 'Anton',sans-serif;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Simon / Laurent</span><span style="font:400 26px/1 'Anton',sans-serif">1</span><span style="font:600 16px/1 'IBM Plex Mono',monospace">2-2</span></div><div style="display:grid;grid-template-columns:36px minmax(0,1fr) 40px 70px;gap:10px;align-items:center;padding:9px 0;border-bottom:1.5px solid #111;"><span style="font:400 26px/1 'Anton',sans-serif">3</span><span style="font:400 24px/1.2 'Anton',sans-serif;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Hubert / Lemoine</span><span style="font:400 26px/1 'Anton',sans-serif">0</span><span style="font:600 16px/1 'IBM Plex Mono',monospace">0-4</span></div></div></div><div style="height:6px;background:#111"><div style="width:40%;height:100%;background:oklch(0.5 0.14 245)"></div></div>
+    </div>
+  </div>
+
+  <!-- TV3 -->
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <span style="font:600 14px/1 'IBM Plex Mono',monospace">TV3 · TIRAGE AU SORT EN DIRECT · PJA-90</span>
+    <div data-screen-label="TV3 TV Tirage" style="flex:none;width:1280px;height:720px;background:#F2EFE8;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.15);border:12px solid #111;box-sizing:border-box;display:flex;flex-direction:column">
+      <div style="flex:1;display:grid;grid-template-columns:520px minmax(0,1fr)"><div style="background:#111;color:#fff;padding:32px;display:flex;flex-direction:column;justify-content:space-between"><span style="font:600 16px/1 'IBM Plex Mono',monospace">TIRAGE EN DIRECT · P100 M · BOULE 11 / 16</span><div style="display:flex;flex-direction:column;gap:14px"><span style="font:400 64px/1 'Anton',sans-serif">MASSON<br>/ ROCHE</span><span style="font:400 150px/0.85 'Anton',sans-serif;color:oklch(0.72 0.12 245)">POULE C</span></div><span style="font:600 14px/1.4 'IBM Plex Mono',monospace;color:#ccc">Graine 7F3A-21 · tirage contrôlé par le JA Julien Mercier</span></div><div style="background:oklch(0.5 0.14 245);color:#fff;padding:32px;display:grid;grid-template-columns:1fr 1fr;gap:20px;align-content:start"><div style="border:1.5px solid #fff"><div style="padding:8px 12px;font:400 30px/1 'Anton',sans-serif">POULE A</div><div style="padding:8px 12px;border-top:1.5px solid #fff;font:400 22px/1.2 'Anton',sans-serif;text-transform:uppercase;">Dupont / Martin</div><div style="padding:8px 12px;border-top:1.5px solid #fff;font:400 22px/1.2 'Anton',sans-serif;text-transform:uppercase;">Caron / Dumas</div><div style="padding:8px 12px;border-top:1.5px solid #fff;font:400 22px/1.2 'Anton',sans-serif;text-transform:uppercase;">Bertin / Roux</div><div style="padding:8px 12px;border-top:1.5px solid #fff;font:400 22px/1.2 'Anton',sans-serif;text-transform:uppercase;opacity:.55">—</div></div><div style="border:1.5px solid #fff"><div style="padding:8px 12px;font:400 30px/1 'Anton',sans-serif">POULE B</div><div style="padding:8px 12px;border-top:1.5px solid #fff;font:400 22px/1.2 'Anton',sans-serif;text-transform:uppercase;">Leroy / Garcia</div><div style="padding:8px 12px;border-top:1.5px solid #fff;font:400 22px/1.2 'Anton',sans-serif;text-transform:uppercase;">Picard / Roger</div><div style="padding:8px 12px;border-top:1.5px solid #fff;font:400 22px/1.2 'Anton',sans-serif;text-transform:uppercase;">André / Morel</div><div style="padding:8px 12px;border-top:1.5px solid #fff;font:400 22px/1.2 'Anton',sans-serif;text-transform:uppercase;opacity:.55">—</div></div><div style="border:1.5px solid #fff"><div style="padding:8px 12px;font:400 30px/1 'Anton',sans-serif">POULE C</div><div style="padding:8px 12px;border-top:1.5px solid #fff;font:400 22px/1.2 'Anton',sans-serif;text-transform:uppercase;">Faure / Girard</div><div style="padding:8px 12px;border-top:1.5px solid #fff;font:400 22px/1.2 'Anton',sans-serif;text-transform:uppercase;">Simon / Laurent</div><div style="padding:8px 12px;border-top:1.5px solid #fff;font:400 22px/1.2 'Anton',sans-serif;text-transform:uppercase;background:#fff;color:oklch(0.45 0.14 245)">Masson / Roche</div><div style="padding:8px 12px;border-top:1.5px solid #fff;font:400 22px/1.2 'Anton',sans-serif;text-transform:uppercase;opacity:.55">—</div></div><div style="border:1.5px solid #fff"><div style="padding:8px 12px;font:400 30px/1 'Anton',sans-serif">POULE D</div><div style="padding:8px 12px;border-top:1.5px solid #fff;font:400 22px/1.2 'Anton',sans-serif;text-transform:uppercase;">Roux / Lambert</div><div style="padding:8px 12px;border-top:1.5px solid #fff;font:400 22px/1.2 'Anton',sans-serif;text-transform:uppercase;">Guerin / Boyer</div><div style="padding:8px 12px;border-top:1.5px solid #fff;font:400 22px/1.2 'Anton',sans-serif;text-transform:uppercase;opacity:.55">—</div><div style="padding:8px 12px;border-top:1.5px solid #fff;font:400 22px/1.2 'Anton',sans-serif;text-transform:uppercase;opacity:.55">—</div></div></div></div>
+    </div>
+  </div>
+
+  <!-- TV4 -->
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <span style="font:600 14px/1 'IBM Plex Mono',monospace">TV4 · CLUB PRO · CANAL, COULEURS ET SPONSORS · PJA-71</span>
+    <div data-screen-label="TV4 TV Club Pro" style="flex:none;width:1280px;height:720px;background:#F2EFE8;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.15);border:12px solid #111;box-sizing:border-box;display:flex;flex-direction:column">
+      <dc-import name="PJ-Entete-TV" couleur="oklch(0.42 0.11 160)" sigle="PLG" tournoi="Open d'automne" club="Padel Club Lyon Gerland" info="Canal 2 · Pistes 3 et 4 · 15:42" hint-size="100%,92px"></dc-import><div style="flex:1;display:grid;grid-template-columns:1fr 1fr"><div style="padding:24px 32px;display:flex;flex-direction:column;gap:14px;border-right:1.5px solid #111"><div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font:400 120px/0.85 'Anton',sans-serif;color:oklch(0.42 0.11 160)">P3</span><span style="font:600 14px/1.4 'IBM Plex Mono',monospace;text-align:right">DEMI-FINALE<br>P100 M · SET 2</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;border-top:4px solid #111;padding-top:12px"><span style="font:400 36px/1.2 'Anton',sans-serif">DUPONT / MARTIN</span><span style="font:400 36px/1.2 'Anton',sans-serif">6 4</span><span style="font:400 36px/1.2 'Anton',sans-serif;color:#555">FAURE / GIRARD</span><span style="font:400 36px/1.2 'Anton',sans-serif;color:#555">3 2</span></div></div><div style="padding:24px 32px;display:flex;flex-direction:column;gap:14px;"><div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font:400 120px/0.85 'Anton',sans-serif;color:oklch(0.42 0.11 160)">P4</span><span style="font:600 14px/1.4 'IBM Plex Mono',monospace;text-align:right">FINALE<br>P25 D · SET 1</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;border-top:4px solid #111;padding-top:12px"><span style="font:400 36px/1.2 'Anton',sans-serif">MARCHAND / REY</span><span style="font:400 36px/1.2 'Anton',sans-serif">5</span><span style="font:400 36px/1.2 'Anton',sans-serif;color:#555">ARNAUD / JOLY</span><span style="font:400 36px/1.2 'Anton',sans-serif;color:#555">3</span></div></div></div><dc-import name="PJ-Sponsor-TV" surtitre="Partenaire du tournoi" nom="Brasserie du Rhône" texte="-10 % sur présentation du bracelet" hint-size="100%,64px"></dc-import>
+    </div>
+  </div>
+
+
+  <!-- TV5 -->
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <span style="font:600 14px/1 'IBM Plex Mono',monospace">TV5 · MÊME ÉCRAN, AUTRE CLUB · PJA-71, PJA-99</span>
+    <div data-screen-label="TV5 Autre club" style="flex:none;width:1280px;height:720px;background:#F2EFE8;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.15);border:12px solid #111;box-sizing:border-box;display:flex;flex-direction:column">
+      <dc-import name="PJ-Entete-TV" couleur="oklch(0.48 0.17 25)" sigle="BPA" tournoi="Nocturne de décembre" club="Bordeaux Padel Arena" info="Canal 1 · 21:05" hint-size="100%,92px"></dc-import>
+      <div style="flex:1;display:grid;grid-template-columns:1fr 1fr;min-height:0">
+        <div style="background:oklch(0.48 0.17 25);padding:8px 32px">
+          <dc-import name="PJ-Piste-TV" couleur="oklch(0.48 0.17 25)" n="1" a="Lafitte / Brun" b="Sanchez / Pons" sa="6 2" sb="4 3" hint-size="100%,118px"></dc-import>
+          <dc-import name="PJ-Piste-TV" couleur="oklch(0.48 0.17 25)" n="2" a="Moreau / Diaz" b="Petit / Garnier" sa="3" sb="5" hint-size="100%,118px"></dc-import>
+          <dc-import name="PJ-Piste-TV" couleur="oklch(0.48 0.17 25)" n="3" a="Blanc / Ferrer" b="Morin / Lopez" sa="7 4" sb="6 4" hint-size="100%,118px"></dc-import>
+        </div>
+        <div style="padding:8px 32px;display:flex;flex-direction:column">
+          <span style="font:400 72px/1 'Anton',sans-serif;padding:10px 0;border-bottom:4px solid #111">ENSUITE</span>
+          <dc-import name="PJ-Suivant-TV" t="21:40" p="P1" ev="P25 M · Demie" a="Lafitte / Brun" b="Vainq. P3" hint-size="100%,86px"></dc-import>
+          <dc-import name="PJ-Suivant-TV" t="21:40" p="P2" ev="P25 D · Finale" a="Roy / Faure" b="Gay / Henry" hint-size="100%,86px"></dc-import>
+          <dc-import name="PJ-Suivant-TV" t="22:20" p="P1" ev="P25 M · Finale" a="Vainq. D1" b="Vainq. D2" hint-size="100%,86px"></dc-import>
+        </div>
+      </div>
+      <dc-import name="PJ-Sponsor-TV" surtitre="Merci à" nom="Cave Saint-Michel" texte="Bar à vins · quai des Salinières" hint-size="100%,64px"></dc-import>
+    </div>
+  </div>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = { ga: 5, gb: 4 };
+  componentDidMount() { const t = () => window.PADEL ? this.forceUpdate() : setTimeout(t, 50); t(); }
+  renderVals() {
+    const P = window.PADEL || {};
+    const up = P.upcoming || [];
+    return {
+      ...P,
+      epreuves: ['Toutes','P100 M','P25 D'],
+      nextTwo: up.slice(2, 4),
+      nextFour: up.slice(0, 4),
+      ga: this.state.ga, gb: this.state.gb,
+      incA: () => this.setState(s => ({ ga: Math.min(7, s.ga + 1), last: 'a' })),
+      incB: () => this.setState(s => ({ gb: Math.min(7, s.gb + 1), last: 'b' })),
+      undo: () => this.setState(s => s.last === 'a' ? { ga: Math.max(0, s.ga - 1), last: null } : s.last === 'b' ? { gb: Math.max(0, s.gb - 1), last: null } : {})
+    };
+  }
+}
+</script>
+</body>
+</html>
