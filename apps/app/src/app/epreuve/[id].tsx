@@ -345,6 +345,15 @@ export default function EventScreen() {
               }
             />
           </View>
+          <View style={styles.grow}>
+            <Button
+              label="Imprimer"
+              variant="contour"
+              onPress={() =>
+                router.push({ pathname: '/impression/[id]', params: { id, tournamentId } })
+              }
+            />
+          </View>
         </View>
 
         <Text style={styles.section}>INSCRITS</Text>

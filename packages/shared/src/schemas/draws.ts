@@ -85,7 +85,14 @@ export const rankingRowSchema = z.object({
   to: z.number().int(),
   points: z.number().int(),
   status: z.string(),
-  players: z.array(z.object({ licence: z.string(), lastName: z.string(), firstName: z.string() })),
+  players: z.array(
+    z.object({
+      licence: z.string(),
+      lastName: z.string(),
+      firstName: z.string(),
+      birthYear: z.number().int().nullable(),
+    }),
+  ),
 })
 export const tournamentRankingSchema = z.object({
   events: z.array(

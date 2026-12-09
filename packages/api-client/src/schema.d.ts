@@ -2779,6 +2779,7 @@ export interface operations {
                                     licence: string;
                                     lastName: string;
                                     firstName: string;
+                                    birthYear: number | null;
                                 }[];
                             }[];
                             problems: string[];

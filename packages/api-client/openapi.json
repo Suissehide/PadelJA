@@ -6750,12 +6750,19 @@
                                       },
                                       "firstName": {
                                         "type": "string"
+                                      },
+                                      "birthYear": {
+                                        "nullable": true,
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
                                       }
                                     },
                                     "required": [
                                       "licence",
                                       "lastName",
-                                      "firstName"
+                                      "firstName",
+                                      "birthYear"
                                     ]
                                   }
                                 }

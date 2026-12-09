@@ -108,6 +108,7 @@ export class RankingService {
                 licence: player.licence,
                 lastName: player.lastName,
                 firstName: player.firstName,
+                birthYear: player.birthYear,
               })),
             },
           ]

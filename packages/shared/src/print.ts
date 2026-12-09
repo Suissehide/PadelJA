@@ -1,0 +1,166 @@
+import type { DrawView, TournamentRanking } from './schemas/draws'
+import type { PoolsView } from './schemas/pools'
+import type { RegistrationDetail } from './schemas/registrations'
+
+/** Informations affichées sur les documents imprimés. */
+export type PrintOptions = { rankings: boolean; scores: boolean; blank: boolean }
+type Player = Pick<
+  RegistrationDetail['players'][number],
+  'firstName' | 'lastName' | 'birthYear' | 'ranking'
+>
+
+/** RGPD : nom d'un mineur de moins de 15 ans réduit à « Prénom N. ». */
+export function printName(p: Player, year = new Date().getFullYear()) {
+  return p.birthYear && year - p.birthYear < 15
+    ? `${p.firstName} ${p.lastName.charAt(0)}.`
+    : p.lastName
+}
+
+const esc = (s: string | number) =>
+  String(s).replace(
+    /[&<>"]/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? c,
+  )
+
+/** Libellé imprimable de chaque paire (noms masqués, classements en option). */
+export function teamLabels(
+  regs: Pick<RegistrationDetail, 'teamId' | 'players'>[],
+  o: PrintOptions,
+) {
+  return new Map(
+    regs.map((r) => [
+      r.teamId,
+      r.players
+        .map((p) => printName(p) + (o.rankings && p.ranking ? ` (${p.ranking})` : ''))
+        .join(' / '),
+    ]),
+  )
+}
+
+const score = (s: { a: number; b: number }[] | null, o: PrintOptions) =>
+  o.scores && !o.blank && s ? s.map((x) => `${x.a}-${x.b}`).join(' ') : ''
+
+function page(title: string, subtitle: string, body: string) {
+  return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>${esc(title)}</title><style>
+@page{size:A4;margin:10mm}body{font:10px/1.3 'IBM Plex Mono',monospace;color:#111}
+h1{font:700 22px Arial Narrow,Arial,sans-serif;margin:0}h2{font-size:11px;margin:10px 0 4px;letter-spacing:.06em}
+p.sub{margin:2px 0 8px;color:#555}table{width:100%;border-collapse:collapse}
+td,th{border-bottom:1px solid #111;padding:2px 4px;text-align:left;vertical-align:top}th{font-size:9px}
+.r{text-align:right}.cols{display:flex;gap:8px}.cols>div{flex:1}.m{border:1px solid #111;margin:0 0 3px;padding:1px 3px;break-inside:avoid}
+.m div{display:flex;justify-content:space-between;min-height:12px}.w{font-weight:700}</style></head>
+<body><h1>${esc(title)}</h1><p class="sub">${esc(subtitle)}</p>${body}</body></html>`
+}
+
+/** Liste des inscrits : WC numérotées, statut. */
+export function registrationsHtml(
+  title: string,
+  regs: Pick<
+    RegistrationDetail,
+    'teamId' | 'players' | 'status' | 'seed' | 'wildcardNumber' | 'waitlistRank'
+  >[],
+  o: PrintOptions,
+) {
+  const labels = teamLabels(regs, o)
+  const status = (r: (typeof regs)[number]) =>
+    r.status === 'WILDCARD'
+      ? `WC${r.wildcardNumber ?? ''}`
+      : r.status === 'WAITLIST'
+        ? `Attente ${r.waitlistRank ?? ''}`
+        : r.status === 'QUALIFYING'
+          ? 'Qualif.'
+          : r.seed
+            ? `TS${r.seed}`
+            : ''
+  const rows = regs
+    .filter((r) => r.status !== 'WITHDRAWN')
+    .map(
+      (r, i) =>
+        `<tr><td>${i + 1}</td><td>${esc(labels.get(r.teamId) ?? '')}</td><td>${esc(status(r))}</td></tr>`,
+    )
+  return page(
+    title,
+    'Liste des inscrits',
+    `<table><tr><th>#</th><th>Paire</th><th>Statut</th></tr>${rows.join('')}</table>`,
+  )
+}
+
+/** Tableau : une colonne par tour, sections (classement 5-8…) à la suite. */
+export function drawHtml(
+  title: string,
+  draw: DrawView,
+  labels: Map<string, string>,
+  o: PrintOptions,
+) {
+  const name = (id: string | null, fallback: string | null, bye: boolean) =>
+    id ? (o.blank ? '' : (labels.get(id) ?? fallback ?? '')) : bye ? 'Exempt' : ''
+  const sections = [...new Set(draw.matches.map((m) => m.section))]
+  const body = sections
+    .map((section) => {
+      const ms = draw.matches.filter((m) => m.section === section)
+      const rounds = [...new Set(ms.map((m) => m.round))].sort((a, b) => a - b)
+      const cols = rounds.map((round) => {
+        const list = ms.filter((m) => m.round === round)
+        return `<div><h2>${esc(list[0]?.label ?? '')}</h2>${list
+          .map(
+            (m) =>
+              `<div class="m"><div class="${m.winnerId && m.winnerId === m.teamAId ? 'w' : ''}"><span>${esc(name(m.teamAId, m.teamA, m.status === 'NOT_PLAYED' && !!m.teamBId))}</span></div><div class="${m.winnerId && m.winnerId === m.teamBId ? 'w' : ''}"><span>${esc(name(m.teamBId, m.teamB, m.status === 'NOT_PLAYED' && !!m.teamAId))}</span><span>${esc(score(m.score, o))}</span></div></div>`,
+          )
+          .join('')}</div>`
+      })
+      return `<div class="cols">${cols.join('')}</div>`
+    })
+    .join('')
+  return page(title, `Tableau ${draw.format} de ${draw.size}`, body)
+}
+
+/** Feuilles de poule : grille des résultats et classement. */
+export function poolsHtml(
+  title: string,
+  view: PoolsView,
+  labels: Map<string, string>,
+  o: PrintOptions,
+) {
+  const body = view.pools
+    .map((pool) => {
+      const ids = pool.teams.map((t) => t.teamId)
+      const cell = (a: string, b: string) => {
+        if (a === b) return '<td style="background:#d9d6cf"></td>'
+        const m = pool.matches.find(
+          (x) => (x.teamAId === a && x.teamBId === b) || (x.teamAId === b && x.teamBId === a),
+        )
+        if (!m?.score || !o.scores || o.blank) return '<td></td>'
+        const s = m.teamAId === a ? m.score : m.score.map((x) => ({ a: x.b, b: x.a }))
+        return `<td>${esc(score(s, o))}</td>`
+      }
+      const standing = new Map(pool.standings.map((s) => [s.teamId, s]))
+      const rows = ids.map((a) => {
+        const st = standing.get(a)
+        const tail =
+          o.blank || !st
+            ? '<td></td><td></td>'
+            : `<td class="r">${st.points}</td><td class="r">${st.rank}</td>`
+        return `<tr><td>${esc(o.blank ? '' : (labels.get(a) ?? ''))}</td>${ids.map((b) => cell(a, b)).join('')}${tail}</tr>`
+      })
+      const head = ids.map((_, i) => `<th>${i + 1}</th>`).join('')
+      return `<h2>${esc(pool.name.toUpperCase())}</h2><table><tr><th>Paire</th>${head}<th class="r">Pts</th><th class="r">Rang</th></tr>${rows.join('')}</table>`
+    })
+    .join('')
+  return page(title, 'Poules', body)
+}
+
+/** Classement final par épreuve, avec les points FFT. */
+export function rankingHtml(title: string, ranking: TournamentRanking) {
+  const body = ranking.events
+    .filter((e) => e.rows.length)
+    .map((e) => {
+      const rows = e.rows.map(
+        (r) =>
+          `<tr><td>${r.from === r.to ? r.from : `${r.from}-${r.to}`}</td><td>${esc(
+            r.players.map((p) => printName({ ...p, ranking: null })).join(' / '),
+          )}</td><td class="r">${r.points}</td></tr>`,
+      )
+      return `<h2>${esc(e.label.toUpperCase())} · ${e.pairs} PAIRES</h2><table><tr><th>Rang</th><th>Paire</th><th class="r">Points</th></tr>${rows.join('')}</table>`
+    })
+    .join('')
+  return page(title, 'Classement final', body)
+}
