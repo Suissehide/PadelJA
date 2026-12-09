@@ -10,7 +10,7 @@ const CLUB = 'club-joueur-e2e'
 const USER = 'joueur-e2e'
 const EMAIL = 'Joueur.E2E@example.test'
 
-/** Espace joueur et calendrier .ics (PJA-65). Licences 87… */
+/** Espace joueur et calendrier .ics (PJA-65). Licences 81… */
 describe.skipIf(!hasDatabase)('Espace joueur (base du seed)', () => {
   const prisma = testPrisma()
   let app: INestApplication
@@ -58,7 +58,7 @@ describe.skipIf(!hasDatabase)('Espace joueur (base du seed)', () => {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
         players: [0, 1].map((j) => ({
-          licence: `870000${j}`,
+          licence: `810000${j}`,
           firstName: 'Joueur',
           lastName: `E2E ${j}`,
           sex: 'M',
@@ -82,9 +82,9 @@ describe.skipIf(!hasDatabase)('Espace joueur (base du seed)', () => {
   afterAll(async () => {
     await prisma.tournament.deleteMany({ where: { id: String(tournamentId) } })
     await prisma.team.deleteMany({
-      where: { members: { some: { player: { licence: { startsWith: '87' } } } } },
+      where: { members: { some: { player: { licence: { startsWith: '81' } } } } },
     })
-    await prisma.player.deleteMany({ where: { licence: { startsWith: '87' } } })
+    await prisma.player.deleteMany({ where: { licence: { startsWith: '81' } } })
     await prisma.club.deleteMany({ where: { id: CLUB } })
     await prisma.user.deleteMany({ where: { id: USER } })
     await prisma.$disconnect()

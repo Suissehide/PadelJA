@@ -1,0 +1,161 @@
+import { Injectable, NotFoundException } from '@nestjs/common'
+import type { ClubStats, PublicClub } from '@padelja/shared'
+import { creditedCents } from '../payments/payable'
+import { PrismaService } from '../prisma/prisma.service'
+import { eventLabel } from '../public/registration.mails'
+
+const IN = ['CONFIRMED', 'WILDCARD', 'QUALIFYING']
+const DAY = 86_400_000
+const ymd = (d: Date) => d.toISOString().slice(0, 10)
+
+/** Espace club (PJA-72) : chiffres du directeur de club, calculés à la demande sur les tournois du club. */
+@Injectable()
+export class ClubStatsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async stats(clubId: string): Promise<ClubStats> {
+    const tournaments = await this.prisma.tournament.findMany({
+      where: { clubId, status: { not: 'DRAFT' } },
+      orderBy: { startsOn: 'desc' },
+      include: {
+        events: {
+          include: {
+            registrations: {
+              include: {
+                payments: true,
+                team: { include: { members: { include: { player: true } } } },
+              },
+            },
+          },
+        },
+      },
+    })
+    const today = new Date(new Date().toDateString())
+    const categories = new Map<
+      string,
+      { label: string; teams: number; capacity: number; tournaments: number }
+    >()
+    const players = new Map<
+      string,
+      { name: string; licence: string; tournaments: Set<string>; categories: Set<string> }
+    >()
+    const rows = tournaments.map((t) => {
+      let online = 0
+      let onSite = 0
+      const active: Date[] = []
+      const events = t.events.map((e) => {
+        const label = eventLabel(e)
+        const regs = e.registrations.filter((r) => IN.includes(r.status))
+        for (const r of e.registrations)
+          for (const p of r.payments) {
+            const cents = creditedCents(p, e.priceCents)
+            if (p.method === 'ONLINE') online += cents
+            else onSite += cents
+          }
+        for (const r of regs) {
+          active.push(r.createdAt)
+          for (const m of r.team.members) {
+            const key = m.player.licence
+            const pl = players.get(key) ?? {
+              name: `${m.player.firstName} ${m.player.lastName}`,
+              licence: key,
+              tournaments: new Set(),
+              categories: new Set(),
+            }
+            pl.tournaments.add(t.id)
+            pl.categories.add(label)
+            players.set(key, pl)
+          }
+        }
+        const c = categories.get(label) ?? { label, teams: 0, capacity: 0, tournaments: 0 }
+        c.teams += regs.length
+        c.capacity += e.maxTeams
+        c.tournaments++
+        categories.set(label, c)
+        return { label, teams: regs.length, capacity: e.maxTeams }
+      })
+      const teams = events.reduce((s, e) => s + e.teams, 0)
+      const capacity = events.reduce((s, e) => s + e.capacity, 0)
+      active.sort((a, b) => a.getTime() - b.getTime())
+      const filling = capacity > 0 && active.length >= capacity ? active[capacity - 1] : undefined
+      return {
+        id: t.id,
+        code: t.code,
+        name: t.name,
+        startsOn: ymd(t.startsOn),
+        status: t.status,
+        upcoming: t.endsOn >= today,
+        teams,
+        capacity,
+        daysToFill:
+          filling && active[0]
+            ? Math.round(((filling.getTime() - active[0].getTime()) / DAY) * 10) / 10
+            : null,
+        onlineCents: online,
+        onSiteCents: onSite,
+        events,
+      }
+    })
+    const started = rows.filter((r) => r.capacity > 0 && r.startsOn <= ymd(new Date()))
+    return {
+      totals: {
+        tournaments: rows.length,
+        teams: rows.reduce((s, r) => s + r.teams, 0),
+        fill: started.length
+          ? Math.round(
+              (started.reduce((s, r) => s + Math.min(1, r.teams / r.capacity), 0) /
+                started.length) *
+                100,
+            ) / 100
+          : 0,
+        onlineCents: rows.reduce((s, r) => s + r.onlineCents, 0),
+        onSiteCents: rows.reduce((s, r) => s + r.onSiteCents, 0),
+      },
+      tournaments: rows,
+      categories: [...categories.values()].sort((a, b) => b.teams - a.teams),
+      players: [...players.values()]
+        .filter((p) => p.tournaments.size >= 2)
+        .sort((a, b) => b.tournaments.size - a.tournaments.size || a.name.localeCompare(b.name))
+        .slice(0, 50)
+        .map((p) => ({
+          name: p.name,
+          licence: p.licence,
+          tournaments: p.tournaments.size,
+          categories: [...p.categories],
+        })),
+    }
+  }
+
+  /** Page publique du club : tournois publiés à venir (inscriptions ouvertes en tête) et passés. */
+  async publicPage(clubId: string): Promise<PublicClub> {
+    const club = await this.prisma.club.findUnique({
+      where: { id: clubId },
+      include: {
+        tournaments: {
+          where: { status: { notIn: ['DRAFT', 'ARCHIVED'] } },
+          orderBy: { startsOn: 'asc' },
+          include: { events: { orderBy: { createdAt: 'asc' } } },
+        },
+      },
+    })
+    if (!club) throw new NotFoundException({ code: 'NOT_FOUND', message: 'Club introuvable' })
+    const today = new Date(new Date().toDateString())
+    return {
+      name: club.name,
+      city: club.city,
+      address: club.address,
+      logoUrl: club.logoUrl,
+      color: club.color,
+      tournaments: club.tournaments.map((t) => ({
+        code: t.code,
+        name: t.name,
+        startsOn: ymd(t.startsOn),
+        endsOn: ymd(t.endsOn),
+        status: t.status,
+        upcoming: t.endsOn >= today,
+        registrationOpen: t.status === 'REGISTRATION_OPEN',
+        events: t.events.map(eventLabel),
+      })),
+    }
+  }
+}

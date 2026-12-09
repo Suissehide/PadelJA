@@ -1,10 +1,11 @@
 import { Module } from '@nestjs/common'
-import { ClubsController } from './clubs.controller'
+import { ClubStatsService } from './club-stats.service'
+import { ClubsController, PublicClubController } from './clubs.controller'
 import { ClubsService } from './clubs.service'
 import { InvitationsController, RefereesController } from './invitations.controller'
 
 @Module({
-  controllers: [ClubsController, InvitationsController, RefereesController],
-  providers: [ClubsService],
+  controllers: [ClubsController, PublicClubController, InvitationsController, RefereesController],
+  providers: [ClubsService, ClubStatsService],
 })
 export class ClubsModule {}

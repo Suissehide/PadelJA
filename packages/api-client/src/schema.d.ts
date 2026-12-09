@@ -84,6 +84,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clubs/{clubId}/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ClubsController_stats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/clubs": {
         parameters: {
             query?: never;
@@ -223,6 +239,22 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["ClubsController_revoke"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/clubs/{clubId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicClubController_page"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1473,6 +1505,65 @@ export interface operations {
             };
         };
     };
+    ClubsController_stats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        totals: {
+                            tournaments: number;
+                            teams: number;
+                            fill: number;
+                            onlineCents: number;
+                            onSiteCents: number;
+                        };
+                        tournaments: {
+                            id: string;
+                            code: string;
+                            name: string;
+                            startsOn: string;
+                            status: string;
+                            upcoming: boolean;
+                            teams: number;
+                            capacity: number;
+                            daysToFill: number | null;
+                            onlineCents: number;
+                            onSiteCents: number;
+                            events: {
+                                label: string;
+                                teams: number;
+                                capacity: number;
+                            }[];
+                        }[];
+                        categories: {
+                            label: string;
+                            teams: number;
+                            capacity: number;
+                            tournaments: number;
+                        }[];
+                        players: {
+                            name: string;
+                            licence: string;
+                            tournaments: number;
+                            categories: string[];
+                        }[];
+                    };
+                };
+            };
+        };
+    };
     ClubsController_mine: {
         parameters: {
             query?: never;
@@ -1972,6 +2063,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    PublicClubController_page: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        name: string;
+                        city: string | null;
+                        address: string | null;
+                        logoUrl: string | null;
+                        color: string | null;
+                        tournaments: {
+                            code: string;
+                            name: string;
+                            startsOn: string;
+                            endsOn: string;
+                            status: string;
+                            upcoming: boolean;
+                            registrationOpen: boolean;
+                            events: string[];
+                        }[];
+                    };
+                };
             };
         };
     };

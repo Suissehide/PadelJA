@@ -1,11 +1,23 @@
-import { Controller, Delete, Get, HttpCode, Param, Patch, Post, Put } from '@nestjs/common'
+import {
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  Put,
+  UseGuards,
+} from '@nestjs/common'
 import { ApiTags } from '@nestjs/swagger'
+import { ThrottlerGuard } from '@nestjs/throttler'
 import {
   type CreateClubInput,
   type CreateCourtInput,
   type CreateInvitationInput,
   clubRoleSchema,
   clubSchema,
+  clubStatsSchema,
   clubTvSchema,
   courtSchema,
   createClubSchema,
@@ -14,6 +26,7 @@ import {
   invitationSchema,
   memberSchema,
   myClubSchema,
+  publicClubSchema,
   type TvConfig,
   tvConfigSchema,
   type UpdateClubInput,
@@ -22,16 +35,28 @@ import {
   updateCourtSchema,
 } from '@padelja/shared'
 import { z } from 'zod'
-import { ClubRoles, CurrentUser } from '../auth/auth.decorators'
+import { ClubRoles, CurrentUser, Public } from '../auth/auth.decorators'
 import type { AuthUser } from '../auth/auth.types'
 import { ZodBody, ZodResponse } from '../common/zod'
+import { ClubStatsService } from './club-stats.service'
 import { ClubsService } from './clubs.service'
 
 /** Clubs, pistes, membres et invitations. L'adjoint lit tout, ne modifie rien. */
 @ApiTags('clubs')
 @Controller('clubs')
 export class ClubsController {
-  constructor(private readonly clubs: ClubsService) {}
+  constructor(
+    private readonly clubs: ClubsService,
+    private readonly statsService: ClubStatsService,
+  ) {}
+
+  /** Espace club (PJA-72) : calendrier, remplissage, encaissements, joueurs fidèles. */
+  @Get(':clubId/stats')
+  @ClubRoles('ADMIN', 'JAP')
+  @ZodResponse(clubStatsSchema)
+  stats(@Param('clubId') clubId: string) {
+    return this.statsService.stats(clubId)
+  }
 
   /** Mes clubs et mes rôles (sélecteur de club). */
   @Get()
@@ -153,5 +178,20 @@ export class ClubsController {
     @CurrentUser() user: AuthUser,
   ) {
     await this.clubs.revoke(clubId, user, invitationId)
+  }
+}
+
+/** Page publique du club (PJA-72) : calendrier des tournois, accessible sans compte. */
+@ApiTags('public')
+@Public()
+@UseGuards(ThrottlerGuard)
+@Controller('public/clubs')
+export class PublicClubController {
+  constructor(private readonly statsService: ClubStatsService) {}
+
+  @Get(':clubId')
+  @ZodResponse(publicClubSchema)
+  page(@Param('clubId') clubId: string) {
+    return this.statsService.publicPage(clubId)
   }
 }

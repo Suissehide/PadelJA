@@ -2,10 +2,11 @@ import { Button, colors, fonts, rules } from '@padelja/design-system'
 import { type CashSummary, PAYMENT_METHOD_LABELS } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
-import { Platform, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { api, errorMessage } from '@/lib/api'
 import { useLive } from '@/lib/live'
+import { saveCsv } from '@/lib/print'
 
 const euros = (c: number) =>
   (c / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })
@@ -65,15 +66,7 @@ export default function CashScreen() {
   }
 
   async function exportCsv() {
-    if (!data) return
-    const content = `﻿${toCsv(data)}`
-    const fileName = 'padelja-caisse.csv'
-    if (Platform.OS === 'web') {
-      const a = document.createElement('a')
-      a.href = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }))
-      a.download = fileName
-      a.click()
-    } else await Share.share({ title: fileName, message: content })
+    if (data) await saveCsv('padelja-caisse.csv', toCsv(data))
   }
 
   return (

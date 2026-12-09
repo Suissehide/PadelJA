@@ -100,3 +100,65 @@ export const tvConfigSchema = z.object({
 })
 export const clubTvSchema = z.object({ pro: z.boolean(), config: tvConfigSchema })
 export type TvConfig = z.infer<typeof tvConfigSchema>
+
+// ---------- Espace club : statistiques et page publique (PJA-72) ----------
+
+const fill = z.object({ label: z.string(), teams: z.number().int(), capacity: z.number().int() })
+export const clubStatsSchema = z.object({
+  totals: z.object({
+    tournaments: z.number().int(),
+    teams: z.number().int(),
+    /** Remplissage moyen des tournois passés et en cours (0 à 1). */
+    fill: z.number(),
+    onlineCents: z.number().int(),
+    onSiteCents: z.number().int(),
+  }),
+  tournaments: z.array(
+    z.object({
+      id: z.string(),
+      code: z.string(),
+      name: z.string(),
+      startsOn: z.string(),
+      status: z.string(),
+      upcoming: z.boolean(),
+      teams: z.number().int(),
+      capacity: z.number().int(),
+      /** Jours entre la première inscription et celle qui a rempli le tournoi ; null s'il n'est pas complet. */
+      daysToFill: z.number().nullable(),
+      onlineCents: z.number().int(),
+      onSiteCents: z.number().int(),
+      events: z.array(fill),
+    }),
+  ),
+  categories: z.array(fill.extend({ tournaments: z.number().int() })),
+  /** Joueurs fidèles : au moins 2 tournois du club. */
+  players: z.array(
+    z.object({
+      name: z.string(),
+      licence: z.string(),
+      tournaments: z.number().int(),
+      categories: z.array(z.string()),
+    }),
+  ),
+})
+export const publicClubSchema = z.object({
+  name: z.string(),
+  city: z.string().nullable(),
+  address: z.string().nullable(),
+  logoUrl: z.string().nullable(),
+  color: z.string().nullable(),
+  tournaments: z.array(
+    z.object({
+      code: z.string(),
+      name: z.string(),
+      startsOn: z.string(),
+      endsOn: z.string(),
+      status: z.string(),
+      upcoming: z.boolean(),
+      registrationOpen: z.boolean(),
+      events: z.array(z.string()),
+    }),
+  ),
+})
+export type ClubStats = z.infer<typeof clubStatsSchema>
+export type PublicClub = z.infer<typeof publicClubSchema>

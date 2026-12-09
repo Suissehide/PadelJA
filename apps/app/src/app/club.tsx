@@ -257,6 +257,12 @@ export default function ClubScreen() {
 
         {canEdit && club ? (
           <Button
+            label="Espace club : calendrier et statistiques"
+            onPress={() => router.push({ pathname: '/espace-club/[id]', params: { id: club.id } })}
+          />
+        ) : null}
+        {canEdit && club ? (
+          <Button
             label="Écrans TV du club (Club Pro)"
             variant="contour"
             onPress={() => router.push({ pathname: '/ecrans/[id]', params: { id: club.id } })}
