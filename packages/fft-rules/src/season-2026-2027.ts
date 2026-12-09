@@ -1,3 +1,4 @@
+import { BY_PAIRS_2027, FIXED_2027, PAIR_BRACKETS } from './points-2026-2027'
 import type { FftRules, MatchFormat, MatchFormatCode } from './types'
 
 // Source : FFT, Guide de la compétition padel, chapitre I « Règles générales », année sportive 2027
@@ -137,5 +138,6 @@ export const RULES_2026_2027: FftRules<Category2027> = {
   lastStartHour: 24,
   restBetweenDaysMin: 12 * 60,
   formatERestEvery: 3,
+  points: { pairBrackets: PAIR_BRACKETS, byPairs: BY_PAIRS_2027, fixed: FIXED_2027 },
   japMaxCategory: { JAP1: 'P100', JAP2: 'P2000', JAP3: null },
 }

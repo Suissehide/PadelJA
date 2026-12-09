@@ -47,6 +47,17 @@ export type FftRules<C extends string = string> = {
   restBetweenDaysMin: number
   /** Repos après une série de matchs E : 15 min tous les 3 matchs consécutifs. */
   formatERestEvery: number
+  /** Barèmes de points des tournois par paires (chapitre II). */
+  points: PointsTable
   /** Catégorie maximale qu'un JAP peut diriger (null = toutes). */
   japMaxCategory: Record<JapLevel, C | null>
+}
+
+export type PointsTable = {
+  /** Bornes hautes des tranches de nombre de paires (barèmes « au nombre de paires »). */
+  pairBrackets: readonly number[]
+  /** Catégories dont les points dépendent du nombre de paires : une liste de points par tranche. */
+  byPairs: Record<string, readonly (readonly number[])[]>
+  /** Catégories à barème unique, messieurs (et mixtes) / dames. */
+  fixed: Record<string, { men: readonly number[]; women: readonly number[] }>
 }

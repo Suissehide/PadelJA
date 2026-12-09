@@ -80,7 +80,18 @@ Lecture appliquée par l'app pour 7 matchs ou plus : seuls E, F et au plus 2 mat
 - En dessous de 4 paires, l'épreuve se joue mais n'est pas homologuée.
 - Les minima par catégorie relèvent du cahier des charges (chapitre III) et ne sont pas encore codés.
 
+## Barème de points (PJA-16)
+
+Source : chapitre II « Classements, barèmes et assimilations », MAJ juillet 2026, pages 24 à 29.
+Les tableaux sont recopiés tels quels dans `packages/fft-rules/src/points-2026-2027.ts`.
+
+- **P25 à P250** : le vainqueur prend toujours la valeur de la catégorie. Les rangs suivants dépendent du nombre de paires ayant participé (tranches 4-8, 9-12, 13-16, 17-20, 21-24, 25-28, 29 et plus). À partir de 29 paires, le rang 32 vaut pour tous les rangs suivants.
+- **P500 à P3000** : barème unique. Les P500 et P1000 ont un barème dames distinct.
+- **Ex aequo** : les paires non départagées prennent le rang le moins favorable. Exemple : 4 poules de 4, les quatre 3es sont classés 12es.
+- **Moins de 4 paires** : l'épreuve n'est pas homologuée et ne rapporte aucun point.
+- **À confirmer** : les mixtes en P500 et P1000 suivent pour l'instant le barème messieurs.
+- **À confirmer** : une paire forfait en cours de tournoi garde les points de son rang final. Le guide ne dit rien de plus pour les tournois.
+
 ## Hors de cette fiche
 
-- Le barème de points (PJA-16).
 - Les gabarits de tableaux (TMC, poules, têtes de série).
