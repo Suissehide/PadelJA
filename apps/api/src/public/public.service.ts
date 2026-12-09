@@ -3,6 +3,7 @@ import type { PublicLive } from '@padelja/shared'
 import { BracketsService } from '../draws/brackets.service'
 import { PoolsService } from '../draws/pools.service'
 import { ScheduleService } from '../draws/schedule.service'
+import { LiveGateway } from '../live/live.gateway'
 import { PrismaService } from '../prisma/prisma.service'
 import { TournamentsService } from '../tournaments/tournaments.service'
 
@@ -12,7 +13,7 @@ const GENDER = { MEN: 'M', WOMEN: 'D', MIXED: 'X' } as const
 
 @Injectable()
 export class PublicService {
-  private readonly cache = new Map<string, { at: number; view: Promise<PublicLive> }>()
+  private readonly cache = new Map<string, { at: number; view: Promise<PublicLive>; seq: number }>()
 
   constructor(
     private readonly prisma: PrismaService,
@@ -20,13 +21,17 @@ export class PublicService {
     private readonly schedule: ScheduleService,
     private readonly brackets: BracketsService,
     private readonly pools: PoolsService,
+    private readonly live: LiveGateway,
   ) {}
 
-  view(code: string) {
+  /** Vue gardée 2 s, recalculée dès qu'un événement du tournoi est passé depuis. */
+  async view(code: string) {
+    const t = await this.prisma.tournament.findUnique({ where: { code }, select: { id: true } })
+    const seq = t ? this.live.current(t.id) : -1
     const hit = this.cache.get(code)
-    if (hit && Date.now() - hit.at < TTL) return hit.view
+    if (hit && hit.seq === seq && Date.now() - hit.at < TTL) return hit.view
     const view = this.build(code)
-    this.cache.set(code, { at: Date.now(), view })
+    this.cache.set(code, { at: Date.now(), view, seq })
     view.catch(() => this.cache.delete(code))
     return view
   }

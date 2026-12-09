@@ -32,3 +32,7 @@ apps/api/src/generated/
 *.log
 coverage/
 .idea/
+
+# Playwright
+apps/app/test-results/
+apps/app/playwright-report/

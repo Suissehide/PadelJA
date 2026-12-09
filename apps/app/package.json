@@ -10,7 +10,8 @@
     "android": "expo start --android",
     "web": "expo start --web",
     "build": "expo export --platform web",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@better-auth/expo": "1.7.7",

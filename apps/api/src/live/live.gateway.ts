@@ -105,6 +105,11 @@ export class LiveGateway implements OnGatewayInit {
     if (!ja) this.server.to(room(tournamentId, 'public')).emit(LIVE.EVENT, event)
   }
 
+  /** Dernier numéro d'événement du tournoi : invalide les vues publiques gardées en cache. */
+  current(tournamentId: string) {
+    return this.seq.get(tournamentId) ?? 0
+  }
+
   /** Adjoint retiré : il quitte le canal JA du tournoi tout de suite. */
   async kick(tournamentId: string, userId: string) {
     if (!this.server) return
