@@ -1,4 +1,5 @@
-import { Button, colors, Field, fonts, rules } from '@padelja/design-system'
+import { Button, Choices, colors, Field, fonts, rules } from '@padelja/design-system'
+import { LEAGUE_SCORING_LABELS, LEAGUE_SCORINGS } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -16,6 +17,11 @@ export default function LeaguesScreen() {
   const [startsOn, setStartsOn] = useState(new Date().toISOString().slice(0, 10))
   const [weeks, setWeeks] = useState('6')
   const [teams, setTeams] = useState('')
+  const [rounds, setRounds] = useState<'0' | '1' | '2'>('2')
+  const [breaks, setBreaks] = useState('')
+  const [scoring, setScoring] = useState<(typeof LEAGUE_SCORINGS)[number]>('CLASSIC')
+  const [endKind, setEndKind] = useState<'MANUAL' | 'POINTS' | 'MATCHES'>('MANUAL')
+  const [endValue, setEndValue] = useState('')
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(() => {
@@ -37,7 +43,20 @@ export default function LeaguesScreen() {
   async function create() {
     const res = await api.POST('/clubs/{clubId}/leagues', {
       params: { path: { clubId: club } },
-      body: { name, level, startsOn, weeks: Number(weeks) || 1, teams: lines },
+      body: {
+        name,
+        level,
+        startsOn,
+        weeks: Number(weeks) || 1,
+        teams: lines,
+        ...(rounds !== '0' && { rounds: Number(rounds) as 1 | 2 }),
+        breaks: breaks.match(/\d{4}-\d{2}-\d{2}/g) ?? [],
+        scoring,
+        endRule:
+          endKind === 'MANUAL'
+            ? { kind: 'MANUAL' }
+            : { kind: endKind, value: Number(endValue) || 1 },
+      },
     })
     if (res.data)
       router.push({ pathname: '/ligues/[club]/[id]', params: { club, id: res.data.id } })
@@ -76,14 +95,60 @@ export default function LeaguesScreen() {
           <View style={styles.grow}>
             <Field label="1re journée (AAAA-MM-JJ)" value={startsOn} onChangeText={setStartsOn} />
           </View>
-          <View style={styles.grow}>
-            <Field
-              label="Semaines"
-              value={weeks}
-              keyboardType="number-pad"
-              onChangeText={setWeeks}
-            />
-          </View>
+          {rounds === '0' ? (
+            <View style={styles.grow}>
+              <Field
+                label="Semaines"
+                value={weeks}
+                keyboardType="number-pad"
+                onChangeText={setWeeks}
+              />
+            </View>
+          ) : null}
+        </View>
+        <Text style={styles.meta}>CALENDRIER</Text>
+        <Choices
+          options={[
+            { value: '1', label: 'Aller simple' },
+            { value: '2', label: 'Aller-retour' },
+            { value: '0', label: 'Nombre de semaines' },
+          ]}
+          value={rounds}
+          onChange={setRounds}
+        />
+        <Field
+          label="Trêves : dates de journée sautées (AAAA-MM-JJ, séparées par des espaces)"
+          value={breaks}
+          onChangeText={setBreaks}
+          placeholder="2027-02-18 2027-02-25"
+        />
+        <Text style={styles.meta}>BARÈME</Text>
+        <Choices
+          options={LEAGUE_SCORINGS.map((k) => ({ value: k, label: LEAGUE_SCORING_LABELS[k] }))}
+          value={scoring}
+          onChange={setScoring}
+        />
+        <Text style={styles.meta}>FIN DE SAISON</Text>
+        <View style={styles.inline}>
+          <Choices
+            options={[
+              { value: 'MANUAL', label: 'Manuelle' },
+              { value: 'POINTS', label: 'Premier à N points' },
+              { value: 'MATCHES', label: 'N matchs joués' },
+            ]}
+            value={endKind}
+            onChange={setEndKind}
+          />
+          {endKind !== 'MANUAL' ? (
+            <View style={styles.grow}>
+              <Field
+                label="N"
+                value={endValue}
+                keyboardType="number-pad"
+                onChangeText={setEndValue}
+              />
+            </View>
+          ) : null}
         </View>
         <Field
           label={`Équipes, une par ligne, e-mail facultatif (${lines.length})`}
@@ -122,5 +187,6 @@ const styles = StyleSheet.create({
   inline: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   grow: { flex: 1, minWidth: 140 },
   area: { minHeight: 160, textAlignVertical: 'top' },
+  meta: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
   error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
 })

@@ -1,5 +1,5 @@
 import { Button, colors, Field, fonts, rules } from '@padelja/design-system'
-import type { League } from '@padelja/shared'
+import { LEAGUE_SCORING_LABELS, type League } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -33,6 +33,28 @@ export default function LeagueAdmin() {
     if (res.data) setL(res.data)
     else setError(errorMessage(res.error))
   }
+  const done = (res: { data?: League; error?: unknown }) =>
+    res.data ? setL(res.data) : setError(errorMessage(res.error))
+  const setClosed = async (closed: boolean) =>
+    done(
+      await api.PUT('/clubs/{clubId}/leagues/{id}/status', {
+        params: { path: { clubId: club, id } },
+        body: { closed },
+      }),
+    )
+  const withdraw = async (teamId: string) =>
+    done(
+      await api.POST('/clubs/{clubId}/leagues/{id}/teams/{teamId}/withdraw', {
+        params: { path: { clubId: club, id, teamId } },
+      }),
+    )
+  const postpone = async (matchId: string, date: string) =>
+    done(
+      await api.PUT('/clubs/{clubId}/leagues/{id}/matches/{matchId}/date', {
+        params: { path: { clubId: club, id, matchId } },
+        body: { date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null },
+      }),
+    )
 
   if (!l)
     return (
@@ -56,6 +78,22 @@ export default function LeagueAdmin() {
           variant="contour"
           onPress={() => router.push({ pathname: '/ligue/[code]', params: { code: l.code } })}
         />
+        <Text style={styles.meta}>
+          {LEAGUE_SCORING_LABELS[l.scoring]} ·{' '}
+          {l.endRule.kind === 'MANUAL'
+            ? 'fin de saison manuelle'
+            : l.endRule.kind === 'POINTS'
+              ? `fin au premier à ${l.endRule.value} points`
+              : `fin à ${l.endRule.value} matchs joués`}
+          {l.breaks.length ? ` · trêves ${l.breaks.join(', ')}` : ''} · non homologuée (pas d'export
+          MOJA)
+        </Text>
+        <Button
+          label={l.closed ? 'Rouvrir la saison' : 'Clore la saison'}
+          variant="discret"
+          onPress={() => setClosed(!l.closed)}
+        />
+        {l.closed ? <Text style={styles.label}>SAISON TERMINÉE</Text> : null}
         <Text style={styles.h2}>CLASSEMENT</Text>
         {l.standings.map((s, i) => (
           <Text key={s.id} style={styles.label}>
@@ -63,8 +101,26 @@ export default function LeagueAdmin() {
             {s.setDiff >= 0 ? '+' : ''}
             {s.setDiff} · jeux {s.gameDiff >= 0 ? '+' : ''}
             {s.gameDiff}
+            {l.teams.find((t) => t.id === s.id)?.withdrawn ? ' · RETIRÉE' : ''}
           </Text>
         ))}
+        <Text style={styles.h2}>RETRAIT D'UNE ÉQUIPE</Text>
+        <Text style={styles.meta}>
+          Avant la moitié de ses matchs, ses résultats sont annulés ; ensuite, ses matchs restants
+          sont perdus par forfait.
+        </Text>
+        <View style={styles.inline}>
+          {l.teams
+            .filter((t) => !t.withdrawn)
+            .map((t) => (
+              <Button
+                key={t.id}
+                label={`Retirer ${t.name}`}
+                variant="discret"
+                onPress={() => withdraw(t.id)}
+              />
+            ))}
+        </View>
         <Text style={styles.h2}>LIENS DE SAISIE DES RÉSULTATS (UN PAR ÉQUIPE)</Text>
         <Text style={styles.meta}>
           Chaque équipe saisit ses résultats avec son lien ; l’adversaire confirme en saisissant le
@@ -115,6 +171,18 @@ export default function LeagueAdmin() {
                 label={`Forfait ${name(m.b)}`}
                 variant="discret"
                 onPress={() => save(m.id, { sets: null, forfeit: m.b })}
+              />
+              <View style={styles.score}>
+                <Field
+                  label="Reporter au (AAAA-MM-JJ)"
+                  value={edit[`d-${m.id}`] ?? m.postponedTo ?? ''}
+                  onChangeText={(v) => setEdit({ ...edit, [`d-${m.id}`]: v })}
+                />
+              </View>
+              <Button
+                label="Reporter"
+                variant="discret"
+                onPress={() => postpone(m.id, edit[`d-${m.id}`] ?? '')}
               />
             </View>
           </View>

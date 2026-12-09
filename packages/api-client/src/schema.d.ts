@@ -148,6 +148,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clubs/{clubId}/leagues/{id}/matches/{matchId}/date": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["LeaguesController_setDate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clubs/{clubId}/leagues/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["LeaguesController_setStatus"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clubs/{clubId}/leagues/{id}/teams/{teamId}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["LeaguesController_withdraw"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/leagues/{code}": {
         parameters: {
             query?: never;
@@ -2773,6 +2821,24 @@ export interface operations {
                         /** Format: email */
                         email: string | null;
                     }[];
+                    rounds?: 1 | 2;
+                    /** @default [] */
+                    breaks?: string[];
+                    /**
+                     * @default CLASSIC
+                     * @enum {string}
+                     */
+                    scoring?: "CLASSIC" | "WIN" | "BONUS" | "SETS";
+                    /**
+                     * @default {
+                     *       "kind": "MANUAL"
+                     *     }
+                     */
+                    endRule?: {
+                        /** @enum {string} */
+                        kind: "MANUAL" | "POINTS" | "MATCHES";
+                        value?: number;
+                    };
                 };
             };
         };
@@ -2789,9 +2855,19 @@ export interface operations {
                         club: string;
                         startsOn: string;
                         weeks: number;
+                        breaks: string[];
+                        /** @enum {string} */
+                        scoring: "CLASSIC" | "WIN" | "BONUS" | "SETS";
+                        endRule: {
+                            /** @enum {string} */
+                            kind: "MANUAL" | "POINTS" | "MATCHES";
+                            value?: number;
+                        };
+                        closed: boolean;
                         teams: {
                             id: string;
                             name: string;
+                            withdrawn: boolean;
                         }[];
                         matches: {
                             id: string;
@@ -2804,6 +2880,7 @@ export interface operations {
                                 b: number;
                             }[] | null;
                             forfeit: string | null;
+                            postponedTo?: string | null;
                             proposal: {
                                 sets: {
                                     a: number;
@@ -2821,6 +2898,7 @@ export interface operations {
                             points: number;
                             setDiff: number;
                             gameDiff: number;
+                            gamesWon: number;
                         }[];
                         me: string | null;
                         id: string;
@@ -2858,9 +2936,19 @@ export interface operations {
                         club: string;
                         startsOn: string;
                         weeks: number;
+                        breaks: string[];
+                        /** @enum {string} */
+                        scoring: "CLASSIC" | "WIN" | "BONUS" | "SETS";
+                        endRule: {
+                            /** @enum {string} */
+                            kind: "MANUAL" | "POINTS" | "MATCHES";
+                            value?: number;
+                        };
+                        closed: boolean;
                         teams: {
                             id: string;
                             name: string;
+                            withdrawn: boolean;
                         }[];
                         matches: {
                             id: string;
@@ -2873,6 +2961,7 @@ export interface operations {
                                 b: number;
                             }[] | null;
                             forfeit: string | null;
+                            postponedTo?: string | null;
                             proposal: {
                                 sets: {
                                     a: number;
@@ -2890,6 +2979,7 @@ export interface operations {
                             points: number;
                             setDiff: number;
                             gameDiff: number;
+                            gamesWon: number;
                         }[];
                         me: string | null;
                         id: string;
@@ -2938,9 +3028,19 @@ export interface operations {
                         club: string;
                         startsOn: string;
                         weeks: number;
+                        breaks: string[];
+                        /** @enum {string} */
+                        scoring: "CLASSIC" | "WIN" | "BONUS" | "SETS";
+                        endRule: {
+                            /** @enum {string} */
+                            kind: "MANUAL" | "POINTS" | "MATCHES";
+                            value?: number;
+                        };
+                        closed: boolean;
                         teams: {
                             id: string;
                             name: string;
+                            withdrawn: boolean;
                         }[];
                         matches: {
                             id: string;
@@ -2953,6 +3053,7 @@ export interface operations {
                                 b: number;
                             }[] | null;
                             forfeit: string | null;
+                            postponedTo?: string | null;
                             proposal: {
                                 sets: {
                                     a: number;
@@ -2970,6 +3071,264 @@ export interface operations {
                             points: number;
                             setDiff: number;
                             gameDiff: number;
+                            gamesWon: number;
+                        }[];
+                        me: string | null;
+                        id: string;
+                        links: {
+                            id: string;
+                            email: string | null;
+                            url: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    LeaguesController_setDate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+                id: string;
+                matchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    date: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        name: string;
+                        level: string;
+                        club: string;
+                        startsOn: string;
+                        weeks: number;
+                        breaks: string[];
+                        /** @enum {string} */
+                        scoring: "CLASSIC" | "WIN" | "BONUS" | "SETS";
+                        endRule: {
+                            /** @enum {string} */
+                            kind: "MANUAL" | "POINTS" | "MATCHES";
+                            value?: number;
+                        };
+                        closed: boolean;
+                        teams: {
+                            id: string;
+                            name: string;
+                            withdrawn: boolean;
+                        }[];
+                        matches: {
+                            id: string;
+                            week: number;
+                            date: string;
+                            a: string;
+                            b: string;
+                            sets: {
+                                a: number;
+                                b: number;
+                            }[] | null;
+                            forfeit: string | null;
+                            postponedTo?: string | null;
+                            proposal: {
+                                sets: {
+                                    a: number;
+                                    b: number;
+                                }[];
+                                by: string;
+                            } | null;
+                        }[];
+                        standings: {
+                            id: string;
+                            name: string;
+                            played: number;
+                            wins: number;
+                            losses: number;
+                            points: number;
+                            setDiff: number;
+                            gameDiff: number;
+                            gamesWon: number;
+                        }[];
+                        me: string | null;
+                        id: string;
+                        links: {
+                            id: string;
+                            email: string | null;
+                            url: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    LeaguesController_setStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    closed: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        name: string;
+                        level: string;
+                        club: string;
+                        startsOn: string;
+                        weeks: number;
+                        breaks: string[];
+                        /** @enum {string} */
+                        scoring: "CLASSIC" | "WIN" | "BONUS" | "SETS";
+                        endRule: {
+                            /** @enum {string} */
+                            kind: "MANUAL" | "POINTS" | "MATCHES";
+                            value?: number;
+                        };
+                        closed: boolean;
+                        teams: {
+                            id: string;
+                            name: string;
+                            withdrawn: boolean;
+                        }[];
+                        matches: {
+                            id: string;
+                            week: number;
+                            date: string;
+                            a: string;
+                            b: string;
+                            sets: {
+                                a: number;
+                                b: number;
+                            }[] | null;
+                            forfeit: string | null;
+                            postponedTo?: string | null;
+                            proposal: {
+                                sets: {
+                                    a: number;
+                                    b: number;
+                                }[];
+                                by: string;
+                            } | null;
+                        }[];
+                        standings: {
+                            id: string;
+                            name: string;
+                            played: number;
+                            wins: number;
+                            losses: number;
+                            points: number;
+                            setDiff: number;
+                            gameDiff: number;
+                            gamesWon: number;
+                        }[];
+                        me: string | null;
+                        id: string;
+                        links: {
+                            id: string;
+                            email: string | null;
+                            url: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    LeaguesController_withdraw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+                id: string;
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        name: string;
+                        level: string;
+                        club: string;
+                        startsOn: string;
+                        weeks: number;
+                        breaks: string[];
+                        /** @enum {string} */
+                        scoring: "CLASSIC" | "WIN" | "BONUS" | "SETS";
+                        endRule: {
+                            /** @enum {string} */
+                            kind: "MANUAL" | "POINTS" | "MATCHES";
+                            value?: number;
+                        };
+                        closed: boolean;
+                        teams: {
+                            id: string;
+                            name: string;
+                            withdrawn: boolean;
+                        }[];
+                        matches: {
+                            id: string;
+                            week: number;
+                            date: string;
+                            a: string;
+                            b: string;
+                            sets: {
+                                a: number;
+                                b: number;
+                            }[] | null;
+                            forfeit: string | null;
+                            postponedTo?: string | null;
+                            proposal: {
+                                sets: {
+                                    a: number;
+                                    b: number;
+                                }[];
+                                by: string;
+                            } | null;
+                        }[];
+                        standings: {
+                            id: string;
+                            name: string;
+                            played: number;
+                            wins: number;
+                            losses: number;
+                            points: number;
+                            setDiff: number;
+                            gameDiff: number;
+                            gamesWon: number;
                         }[];
                         me: string | null;
                         id: string;
@@ -3009,9 +3368,19 @@ export interface operations {
                         club: string;
                         startsOn: string;
                         weeks: number;
+                        breaks: string[];
+                        /** @enum {string} */
+                        scoring: "CLASSIC" | "WIN" | "BONUS" | "SETS";
+                        endRule: {
+                            /** @enum {string} */
+                            kind: "MANUAL" | "POINTS" | "MATCHES";
+                            value?: number;
+                        };
+                        closed: boolean;
                         teams: {
                             id: string;
                             name: string;
+                            withdrawn: boolean;
                         }[];
                         matches: {
                             id: string;
@@ -3024,6 +3393,7 @@ export interface operations {
                                 b: number;
                             }[] | null;
                             forfeit: string | null;
+                            postponedTo?: string | null;
                             proposal: {
                                 sets: {
                                     a: number;
@@ -3041,6 +3411,7 @@ export interface operations {
                             points: number;
                             setDiff: number;
                             gameDiff: number;
+                            gamesWon: number;
                         }[];
                         me: string | null;
                     };

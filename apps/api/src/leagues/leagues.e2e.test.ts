@@ -143,4 +143,56 @@ describe.skipIf(!hasDatabase)('Ligues (base du seed)', () => {
     const sent = await app.get(LeaguesService).remindTomorrow(new Date('2027-01-13T12:00:00Z'))
     expect(sent).toBeGreaterThanOrEqual(expected)
   })
+
+  it('aller-retour, trêve, report, barème, retrait et fin de saison automatique (PJA-115)', async () => {
+    const l = (
+      await call('POST', `/clubs/${CLUB}/leagues`, {
+        name: 'Inter-entreprises',
+        startsOn: '2027-01-07',
+        weeks: 1,
+        rounds: 2,
+        breaks: ['2027-01-14'],
+        scoring: 'BONUS',
+        endRule: { kind: 'POINTS', value: 8 },
+        teams: Array.from({ length: 8 }, (_, i) => ({ name: `Société ${i + 1}`, email: null })),
+      })
+    ).body
+    expect(l.weeks).toBe(14)
+    expect(l.matches).toHaveLength(56)
+    // Journée 2 après la trêve du 14 janvier
+    expect(l.matches.find((m: AnyBody) => m.week === 2).date).toBe('2027-01-21')
+    const path = `/clubs/${CLUB}/leagues/${l.id}`
+    const m1 = l.matches.find((m: AnyBody) => m.week === 1)
+    const moved = (await call('PUT', `${path}/matches/${m1.id}/date`, { date: '2027-01-09' })).body
+    expect(moved.matches.find((m: AnyBody) => m.id === m1.id).date).toBe('2027-01-09')
+    // Deux victoires nettes de la même équipe : 4 + 4 = 8 points, la saison se clôt
+    const winner = m1.a
+    const two = l.matches.filter((m: AnyBody) => m.a === winner || m.b === winner).slice(0, 2)
+    for (const m of two)
+      await call('PUT', `${path}/matches/${m.id}`, {
+        sets:
+          m.a === winner
+            ? [
+                { a: 6, b: 0 },
+                { a: 6, b: 1 },
+              ]
+            : [
+                { a: 0, b: 6 },
+                { a: 1, b: 6 },
+              ],
+        forfeit: null,
+      })
+    const after = (await call('GET', path)).body
+    expect(after.standings[0]).toMatchObject({ id: winner, points: 8 })
+    expect(after.closed).toBe(true)
+    expect(
+      (await call('PUT', `${path}/matches/${two[0].id}`, { sets: null, forfeit: null })).status,
+    ).toBe(409)
+    // Réouverture puis retrait d'une équipe sans match joué : ses matchs disparaissent du classement
+    await call('PUT', `${path}/status`, { closed: false })
+    const loner = after.standings.find((s: AnyBody) => s.played === 0).id
+    const w = (await call('POST', `${path}/teams/${loner}/withdraw`)).body
+    expect(w.teams.find((t: AnyBody) => t.id === loner).withdrawn).toBe(true)
+    expect(w.standings.find((s: AnyBody) => s.id === loner).played).toBe(0)
+  })
 })

@@ -2,12 +2,14 @@ import { Controller, Get, Param, Post, Put, Query, UseGuards } from '@nestjs/com
 import { ApiQuery, ApiTags } from '@nestjs/swagger'
 import { ThrottlerGuard } from '@nestjs/throttler'
 import {
+  leagueDateSchema,
   leagueInputSchema,
   leagueListSchema,
   leagueMatchUpdateSchema,
   leagueResultOutcomeSchema,
   leagueResultSchema,
   leagueSchema,
+  leagueStatusSchema,
   publicLeagueSchema,
 } from '@padelja/shared'
 import type { z } from 'zod'
@@ -55,6 +57,42 @@ export class LeaguesController {
     @ZodBody(leagueMatchUpdateSchema) body: z.infer<typeof leagueMatchUpdateSchema>,
   ) {
     return this.leagues.setMatch(clubId, id, matchId, body)
+  }
+
+  /** Report d'un match à une autre date (null : retour à la date de sa journée). */
+  @Put(':id/matches/:matchId/date')
+  @ClubRoles('ADMIN', 'JAP')
+  @ZodResponse(leagueSchema)
+  setDate(
+    @Param('clubId') clubId: string,
+    @Param('id') id: string,
+    @Param('matchId') matchId: string,
+    @ZodBody(leagueDateSchema) body: z.infer<typeof leagueDateSchema>,
+  ) {
+    return this.leagues.setDate(clubId, id, matchId, body.date)
+  }
+
+  /** Fin de saison manuelle, ou réouverture. */
+  @Put(':id/status')
+  @ClubRoles('ADMIN', 'JAP')
+  @ZodResponse(leagueSchema)
+  setStatus(
+    @Param('clubId') clubId: string,
+    @Param('id') id: string,
+    @ZodBody(leagueStatusSchema) body: z.infer<typeof leagueStatusSchema>,
+  ) {
+    return this.leagues.setClosed(clubId, id, body.closed)
+  }
+
+  @Post(':id/teams/:teamId/withdraw')
+  @ClubRoles('ADMIN', 'JAP')
+  @ZodResponse(leagueSchema, 201)
+  withdraw(
+    @Param('clubId') clubId: string,
+    @Param('id') id: string,
+    @Param('teamId') teamId: string,
+  ) {
+    return this.leagues.withdraw(clubId, id, teamId)
   }
 }
 

@@ -1,5 +1,5 @@
 import { Button, colors, Field, fonts, rules } from '@padelja/design-system'
-import type { PublicLeague } from '@padelja/shared'
+import { LEAGUE_SCORING_LABELS, type PublicLeague } from '@padelja/shared'
 import { useLocalSearchParams } from 'expo-router'
 import Head from 'expo-router/head'
 import { useCallback, useEffect, useState } from 'react'
@@ -112,10 +112,12 @@ export default function PublicLeaguePage() {
               {i + 1}. {s.name} · {s.points} pts · {s.wins} V {s.losses} D · jeux{' '}
               {s.gameDiff >= 0 ? '+' : ''}
               {s.gameDiff}
+              {l.teams.find((t) => t.id === s.id)?.withdrawn ? ' · retirée' : ''}
             </Text>
           ))}
           <Text style={styles.meta}>
-            Victoire 3 pts, défaite 1, forfait 0 ; départage : confrontation directe, sets, jeux.
+            {LEAGUE_SCORING_LABELS[l.scoring]} ; départage : confrontation directe, sets, jeux, jeux
+            gagnés.{l.closed ? ' Saison terminée.' : ''}
           </Text>
           <Text style={styles.h2}>CALENDRIER ET RÉSULTATS</Text>
           {weeks.map((w) => (

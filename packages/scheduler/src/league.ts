@@ -26,6 +26,52 @@ export interface LeagueStanding {
   points: number
   setDiff: number
   gameDiff: number
+  gamesWon: number
+}
+
+/**
+ * Barèmes (PJA-115) : CLASSIC victoire 3, défaite jouée 1, forfait 0 ; WIN victoire 1 ;
+ * BONUS comme CLASSIC + 1 pour une victoire sans set perdu ; SETS 1 point par set gagné.
+ */
+export type LeagueScoring = 'CLASSIC' | 'WIN' | 'BONUS' | 'SETS'
+
+/** Nombre de journées d'un aller simple (1) ou d'un aller-retour (2). */
+export const leagueWeeks = (teams: number, rounds: 1 | 2) =>
+  (teams % 2 ? teams : teams - 1) * rounds
+
+/** Date de chaque journée : une par semaine depuis le départ, en sautant les semaines de trêve. */
+export function leagueDates(startsOn: string, weeks: number, breaks: readonly string[] = []) {
+  const skip = new Set(breaks)
+  const out: string[] = []
+  const d = new Date(`${startsOn}T12:00:00Z`)
+  while (out.length < weeks) {
+    const day = d.toISOString().slice(0, 10)
+    if (!skip.has(day)) out.push(day)
+    d.setUTCDate(d.getUTCDate() + 7)
+  }
+  return out
+}
+
+/**
+ * Retrait d'une équipe en cours de saison : avant la moitié de ses matchs, ses résultats sont annulés
+ * (matchs retirés) ; ensuite, ses matchs restants sont perdus par forfait.
+ */
+export function applyWithdrawals<M extends LeagueMatch>(
+  matches: M[],
+  withdrawn: readonly string[],
+): M[] {
+  let out = matches
+  for (const id of withdrawn) {
+    const mine = out.filter((m) => m.a === id || m.b === id)
+    const played = mine.filter((m) => m.sets?.length || m.forfeit).length
+    out =
+      played < mine.length / 2
+        ? out.filter((m) => m.a !== id && m.b !== id)
+        : out.map((m) =>
+            (m.a === id || m.b === id) && !m.sets?.length && !m.forfeit ? { ...m, forfeit: id } : m,
+          )
+  }
+  return out
 }
 
 /** Calendrier : une rencontre par équipe et par journée (méthode du cercle), sur `weeks` journées (aller puis retour au besoin). */
@@ -68,13 +114,17 @@ const result = (m: LeagueMatch) => {
 
 /**
  * Classement : points, puis confrontation directe (entre équipes à égalité de points, sur leurs seuls matchs),
- * puis différence de sets, puis différence de jeux, puis ordre d'inscription.
+ * puis différence de sets, puis différence de jeux, puis jeux gagnés, puis ordre d'inscription.
  */
-export function leagueStandings(teams: string[], matches: LeagueMatch[]): LeagueStanding[] {
+export function leagueStandings(
+  teams: string[],
+  matches: LeagueMatch[],
+  scoring: LeagueScoring = 'CLASSIC',
+): LeagueStanding[] {
   const s = new Map(
     teams.map((id) => [
       id,
-      { id, played: 0, wins: 0, losses: 0, points: 0, setDiff: 0, gameDiff: 0 },
+      { id, played: 0, wins: 0, losses: 0, points: 0, setDiff: 0, gameDiff: 0, gamesWon: 0 },
     ]),
   )
   const done = matches.map((m) => ({ m, r: result(m) })).filter((x) => x.r !== null) as {
@@ -91,11 +141,20 @@ export function leagueStandings(teams: string[], matches: LeagueMatch[]): League
     b.setDiff += r.setsB - r.setsA
     a.gameDiff += r.gamesA - r.gamesB
     b.gameDiff += r.gamesB - r.gamesA
+    a.gamesWon += r.gamesA
+    b.gamesWon += r.gamesB
     const [w, l] = r.winner === m.a ? [a, b] : [b, a]
     w.wins++
-    w.points += 3
     l.losses++
-    if (m.forfeit !== l.id) l.points += 1
+    const lostSets = r.winner === m.a ? r.setsB : r.setsA
+    if (scoring === 'SETS') {
+      a.points += r.setsA
+      b.points += r.setsB
+    } else if (scoring === 'WIN') w.points += 1
+    else {
+      w.points += 3 + (scoring === 'BONUS' && lostSets === 0 && !m.forfeit ? 1 : 0)
+      if (m.forfeit !== l.id) l.points += 1
+    }
   }
   const order = new Map(teams.map((id, i) => [id, i]))
   const rows = [...s.values()]
@@ -103,7 +162,7 @@ export function leagueStandings(teams: string[], matches: LeagueMatch[]): League
   const h2h = (id: string, tied: Set<string>) =>
     done
       .filter(({ m }) => tied.has(m.a) && tied.has(m.b))
-      .reduce((t, { r }) => t + (r.winner === id ? 3 : 0), 0)
+      .reduce((t, { r }) => t + (r.winner === id ? 1 : 0), 0)
   const tiedWith = (p: number) => new Set(rows.filter((x) => x.points === p).map((x) => x.id))
   return rows.sort((x, y) => {
     if (y.points !== x.points) return y.points - x.points
@@ -112,6 +171,7 @@ export function leagueStandings(teams: string[], matches: LeagueMatch[]): League
       h2h(y.id, tied) - h2h(x.id, tied) ||
       y.setDiff - x.setDiff ||
       y.gameDiff - x.gameDiff ||
+      y.gamesWon - x.gamesWon ||
       (order.get(x.id) ?? 0) - (order.get(y.id) ?? 0)
     )
   })

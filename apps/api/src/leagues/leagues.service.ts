@@ -6,7 +6,15 @@ import {
   NotFoundException,
   type OnModuleInit,
 } from '@nestjs/common'
-import { type LeagueMatch, leagueSchedule, leagueStandings } from '@padelja/scheduler'
+import {
+  applyWithdrawals,
+  type LeagueMatch,
+  type LeagueScoring,
+  leagueDates,
+  leagueSchedule,
+  leagueStandings,
+  leagueWeeks,
+} from '@padelja/scheduler'
 import {
   generateTournamentCode,
   type League,
@@ -21,11 +29,13 @@ import { JobsService } from '../jobs/jobs.service'
 import { MailService } from '../mail/mail.service'
 import { PrismaService } from '../prisma/prisma.service'
 
-type Team = { id: string; name: string; email: string | null }
+type Team = { id: string; name: string; email: string | null; withdrawn?: boolean }
+type EndRule = { kind: 'MANUAL' | 'POINTS' | 'MATCHES'; value?: number }
 type Sets = { a: number; b: number }[]
 type Match = Omit<LeagueMatch, 'forfeit'> & {
   forfeit: string | null
   proposal: { sets: Sets; by: string } | null
+  postponedTo?: string | null
 }
 type Row = Prisma.LeagueGetPayload<{ include: { club: true } }>
 
@@ -71,10 +81,26 @@ export class LeaguesService implements OnModuleInit {
     return expected.length === given.length && timingSafeEqual(expected, given) ? teamId : null
   }
 
+  /** Matchs comptés au classement (retraits appliqués) et classement selon le barème de la ligue. */
+  private standings(l: Pick<Row, 'teams' | 'matches' | 'scoring'>) {
+    const teams = l.teams as unknown as Team[]
+    const counted = applyWithdrawals(
+      l.matches as unknown as Match[],
+      teams.filter((t) => t.withdrawn).map((t) => t.id),
+    )
+    return leagueStandings(
+      teams.map((t) => t.id),
+      counted,
+      l.scoring as LeagueScoring,
+    )
+  }
+
   private publicView(l: Row, me: string | null): PublicLeague {
     const teams = l.teams as unknown as Team[]
     const matches = l.matches as unknown as Match[]
     const names = new Map(teams.map((t) => [t.id, t.name]))
+    const breaks = l.breaks as string[]
+    const dates = leagueDates(ymd(l.startsOn), l.weeks, breaks)
     return {
       code: l.code,
       name: l.name,
@@ -82,17 +108,83 @@ export class LeaguesService implements OnModuleInit {
       club: l.club.name,
       startsOn: ymd(l.startsOn),
       weeks: l.weeks,
-      teams: teams.map((t) => ({ id: t.id, name: t.name })),
+      breaks,
+      scoring: l.scoring as LeagueScoring,
+      endRule: l.endRule as EndRule,
+      closed: !!l.closedAt,
+      teams: teams.map((t) => ({ id: t.id, name: t.name, withdrawn: !!t.withdrawn })),
       matches: matches.map((m) => ({
         ...m,
-        date: ymd(new Date(l.startsOn.getTime() + (m.week - 1) * 7 * DAY)),
+        date: m.postponedTo ?? dates[m.week - 1] ?? ymd(l.startsOn),
       })),
-      standings: leagueStandings(
-        teams.map((t) => t.id),
-        matches,
-      ).map((s) => ({ ...s, name: names.get(s.id) ?? '' })),
+      standings: this.standings(l).map((s) => ({ ...s, name: names.get(s.id) ?? '' })),
       me,
     }
+  }
+
+  /** Fin de saison automatique (PJA-115) : premier à N points, ou chaque équipe en lice à N matchs joués. */
+  private reachedEnd(l: Pick<Row, 'teams' | 'matches' | 'scoring' | 'endRule'>) {
+    const rule = l.endRule as EndRule
+    if (rule.kind === 'MANUAL' || !rule.value) return false
+    const value = rule.value
+    const active = new Set(
+      (l.teams as unknown as Team[]).filter((t) => !t.withdrawn).map((t) => t.id),
+    )
+    const rows = this.standings(l).filter((s) => active.has(s.id))
+    return rule.kind === 'POINTS'
+      ? rows.some((s) => s.points >= value)
+      : rows.length > 0 && rows.every((s) => s.played >= value)
+  }
+
+  private open(l: { closedAt: Date | null }) {
+    if (l.closedAt)
+      throw new ConflictException({
+        code: 'LEAGUE_CLOSED',
+        message: 'Saison terminée : plus de saisie',
+      })
+  }
+
+  /** Enregistre les matchs, et clôt la saison si la règle de fin est atteinte. */
+  private save(l: Row, matches: Match[], extra: Prisma.LeagueUpdateInput = {}) {
+    const next = { ...l, matches: json(matches), ...extra } as Row
+    return this.prisma.league.update({
+      where: { id: l.id },
+      data: {
+        matches: json(matches),
+        ...extra,
+        ...(this.reachedEnd(next) && { closedAt: new Date() }),
+      },
+      include: { club: true },
+    })
+  }
+
+  async setDate(clubId: string, id: string, matchId: string, date: string | null) {
+    const l = await this.get(clubId, id)
+    const matches = l.matches as unknown as Match[]
+    const m = matches.find((x) => x.id === matchId)
+    if (!m) throw notFound()
+    m.postponedTo = date
+    return this.view(await this.save(l, matches))
+  }
+
+  async setClosed(clubId: string, id: string, closed: boolean) {
+    await this.get(clubId, id)
+    const l = await this.prisma.league.update({
+      where: { id },
+      data: { closedAt: closed ? new Date() : null },
+      include: { club: true },
+    })
+    return this.view(l)
+  }
+
+  /** Retrait d'une équipe : résultats annulés avant la mi-parcours, matchs restants perdus ensuite. */
+  async withdraw(clubId: string, id: string, teamId: string) {
+    const l = await this.get(clubId, id)
+    const teams = l.teams as unknown as Team[]
+    const t = teams.find((x) => x.id === teamId)
+    if (!t) throw notFound()
+    t.withdrawn = true
+    return this.view(await this.save(l, l.matches as unknown as Match[], { teams: json(teams) }))
   }
 
   private view(l: Row): League {
@@ -134,9 +226,10 @@ export class LeaguesService implements OnModuleInit {
       name: t.name,
       email: t.email,
     }))
+    const weeks = input.rounds ? leagueWeeks(teams.length, input.rounds) : input.weeks
     const matches: Match[] = leagueSchedule(
       teams.map((t) => t.id),
-      input.weeks,
+      weeks,
     ).map((m) => ({ ...m, sets: null, forfeit: null, proposal: null }))
     for (let attempt = 0; ; attempt++) {
       try {
@@ -147,9 +240,12 @@ export class LeaguesService implements OnModuleInit {
             name: input.name,
             level: input.level,
             startsOn: new Date(input.startsOn),
-            weeks: input.weeks,
+            weeks,
             teams: json(teams),
             matches: json(matches),
+            breaks: input.breaks,
+            scoring: input.scoring,
+            endRule: input.endRule,
           },
           include: { club: true },
         })
@@ -172,6 +268,7 @@ export class LeaguesService implements OnModuleInit {
     body: z.infer<typeof leagueMatchUpdateSchema>,
   ) {
     const l = await this.get(clubId, id)
+    this.open(l)
     const matches = l.matches as unknown as Match[]
     const m = matches.find((x) => x.id === matchId)
     if (!m) throw notFound()
@@ -185,12 +282,7 @@ export class LeaguesService implements OnModuleInit {
       forfeit: body.forfeit,
       proposal: null,
     })
-    const updated = await this.prisma.league.update({
-      where: { id },
-      data: { matches: json(matches) },
-      include: { club: true },
-    })
-    return this.view(updated)
+    return this.view(await this.save(l, matches))
   }
 
   async publicRead(code: string, token?: string) {
@@ -204,8 +296,12 @@ export class LeaguesService implements OnModuleInit {
 
   /** Résultat saisi par une équipe : proposé, puis confirmé quand l'adversaire saisit le même. */
   async submit(code: string, token: string, matchId: string, sets: Sets) {
-    const l = await this.prisma.league.findUnique({ where: { code: code.toUpperCase() } })
+    const l = await this.prisma.league.findUnique({
+      where: { code: code.toUpperCase() },
+      include: { club: true },
+    })
     if (!l) throw notFound()
+    this.open(l)
     const team = this.teamOf(l.id, token)
     const matches = l.matches as unknown as Match[]
     const m = matches.find((x) => x.id === matchId)
@@ -223,7 +319,7 @@ export class LeaguesService implements OnModuleInit {
       m.proposal = null
       status = 'CONFIRMED'
     } else m.proposal = { sets, by: team }
-    await this.prisma.league.update({ where: { id: l.id }, data: { matches: json(matches) } })
+    await this.save(l, matches)
     return { status }
   }
 
@@ -231,7 +327,7 @@ export class LeaguesService implements OnModuleInit {
   async remindTomorrow(now = new Date()) {
     const tomorrow = ymd(new Date(now.getTime() + DAY))
     const leagues = await this.prisma.league.findMany({
-      where: { startsOn: { lte: new Date(tomorrow) } },
+      where: { startsOn: { lte: new Date(tomorrow) }, closedAt: null },
       include: { club: true },
     })
     let sent = 0

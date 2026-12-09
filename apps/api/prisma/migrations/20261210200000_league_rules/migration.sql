@@ -1,0 +1,6 @@
+-- AlterTable
+ALTER TABLE "League" ADD COLUMN     "breaks" JSONB NOT NULL DEFAULT '[]',
+ADD COLUMN     "closedAt" TIMESTAMP(3),
+ADD COLUMN     "endRule" JSONB NOT NULL DEFAULT '{"kind":"MANUAL"}',
+ADD COLUMN     "scoring" TEXT NOT NULL DEFAULT 'CLASSIC';
+
