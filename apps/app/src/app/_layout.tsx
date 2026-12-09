@@ -13,6 +13,7 @@ import { ImpersonationBanner } from '@/components/ImpersonationBanner'
 import { OfflineBanner } from '@/components/OfflineBanner'
 import { api } from '@/lib/api'
 import { Sentry } from '@/lib/sentry'
+import { useHotUpdates } from '@/lib/updates'
 
 function RootLayout() {
   const [loaded] = useFonts({
@@ -21,6 +22,7 @@ function RootLayout() {
     IBMPlexMono_500Medium,
     IBMPlexMono_600SemiBold,
   })
+  useHotUpdates()
   // Saisons FFT saisies au back-office (PJA-78), ajoutées aux règles du code
   useEffect(() => {
     api

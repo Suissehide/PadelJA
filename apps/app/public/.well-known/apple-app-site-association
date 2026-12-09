@@ -1,0 +1,17 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["APPLE_TEAM_ID.fr.padelja.app"],
+        "components": [
+          { "/": "/t/*" },
+          { "/": "/inscription/*" },
+          { "/": "/score/*" },
+          { "/": "/a/*" },
+          { "/": "/convocations/*" },
+          { "/": "/invitation*" }
+        ]
+      }
+    ]
+  }
+}

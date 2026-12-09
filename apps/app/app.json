@@ -14,10 +14,50 @@
       "supportsTablet": true,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
-      }
+      },
+      "associatedDomains": ["applinks:padelja.fr"]
     },
     "android": {
-      "package": "fr.padelja.app"
+      "package": "fr.padelja.app",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "padelja.fr",
+              "pathPrefix": "/t/"
+            },
+            {
+              "scheme": "https",
+              "host": "padelja.fr",
+              "pathPrefix": "/inscription/"
+            },
+            {
+              "scheme": "https",
+              "host": "padelja.fr",
+              "pathPrefix": "/score/"
+            },
+            {
+              "scheme": "https",
+              "host": "padelja.fr",
+              "pathPrefix": "/a/"
+            },
+            {
+              "scheme": "https",
+              "host": "padelja.fr",
+              "pathPrefix": "/convocations/"
+            },
+            {
+              "scheme": "https",
+              "host": "padelja.fr",
+              "pathPrefix": "/invitation"
+            }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
     },
     "web": {
       "bundler": "metro",
@@ -41,6 +81,10 @@
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "updates": {
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
     }
   }
 }
