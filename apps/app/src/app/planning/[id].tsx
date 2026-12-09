@@ -1,10 +1,12 @@
 import { Button, Choices, colors, Field, fonts, rules, touch } from '@padelja/design-system'
 import {
   checkSchedule,
+  commonSlots,
   type replan as Replan,
   replan,
   type ScheduleInput,
   schedule,
+  unavailableIntervals,
 } from '@padelja/scheduler'
 import type { ScheduleView } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -111,6 +113,13 @@ export default function PlanningScreen() {
           ...(fixed && p ? { locked: { courtId: p.courtId, start: p.start } } : {}),
         }
       }),
+      // Disponibilités structurées des paires (PJA-118)
+      teamUnavailable: Object.fromEntries(
+        Object.entries(view.availability ?? {}).map(([team, a]) => [
+          team,
+          unavailableIntervals(a, view.startsOn, days.length),
+        ]),
+      ),
     }
   }, [view, plan, closed])
 
@@ -440,6 +449,23 @@ export default function PlanningScreen() {
             <Text style={styles.label}>
               {sel.eventLabel} · {sel.label} : {sel.teamA ?? '?'} × {sel.teamB ?? '?'}
             </Text>
+            {(() => {
+              const at = plan.get(sel.id)?.start
+              const d = new Date(`${view.startsOn}T12:00:00Z`)
+              d.setUTCDate(d.getUTCDate() + (at === undefined ? dayIndex : Math.floor(at / 1440)))
+              const date = d.toISOString().slice(0, 10)
+              const av = view.availability ?? {}
+              const common = commonSlots(
+                (sel.teamAId && av[sel.teamAId]) || null,
+                (sel.teamBId && av[sel.teamBId]) || null,
+                date,
+              )
+              return common ? (
+                <Text style={styles.label}>
+                  Créneaux communs le {date} : {common.length ? common.join(', ') : 'aucun'}
+                </Text>
+              ) : null
+            })()}
             {(alertsBy.get(sel.id) ?? []).map((a) => (
               <Text key={a} style={styles.error}>
                 {a}

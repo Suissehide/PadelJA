@@ -491,6 +491,8 @@ model Registration {
   contactPhone      String?
   /// Disponibilités ou contraintes de la paire (texte libre).
   availability      String?
+  /// Disponibilités structurées (PJA-118) : { week, exceptions }.
+  availabilitySlots Json?
   /// Motifs de l'état « à valider » (âge, genre, classement), lisibles par le JAP (PJA-54).
   validationReasons String[]           @default([])
   /// Place offerte depuis la liste d'attente, à confirmer avant cette date (PJA-55).

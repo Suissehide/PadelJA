@@ -1,9 +1,10 @@
 import { Button, Choices, colors, Field, fonts, rules } from '@padelja/design-system'
-import type { RegistrationPage } from '@padelja/shared'
+import type { AvailabilitySlots, RegistrationPage } from '@padelja/shared'
 import { Link, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { AvailabilityEditor } from '@/components/AvailabilityEditor'
 import { ClubBrandBar, PoweredBy } from '@/components/ClubBrand'
 import { api, errorMessage } from '@/lib/api'
 import { payOnline } from '@/lib/payments'
@@ -110,6 +111,7 @@ export default function InscriptionPage() {
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
   const [availability, setAvailability] = useState('')
+  const [availabilitySlots, setAvailabilitySlots] = useState<AvailabilitySlots>(null)
   const [consent, setConsent] = useState(false)
   const [website, setWebsite] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -155,6 +157,7 @@ export default function InscriptionPage() {
         email: email.trim(),
         phone: phone.trim(),
         availability,
+        availabilitySlots,
         consent: consent as true,
         website,
         elapsedMs: Date.now() - openedAt.current,
@@ -294,6 +297,7 @@ export default function InscriptionPage() {
                     onChangeText={setAvailability}
                     placeholder="Ex. pas avant 10 h le samedi"
                   />
+                  <AvailabilityEditor value={availabilitySlots} onChange={setAvailabilitySlots} />
                 </View>
                 {/* Anti-robot : invisible pour un humain, rempli par les robots */}
                 {Platform.OS === 'web' ? (

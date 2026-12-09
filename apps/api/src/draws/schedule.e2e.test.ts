@@ -110,4 +110,29 @@ describe.skipIf(!hasDatabase)('Planning (base du seed)', () => {
     })
     expect(asAssistant.status).toBe(403)
   })
+
+  it('disponibilités structurées transmises au planning, pas à la vue publique (PJA-118)', async () => {
+    const regs = (await ev('/registrations')).body.registrations as { id: string; teamId: string }[]
+    const first = regs[0] as { id: string; teamId: string }
+    const slots = {
+      week: [[], [], [], [], [], [{ from: '09:00', to: '12:00' }], []],
+      exceptions: [{ date: '2027-02-07', slots: [] }],
+    }
+    const set = await ev(`/registrations/${first.id}/availability`, 'PUT', {
+      availabilitySlots: slots,
+    })
+    expect(set.status).toBe(200)
+    expect(
+      set.body.registrations.find((r: { id: string }) => r.id === first.id).availabilitySlots,
+    ).toEqual(slots)
+    const view = (await req('/schedule')).body as ScheduleView
+    expect(view.availability?.[first.teamId]).toEqual(slots)
+    expect(
+      (
+        await ev(`/registrations/${first.id}/availability`, 'PUT', {
+          availabilitySlots: { week: [] },
+        })
+      ).status,
+    ).toBe(400)
+  })
 })

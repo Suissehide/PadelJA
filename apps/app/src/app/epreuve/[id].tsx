@@ -1,15 +1,17 @@
 import { Button, Choices, colors, Field, fonts, rules } from '@padelja/design-system'
 import { womanInMenRanking } from '@padelja/fft-rules'
 import type {
+  AvailabilitySlots,
   EventRegistrations,
   ManualStatus,
   RegistrationDetail,
   TournamentDetail,
 } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { AvailabilityEditor } from '@/components/AvailabilityEditor'
 import { CutSettings } from '@/components/CutSettings'
 import {
   ColorPicker,
@@ -317,6 +319,22 @@ export default function EventScreen() {
         { params: { path: { ...path, registrationId, position } }, body: { hideName } },
       ),
     )
+
+  // Enregistrement différé : la saisie déclenche un PUT 800 ms après la dernière frappe
+  const slotTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const setSlots = (registrationId: string, availabilitySlots: AvailabilitySlots) => {
+    if (slotTimer.current) clearTimeout(slotTimer.current)
+    slotTimer.current = setTimeout(
+      async () =>
+        apply(
+          await api.PUT(
+            '/tournaments/{tournamentId}/events/{eventId}/registrations/{registrationId}/availability',
+            { params: { path: { ...path, registrationId } }, body: { availabilitySlots } },
+          ),
+        ),
+      800,
+    )
+  }
 
   const setTags = async (registrationId: string, tags: Tag[]) =>
     apply(
@@ -636,6 +654,10 @@ export default function EventScreen() {
             {open === r.id ? (
               <View style={styles.panel}>
                 <TagEditor tags={r.tags} onChange={(tags) => setTags(r.id, tags)} />
+                <AvailabilityEditor
+                  value={r.availabilitySlots}
+                  onChange={(v) => setSlots(r.id, v)}
+                />
                 <Choices
                   options={STATUSES}
                   value={r.status as ManualStatus}

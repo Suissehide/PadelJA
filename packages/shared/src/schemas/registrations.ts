@@ -30,6 +30,30 @@ export const playerInputSchema = z.object({
 /** Opposition d'un joueur à l'affichage public de son nom (« Joueur masqué »), à tout moment. */
 export const hideNameSchema = z.object({ hideName: z.boolean() })
 
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+const slotSchema = z.object({ from: hhmm, to: hhmm })
+/**
+ * Disponibilités structurées (PJA-118) : semaine type (lundi = 0, 3 créneaux par jour au plus) et
+ * exceptions datées (aucun créneau = journée indisponible). null : non renseignées.
+ */
+export const availabilitySlotsSchema = z
+  .object({
+    week: z.array(z.array(slotSchema).max(3)).length(7),
+    exceptions: z
+      .array(
+        z.object({
+          date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+          slots: z.array(slotSchema).max(3),
+        }),
+      )
+      .max(60),
+  })
+  .nullable()
+export type AvailabilitySlots = z.infer<typeof availabilitySlotsSchema>
+export const registrationAvailabilitySchema = z.object({
+  availabilitySlots: availabilitySlotsSchema,
+})
+
 /** Étiquettes de couleur du JA sur une paire (PJA-117), jamais publiées. */
 export const REGISTRATION_TAGS = ['rouge', 'orange', 'jaune', 'vert', 'bleu', 'violet'] as const
 export const registrationTagsSchema = z.object({
@@ -91,6 +115,7 @@ export const registrationDetailSchema = z.object({
   contactEmail: z.string().nullable(),
   contactPhone: z.string().nullable(),
   availability: z.string().nullable(),
+  availabilitySlots: availabilitySlotsSchema,
   /** Motifs de l'état « à valider » (PJA-54). */
   validationReasons: z.array(z.string()),
   /** Place offerte depuis la liste d'attente, à confirmer avant (PJA-55). */
@@ -179,6 +204,7 @@ export const onlineRegistrationSchema = z.object({
   email: z.email(),
   phone: z.string().trim().min(6).max(20),
   availability: z.string().trim().max(300).default(''),
+  availabilitySlots: availabilitySlotsSchema.default(null),
   /** Information RGPD lue et acceptée. */
   consent: z.literal(true),
   /** Anti-robot : champ caché, laissé vide par un humain. */
@@ -251,6 +277,7 @@ export const managedRegistrationSchema = z.object({
   email: z.string().nullable(),
   phone: z.string().nullable(),
   availability: z.string().nullable(),
+  availabilitySlots: availabilitySlotsSchema,
   offerExpiresAt: z.string().nullable(),
   /** Montant à régler pour garder la place (frais compris), null si rien à payer. */
   amountDueCents: z.number().int().nullable(),
@@ -264,6 +291,7 @@ export const updateManagedRegistrationSchema = z.object({
   email: z.email(),
   phone: z.string().trim().min(6).max(20),
   availability: z.string().trim().max(300).default(''),
+  availabilitySlots: availabilitySlotsSchema.default(null),
 })
 
 /** Cut d'une épreuve (PJA-103) : date, exécution, paires retenues et en attente (dans l'ordre). */

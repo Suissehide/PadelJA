@@ -9,6 +9,7 @@ import {
   hideNameSchema,
   type PlayerInput,
   playerInputSchema,
+  registrationAvailabilitySchema,
   registrationTagsSchema,
   type SeedingInput,
   seedingSchema,
@@ -109,6 +110,23 @@ export class RegistrationsController {
       position === 2 ? 2 : 1,
       user.id,
       body.hideName,
+    )
+  }
+
+  /** Disponibilités structurées de la paire (PJA-118). */
+  @Put(':registrationId/availability')
+  @ZodResponse(eventRegistrationsSchema)
+  setAvailability(
+    @Param('tournamentId') tournamentId: string,
+    @Param('eventId') eventId: string,
+    @Param('registrationId') registrationId: string,
+    @ZodBody(registrationAvailabilitySchema) body: z.infer<typeof registrationAvailabilitySchema>,
+  ) {
+    return this.registrations.setAvailability(
+      tournamentId,
+      eventId,
+      registrationId,
+      body.availabilitySlots,
     )
   }
 

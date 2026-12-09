@@ -1796,6 +1796,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tournaments/{tournamentId}/events/{eventId}/registrations/{registrationId}/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["RegistrationsController_setAvailability"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tournaments/{tournamentId}/events/{eventId}/registrations/{registrationId}/tags": {
         parameters: {
             query?: never;
@@ -5057,6 +5073,21 @@ export interface operations {
                             samples: number;
                             applied: boolean;
                         }[];
+                        availability?: {
+                            [key: string]: {
+                                week: {
+                                    from: string;
+                                    to: string;
+                                }[][];
+                                exceptions: {
+                                    date: string;
+                                    slots: {
+                                        from: string;
+                                        to: string;
+                                    }[];
+                                }[];
+                            } | null;
+                        };
                     };
                 };
             };
@@ -5135,6 +5166,21 @@ export interface operations {
                             samples: number;
                             applied: boolean;
                         }[];
+                        availability?: {
+                            [key: string]: {
+                                week: {
+                                    from: string;
+                                    to: string;
+                                }[][];
+                                exceptions: {
+                                    date: string;
+                                    slots: {
+                                        from: string;
+                                        to: string;
+                                    }[];
+                                }[];
+                            } | null;
+                        };
                     };
                 };
             };
@@ -8560,6 +8606,19 @@ export interface operations {
                             contactEmail: string | null;
                             contactPhone: string | null;
                             availability: string | null;
+                            availabilitySlots: {
+                                week: {
+                                    from: string;
+                                    to: string;
+                                }[][];
+                                exceptions: {
+                                    date: string;
+                                    slots: {
+                                        from: string;
+                                        to: string;
+                                    }[];
+                                }[];
+                            } | null;
                             validationReasons: string[];
                             offerExpiresAt: string | null;
                         }[];
@@ -8676,6 +8735,19 @@ export interface operations {
                             contactEmail: string | null;
                             contactPhone: string | null;
                             availability: string | null;
+                            availabilitySlots: {
+                                week: {
+                                    from: string;
+                                    to: string;
+                                }[][];
+                                exceptions: {
+                                    date: string;
+                                    slots: {
+                                        from: string;
+                                        to: string;
+                                    }[];
+                                }[];
+                            } | null;
                             validationReasons: string[];
                             offerExpiresAt: string | null;
                         }[];
@@ -8809,6 +8881,19 @@ export interface operations {
                             contactEmail: string | null;
                             contactPhone: string | null;
                             availability: string | null;
+                            availabilitySlots: {
+                                week: {
+                                    from: string;
+                                    to: string;
+                                }[][];
+                                exceptions: {
+                                    date: string;
+                                    slots: {
+                                        from: string;
+                                        to: string;
+                                    }[];
+                                }[];
+                            } | null;
                             validationReasons: string[];
                             offerExpiresAt: string | null;
                         }[];
@@ -8888,6 +8973,19 @@ export interface operations {
                             contactEmail: string | null;
                             contactPhone: string | null;
                             availability: string | null;
+                            availabilitySlots: {
+                                week: {
+                                    from: string;
+                                    to: string;
+                                }[][];
+                                exceptions: {
+                                    date: string;
+                                    slots: {
+                                        from: string;
+                                        to: string;
+                                    }[];
+                                }[];
+                            } | null;
                             validationReasons: string[];
                             offerExpiresAt: string | null;
                         }[];
@@ -8967,6 +9065,122 @@ export interface operations {
                             contactEmail: string | null;
                             contactPhone: string | null;
                             availability: string | null;
+                            availabilitySlots: {
+                                week: {
+                                    from: string;
+                                    to: string;
+                                }[][];
+                                exceptions: {
+                                    date: string;
+                                    slots: {
+                                        from: string;
+                                        to: string;
+                                    }[];
+                                }[];
+                            } | null;
+                            validationReasons: string[];
+                            offerExpiresAt: string | null;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    RegistrationsController_setAvailability: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                eventId: string;
+                registrationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    availabilitySlots: {
+                        week: {
+                            from: string;
+                            to: string;
+                        }[][];
+                        exceptions: {
+                            date: string;
+                            slots: {
+                                from: string;
+                                to: string;
+                            }[];
+                        }[];
+                    } | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        eventId: string;
+                        maxTeams: number;
+                        blockedSpots: number;
+                        freeSpots: number;
+                        drawSeed: string | null;
+                        seededAt: string | null;
+                        registrations: {
+                            id: string;
+                            /** @enum {string} */
+                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                            weight: number | null;
+                            wildcardNumber: number | null;
+                            waitlistRank: number | null;
+                            seed: number | null;
+                            /** @enum {string} */
+                            source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE" | "EXTENSION";
+                            teamId: string;
+                            forfeited: boolean;
+                            tags: {
+                                /** @enum {string} */
+                                color: "rouge" | "orange" | "jaune" | "vert" | "bleu" | "violet";
+                                label: string;
+                            }[];
+                            payments: {
+                                id: string;
+                                amountCents: number;
+                                refundedCents: number;
+                                status: string;
+                            }[];
+                            players: {
+                                id: string;
+                                licence: string;
+                                firstName: string;
+                                lastName: string;
+                                /** @enum {string} */
+                                sex: "M" | "F";
+                                birthYear: number | null;
+                                ranking: number | null;
+                                email: string | null;
+                                phone: string | null;
+                                hideName: boolean;
+                            }[];
+                            contactEmail: string | null;
+                            contactPhone: string | null;
+                            availability: string | null;
+                            availabilitySlots: {
+                                week: {
+                                    from: string;
+                                    to: string;
+                                }[][];
+                                exceptions: {
+                                    date: string;
+                                    slots: {
+                                        from: string;
+                                        to: string;
+                                    }[];
+                                }[];
+                            } | null;
                             validationReasons: string[];
                             offerExpiresAt: string | null;
                         }[];
@@ -9049,6 +9263,19 @@ export interface operations {
                             contactEmail: string | null;
                             contactPhone: string | null;
                             availability: string | null;
+                            availabilitySlots: {
+                                week: {
+                                    from: string;
+                                    to: string;
+                                }[][];
+                                exceptions: {
+                                    date: string;
+                                    slots: {
+                                        from: string;
+                                        to: string;
+                                    }[];
+                                }[];
+                            } | null;
                             validationReasons: string[];
                             offerExpiresAt: string | null;
                         }[];
@@ -9143,6 +9370,19 @@ export interface operations {
                             contactEmail: string | null;
                             contactPhone: string | null;
                             availability: string | null;
+                            availabilitySlots: {
+                                week: {
+                                    from: string;
+                                    to: string;
+                                }[][];
+                                exceptions: {
+                                    date: string;
+                                    slots: {
+                                        from: string;
+                                        to: string;
+                                    }[];
+                                }[];
+                            } | null;
                             validationReasons: string[];
                             offerExpiresAt: string | null;
                         }[];
@@ -9222,6 +9462,19 @@ export interface operations {
                             contactEmail: string | null;
                             contactPhone: string | null;
                             availability: string | null;
+                            availabilitySlots: {
+                                week: {
+                                    from: string;
+                                    to: string;
+                                }[][];
+                                exceptions: {
+                                    date: string;
+                                    slots: {
+                                        from: string;
+                                        to: string;
+                                    }[];
+                                }[];
+                            } | null;
                             validationReasons: string[];
                             offerExpiresAt: string | null;
                         }[];
@@ -9302,6 +9555,19 @@ export interface operations {
                             contactEmail: string | null;
                             contactPhone: string | null;
                             availability: string | null;
+                            availabilitySlots: {
+                                week: {
+                                    from: string;
+                                    to: string;
+                                }[][];
+                                exceptions: {
+                                    date: string;
+                                    slots: {
+                                        from: string;
+                                        to: string;
+                                    }[];
+                                }[];
+                            } | null;
                             validationReasons: string[];
                             offerExpiresAt: string | null;
                         }[];
@@ -9381,6 +9647,19 @@ export interface operations {
                             contactEmail: string | null;
                             contactPhone: string | null;
                             availability: string | null;
+                            availabilitySlots: {
+                                week: {
+                                    from: string;
+                                    to: string;
+                                }[][];
+                                exceptions: {
+                                    date: string;
+                                    slots: {
+                                        from: string;
+                                        to: string;
+                                    }[];
+                                }[];
+                            } | null;
                             validationReasons: string[];
                             offerExpiresAt: string | null;
                         }[];
@@ -10171,6 +10450,20 @@ export interface operations {
                     phone: string;
                     /** @default  */
                     availability?: string;
+                    /** @default null */
+                    availabilitySlots?: {
+                        week: {
+                            from: string;
+                            to: string;
+                        }[][];
+                        exceptions: {
+                            date: string;
+                            slots: {
+                                from: string;
+                                to: string;
+                            }[];
+                        }[];
+                    } | null;
                     /** @enum {boolean} */
                     consent: true;
                     /** @default  */
@@ -10227,6 +10520,19 @@ export interface operations {
                         email: string | null;
                         phone: string | null;
                         availability: string | null;
+                        availabilitySlots: {
+                            week: {
+                                from: string;
+                                to: string;
+                            }[][];
+                            exceptions: {
+                                date: string;
+                                slots: {
+                                    from: string;
+                                    to: string;
+                                }[];
+                            }[];
+                        } | null;
                         offerExpiresAt: string | null;
                         amountDueCents: number | null;
                         paid: boolean;
@@ -10253,6 +10559,20 @@ export interface operations {
                     phone: string;
                     /** @default  */
                     availability?: string;
+                    /** @default null */
+                    availabilitySlots?: {
+                        week: {
+                            from: string;
+                            to: string;
+                        }[][];
+                        exceptions: {
+                            date: string;
+                            slots: {
+                                from: string;
+                                to: string;
+                            }[];
+                        }[];
+                    } | null;
                 };
             };
         };
@@ -10277,6 +10597,19 @@ export interface operations {
                         email: string | null;
                         phone: string | null;
                         availability: string | null;
+                        availabilitySlots: {
+                            week: {
+                                from: string;
+                                to: string;
+                            }[][];
+                            exceptions: {
+                                date: string;
+                                slots: {
+                                    from: string;
+                                    to: string;
+                                }[];
+                            }[];
+                        } | null;
                         offerExpiresAt: string | null;
                         amountDueCents: number | null;
                         paid: boolean;
@@ -10317,6 +10650,19 @@ export interface operations {
                         email: string | null;
                         phone: string | null;
                         availability: string | null;
+                        availabilitySlots: {
+                            week: {
+                                from: string;
+                                to: string;
+                            }[][];
+                            exceptions: {
+                                date: string;
+                                slots: {
+                                    from: string;
+                                    to: string;
+                                }[];
+                            }[];
+                        } | null;
                         offerExpiresAt: string | null;
                         amountDueCents: number | null;
                         paid: boolean;
@@ -10357,6 +10703,19 @@ export interface operations {
                         email: string | null;
                         phone: string | null;
                         availability: string | null;
+                        availabilitySlots: {
+                            week: {
+                                from: string;
+                                to: string;
+                            }[][];
+                            exceptions: {
+                                date: string;
+                                slots: {
+                                    from: string;
+                                    to: string;
+                                }[];
+                            }[];
+                        } | null;
                         offerExpiresAt: string | null;
                         amountDueCents: number | null;
                         paid: boolean;

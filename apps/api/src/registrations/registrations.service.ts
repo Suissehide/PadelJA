@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common'
 import { entryOrder, teamWeight } from '@padelja/fft-rules'
 import {
+  type AvailabilitySlots,
   type CreateRegistrationInput,
   canEditEvents,
   type ManualStatus,
@@ -18,7 +19,7 @@ import {
   wildcardNumbers,
 } from '@padelja/shared'
 import { loadEnv } from '../config/env'
-import type { Prisma, RegistrationStatus } from '../generated/prisma/client'
+import { Prisma, type RegistrationStatus } from '../generated/prisma/client'
 import { JobsService } from '../jobs/jobs.service'
 import { LiveGateway } from '../live/live.gateway'
 import { MailService } from '../mail/mail.service'
@@ -144,6 +145,7 @@ export class RegistrationsService implements OnModuleInit {
         contactEmail: r.contactEmail,
         contactPhone: r.contactPhone,
         availability: r.availability,
+        availabilitySlots: r.availabilitySlots as AvailabilitySlots,
         validationReasons: r.validationReasons,
         offerExpiresAt: r.offerExpiresAt?.toISOString() ?? null,
         players: r.team.members.map(({ player: p }) => ({
@@ -231,6 +233,22 @@ export class RegistrationsService implements OnModuleInit {
   ) {
     await this.registration(tournamentId, eventId, registrationId)
     await this.prisma.registration.update({ where: { id: registrationId }, data: { tags } })
+    return this.list(tournamentId, eventId)
+  }
+
+  /** Disponibilités structurées corrigées par le JAP (PJA-118). */
+  async setAvailability(
+    tournamentId: string,
+    eventId: string,
+    registrationId: string,
+    availabilitySlots: AvailabilitySlots,
+  ) {
+    await this.registration(tournamentId, eventId, registrationId)
+    await this.prisma.registration.update({
+      where: { id: registrationId },
+      data: { availabilitySlots: availabilitySlots ?? Prisma.DbNull },
+    })
+    this.live.publish(tournamentId, 'schedule.changed')
     return this.list(tournamentId, eventId)
   }
 

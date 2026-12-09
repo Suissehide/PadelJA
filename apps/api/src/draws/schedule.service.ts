@@ -7,8 +7,9 @@ import {
   roundLabel,
   type Source,
 } from '@padelja/fft-rules'
-import type { ScheduleMatch } from '@padelja/shared'
+import type { AvailabilitySlots, ScheduleMatch } from '@padelja/shared'
 import { printName } from '@padelja/shared'
+import { Prisma } from '../generated/prisma/client'
 import { LiveGateway } from '../live/live.gateway'
 import { PrismaService } from '../prisma/prisma.service'
 import { PushService } from '../push/push.service'
@@ -153,6 +154,21 @@ export class ScheduleService {
       dayEndsAt: t.dayEndsAt,
       courts: t.courts.map((c) => ({ id: c.id, name: c.name, central: c.isCentral })),
       matches,
+      // Disponibilités structurées par paire (PJA-118), jamais dans la vue publique
+      ...(!pub && {
+        availability: Object.fromEntries(
+          (
+            await this.prisma.registration.findMany({
+              where: {
+                event: { tournamentId },
+                status: { not: 'WITHDRAWN' },
+                availabilitySlots: { not: Prisma.DbNull },
+              },
+              select: { teamId: true, availabilitySlots: true },
+            })
+          ).map((r) => [r.teamId, r.availabilitySlots as AvailabilitySlots]),
+        ),
+      }),
     }
   }
 

@@ -1,9 +1,10 @@
 import { Button, colors, Field, fonts, rules } from '@padelja/design-system'
-import type { ManagedRegistration } from '@padelja/shared'
+import type { AvailabilitySlots, ManagedRegistration } from '@padelja/shared'
 import { Link, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { AvailabilityEditor } from '@/components/AvailabilityEditor'
 import { api, errorMessage } from '@/lib/api'
 import { payOnline } from '@/lib/payments'
 
@@ -20,7 +21,12 @@ const STATUS: Record<string, string> = {
 export default function GererInscription() {
   const { token, paiement } = useLocalSearchParams<{ token: string; paiement?: string }>()
   const [r, setR] = useState<ManagedRegistration | null>(null)
-  const [form, setForm] = useState({ email: '', phone: '', availability: '' })
+  const [form, setForm] = useState<{
+    email: string
+    phone: string
+    availability: string
+    availabilitySlots: AvailabilitySlots
+  }>({ email: '', phone: '', availability: '', availabilitySlots: null })
   const [confirm, setConfirm] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -31,6 +37,7 @@ export default function GererInscription() {
       email: data.email ?? '',
       phone: data.phone ?? '',
       availability: data.availability ?? '',
+      availabilitySlots: data.availabilitySlots,
     })
   }, [])
   useEffect(() => {
@@ -148,6 +155,12 @@ export default function GererInscription() {
                     value={form.availability}
                     onChangeText={(availability) => setForm({ ...form, availability })}
                   />
+                  {r ? (
+                    <AvailabilityEditor
+                      value={form.availabilitySlots}
+                      onChange={(availabilitySlots) => setForm({ ...form, availabilitySlots })}
+                    />
+                  ) : null}
                   <Button label="Enregistrer" variant="contour" onPress={save} />
                 </View>
                 <View style={styles.block}>

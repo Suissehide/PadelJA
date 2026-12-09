@@ -4,6 +4,7 @@ import { drawViewSchema } from './draws'
 import { matchStatusSchema } from './enums'
 import { publicTournamentSchema } from './models'
 import { poolsViewSchema } from './pools'
+import { availabilitySlotsSchema } from './registrations'
 
 export const scheduleMatchSchema = z.object({
   id: z.string(),
@@ -56,6 +57,8 @@ export const scheduleViewSchema = z.object({
       applied: z.boolean(),
     }),
   ),
+  /** Disponibilités structurées par paire (PJA-118), vue du JAP seulement. */
+  availability: z.record(z.string(), availabilitySlotsSchema).optional(),
 })
 
 export const saveScheduleSchema = z.object({

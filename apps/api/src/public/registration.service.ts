@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common'
 import { type AgeGroup, type EntryPlayer, entryIssues, sportingYearOf } from '@padelja/fft-rules'
 import {
+  type AvailabilitySlots,
   canEditEvents,
   MIN_FILL_MS,
   type OnlineRegistrationInput,
@@ -17,7 +18,7 @@ import {
 import { z } from 'zod'
 import { brandOf } from '../clubs/clubs.service'
 import { loadEnv } from '../config/env'
-import type { Event, Tournament } from '../generated/prisma/client'
+import { type Event, Prisma, type Tournament } from '../generated/prisma/client'
 import { MailService } from '../mail/mail.service'
 import { amountDue, isPayable, payHours } from '../payments/payable'
 import { PaymentsService } from '../payments/payments.service'
@@ -231,6 +232,7 @@ export class RegistrationService {
           contactEmail: input.email,
           contactPhone: input.phone,
           availability: input.availability || null,
+          availabilitySlots: input.availabilitySlots ?? Prisma.DbNull,
           team: {
             create: {
               members: { create: players.map((p, i) => ({ playerId: p.id, position: i + 1 })) },
@@ -318,6 +320,7 @@ export class RegistrationService {
       email: reg.contactEmail,
       phone: reg.contactPhone,
       availability: reg.availability,
+      availabilitySlots: reg.availabilitySlots as AvailabilitySlots,
       offerExpiresAt: reg.offerExpiresAt?.toISOString() ?? null,
       amountDueCents:
         reg.offerExpiresAt && !paid && isPayable(reg.event, reg.event.tournament.club)
@@ -328,7 +331,15 @@ export class RegistrationService {
     }
   }
 
-  async update(token: string, input: { email: string; phone: string; availability: string }) {
+  async update(
+    token: string,
+    input: {
+      email: string
+      phone: string
+      availability: string
+      availabilitySlots: AvailabilitySlots
+    },
+  ) {
     const reg = await this.changeable(token)
     await this.prisma.registration.update({
       where: { id: reg.id },
@@ -336,6 +347,7 @@ export class RegistrationService {
         contactEmail: input.email,
         contactPhone: input.phone,
         availability: input.availability || null,
+        availabilitySlots: input.availabilitySlots ?? Prisma.DbNull,
       },
     })
     await this.registrations.log(reg.event.tournamentId, null, 'registration.contact', {
