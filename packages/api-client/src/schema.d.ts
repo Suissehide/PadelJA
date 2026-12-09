@@ -2364,6 +2364,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         stageId: string;
+                        matchFormat: string;
                         seed: string;
                         method: string;
                         pools: {
@@ -2437,6 +2438,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         stageId: string;
+                        matchFormat: string;
                         seed: string;
                         method: string;
                         pools: {
@@ -2532,6 +2534,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         stageId: string;
+                        matchFormat: string;
                         format: string;
                         size: number;
                         seed: string;
@@ -2593,6 +2596,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         stageId: string;
+                        matchFormat: string;
                         format: string;
                         size: number;
                         seed: string;

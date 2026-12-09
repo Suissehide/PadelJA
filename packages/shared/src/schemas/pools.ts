@@ -17,6 +17,8 @@ const poolTeamSchema = z.object({
 
 export const poolsViewSchema = z.object({
   stageId: z.string(),
+  /** Format de match FFT de l'épreuve (contrôle du score à la saisie). */
+  matchFormat: z.string(),
   seed: z.string(),
   method: z.string(),
   pools: z.array(

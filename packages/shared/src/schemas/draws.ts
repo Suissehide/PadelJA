@@ -32,6 +32,8 @@ export const drawMatchSchema = z.object({
 
 export const drawViewSchema = z.object({
   stageId: z.string(),
+  /** Format de match FFT de l'épreuve (contrôle du score à la saisie). */
+  matchFormat: z.string(),
   format: z.string(),
   size: z.number().int(),
   seed: z.string(),

@@ -4999,6 +4999,9 @@
                     "stageId": {
                       "type": "string"
                     },
+                    "matchFormat": {
+                      "type": "string"
+                    },
                     "seed": {
                       "type": "string"
                     },
@@ -5207,6 +5210,7 @@
                   },
                   "required": [
                     "stageId",
+                    "matchFormat",
                     "seed",
                     "method",
                     "pools"
@@ -5251,6 +5255,9 @@
                     "stageId": {
                       "type": "string"
                     },
+                    "matchFormat": {
+                      "type": "string"
+                    },
                     "seed": {
                       "type": "string"
                     },
@@ -5459,6 +5466,7 @@
                   },
                   "required": [
                     "stageId",
+                    "matchFormat",
                     "seed",
                     "method",
                     "pools"
@@ -5602,6 +5610,9 @@
                     "stageId": {
                       "type": "string"
                     },
+                    "matchFormat": {
+                      "type": "string"
+                    },
                     "format": {
                       "type": "string"
                     },
@@ -5758,6 +5769,7 @@
                   },
                   "required": [
                     "stageId",
+                    "matchFormat",
                     "format",
                     "size",
                     "seed",
@@ -5804,6 +5816,9 @@
                     "stageId": {
                       "type": "string"
                     },
+                    "matchFormat": {
+                      "type": "string"
+                    },
                     "format": {
                       "type": "string"
                     },
@@ -5960,6 +5975,7 @@
                   },
                   "required": [
                     "stageId",
+                    "matchFormat",
                     "format",
                     "size",
                     "seed",

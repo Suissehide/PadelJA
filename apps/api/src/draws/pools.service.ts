@@ -141,6 +141,7 @@ export class PoolsService {
     const byId = new Map(regs.map((r) => [r.id, r]))
     return {
       stageId: stage.id,
+      matchFormat: stage.event.matchFormat,
       seed: layout.seed,
       method: layout.method,
       pools: layout.pools.map((ids, p) => {

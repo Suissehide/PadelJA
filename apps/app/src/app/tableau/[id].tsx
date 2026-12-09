@@ -110,6 +110,7 @@ export default function DrawScreen() {
                     <ScoreEntry
                       tournamentId={tournamentId}
                       match={m}
+                      format={view?.matchFormat}
                       teamA={m.teamA ?? ''}
                       teamB={m.teamB ?? ''}
                       onSaved={() => {

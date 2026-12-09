@@ -125,6 +125,7 @@ export default function PoolsScreen() {
                     <ScoreEntry
                       tournamentId={tournamentId}
                       match={m}
+                      format={view?.matchFormat}
                       teamA={name.get(m.teamAId) ?? ''}
                       teamB={name.get(m.teamBId) ?? ''}
                       onSaved={() => {
