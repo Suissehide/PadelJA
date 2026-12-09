@@ -4,6 +4,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { hasDatabase, testPrisma } from '../test/db'
 
 process.env.DEV_AUTH_HEADER = 'true'
+// biome-ignore lint/suspicious/noExplicitAny: réponses JSON lues champ par champ
+type AnyBody = any
 const CLUB = 'club-map-e2e'
 
 /** Plan du club pour le mode TV (PJA-105) : pistes placées, piste indisponible, QR. */
@@ -48,11 +50,11 @@ describe.skipIf(!hasDatabase)('Plan du club (base du seed)', () => {
   })
 
   it('place les pistes, signale l’indisponible et sert le QR de la page publique', async () => {
-    const a = await (await req(`/clubs/${CLUB}/courts`, 'POST', { name: 'P1' })).json()
-    const b = await (await req(`/clubs/${CLUB}/courts`, 'POST', { name: 'P2' })).json()
+    const a = (await (await req(`/clubs/${CLUB}/courts`, 'POST', { name: 'P1' })).json()) as AnyBody
+    const b = (await (await req(`/clubs/${CLUB}/courts`, 'POST', { name: 'P2' })).json()) as AnyBody
     await req(`/clubs/${CLUB}/courts`, 'POST', { name: 'Hors plan' })
     const moved = await req(`/clubs/${CLUB}/courts/${a.id}`, 'PATCH', { mapX: 0, mapY: 0 })
-    expect((await moved.json()).mapX).toBe(0)
+    expect(((await moved.json()) as AnyBody).mapX).toBe(0)
     await req(`/clubs/${CLUB}/courts/${b.id}`, 'PATCH', {
       mapX: 2,
       mapY: 1,
@@ -61,7 +63,7 @@ describe.skipIf(!hasDatabase)('Plan du club (base du seed)', () => {
     })
     expect((await req(`/clubs/${CLUB}/courts/${b.id}`, 'PATCH', { mapX: 12 })).status).toBe(400)
 
-    const t = await (
+    const t = (await (
       await req(`/clubs/${CLUB}/tournaments`, 'POST', {
         name: 'Plan',
         startsOn: '2027-06-05',
@@ -69,9 +71,9 @@ describe.skipIf(!hasDatabase)('Plan du club (base du seed)', () => {
         courtIds: [a.id],
         events: [{ category: 'P100', gender: 'MEN', matchFormat: 'D2', maxTeams: 8 }],
       })
-    ).json()
+    ).json()) as AnyBody
     await prisma.tournament.update({ where: { id: t.id }, data: { status: 'REGISTRATION_OPEN' } })
-    const live = await (await req(`/public/tournaments/${t.code}/live`)).json()
+    const live = (await (await req(`/public/tournaments/${t.code}/live`)).json()) as AnyBody
     expect(live.courtMap).toEqual([
       { name: 'P1', x: 0, y: 0, vertical: false, active: true },
       { name: 'P2', x: 2, y: 1, vertical: true, active: false },
