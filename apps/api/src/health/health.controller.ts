@@ -3,16 +3,30 @@ import { ApiTags } from '@nestjs/swagger'
 import { z } from 'zod'
 import { Public } from '../auth/auth.decorators'
 import { ZodResponse } from '../common/zod'
+import { JobsService } from '../jobs/jobs.service'
 import { PrismaService } from '../prisma/prisma.service'
 
-const healthSchema = z.object({ status: z.literal('ok'), database: z.literal('up') })
+const healthSchema = z.object({
+  status: z.enum(['ok', 'degraded']),
+  database: z.literal('up'),
+  jobs: z.union([
+    z.object({ status: z.literal('up'), ready: z.number(), failed: z.number() }),
+    z.object({ status: z.literal('down') }),
+  ]),
+})
 
-/** Sonde de disponibilité (conteneur, Uptime Kuma) : 503 si la base ne répond pas. La file pg-boss s'ajoutera avec PJA-48. */
+/**
+ * Sonde de disponibilité (conteneur, Uptime Kuma) : 503 si la base ne répond pas.
+ * File de tâches en panne : `degraded` (200), pour alerter sans faire redémarrer le conteneur.
+ */
 @ApiTags('health')
 @Public()
 @Controller('health')
 export class HealthController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly jobs: JobsService,
+  ) {}
 
   @Get()
   @ZodResponse(healthSchema)
@@ -22,6 +36,14 @@ export class HealthController {
     } catch {
       throw new ServiceUnavailableException({ code: 'DATABASE_DOWN', message: 'Base injoignable' })
     }
-    return { status: 'ok' as const, database: 'up' as const }
+    const jobs = await this.jobs.stats().then(
+      (s) => ({ status: 'up' as const, ...s }),
+      () => ({ status: 'down' as const }),
+    )
+    return {
+      status: jobs.status === 'up' ? ('ok' as const) : ('degraded' as const),
+      database: 'up' as const,
+      jobs,
+    }
   }
 }

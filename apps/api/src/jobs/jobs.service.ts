@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { Injectable, Logger, type OnModuleDestroy } from '@nestjs/common'
+import * as Sentry from '@sentry/nestjs'
 import { PgBoss, type SendOptions, type UpdateQueueOptions } from 'pg-boss'
 
 /** UUID stable tiré d'une clé (format v4 sur un SHA-256). */
@@ -24,7 +25,6 @@ export const QUEUE_DEFAULTS = {
  * convocations différées, rappels de la veille, purge RGPD. Un module déclare ses tâches avec `handle()`
  * dans son `onModuleInit` et les programme avec `send()`. pg-boss ne démarre qu'à la première utilisation.
  */
-// ponytail: échecs dans les logs et la file jobs.failed ; alerte Sentry quand PJA-49 sera là
 @Injectable()
 export class JobsService implements OnModuleDestroy {
   private readonly logger = new Logger('Jobs')
@@ -33,7 +33,10 @@ export class JobsService implements OnModuleDestroy {
   private start() {
     this.started ??= (async () => {
       const boss = new PgBoss(process.env.DATABASE_URL ?? '')
-      boss.on('error', (error) => this.logger.error(error))
+      boss.on('error', (error) => {
+        this.logger.error(error)
+        Sentry.captureException(error, { tags: { job: 'pg-boss' } })
+      })
       await boss.start()
       await boss.createQueue(DEAD_LETTER_QUEUE)
       return boss
@@ -63,6 +66,7 @@ export class JobsService implements OnModuleDestroy {
             `${name} ${job.id} en échec`,
             error instanceof Error ? error.stack : error,
           )
+          Sentry.captureException(error, { tags: { job: name }, extra: { jobId: job.id } })
           throw error
         }
       }

@@ -8,8 +8,9 @@ import { colors, ThemeProvider } from '@padelja/design-system'
 import { useFonts } from 'expo-font'
 import { Stack } from 'expo-router'
 import { OfflineBanner } from '@/components/OfflineBanner'
+import { Sentry } from '@/lib/sentry'
 
-export default function RootLayout() {
+function RootLayout() {
   const [loaded] = useFonts({
     Anton_400Regular,
     IBMPlexMono_400Regular,
@@ -27,3 +28,5 @@ export default function RootLayout() {
     </ThemeProvider>
   )
 }
+
+export default Sentry.wrap(RootLayout)

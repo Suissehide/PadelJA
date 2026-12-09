@@ -137,9 +137,9 @@ fi
 info "Contenu restaure :"
 docker exec -e PGPASSWORD="$PGPASSWORD_VALUE" "$CONTAINER" \
   psql -U "$DB_USER" -d "$DB_NAME" -P pager=off -c "
-    SELECT relname AS \"table\",
+    SELECT schemaname || '.' || relname AS \"table\",
            (xpath('/row/c/text()',
-                  query_to_xml(format('SELECT count(*) AS c FROM public.%I', relname),
+                  query_to_xml(format('SELECT count(*) AS c FROM %I.%I', schemaname, relname),
                                false, true, '')))[1]::text::bigint AS lignes
       FROM pg_stat_user_tables
      ORDER BY 2 DESC, 1;"

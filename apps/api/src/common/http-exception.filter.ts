@@ -6,6 +6,7 @@ import {
   HttpStatus,
   Logger,
 } from '@nestjs/common'
+import * as Sentry from '@sentry/nestjs'
 import type { Response } from 'express'
 
 /** Format unique des erreurs de l'API, lu tel quel par l'app. */
@@ -43,14 +44,18 @@ export function toApiError(exception: unknown): { status: number; body: ApiError
   }
 }
 
-/** Filtre global : toute erreur sort en `{ code, message, details? }` ; les 500 sont journalisées sans fuiter. */
+/** Filtre global : toute erreur sort en `{ code, message, details? }` ; les 500 sont journalisées et envoyées à Sentry sans fuiter. */
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger('Erreur')
 
   catch(exception: unknown, host: ArgumentsHost) {
     const { status, body } = toApiError(exception)
-    if (status >= 500) this.logger.error(exception)
+    if (status >= 500) {
+      this.logger.error(exception)
+      // Erreurs inattendues seules (pas les 4xx voulues) ; sans DSN, ne fait rien
+      Sentry.captureException(exception)
+    }
     host.switchToHttp().getResponse<Response>().status(status).json(body)
   }
 }

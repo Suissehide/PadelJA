@@ -33,6 +33,11 @@ const envSchema = z
     MAIL_FROM: z.string().default('Padel JA <noreply@padelja.fr>'),
     /** Requêtes par minute et par IP sur les routes publiques. */
     PUBLIC_RATE_LIMIT: z.coerce.number().int().positive().default(60),
+    /** Suivi des erreurs (Sentry ou GlitchTip) : sans DSN, rien n'est envoyé. */
+    SENTRY_DSN: z.url().optional(),
+    SENTRY_ENVIRONMENT: z.string().optional(),
+    /** Version déployée (tag git), posée par le build. */
+    SENTRY_RELEASE: z.string().optional(),
   })
   .refine((env) => !(env.NODE_ENV === 'production' && env.DEV_AUTH_HEADER), {
     message: 'DEV_AUTH_HEADER interdit en production',

@@ -175,7 +175,8 @@
                     "status": {
                       "type": "string",
                       "enum": [
-                        "ok"
+                        "ok",
+                        "degraded"
                       ]
                     },
                     "database": {
@@ -183,11 +184,52 @@
                       "enum": [
                         "up"
                       ]
+                    },
+                    "jobs": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "up"
+                              ]
+                            },
+                            "ready": {
+                              "type": "number"
+                            },
+                            "failed": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "status",
+                            "ready",
+                            "failed"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "down"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "status"
+                          ]
+                        }
+                      ]
                     }
                   },
                   "required": [
                     "status",
-                    "database"
+                    "database",
+                    "jobs"
                   ]
                 }
               }

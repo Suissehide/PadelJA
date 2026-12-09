@@ -1,4 +1,5 @@
 import { createApiClient } from '@padelja/api-client'
+import { eventFor, track } from './analytics'
 import { API_URL, authHeaders } from './auth'
 import { offlineMiddleware } from './offline'
 
@@ -13,6 +14,10 @@ api.use({
       request.headers.set(name, value)
     if (devUserId) request.headers.set('x-dev-user-id', devUserId)
     return new Request(request, { credentials: 'include' })
+  },
+  onResponse({ request, response }) {
+    const name = response.ok && eventFor(request.method, request.url)
+    if (name) track(name)
   },
 })
 api.use(

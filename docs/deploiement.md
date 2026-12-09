@@ -53,7 +53,6 @@ Une migration déjà appliquée n'est pas annulée. Si le retour arrière doit d
    Les fichiers `.sql.gz` de postgres-backup-local sont au format custom : utiliser `pg_restore`, pas `psql`.
 3. En local, [`deploy/scripts/restore-db-dump.sh`](../deploy/scripts/restore-db-dump.sh) fait la même chose dans le conteneur `padelja-postgres` (`pnpm db:up`).
 
-## À faire plus tard
+## Exploitation
 
-- Copie chiffrée des sauvegardes hors serveur (rclone vers un stockage objet).
-- Suivi des erreurs avec Sentry ou GlitchTip : pas encore branché, à faire avec PJA-49.
+Suivi des erreurs, alertes de panne, mesure d'usage, copie chiffrée hors serveur et test mensuel de restauration : voir [exploitation.md](exploitation.md).
