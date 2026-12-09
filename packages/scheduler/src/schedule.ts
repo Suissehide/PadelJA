@@ -93,12 +93,9 @@ export function schedule(input: ScheduleInput): ScheduleOutput {
       ...(teamBusy.get(t) ?? []).map((b) => ({ from: b.from - m.restMin, to: b.to })),
       ...(input.teamUnavailable?.[t] ?? []),
     ])
-    const days = input.days.filter(
-      (_, i) =>
-        !input.maxMatchesPerDay ||
-        m.teams.every(
-          (t) => (teamDays.get(t) ?? []).filter((d) => d === i).length < input.maxMatchesPerDay!,
-        ),
+    const max = input.maxMatchesPerDay ?? Number.POSITIVE_INFINITY
+    const days = input.days.filter((_, i) =>
+      m.teams.every((t) => (teamDays.get(t) ?? []).filter((d) => d === i).length < max),
     )
     let best: { courtId: string; start: number; score: number } | null = null
     for (const c of input.courts) {
