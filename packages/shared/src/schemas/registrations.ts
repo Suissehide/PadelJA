@@ -74,6 +74,8 @@ export const registrationDetailSchema = z.object({
   availability: z.string().nullable(),
   /** Motifs de l'état « à valider » (PJA-54). */
   validationReasons: z.array(z.string()),
+  /** Place offerte depuis la liste d'attente, à confirmer avant (PJA-55). */
+  offerExpiresAt: z.string().nullable(),
 })
 
 export const eventRegistrationsSchema = z.object({
@@ -208,6 +210,7 @@ export const managedRegistrationSchema = z.object({
   email: z.string().nullable(),
   phone: z.string().nullable(),
   availability: z.string().nullable(),
+  offerExpiresAt: z.string().nullable(),
   /** Modifier ou se désister reste possible tant que les tableaux ne sont pas publiés. */
   canChange: z.boolean(),
 })

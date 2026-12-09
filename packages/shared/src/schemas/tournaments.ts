@@ -49,21 +49,29 @@ export const canEditTournament = (status: TournamentStatus) =>
 const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Heure au format HH:MM')
 const isoDate = z.iso.date()
 
-export const eventInputSchema = z.object({
+const eventFields = z.object({
   category: z.string().regex(/^P\d+$/, 'Catégorie FFT (P25, P100…)'),
   gender: genderSchema,
-  ageGroup: ageGroupSchema.default('SENIOR'),
+  ageGroup: ageGroupSchema,
   matchFormat: matchFormatSchema,
   maxTeams: z.number().int().min(4).max(128),
-  blockedSpots: z.number().int().min(0).max(64).default(0),
-  priceCents: z.number().int().min(0).max(100_000).default(0),
+  blockedSpots: z.number().int().min(0).max(64),
+  priceCents: z.number().int().min(0).max(100_000),
 })
-export const updateEventSchema = eventInputSchema.partial().extend({
+export const eventInputSchema = eventFields.extend({
+  ageGroup: eventFields.shape.ageGroup.default('SENIOR'),
+  blockedSpots: eventFields.shape.blockedSpots.default(0),
+  priceCents: eventFields.shape.priceCents.default(0),
+})
+// Sans valeurs par défaut : un PATCH partiel ne remet pas à zéro les places bloquées, le prix ou l'âge
+export const updateEventSchema = eventFields.partial().extend({
   /** Formule choisie (identifiant de la suggestion : TMC-16, POOLS_TMC-4+4…). */
   drawFormat: z.string().max(60).nullable().optional(),
   /** Date limite des inscriptions en ligne ; null = jusqu'à la clôture du tournoi. */
   registrationClosesAt: z.iso.datetime().nullable().optional(),
   minPairWeight: z.number().int().positive().nullable().optional(),
+  waitlistOrder: z.enum(['DATE', 'WEIGHT']).optional(),
+  offerHours: z.number().int().min(0).max(168).optional(),
 })
 
 const tournamentFields = {

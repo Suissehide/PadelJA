@@ -46,7 +46,7 @@ describe.skipIf(!hasDatabase)('concurrence optimiste sur Match (base réelle)', 
   })
 
   afterAll(async () => {
-    await prisma.tournament.deleteMany({ where: { clubId } })
+    await prisma.tournament.deleteMany({ where: { clubId: String(clubId) } })
     await prisma.club.delete({ where: { id: clubId } })
     await prisma.$disconnect()
   })

@@ -89,6 +89,12 @@ export class PublicController {
     return this.registration.update(token, body)
   }
 
+  @Post('registrations/:token/confirm')
+  @ZodResponse(managedRegistrationSchema, 201)
+  confirmManaged(@Param('token') token: string) {
+    return this.registration.confirm(token)
+  }
+
   @Post('registrations/:token/withdraw')
   @ZodResponse(managedRegistrationSchema, 201)
   withdrawManaged(@Param('token') token: string) {

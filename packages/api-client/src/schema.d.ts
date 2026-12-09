@@ -868,6 +868,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/registrations/{token}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicController_confirmManaged"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/registrations/{token}/withdraw": {
         parameters: {
             query?: never;
@@ -1773,6 +1789,9 @@ export interface operations {
                             priceCents: number;
                             registrationClosesAt: string | null;
                             minPairWeight: number | null;
+                            /** @enum {string} */
+                            waitlistOrder: "DATE" | "WEIGHT";
+                            offerHours: number;
                         }[];
                         courtIds: string[];
                     };
@@ -1829,6 +1848,9 @@ export interface operations {
                             priceCents: number;
                             registrationClosesAt: string | null;
                             minPairWeight: number | null;
+                            /** @enum {string} */
+                            waitlistOrder: "DATE" | "WEIGHT";
+                            offerHours: number;
                         }[];
                         courtIds: string[];
                     };
@@ -1901,6 +1923,9 @@ export interface operations {
                             priceCents: number;
                             registrationClosesAt: string | null;
                             minPairWeight: number | null;
+                            /** @enum {string} */
+                            waitlistOrder: "DATE" | "WEIGHT";
+                            offerHours: number;
                         }[];
                         courtIds: string[];
                     };
@@ -1964,6 +1989,9 @@ export interface operations {
                             priceCents: number;
                             registrationClosesAt: string | null;
                             minPairWeight: number | null;
+                            /** @enum {string} */
+                            waitlistOrder: "DATE" | "WEIGHT";
+                            offerHours: number;
                         }[];
                         courtIds: string[];
                     };
@@ -2023,6 +2051,9 @@ export interface operations {
                         priceCents: number;
                         registrationClosesAt: string | null;
                         minPairWeight: number | null;
+                        /** @enum {string} */
+                        waitlistOrder: "DATE" | "WEIGHT";
+                        offerHours: number;
                     };
                 };
             };
@@ -2064,22 +2095,20 @@ export interface operations {
                     category?: string;
                     /** @enum {string} */
                     gender?: "MEN" | "WOMEN" | "MIXED";
-                    /**
-                     * @default SENIOR
-                     * @enum {string}
-                     */
+                    /** @enum {string} */
                     ageGroup?: "U10" | "U12" | "U14" | "U16" | "U18" | "SENIOR" | "PLUS_45" | "PLUS_55";
                     /** @enum {string} */
                     matchFormat?: "A1" | "A2" | "B1" | "B2" | "C1" | "C2" | "D1" | "D2" | "E" | "F";
                     maxTeams?: number;
-                    /** @default 0 */
                     blockedSpots?: number;
-                    /** @default 0 */
                     priceCents?: number;
                     drawFormat?: string | null;
                     /** Format: date-time */
                     registrationClosesAt?: string | null;
                     minPairWeight?: number | null;
+                    /** @enum {string} */
+                    waitlistOrder?: "DATE" | "WEIGHT";
+                    offerHours?: number;
                 };
             };
         };
@@ -2105,6 +2134,9 @@ export interface operations {
                         priceCents: number;
                         registrationClosesAt: string | null;
                         minPairWeight: number | null;
+                        /** @enum {string} */
+                        waitlistOrder: "DATE" | "WEIGHT";
+                        offerHours: number;
                     };
                 };
             };
@@ -2167,6 +2199,9 @@ export interface operations {
                             priceCents: number;
                             registrationClosesAt: string | null;
                             minPairWeight: number | null;
+                            /** @enum {string} */
+                            waitlistOrder: "DATE" | "WEIGHT";
+                            offerHours: number;
                         }[];
                         courtIds: string[];
                     };
@@ -2255,6 +2290,7 @@ export interface operations {
                             contactPhone: string | null;
                             availability: string | null;
                             validationReasons: string[];
+                            offerExpiresAt: string | null;
                         }[];
                     };
                 };
@@ -2359,6 +2395,7 @@ export interface operations {
                             contactPhone: string | null;
                             availability: string | null;
                             validationReasons: string[];
+                            offerExpiresAt: string | null;
                         }[];
                     };
                 };
@@ -2426,6 +2463,7 @@ export interface operations {
                             contactPhone: string | null;
                             availability: string | null;
                             validationReasons: string[];
+                            offerExpiresAt: string | null;
                         }[];
                     };
                 };
@@ -2493,6 +2531,7 @@ export interface operations {
                             contactPhone: string | null;
                             availability: string | null;
                             validationReasons: string[];
+                            offerExpiresAt: string | null;
                         }[];
                     };
                 };
@@ -2560,6 +2599,7 @@ export interface operations {
                             contactPhone: string | null;
                             availability: string | null;
                             validationReasons: string[];
+                            offerExpiresAt: string | null;
                         }[];
                     };
                 };
@@ -2642,6 +2682,7 @@ export interface operations {
                             contactPhone: string | null;
                             availability: string | null;
                             validationReasons: string[];
+                            offerExpiresAt: string | null;
                         }[];
                     };
                 };
@@ -2709,6 +2750,7 @@ export interface operations {
                             contactPhone: string | null;
                             availability: string | null;
                             validationReasons: string[];
+                            offerExpiresAt: string | null;
                         }[];
                     };
                 };
@@ -2777,6 +2819,7 @@ export interface operations {
                             contactPhone: string | null;
                             availability: string | null;
                             validationReasons: string[];
+                            offerExpiresAt: string | null;
                         }[];
                     };
                 };
@@ -2844,6 +2887,7 @@ export interface operations {
                             contactPhone: string | null;
                             availability: string | null;
                             validationReasons: string[];
+                            offerExpiresAt: string | null;
                         }[];
                     };
                 };
@@ -4346,6 +4390,7 @@ export interface operations {
                         email: string | null;
                         phone: string | null;
                         availability: string | null;
+                        offerExpiresAt: string | null;
                         canChange: boolean;
                     };
                 };
@@ -4393,6 +4438,45 @@ export interface operations {
                         email: string | null;
                         phone: string | null;
                         availability: string | null;
+                        offerExpiresAt: string | null;
+                        canChange: boolean;
+                    };
+                };
+            };
+        };
+    };
+    PublicController_confirmManaged: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        tournament: string;
+                        code: string;
+                        eventLabel: string;
+                        /** @enum {string} */
+                        status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                        waitlistRank: number | null;
+                        players: {
+                            firstName: string;
+                            lastName: string;
+                            licence: string;
+                        }[];
+                        email: string | null;
+                        phone: string | null;
+                        availability: string | null;
+                        offerExpiresAt: string | null;
                         canChange: boolean;
                     };
                 };
@@ -4430,6 +4514,7 @@ export interface operations {
                         email: string | null;
                         phone: string | null;
                         availability: string | null;
+                        offerExpiresAt: string | null;
                         canChange: boolean;
                     };
                 };

@@ -37,6 +37,11 @@ const NAME_SHOWN: { value: 'show' | 'hide'; label: string }[] = [
   { value: 'hide', label: 'Joueur masqué' },
 ]
 
+const WAITLIST_ORDERS: { value: 'DATE' | 'WEIGHT'; label: string }[] = [
+  { value: 'DATE', label: 'Date d’inscription' },
+  { value: 'WEIGHT', label: 'Poids de paire' },
+]
+
 const tag = (r: RegistrationDetail) =>
   r.status === 'WILDCARD'
     ? `WC${r.wildcardNumber ?? ''}`
@@ -48,7 +53,9 @@ const tag = (r: RegistrationDetail) =>
           ? 'DÉS.'
           : r.status === 'PENDING_VALIDATION'
             ? 'À VAL.'
-            : 'TIT.'
+            : r.offerExpiresAt
+              ? 'OFFRE'
+              : 'TIT.'
 
 const empty = (sex: Sex): PlayerForm => ({
   licence: '',
@@ -152,6 +159,7 @@ export default function EventScreen() {
   const [swap, setSwap] = useState({ with: '', reason: '' })
   const [deadline, setDeadline] = useState('')
   const [minWeight, setMinWeight] = useState('')
+  const [offerHours, setOfferHours] = useState('24')
   const [refusal, setRefusal] = useState('')
   const path = { tournamentId, eventId: id }
   const event = tournament?.events.find((e) => e.id === id)
@@ -178,6 +186,7 @@ export default function EventScreen() {
     // Affichée à l'heure locale, au format saisi (« 2027-03-01 23:59 »)
     setDeadline(at ? at.toLocaleString('sv-SE').slice(0, 16) : '')
     setMinWeight(event.minPairWeight ? String(event.minPairWeight) : '')
+    setOfferHours(String(event.offerHours))
     const s: Sex = event.gender === 'WOMEN' ? 'F' : 'M'
     setPair([empty(s), empty(event.gender === 'MIXED' ? 'F' : s)])
   }, [event])
@@ -316,6 +325,7 @@ export default function EventScreen() {
       body: {
         registrationClosesAt: date?.toISOString() ?? null,
         minPairWeight: Number(minWeight) || null,
+        offerHours: Math.min(168, Math.max(0, Number(offerHours) || 0)),
       },
     })
     setError(failure ? errorMessage(failure) : null)
@@ -397,7 +407,33 @@ export default function EventScreen() {
               placeholder="Aucun"
             />
           </View>
+        </View>
+        <View style={styles.inline}>
+          <View style={styles.grow}>
+            <Field
+              label="Délai pour confirmer une place libérée, en heures (0 = directe)"
+              value={offerHours}
+              onChangeText={setOfferHours}
+              keyboardType="number-pad"
+            />
+          </View>
           <Button label="Enregistrer" variant="contour" onPress={saveDeadline} />
+        </View>
+
+        <View style={styles.inline}>
+          <Text style={[styles.meta, styles.grow]}>Ordre de la liste d’attente</Text>
+          <Choices
+            options={WAITLIST_ORDERS}
+            value={event?.waitlistOrder ?? 'DATE'}
+            onChange={async (waitlistOrder) => {
+              const { error: failure } = await api.PATCH(
+                '/tournaments/{tournamentId}/events/{eventId}',
+                { params: { path }, body: { waitlistOrder } },
+              )
+              setError(failure ? errorMessage(failure) : null)
+              load()
+            }}
+          />
         </View>
 
         <Text style={styles.section}>ORDRE D’ENTRÉE ET TÊTES DE SÉRIE</Text>

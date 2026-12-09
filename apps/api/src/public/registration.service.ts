@@ -19,11 +19,10 @@ import type { Event, Tournament } from '../generated/prisma/client'
 import { MailService } from '../mail/mail.service'
 import { PrismaService } from '../prisma/prisma.service'
 import { RegistrationsService } from '../registrations/registrations.service'
-import { pendingMail, registrationMail } from './registration.mails'
+import { eventLabel, pendingMail, registrationMail } from './registration.mails'
 
-const GENDER = { MEN: 'Messieurs', WOMEN: 'Dames', MIXED: 'Mixte' } as const
 const MAIN = ['CONFIRMED', 'WILDCARD'] as const
-const label = (e: Pick<Event, 'category' | 'gender'>) => `${e.category} ${GENDER[e.gender]}`
+const label = eventLabel
 const conflict = (code: string, message: string) => new ConflictException({ code, message })
 const isoDay = (d: Date) => d.toISOString().slice(0, 10)
 
@@ -244,6 +243,7 @@ export class RegistrationService {
       email: reg.contactEmail,
       phone: reg.contactPhone,
       availability: reg.availability,
+      offerExpiresAt: reg.offerExpiresAt?.toISOString() ?? null,
       canChange: reg.status !== 'WITHDRAWN' && canEditEvents(reg.event.tournament.status),
     }
   }
@@ -268,6 +268,21 @@ export class RegistrationService {
   async withdraw(token: string) {
     const reg = await this.changeable(token)
     await this.registrations.withdraw(reg.event.tournamentId, reg.eventId, reg.id, null, true)
+    return this.managed(token)
+  }
+
+  /** La paire confirme la place offerte depuis la liste d'attente (PJA-55). */
+  async confirm(token: string) {
+    const reg = await this.changeable(token)
+    if (reg.status === 'CONFIRMED' && reg.offerExpiresAt) {
+      await this.prisma.registration.update({
+        where: { id: reg.id },
+        data: { offerExpiresAt: null },
+      })
+      await this.registrations.log(reg.event.tournamentId, null, 'waitlist.offer_confirmed', {
+        registrationId: reg.id,
+      })
+    }
     return this.managed(token)
   }
 

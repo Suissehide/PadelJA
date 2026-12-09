@@ -50,6 +50,18 @@ export default function GererInscription() {
     } else setError(errorMessage(res.error))
   }
 
+  /** Place offerte depuis la liste d'attente : la paire la confirme avant l'échéance. */
+  async function accept() {
+    setError(null)
+    const res = await api.POST('/public/registrations/{token}/confirm', {
+      params: { path: { token } },
+    })
+    if (res.data) {
+      show(res.data)
+      setMessage('Place confirmée : ta paire est au tableau')
+    } else setError(errorMessage(res.error))
+  }
+
   async function withdraw() {
     setError(null)
     const res = await api.POST('/public/registrations/{token}/withdraw', {
@@ -80,6 +92,19 @@ export default function GererInscription() {
               </Text>
             ))}
             {message ? <Text style={styles.ok}>{message}</Text> : null}
+            {r.offerExpiresAt ? (
+              <View style={styles.block}>
+                <Text style={styles.ok}>
+                  Une place s’est libérée : confirme-la avant le{' '}
+                  {new Date(r.offerExpiresAt).toLocaleString('fr-FR', {
+                    dateStyle: 'full',
+                    timeStyle: 'short',
+                  })}
+                  , sinon elle passe à la paire suivante.
+                </Text>
+                <Button label="Confirmer ma place" onPress={accept} />
+              </View>
+            ) : null}
             {r.canChange ? (
               <>
                 <View style={styles.block}>

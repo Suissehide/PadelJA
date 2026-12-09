@@ -2201,6 +2201,18 @@
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
+                          },
+                          "waitlistOrder": {
+                            "type": "string",
+                            "enum": [
+                              "DATE",
+                              "WEIGHT"
+                            ]
+                          },
+                          "offerHours": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
                           }
                         },
                         "required": [
@@ -2215,7 +2227,9 @@
                           "blockedSpots",
                           "priceCents",
                           "registrationClosesAt",
-                          "minPairWeight"
+                          "minPairWeight",
+                          "waitlistOrder",
+                          "offerHours"
                         ]
                       }
                     },
@@ -2410,6 +2424,18 @@
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
+                          },
+                          "waitlistOrder": {
+                            "type": "string",
+                            "enum": [
+                              "DATE",
+                              "WEIGHT"
+                            ]
+                          },
+                          "offerHours": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
                           }
                         },
                         "required": [
@@ -2424,7 +2450,9 @@
                           "blockedSpots",
                           "priceCents",
                           "registrationClosesAt",
-                          "minPairWeight"
+                          "minPairWeight",
+                          "waitlistOrder",
+                          "offerHours"
                         ]
                       }
                     },
@@ -2666,6 +2694,18 @@
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
+                          },
+                          "waitlistOrder": {
+                            "type": "string",
+                            "enum": [
+                              "DATE",
+                              "WEIGHT"
+                            ]
+                          },
+                          "offerHours": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
                           }
                         },
                         "required": [
@@ -2680,7 +2720,9 @@
                           "blockedSpots",
                           "priceCents",
                           "registrationClosesAt",
-                          "minPairWeight"
+                          "minPairWeight",
+                          "waitlistOrder",
+                          "offerHours"
                         ]
                       }
                     },
@@ -2903,6 +2945,18 @@
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
+                          },
+                          "waitlistOrder": {
+                            "type": "string",
+                            "enum": [
+                              "DATE",
+                              "WEIGHT"
+                            ]
+                          },
+                          "offerHours": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
                           }
                         },
                         "required": [
@@ -2917,7 +2971,9 @@
                           "blockedSpots",
                           "priceCents",
                           "registrationClosesAt",
-                          "minPairWeight"
+                          "minPairWeight",
+                          "waitlistOrder",
+                          "offerHours"
                         ]
                       }
                     },
@@ -3124,6 +3180,18 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
+                    },
+                    "waitlistOrder": {
+                      "type": "string",
+                      "enum": [
+                        "DATE",
+                        "WEIGHT"
+                      ]
+                    },
+                    "offerHours": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
@@ -3138,7 +3206,9 @@
                     "blockedSpots",
                     "priceCents",
                     "registrationClosesAt",
-                    "minPairWeight"
+                    "minPairWeight",
+                    "waitlistOrder",
+                    "offerHours"
                   ]
                 }
               }
@@ -3191,7 +3261,6 @@
                     ]
                   },
                   "ageGroup": {
-                    "default": "SENIOR",
                     "type": "string",
                     "enum": [
                       "U10",
@@ -3225,13 +3294,11 @@
                     "maximum": 128
                   },
                   "blockedSpots": {
-                    "default": 0,
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 64
                   },
                   "priceCents": {
-                    "default": 0,
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 100000
@@ -3253,6 +3320,18 @@
                     "minimum": 0,
                     "exclusiveMinimum": true,
                     "maximum": 9007199254740991
+                  },
+                  "waitlistOrder": {
+                    "type": "string",
+                    "enum": [
+                      "DATE",
+                      "WEIGHT"
+                    ]
+                  },
+                  "offerHours": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 168
                   }
                 }
               }
@@ -3340,6 +3419,18 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
+                    },
+                    "waitlistOrder": {
+                      "type": "string",
+                      "enum": [
+                        "DATE",
+                        "WEIGHT"
+                      ]
+                    },
+                    "offerHours": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
@@ -3354,7 +3445,9 @@
                     "blockedSpots",
                     "priceCents",
                     "registrationClosesAt",
-                    "minPairWeight"
+                    "minPairWeight",
+                    "waitlistOrder",
+                    "offerHours"
                   ]
                 }
               }
@@ -3578,6 +3671,18 @@
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
+                          },
+                          "waitlistOrder": {
+                            "type": "string",
+                            "enum": [
+                              "DATE",
+                              "WEIGHT"
+                            ]
+                          },
+                          "offerHours": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
                           }
                         },
                         "required": [
@@ -3592,7 +3697,9 @@
                           "blockedSpots",
                           "priceCents",
                           "registrationClosesAt",
-                          "minPairWeight"
+                          "minPairWeight",
+                          "waitlistOrder",
+                          "offerHours"
                         ]
                       }
                     },
@@ -3881,6 +3988,10 @@
                             "items": {
                               "type": "string"
                             }
+                          },
+                          "offerExpiresAt": {
+                            "nullable": true,
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -3897,7 +4008,8 @@
                           "contactEmail",
                           "contactPhone",
                           "availability",
-                          "validationReasons"
+                          "validationReasons",
+                          "offerExpiresAt"
                         ]
                       }
                     }
@@ -4263,6 +4375,10 @@
                             "items": {
                               "type": "string"
                             }
+                          },
+                          "offerExpiresAt": {
+                            "nullable": true,
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -4279,7 +4395,8 @@
                           "contactEmail",
                           "contactPhone",
                           "availability",
-                          "validationReasons"
+                          "validationReasons",
+                          "offerExpiresAt"
                         ]
                       }
                     }
@@ -4528,6 +4645,10 @@
                             "items": {
                               "type": "string"
                             }
+                          },
+                          "offerExpiresAt": {
+                            "nullable": true,
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -4544,7 +4665,8 @@
                           "contactEmail",
                           "contactPhone",
                           "availability",
-                          "validationReasons"
+                          "validationReasons",
+                          "offerExpiresAt"
                         ]
                       }
                     }
@@ -4788,6 +4910,10 @@
                             "items": {
                               "type": "string"
                             }
+                          },
+                          "offerExpiresAt": {
+                            "nullable": true,
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -4804,7 +4930,8 @@
                           "contactEmail",
                           "contactPhone",
                           "availability",
-                          "validationReasons"
+                          "validationReasons",
+                          "offerExpiresAt"
                         ]
                       }
                     }
@@ -5054,6 +5181,10 @@
                             "items": {
                               "type": "string"
                             }
+                          },
+                          "offerExpiresAt": {
+                            "nullable": true,
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -5070,7 +5201,8 @@
                           "contactEmail",
                           "contactPhone",
                           "availability",
-                          "validationReasons"
+                          "validationReasons",
+                          "offerExpiresAt"
                         ]
                       }
                     }
@@ -5368,6 +5500,10 @@
                             "items": {
                               "type": "string"
                             }
+                          },
+                          "offerExpiresAt": {
+                            "nullable": true,
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -5384,7 +5520,8 @@
                           "contactEmail",
                           "contactPhone",
                           "availability",
-                          "validationReasons"
+                          "validationReasons",
+                          "offerExpiresAt"
                         ]
                       }
                     }
@@ -5632,6 +5769,10 @@
                             "items": {
                               "type": "string"
                             }
+                          },
+                          "offerExpiresAt": {
+                            "nullable": true,
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -5648,7 +5789,8 @@
                           "contactEmail",
                           "contactPhone",
                           "availability",
-                          "validationReasons"
+                          "validationReasons",
+                          "offerExpiresAt"
                         ]
                       }
                     }
@@ -5895,6 +6037,10 @@
                             "items": {
                               "type": "string"
                             }
+                          },
+                          "offerExpiresAt": {
+                            "nullable": true,
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -5911,7 +6057,8 @@
                           "contactEmail",
                           "contactPhone",
                           "availability",
-                          "validationReasons"
+                          "validationReasons",
+                          "offerExpiresAt"
                         ]
                       }
                     }
@@ -6151,6 +6298,10 @@
                             "items": {
                               "type": "string"
                             }
+                          },
+                          "offerExpiresAt": {
+                            "nullable": true,
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -6167,7 +6318,8 @@
                           "contactEmail",
                           "contactPhone",
                           "availability",
-                          "validationReasons"
+                          "validationReasons",
+                          "offerExpiresAt"
                         ]
                       }
                     }
@@ -11503,6 +11655,10 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "offerExpiresAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "canChange": {
                       "type": "boolean"
                     }
@@ -11517,6 +11673,7 @@
                     "email",
                     "phone",
                     "availability",
+                    "offerExpiresAt",
                     "canChange"
                   ]
                 }
@@ -11639,6 +11796,10 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "offerExpiresAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "canChange": {
                       "type": "boolean"
                     }
@@ -11653,6 +11814,119 @@
                     "email",
                     "phone",
                     "availability",
+                    "offerExpiresAt",
+                    "canChange"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/public/registrations/{token}/confirm": {
+      "post": {
+        "operationId": "PublicController_confirmManaged",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tournament": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "eventLabel": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "CONFIRMED",
+                        "QUALIFYING",
+                        "WAITLIST",
+                        "WITHDRAWN",
+                        "WILDCARD",
+                        "PENDING_VALIDATION"
+                      ]
+                    },
+                    "waitlistRank": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "players": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "firstName": {
+                            "type": "string"
+                          },
+                          "lastName": {
+                            "type": "string"
+                          },
+                          "licence": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "firstName",
+                          "lastName",
+                          "licence"
+                        ]
+                      }
+                    },
+                    "email": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "phone": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "availability": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "offerExpiresAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "canChange": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "tournament",
+                    "code",
+                    "eventLabel",
+                    "status",
+                    "waitlistRank",
+                    "players",
+                    "email",
+                    "phone",
+                    "availability",
+                    "offerExpiresAt",
                     "canChange"
                   ]
                 }
@@ -11746,6 +12020,10 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "offerExpiresAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "canChange": {
                       "type": "boolean"
                     }
@@ -11760,6 +12038,7 @@
                     "email",
                     "phone",
                     "availability",
+                    "offerExpiresAt",
                     "canChange"
                   ]
                 }

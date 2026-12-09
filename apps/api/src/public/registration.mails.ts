@@ -19,6 +19,51 @@ const frame = (
 ${body}
 </div>`
 
+const GENDER = { MEN: 'Messieurs', WOMEN: 'Dames', MIXED: 'Mixte' } as const
+/** « P100 Messieurs » */
+export const eventLabel = (e: { category: string; gender: keyof typeof GENDER }) =>
+  `${e.category} ${GENDER[e.gender]}`
+
+const WAITLIST_TEXT = {
+  OFFER: (until: string) =>
+    `Une place s'est libérée pour ta paire. Confirme-la avant le ${until}, sinon elle passe à la paire suivante.`,
+  PROMOTED: () => 'Une place s’est libérée : ta paire passe titulaire.',
+  EXPIRED: () => 'La place offerte n’a pas été confirmée à temps : elle passe à la paire suivante.',
+}
+
+/** Liste d'attente (PJA-55) : place offerte à confirmer, promotion directe, offre expirée. */
+export function waitlistMail(
+  to: string,
+  r: {
+    tournament: string
+    event: string
+    kind: keyof typeof WAITLIST_TEXT
+    expiresAt: Date | null
+    url: string | null
+  },
+): MailContent {
+  const until =
+    r.expiresAt?.toLocaleString('fr-FR', {
+      timeZone: 'Europe/Paris',
+      dateStyle: 'full',
+      timeStyle: 'short',
+    }) ?? ''
+  const line = WAITLIST_TEXT[r.kind](until)
+  const action = r.kind === 'OFFER' ? 'Confirmer ma place →' : 'Gérer mon inscription →'
+  return {
+    to,
+    subject: `${r.kind === 'OFFER' ? 'Place libérée' : 'Liste d’attente'} · ${r.tournament} · ${r.event}`,
+    text: `${r.tournament} (${r.event}) : ${line}${r.url ? `\n\n${r.url}` : ''}`,
+    html: frame(
+      `<p><b>${esc(r.tournament)}</b> (${esc(r.event)})</p><p>${esc(line)}</p>${
+        r.url && r.kind !== 'EXPIRED'
+          ? `<p><a href="${r.url}" style="display:inline-block;background:#111;color:#fff;padding:16px 22px;text-decoration:none;font:400 20px/1 Anton,Impact,sans-serif;text-transform:uppercase">${action}</a></p>`
+          : ''
+      }`,
+    ),
+  }
+}
+
 /** Décision du JAP sur une inscription « à valider » (PJA-54), avec son message éventuel. */
 export function decisionMail(
   to: string,

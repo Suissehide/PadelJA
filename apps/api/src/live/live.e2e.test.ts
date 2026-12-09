@@ -77,7 +77,7 @@ describe.skipIf(!hasDatabase)('Temps réel (base du seed)', () => {
 
   afterAll(async () => {
     for (const s of sockets) s.close()
-    await prisma.tournament.deleteMany({ where: { id: tournamentId } })
+    await prisma.tournament.deleteMany({ where: { id: String(tournamentId) } }) // jamais undefined : supprimerait tout
     await prisma.team.deleteMany({
       where: { members: { some: { player: { licence: { startsWith: '99' } } } } },
     })

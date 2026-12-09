@@ -4,6 +4,7 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  type OnModuleInit,
 } from '@nestjs/common'
 import { entryOrder, teamWeight } from '@padelja/fft-rules'
 import {
@@ -15,11 +16,13 @@ import {
   type SeedingInput,
   wildcardNumbers,
 } from '@padelja/shared'
+import { loadEnv } from '../config/env'
 import type { Prisma, RegistrationStatus } from '../generated/prisma/client'
+import { JobsService } from '../jobs/jobs.service'
 import { LiveGateway } from '../live/live.gateway'
 import { MailService } from '../mail/mail.service'
 import { PrismaService } from '../prisma/prisma.service'
-import { decisionMail } from '../public/registration.mails'
+import { decisionMail, eventLabel, waitlistMail } from '../public/registration.mails'
 
 const MAIN: RegistrationStatus[] = ['CONFIRMED', 'WILDCARD']
 const ORDER: Record<RegistrationStatus, number> = {
@@ -35,6 +38,8 @@ const withPlayers = {
 } as const
 type Loaded = Prisma.RegistrationGetPayload<{ include: typeof withPlayers }>
 
+const OFFER_JOB = 'waitlist.expire'
+
 const conflict = (code: string, message: string) => new ConflictException({ code, message })
 const playerName = (p: {
   lastName: string
@@ -48,12 +53,21 @@ const playerName = (p: {
  * désistement avec promotion. Tout est journalisé dans le tournoi avec l'avant/après.
  */
 @Injectable()
-export class RegistrationsService {
+export class RegistrationsService implements OnModuleInit {
+  private readonly appUrl = loadEnv().APP_URL
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly live: LiveGateway,
     private readonly mail: MailService,
+    private readonly jobs: JobsService,
   ) {}
+
+  async onModuleInit() {
+    await this.jobs.handle<{ registrationId: string }>(OFFER_JOB, (d) =>
+      this.expireOffer(d.registrationId),
+    )
+  }
 
   async list(tournamentId: string, eventId: string) {
     const event = await this.event(tournamentId, eventId)
@@ -90,6 +104,7 @@ export class RegistrationsService {
         contactPhone: r.contactPhone,
         availability: r.availability,
         validationReasons: r.validationReasons,
+        offerExpiresAt: r.offerExpiresAt?.toISOString() ?? null,
         players: r.team.members.map(({ player: p }) => ({
           id: p.id,
           licence: p.licence,
@@ -234,6 +249,7 @@ export class RegistrationsService {
         status,
         waitlistRank: status === 'WAITLIST' ? 1e6 : null,
         wildcardNumber: null,
+        offerExpiresAt: null,
         // Décision du JAP : un réimport MOJA ne l'écrasera pas
         source: 'MANUAL',
       },
@@ -305,6 +321,104 @@ export class RegistrationsService {
     return this.list(tournamentId, eventId)
   }
 
+  /**
+   * Remplit les places libres avec la liste d'attente (PJA-55). Une paire inscrite en ligne reçoit
+   * une offre à confirmer dans le délai de l'épreuve ; sans réponse, la tâche d'expiration la retire
+   * et passe à la suivante. Une paire sans contact (saisie par le JAP) est promue directement.
+   * Verrou par épreuve : deux désistements simultanés ne donnent pas deux fois la même place.
+   */
+  async promote(eventId: string): Promise<string[]> {
+    const promoted = await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${eventId}))`
+      const event = await tx.event.findUniqueOrThrow({ where: { id: eventId } })
+      const inMain = await tx.registration.count({ where: { eventId, status: { in: MAIN } } })
+      const free = event.maxTeams - event.blockedSpots - inMain
+      if (free <= 0) return []
+      const next = await tx.registration.findMany({
+        where: { eventId, status: 'WAITLIST' },
+        orderBy: [{ waitlistRank: 'asc' }, { createdAt: 'asc' }],
+        take: free,
+      })
+      return Promise.all(
+        next.map((r) =>
+          tx.registration.update({
+            where: { id: r.id },
+            data: {
+              status: 'CONFIRMED',
+              waitlistRank: null,
+              offerExpiresAt:
+                r.contactEmail && r.manageToken && event.offerHours > 0
+                  ? new Date(Date.now() + event.offerHours * 3_600_000)
+                  : null,
+            },
+            include: { event: { include: { tournament: true } } },
+          }),
+        ),
+      )
+    })
+    for (const r of promoted) {
+      if (r.offerExpiresAt)
+        await this.jobs.send(
+          OFFER_JOB,
+          { registrationId: r.id },
+          { startAfter: r.offerExpiresAt, key: `${r.id}:${r.offerExpiresAt.toISOString()}` },
+        )
+      await this.log(r.event.tournamentId, null, 'waitlist.promoted', {
+        registrationId: r.id,
+        offerExpiresAt: r.offerExpiresAt?.toISOString() ?? null,
+      })
+      if (r.contactEmail)
+        await this.mail
+          .send(
+            waitlistMail(r.contactEmail, {
+              tournament: r.event.tournament.name,
+              event: eventLabel(r.event),
+              kind: r.offerExpiresAt ? 'OFFER' : 'PROMOTED',
+              expiresAt: r.offerExpiresAt,
+              url: r.manageToken ? `${this.appUrl}/inscription/gerer/${r.manageToken}` : null,
+            }),
+          )
+          .catch(() => undefined)
+    }
+    return promoted.map((r) => r.id)
+  }
+
+  /** Offre non confirmée dans le délai : la paire est retirée, la suivante reçoit la place. */
+  async expireOffer(registrationId: string) {
+    const r = await this.prisma.registration.findUnique({
+      where: { id: registrationId },
+      include: { event: { include: { tournament: true } } },
+    })
+    if (r?.status !== 'CONFIRMED' || !r.offerExpiresAt || r.offerExpiresAt > new Date()) return
+    if (!canEditEvents(r.event.tournament.status)) {
+      // Tableaux déjà publiés : la paire garde sa place, le JAP tranche
+      await this.prisma.registration.update({
+        where: { id: r.id },
+        data: { offerExpiresAt: null },
+      })
+      return
+    }
+    await this.prisma.registration.update({
+      where: { id: r.id },
+      data: { status: 'WITHDRAWN', offerExpiresAt: null },
+    })
+    await this.log(r.event.tournamentId, null, 'waitlist.offer_expired', { registrationId: r.id })
+    if (r.contactEmail)
+      await this.mail
+        .send(
+          waitlistMail(r.contactEmail, {
+            tournament: r.event.tournament.name,
+            event: eventLabel(r.event),
+            kind: 'EXPIRED',
+            expiresAt: null,
+            url: null,
+          }),
+        )
+        .catch(() => undefined)
+    await this.promote(r.eventId)
+    await this.renumber(r.eventId)
+  }
+
   /** Désistement avant tableaux ; la première paire en attente prend la place si demandé. */
   async withdraw(
     tournamentId: string,
@@ -324,26 +438,21 @@ export class RegistrationsService {
     if (reg.status === 'WITHDRAWN') return this.list(tournamentId, eventId)
     await this.prisma.registration.update({
       where: { id: registrationId },
-      data: { status: 'WITHDRAWN', waitlistRank: null, wildcardNumber: null, source: 'MANUAL' },
+      data: {
+        status: 'WITHDRAWN',
+        waitlistRank: null,
+        wildcardNumber: null,
+        offerExpiresAt: null,
+        source: 'MANUAL',
+      },
     })
-    const next =
-      promote && MAIN.includes(reg.status)
-        ? await this.prisma.registration.findFirst({
-            where: { eventId, status: 'WAITLIST' },
-            orderBy: [{ waitlistRank: 'asc' }, { createdAt: 'asc' }],
-          })
-        : null
-    if (next)
-      await this.prisma.registration.update({
-        where: { id: next.id },
-        data: { status: 'CONFIRMED', waitlistRank: null },
-      })
+    const promoted = promote && MAIN.includes(reg.status) ? await this.promote(eventId) : []
     await this.renumber(eventId)
     await this.log(tournamentId, userId, 'registration.withdrawn', {
       registrationId,
       from: reg.status,
       players: reg.team.members.map((m) => playerName(m.player)),
-      promoted: next?.id ?? null,
+      promoted: promoted[0] ?? null,
     })
     return this.list(tournamentId, eventId)
   }
@@ -432,12 +541,22 @@ export class RegistrationsService {
 
   /** WC numérotées par poids, liste d'attente renumérotée 1, 2, 3… sans trou. */
   async renumber(eventId: string) {
-    const regs = await this.prisma.registration.findMany({
-      where: { eventId, status: { in: ['WILDCARD', 'WAITLIST'] } },
-      orderBy: [{ waitlistRank: 'asc' }, { createdAt: 'asc' }],
-    })
+    const [event, regs] = await Promise.all([
+      this.prisma.event.findUniqueOrThrow({ where: { id: eventId } }),
+      this.prisma.registration.findMany({
+        where: { eventId, status: { in: ['WILDCARD', 'WAITLIST'] } },
+        orderBy: [{ waitlistRank: 'asc' }, { createdAt: 'asc' }],
+      }),
+    ])
     const wc = wildcardNumbers(regs.filter((r) => r.status === 'WILDCARD'))
     const waitlist = regs.filter((r) => r.status === 'WAITLIST')
+    // Règle du JAP : par poids de paire (la plus forte d'abord, non classées en dernier) ou par date
+    if (event.waitlistOrder === 'WEIGHT')
+      waitlist.sort(
+        (a, b) =>
+          (a.weight ?? Number.POSITIVE_INFINITY) - (b.weight ?? Number.POSITIVE_INFINITY) ||
+          a.createdAt.getTime() - b.createdAt.getTime(),
+      )
     await this.prisma.$transaction([
       ...[...wc].map(([id, n]) =>
         this.prisma.registration.update({ where: { id }, data: { wildcardNumber: n } }),

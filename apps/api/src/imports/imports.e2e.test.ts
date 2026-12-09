@@ -73,7 +73,7 @@ describe.skipIf(!hasDatabase)('Import MOJA : aperçu, synchro, saisies manuelles
   })
 
   afterAll(async () => {
-    await prisma.tournament.deleteMany({ where: { id: tournamentId } })
+    await prisma.tournament.deleteMany({ where: { id: String(tournamentId) } }) // jamais undefined : supprimerait tout
     await prisma.team.deleteMany({
       where: { members: { some: { player: { licence: { startsWith: '92' } } } } },
     })

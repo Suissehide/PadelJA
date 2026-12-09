@@ -66,6 +66,8 @@ export const eventSchema = z.object({
   /** Date limite des inscriptions en ligne (ISO), null = jusqu'à la clôture du tournoi. */
   registrationClosesAt: z.string().nullable(),
   minPairWeight: z.number().int().nullable(),
+  waitlistOrder: z.enum(['DATE', 'WEIGHT']),
+  offerHours: z.number().int(),
 })
 
 export const playerSchema = z.object({

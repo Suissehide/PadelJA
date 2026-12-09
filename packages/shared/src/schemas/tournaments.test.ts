@@ -6,6 +6,7 @@ import {
   canTransition,
   createTournamentSchema,
   TOURNAMENT_TRANSITIONS,
+  updateEventSchema,
 } from './tournaments'
 
 describe('cycle de vie du tournoi', () => {
@@ -46,5 +47,11 @@ describe('création', () => {
   it('refuse une fin avant le début et un tournoi sans épreuve', () => {
     expect(createTournamentSchema.safeParse({ ...base, endsOn: '2026-12-11' }).success).toBe(false)
     expect(createTournamentSchema.safeParse({ ...base, events: [] }).success).toBe(false)
+  })
+})
+
+describe('updateEventSchema', () => {
+  it('un PATCH partiel ne remet aucun champ à sa valeur par défaut', () => {
+    expect(updateEventSchema.parse({ offerHours: 0 })).toEqual({ offerHours: 0 })
   })
 })
