@@ -10,7 +10,9 @@ import { ExportsModule } from './exports/exports.module'
 import { HealthModule } from './health/health.module'
 import { ImportsModule } from './imports/imports.module'
 import { LiveModule } from './live/live.module'
+import { MailModule } from './mail/mail.module'
 import { MatchesModule } from './matches/matches.module'
+import { MeModule } from './me/me.module'
 import { PrismaModule } from './prisma/prisma.module'
 import { PublicModule } from './public/public.module'
 import { RegistrationsModule } from './registrations/registrations.module'
@@ -22,7 +24,9 @@ import { TournamentsModule } from './tournaments/tournaments.module'
 @Module({
   imports: [
     PrismaModule,
+    MailModule,
     AuthModule,
+    MeModule,
     HealthModule,
     ClubsModule,
     SeasonsModule,

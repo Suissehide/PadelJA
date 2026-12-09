@@ -19,15 +19,77 @@ enum DataSource {
   ONLINE
 }
 
-// ---------- Utilisateurs et clubs ----------
+// ---------- Authentification (tables Better Auth) ----------
 
-model User {
-  id        String   @id @default(cuid())
-  email     String   @unique
-  name      String?
+model Session {
+  id        String   @id
+  token     String   @unique
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+/// Jetons à usage unique (lien magique) : supprimés dès qu'ils servent.
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+// ---------- Utilisateurs et clubs ----------
+
+enum JapLevel {
+  JAP1
+  JAP2
+  JAP3
+}
+
+/// Compte (Better Auth : lien magique, Google, Apple). JAP, adjoints et admins de club.
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  /// Nom affiché (transmis par Google / Apple, modifiable dans le profil).
+  name          String    @default("")
+  emailVerified Boolean   @default(false)
+  image         String?
+  /// Profil JA : licence FFT et niveau d'arbitre.
+  licence       String?
+  japLevel      JapLevel?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  sessions    Session[]
+  accounts    Account[]
   memberships Membership[]
   referees    TournamentReferee[]
   pushTokens  PushToken[]

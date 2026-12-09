@@ -1,0 +1,45 @@
+import { expoClient, getSetCookie } from '@better-auth/expo/client'
+import { magicLinkClient } from 'better-auth/client/plugins'
+import { createAuthClient } from 'better-auth/react'
+import * as Linking from 'expo-linking'
+import * as SecureStore from 'expo-secure-store'
+import { Platform } from 'react-native'
+
+export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000'
+export const STORAGE_PREFIX = 'padelja'
+
+/**
+ * Client Better Auth (PJA-13). Sur téléphone, le cookie de session vit dans le stockage sécurisé
+ * et Google / Apple s'ouvrent dans le navigateur système ; sur le web, cookie du navigateur.
+ */
+export const authClient = createAuthClient({
+  baseURL: API_URL,
+  fetchOptions: { credentials: 'include' },
+  plugins: [
+    expoClient({ scheme: 'padelja', storagePrefix: STORAGE_PREFIX, storage: SecureStore }),
+    magicLinkClient(),
+  ],
+})
+
+/** Adresse de retour après le lien magique ou Google / Apple : l'app si elle est installée, la page web sinon. */
+export function authCallbackURL() {
+  return Platform.OS === 'web' ? `${window.location.origin}/` : Linking.createURL('/auth')
+}
+
+/** En-têtes d'authentification pour l'API : cookie du stockage sécurisé sur téléphone (le navigateur s'en charge sur le web). */
+export async function authHeaders(): Promise<Record<string, string>> {
+  if (Platform.OS === 'web') return {}
+  const cookie = await authClient.getCookie()
+  return cookie ? { cookie } : {}
+}
+
+/**
+ * Lien magique ouvert sur le téléphone : l'API renvoie vers padelja://auth?cookie=… ; on range ce cookie
+ * comme le fait le plugin expo après Google / Apple, puis on prévient le client que la session a changé.
+ */
+export async function storeSessionFromDeepLink(setCookie: string) {
+  const key = `${STORAGE_PREFIX}_cookie`
+  const previous = (await SecureStore.getItemAsync(key)) ?? undefined
+  await SecureStore.setItemAsync(key, getSetCookie(setCookie, previous))
+  await authClient.getSession({ query: { disableCookieCache: true } })
+}

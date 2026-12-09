@@ -1,13 +1,16 @@
 import { Button, colors, fonts, rules, Status } from '@padelja/design-system'
 import type { PublicTournament, Tournament } from '@padelja/shared'
 import { tournamentCodeSchema } from '@padelja/shared'
+import { router } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { api, errorMessage } from '@/lib/api'
+import { authClient } from '@/lib/auth'
 
 /** Accueil commun iOS, Android et web : code tournoi (public) et, en dev, l'espace arbitre (route protégée). */
 export default function Home() {
+  const { data: session } = authClient.useSession()
   const [code, setCode] = useState('')
   const [found, setFound] = useState<PublicTournament | null>(null)
   const [codeError, setCodeError] = useState<string | null>(null)
@@ -65,6 +68,15 @@ export default function Home() {
         )}
 
         <Text style={[styles.label, styles.section]}>ESPACE ARBITRE</Text>
+        {session ? (
+          <Button
+            label={`Mon compte · ${session.user.name || session.user.email}`}
+            variant="contour"
+            onPress={() => router.push('/compte')}
+          />
+        ) : (
+          <Button label="Se connecter" onPress={() => router.push('/connexion')} />
+        )}
         {mine ? (
           <View style={styles.card}>
             <Status status="direct" label="ARBITRE" />

@@ -77,5 +77,23 @@ describe.skipIf(!hasDatabase)(
       for (let i = 0; i < 4; i++) statuses.push((await call('/public/tournaments/k7m2qp')).status)
       expect(statuses).toEqual([200, 200, 200, 429])
     })
+
+    it('profil : licence validée, export JSON des données du compte', async () => {
+      const bad = await call('/me', 'jap-demo', {
+        method: 'PATCH',
+        body: JSON.stringify({ licence: '12' }),
+      })
+      expect(bad.status).toBe(400)
+      const ok = await call('/me', 'jap-demo', {
+        method: 'PATCH',
+        body: JSON.stringify({ licence: '1234567', japLevel: 'JAP2' }),
+      })
+      expect(await ok.json()).toMatchObject({ licence: '1234567', japLevel: 'JAP2' })
+      const started = Date.now()
+      const exported = await call('/me/export', 'jap-demo')
+      expect(exported.headers.get('content-disposition')).toContain('attachment')
+      expect(await exported.json()).toMatchObject({ user: { email: 'jap@padelja.dev' } })
+      expect(Date.now() - started).toBeLessThan(60_000)
+    })
   },
 )

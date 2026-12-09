@@ -3,6 +3,7 @@ import { Logger } from '@nestjs/common'
 import { NestFactory } from '@nestjs/core'
 import { SwaggerModule } from '@nestjs/swagger'
 import { AppModule } from './app.module'
+import { AuthService } from './auth/auth.service'
 import { loadEnv } from './config/env'
 import { createOpenApiDocument } from './openapi'
 
@@ -11,6 +12,8 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule)
   app.enableCors({ origin: env.CORS_ORIGINS, credentials: true })
   app.enableShutdownHooks()
+  // Better Auth lit lui-même le corps : monté après CORS mais avant le body parser de Nest
+  app.getHttpAdapter().getInstance().all('/api/auth/*splat', app.get(AuthService).handler)
   if (env.NODE_ENV !== 'production') {
     SwaggerModule.setup('docs', app, createOpenApiDocument(app), {
       jsonDocumentUrl: 'openapi.json',

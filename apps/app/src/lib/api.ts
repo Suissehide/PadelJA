@@ -1,10 +1,19 @@
 import { createApiClient } from '@padelja/api-client'
+import { API_URL, authHeaders } from './auth'
 
-const baseUrl = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000'
-/** Dev : compte du seed utilisé comme connexion tant que l'authentification (PJA-13) n'existe pas. */
+/** Dev : compte du seed utilisé comme connexion quand aucune session n'existe. */
 const devUserId = process.env.EXPO_PUBLIC_DEV_USER_ID
 
-export const api = createApiClient(baseUrl, devUserId ? { 'x-dev-user-id': devUserId } : undefined)
+export const api = createApiClient(API_URL)
+
+api.use({
+  async onRequest({ request }) {
+    for (const [name, value] of Object.entries(await authHeaders()))
+      request.headers.set(name, value)
+    if (devUserId) request.headers.set('x-dev-user-id', devUserId)
+    return new Request(request, { credentials: 'include' })
+  },
+})
 
 /** Message d'erreur de l'API (`{ code, message }`) ou repli lisible. */
 export function errorMessage(error: unknown): string {

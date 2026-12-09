@@ -44,6 +44,13 @@ pnpm dev              # API + app Expo (web : touche w, iOS : i, Android : a)
 
 Une seule app : `pnpm dev:api` ou `pnpm dev:app`. Vérifier : http://localhost:3000/health répond `{"status":"ok","database":"up"}`.
 
+## Connexion
+
+Better Auth (`apps/api/src/auth/better-auth.ts`), routes sous `/api/auth/*` : lien magique par e-mail (15 min, usage unique), Google et Apple (actifs si leurs variables sont renseignées), sessions de 30 jours prolongées à l'usage. Côté app, `authClient` (`apps/app/src/lib/auth.ts`) : cookie dans le stockage sécurisé sur téléphone, cookie du navigateur sur le web.
+
+- En dev, les e-mails arrivent dans Mailpit : http://localhost:8028 (comptes du seed : `jap@padelja.dev`, `adjoint@padelja.dev`, `admin@padelja.dev`).
+- En dev, l'en-tête `x-dev-user-id: jap-demo` vaut connexion (`DEV_AUTH_HEADER=true`, refusé en production) ; l'app l'envoie si `EXPO_PUBLIC_DEV_USER_ID` est renseigné.
+
 ## Base de données
 
 - Schéma : `apps/api/prisma/schema.prisma` ; client Prisma généré dans `apps/api/src/generated/` (non versionné, `pnpm db:generate`).

@@ -42,3 +42,6 @@ export type Gender = z.infer<typeof genderSchema>
 export type RegistrationStatus = z.infer<typeof registrationStatusSchema>
 export type StageType = z.infer<typeof stageTypeSchema>
 export type MatchStatus = z.infer<typeof matchStatusSchema>
+
+export const japLevelSchema = z.enum(['JAP1', 'JAP2', 'JAP3'])
+export type JapLevel = z.infer<typeof japLevelSchema>

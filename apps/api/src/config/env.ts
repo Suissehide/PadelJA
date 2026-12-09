@@ -18,6 +18,19 @@ const envSchema = z
       .enum(['true', 'false'])
       .default('false')
       .transform((value) => value === 'true'),
+    /** URL publique de l'API : base des liens magiques et des retours Google / Apple. */
+    BETTER_AUTH_URL: z.url().default('http://localhost:3000'),
+    /** Clé de signature des sessions (32 caractères min.), obligatoire en production. */
+    BETTER_AUTH_SECRET: z.string().min(32).optional(),
+    /** Adresse de l'app web : redirection après un lien magique ouvert sur ordinateur. */
+    APP_URL: z.url().default('http://localhost:8081'),
+    GOOGLE_CLIENT_ID: z.string().optional(),
+    GOOGLE_CLIENT_SECRET: z.string().optional(),
+    APPLE_CLIENT_ID: z.string().optional(),
+    APPLE_CLIENT_SECRET: z.string().optional(),
+    /** SMTP : Mailpit en dev (par défaut), Resend en production (smtps://resend:<clé>@smtp.resend.com:465). */
+    SMTP_URL: z.url().optional(),
+    MAIL_FROM: z.string().default('Padel JA <noreply@padelja.fr>'),
     /** Requêtes par minute et par IP sur les routes publiques. */
     PUBLIC_RATE_LIMIT: z.coerce.number().int().positive().default(60),
   })

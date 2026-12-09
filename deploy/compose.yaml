@@ -1,5 +1,5 @@
 # Padel JA — stack Docker LOCALE
-#   pnpm db:up   → PostgreSQL (l'API et l'app tournent avec `pnpm dev`)
+#   pnpm db:up   → PostgreSQL + Mailpit (l'API et l'app tournent avec `pnpm dev`)
 #   pnpm db:down
 name: padelja
 
@@ -23,6 +23,16 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  # E-mails de dev (liens magiques) : http://localhost:8028
+  mailpit:
+    container_name: padelja-mailpit
+    image: axllent/mailpit:latest
+    profiles: [db]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1028:1025"
+      - "127.0.0.1:8028:8025"
 
 volumes:
   postgres-data:

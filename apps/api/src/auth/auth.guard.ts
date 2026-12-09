@@ -7,32 +7,31 @@ import {
   UnauthorizedException,
 } from '@nestjs/common'
 import { Reflector } from '@nestjs/core'
-import { loadEnv } from '../config/env'
 import type { ClubRole, RefereeRole } from '../generated/prisma/client'
 import { PrismaService } from '../prisma/prisma.service'
 import { CLUB_ROLES, IS_PUBLIC, TOURNAMENT_ROLES } from './auth.decorators'
-import type { AuthRequest, AuthUser } from './auth.types'
+import { AuthService } from './auth.service'
+import type { AuthRequest } from './auth.types'
 import { canActOnTournament } from './permissions'
 
 /**
  * Guard global : toute route exige un utilisateur connecté, sauf `@Public()` ; `@ClubRoles(...)` pour le
  * club `:clubId`, `@TournamentRoles(...)` pour les arbitres du tournoi `:tournamentId`.
- * Identification : en dev, en-tête `x-dev-user-id` (DEV_AUTH_HEADER=true) ; sessions avec PJA-13.
+ * Identification : session Better Auth (cookie), ou en dev l'en-tête `x-dev-user-id`.
  */
 @Injectable()
 export class AuthGuard implements CanActivate {
-  private readonly devHeader = loadEnv().DEV_AUTH_HEADER
-
   constructor(
     private readonly reflector: Reflector,
     private readonly prisma: PrismaService,
+    private readonly auth: AuthService,
   ) {}
 
   async canActivate(context: ExecutionContext) {
     if (context.getType() !== 'http') return true
     const targets = [context.getHandler(), context.getClass()]
     const request = context.switchToHttp().getRequest<AuthRequest>()
-    const user = await this.resolveUser(request)
+    const user = await this.auth.resolveUser(request.headers)
     if (user) request.user = user
     if (this.reflector.getAllAndOverride<boolean>(IS_PUBLIC, targets)) return true
     if (!user)
@@ -67,17 +66,6 @@ export class AuthGuard implements CanActivate {
         })
     }
     return true
-  }
-
-  private async resolveUser(request: AuthRequest): Promise<AuthUser | null> {
-    const devId = request.headers['x-dev-user-id']
-    if (this.devHeader && typeof devId === 'string') {
-      return this.prisma.user.findUnique({
-        where: { id: devId },
-        select: { id: true, email: true, name: true },
-      })
-    }
-    return null
   }
 
   private async clubRolesOf(userId: string, clubId: string): Promise<ClubRole[]> {
