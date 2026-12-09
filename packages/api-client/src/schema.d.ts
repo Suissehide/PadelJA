@@ -868,6 +868,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/tournaments/{code}/audience": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicAudienceController_beacon"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/tournaments/{code}/sponsors/{index}/click": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicAudienceController_click"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clubs/{clubId}/sponsor-stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AudienceController_stats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/platform/search": {
         parameters: {
             query?: never;
@@ -5387,6 +5435,95 @@ export interface operations {
             };
         };
     };
+    PublicAudienceController_beacon: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    kind: "page";
+                } | {
+                    /** @enum {string} */
+                    kind: "tv";
+                    sponsor: string;
+                    seconds: number;
+                };
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicAudienceController_click: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                index: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AudienceController_stats: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path: {
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        from: string;
+                        to: string;
+                        sponsors: {
+                            name: string;
+                            views: number;
+                            tvSeconds: number;
+                            clicks: number;
+                        }[];
+                        tournaments: {
+                            name: string;
+                            code: string;
+                            visitors: number;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
     PlatformController_search: {
         parameters: {
             query: {
@@ -6200,6 +6337,8 @@ export interface operations {
                                 name: string;
                                 /** Format: uri */
                                 logoUrl: string;
+                                /** Format: uri */
+                                url?: string;
                                 seconds: number;
                             }[];
                         };
@@ -6230,6 +6369,8 @@ export interface operations {
                         name: string;
                         /** Format: uri */
                         logoUrl: string;
+                        /** Format: uri */
+                        url?: string;
                         seconds: number;
                     }[];
                 };
@@ -6254,6 +6395,8 @@ export interface operations {
                                 name: string;
                                 /** Format: uri */
                                 logoUrl: string;
+                                /** Format: uri */
+                                url?: string;
                                 seconds: number;
                             }[];
                         };
@@ -8912,6 +9055,8 @@ export interface operations {
                                     name: string;
                                     /** Format: uri */
                                     logoUrl: string;
+                                    /** Format: uri */
+                                    url?: string;
                                     seconds: number;
                                 }[];
                             };
@@ -9454,6 +9599,8 @@ export interface operations {
                                     name: string;
                                     /** Format: uri */
                                     logoUrl: string;
+                                    /** Format: uri */
+                                    url?: string;
                                     seconds: number;
                                 }[];
                             };

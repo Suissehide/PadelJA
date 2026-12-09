@@ -48,6 +48,7 @@ export default function TvScreen() {
   )
   const current: TvView = views[i % Math.max(views.length, 1)] ?? 'COURTS'
   const sponsor = sponsors[s % Math.max(sponsors.length, 1)]
+  const tournamentCode = view?.tournament.code
 
   const load = useCallback(async () => {
     const res = await api.GET('/public/tournaments/{code}/live', {
@@ -68,12 +69,18 @@ export default function TvScreen() {
         ? sponsor.seconds
         : (channel?.rotateSec ?? BASE.rotateSec)) * 1000
     const timer = setTimeout(() => {
+      // Audience (PJA-106) : temps d'affichage du sponsor qui vient de passer
+      if (current === 'SPONSORS' && sponsor && tournamentCode)
+        api.POST('/public/tournaments/{code}/audience', {
+          params: { path: { code: tournamentCode } },
+          body: { kind: 'tv', sponsor: sponsor.name, seconds: sponsor.seconds },
+        })
       if (current === 'SPONSORS' && (s + 1) % sponsors.length !== 0) return setS(s + 1)
       if (current === 'SPONSORS') setS(s + 1)
       setI(i + 1)
     }, ms)
     return () => clearTimeout(timer)
-  }, [current, sponsor, channel, i, s, sponsors.length])
+  }, [current, sponsor, channel, i, s, sponsors.length, tournamentCode])
   useLive(view?.tournament.id, 'public', load)
 
   // Écran allumé (navigateur de TV, PC branché) ; redemandé quand l'onglet revient au premier plan

@@ -156,28 +156,29 @@ model Club {
   createdAt            DateTime      @default(now())
   updatedAt            DateTime      @updatedAt
 
-  courts      Court[]
-  memberships Membership[]
-  invitations Invitation[]
-  tournaments Tournament[]
-  animations  Animation[]
-  leagues     League[]
-  circuits    Circuit[]
-  players     Player[]
+  courts       Court[]
+  memberships  Membership[]
+  invitations  Invitation[]
+  tournaments  Tournament[]
+  animations   Animation[]
+  leagues      League[]
+  circuits     Circuit[]
+  players      Player[]
+  sponsorStats SponsorStat[]
 }
 
 model Court {
-  id        String  @id @default(cuid())
-  clubId    String
-  club      Club    @relation(fields: [clubId], references: [id], onDelete: Cascade)
-  name      String
+  id          String  @id @default(cuid())
+  clubId      String
+  club        Club    @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  name        String
   /// Ordre d'affichage (planning, TV).
-  position  Int
-  indoor    Boolean @default(false)
-  lighting  Boolean @default(false)
+  position    Int
+  indoor      Boolean @default(false)
+  lighting    Boolean @default(false)
   /// Court central : finales en priorité.
-  isCentral Boolean @default(false)
-  active    Boolean @default(true)
+  isCentral   Boolean @default(false)
+  active      Boolean @default(true)
   /// Plan du club (PJA-105) : case de la grille (colonne, ligne) et orientation ; null = hors plan.
   mapX        Int?
   mapY        Int?
@@ -293,6 +294,8 @@ model Tournament {
   invitations  Invitation[]
   incidents    Incident[]
   photos       Photo[]
+  sponsorStats SponsorStat[]
+  audienceDays AudienceDay[]
 
   @@index([endsOn])
   @@index([clubId, startsOn])
@@ -869,4 +872,34 @@ model RulesVersion {
   /// Activation pour les nouveaux tournois (00:00 heure de Paris), null = pas encore programmée (PJA-80).
   activatesAt DateTime?
   updatedAt   DateTime  @updatedAt
+}
+
+/// Audience des sponsors (PJA-106) : compteurs par jour, sans cookie ni donnée personnelle.
+model SponsorStat {
+  id           String     @id @default(cuid())
+  clubId       String
+  tournamentId String
+  sponsor      String
+  day          DateTime   @db.Date
+  club         Club       @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  /// Affichages sur la page publique en direct.
+  views        Int        @default(0)
+  /// Secondes à l'écran du mode TV.
+  tvSeconds    Int        @default(0)
+  /// Clics vers le site du sponsor.
+  clicks       Int        @default(0)
+
+  @@unique([clubId, tournamentId, sponsor, day])
+  @@index([clubId, day])
+}
+
+/// Visiteurs uniques des pages en direct, par tournoi et par jour (PJA-106).
+model AudienceDay {
+  tournamentId String
+  day          DateTime   @db.Date
+  visitors     Int        @default(0)
+  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+
+  @@id([tournamentId, day])
 }

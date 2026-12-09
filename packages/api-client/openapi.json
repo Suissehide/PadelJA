@@ -10903,6 +10903,226 @@
         ]
       }
     },
+    "/public/tournaments/{code}/audience": {
+      "post": {
+        "operationId": "PublicAudienceController_beacon",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "page"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "tv"
+                        ]
+                      },
+                      "sponsor": {
+                        "type": "string",
+                        "maxLength": 60
+                      },
+                      "seconds": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 60
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "sponsor",
+                      "seconds"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/public/tournaments/{code}/sponsors/{index}/click": {
+      "get": {
+        "operationId": "PublicAudienceController_click",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "index",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/clubs/{clubId}/sponsor-stats": {
+      "get": {
+        "operationId": "AudienceController_stats",
+        "parameters": [
+          {
+            "name": "clubId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string"
+                    },
+                    "to": {
+                      "type": "string"
+                    },
+                    "sponsors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "views": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "tvSeconds": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "clicks": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "views",
+                          "tvSeconds",
+                          "clicks"
+                        ]
+                      }
+                    },
+                    "tournaments": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "visitors": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "code",
+                          "visitors"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "to",
+                    "sponsors",
+                    "tournaments"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "clubs"
+        ]
+      }
+    },
     "/platform/search": {
       "get": {
         "operationId": "PlatformController_search",
@@ -12964,6 +13184,10 @@
                                 "type": "string",
                                 "format": "uri"
                               },
+                              "url": {
+                                "type": "string",
+                                "format": "uri"
+                              },
                               "seconds": {
                                 "type": "integer",
                                 "minimum": 3,
@@ -13075,6 +13299,10 @@
                           "type": "string",
                           "format": "uri"
                         },
+                        "url": {
+                          "type": "string",
+                          "format": "uri"
+                        },
                         "seconds": {
                           "type": "integer",
                           "minimum": 3,
@@ -13167,6 +13395,10 @@
                                 "maxLength": 60
                               },
                               "logoUrl": {
+                                "type": "string",
+                                "format": "uri"
+                              },
+                              "url": {
                                 "type": "string",
                                 "format": "uri"
                               },
@@ -22110,6 +22342,10 @@
                                     "type": "string",
                                     "format": "uri"
                                   },
+                                  "url": {
+                                    "type": "string",
+                                    "format": "uri"
+                                  },
                                   "seconds": {
                                     "type": "integer",
                                     "minimum": 3,
@@ -24054,6 +24290,10 @@
                                     "maxLength": 60
                                   },
                                   "logoUrl": {
+                                    "type": "string",
+                                    "format": "uri"
+                                  },
+                                  "url": {
                                     "type": "string",
                                     "format": "uri"
                                   },

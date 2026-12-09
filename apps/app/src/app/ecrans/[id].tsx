@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { SponsorAudience } from '@/components/SponsorAudience'
 import { api, errorMessage } from '@/lib/api'
 
 type View_ = (typeof TV_VIEWS)[number]
@@ -36,7 +37,11 @@ export default function ScreensScreen() {
       ...params,
       body: {
         channels,
-        sponsors: sponsors.map((x) => ({ ...x, seconds: Number(x.seconds) || 8 })),
+        sponsors: sponsors.map((x) => ({
+          ...x,
+          url: x.url?.trim() || undefined,
+          seconds: Number(x.seconds) || 8,
+        })),
       },
     })
     if (!res.data) return setError(errorMessage(res.error))
@@ -164,6 +169,16 @@ export default function ScreensScreen() {
                     }
                   />
                 </View>
+                <View style={styles.wide}>
+                  <Field
+                    label="Site (https, clics comptés)"
+                    value={x.url ?? ''}
+                    autoCapitalize="none"
+                    onChangeText={(v) =>
+                      setSponsors(sponsors.map((y, j) => (j === i ? { ...y, url: v } : y)))
+                    }
+                  />
+                </View>
                 <View style={styles.small}>
                   <Field
                     label="Durée (s)"
@@ -203,6 +218,7 @@ export default function ScreensScreen() {
             />
             <Button label="Enregistrer" onPress={save} />
             {message ? <Text style={styles.meta}>{message}</Text> : null}
+            <SponsorAudience clubId={id} />
           </>
         ) : null}
         <Button label="Retour au club" variant="discret" onPress={() => router.replace('/club')} />

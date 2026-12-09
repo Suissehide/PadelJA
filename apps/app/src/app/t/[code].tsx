@@ -9,6 +9,7 @@ import { ClubBrandBar, PoweredBy } from '@/components/ClubBrand'
 import { LanguagePicker } from '@/components/LanguagePicker'
 import { PhotoGallery } from '@/components/PhotoGallery'
 import { ShareButton } from '@/components/ShareButton'
+import { SponsorStrip } from '@/components/SponsorStrip'
 import { api, errorMessage } from '@/lib/api'
 import { API_URL } from '@/lib/auth'
 import { useT } from '@/lib/i18n'
@@ -226,6 +227,7 @@ export default function PublicTournamentScreen() {
           <Text style={styles.meta}>{tr('public.noPools')}</Text>
         ) : null}
         {tab === 'photos' && t ? <PhotoGallery code={t.code} tournamentId={t.id} /> : null}
+        {view ? <SponsorStrip code={view.tournament.code} tv={view.tv} /> : null}
         <PoweredBy brand={view?.brand} />
         <LanguagePicker />
       </ScrollView>

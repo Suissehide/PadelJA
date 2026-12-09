@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common'
 import { APP_FILTER } from '@nestjs/core'
 import { SentryModule } from '@sentry/nestjs/setup'
 import { AnimationsModule } from './animations/animations.module'
+import { AudienceModule } from './audience/audience.module'
 import { AuditModule } from './audit/audit.module'
 import { AuthModule } from './auth/auth.module'
 import { CircuitsModule } from './circuits/circuits.module'
@@ -39,6 +40,7 @@ import { TournamentsModule } from './tournaments/tournaments.module'
     LeaguesModule,
     CircuitsModule,
     PhotosModule,
+    AudienceModule,
     PlatformModule,
     MailModule,
     AuthModule,

@@ -117,6 +117,8 @@ export const tvConfigSchema = z.object({
       z.object({
         name: z.string().trim().min(1).max(60),
         logoUrl: z.url({ protocol: /^https$/ }),
+        /** Site du sponsor : clics comptés (PJA-106). */
+        url: z.url({ protocol: /^https$/ }).optional(),
         seconds: z.number().int().min(3).max(60),
       }),
     )
@@ -231,3 +233,31 @@ export const publicBrandSchema = z.object({
   poweredBy: z.boolean(),
 })
 export type PublicBrand = z.infer<typeof publicBrandSchema>
+
+// ---------- Audience des sponsors (PJA-106) ----------
+
+/** Signal envoyé par la page en direct (visite) ou l'écran TV (sponsor affiché N secondes). */
+export const audienceBeaconSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('page') }),
+  z.object({
+    kind: z.literal('tv'),
+    sponsor: z.string().max(60),
+    seconds: z.number().int().min(1).max(60),
+  }),
+])
+export const sponsorStatsSchema = z.object({
+  from: z.string(),
+  to: z.string(),
+  sponsors: z.array(
+    z.object({
+      name: z.string(),
+      views: z.number().int(),
+      tvSeconds: z.number().int(),
+      clicks: z.number().int(),
+    }),
+  ),
+  tournaments: z.array(
+    z.object({ name: z.string(), code: z.string(), visitors: z.number().int() }),
+  ),
+})
+export type SponsorStats = z.infer<typeof sponsorStatsSchema>
