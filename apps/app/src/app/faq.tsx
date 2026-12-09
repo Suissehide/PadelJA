@@ -24,7 +24,7 @@ const FAQ = [
   ],
   [
     'Et les données des joueurs ?',
-    "Hébergées en France, purgées 24 mois après le tournoi. Un joueur peut s'opposer à l'affichage public de son nom.",
+    "Hébergées en France, anonymisées 24 mois après le tournoi (seuls les résultats restent, sans nom). Un joueur peut s'opposer à l'affichage public de son nom.",
   ],
 ] as const
 

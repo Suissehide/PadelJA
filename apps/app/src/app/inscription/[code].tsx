@@ -315,9 +315,10 @@ export default function InscriptionPage() {
                   <Text style={styles.box}>{consent ? '■' : '□'}</Text>
                   <Text style={[styles.meta, styles.grow]}>
                     Vos données servent uniquement à organiser ce tournoi (inscription, tableaux,
-                    convocations, classement transmis à la FFT) et sont supprimées 24 mois après.
-                    Sur les pages publiques, le nom des moins de 15 ans est réduit à « Prénom N. » ;
-                    chacun peut demander au juge-arbitre de masquer son nom.
+                    convocations, classement transmis à la FFT) et sont anonymisées 24 mois après
+                    (les résultats restent, sans nom). Sur les pages publiques, le nom des moins de
+                    15 ans est réduit à « Prénom N. » ; chacun peut demander au juge-arbitre de
+                    masquer son nom.
                   </Text>
                 </Pressable>
                 {error ? <Text style={styles.error}>{error}</Text> : null}

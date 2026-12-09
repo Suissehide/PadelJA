@@ -11,6 +11,7 @@ describe.skipIf(!hasDatabase)('Purge RGPD (base du seed)', () => {
   const prisma = testPrisma()
   const service = new PurgeService(prisma as never, {} as never, new PushService(prisma as never))
   const ids: string[] = []
+  const playerIds: string[] = []
 
   /** Tournoi archivé à une date donnée, avec une paire de deux joueurs. */
   async function archived(at: Date, n: number) {
@@ -60,21 +61,25 @@ describe.skipIf(!hasDatabase)('Purge RGPD (base du seed)', () => {
       },
     })
     await prisma.registration.create({
-      data: { eventId: t.events[0]?.id ?? '', teamId: team.id, status: 'CONFIRMED' },
+      data: {
+        eventId: t.events[0]?.id ?? '',
+        teamId: team.id,
+        status: 'CONFIRMED',
+        contactEmail: `capitaine${n}@example.test`,
+      },
     })
+    playerIds.push(...players.map((p) => p.id))
     return { t, players }
   }
 
   afterAll(async () => {
     await prisma.tournament.deleteMany({ where: { id: { in: ids } } })
-    await prisma.team.deleteMany({
-      where: { members: { some: { player: { licence: { startsWith: '87' } } } } },
-    })
-    await prisma.player.deleteMany({ where: { licence: { startsWith: '87' } } })
+    await prisma.team.deleteMany({ where: { members: { some: { playerId: { in: playerIds } } } } })
+    await prisma.player.deleteMany({ where: { id: { in: playerIds } } })
     await prisma.$disconnect()
   })
 
-  it('supprime les tournois archivés depuis plus de 24 mois et leurs joueurs, garde les récents', async () => {
+  it('anonymise les tournois archivés depuis plus de 24 mois en gardant les résultats, garde les récents intacts', async () => {
     const now = new Date()
     const monthsAgo = (m: number) => new Date(now.getFullYear(), now.getMonth() - m, 15)
     const old = await archived(monthsAgo(30), 1)
@@ -97,10 +102,30 @@ describe.skipIf(!hasDatabase)('Purge RGPD (base du seed)', () => {
     ).toEqual([tokens[1]])
     await prisma.pushToken.deleteMany({ where: { token: { in: tokens } } })
 
-    expect(await prisma.tournament.findUnique({ where: { id: old.t.id } })).toBeNull()
-    expect(await prisma.player.count({ where: { id: { in: old.players.map((p) => p.id) } } })).toBe(
-      0,
+    // Ancien tournoi : gardé, résultats conservés, joueurs anonymisés, contacts effacés
+    const kept = await prisma.tournament.findUniqueOrThrow({ where: { id: old.t.id } })
+    expect(kept.anonymizedAt).not.toBeNull()
+    expect(await prisma.registration.count({ where: { event: { tournamentId: old.t.id } } })).toBe(
+      1,
     )
+    const anon = await prisma.player.findMany({
+      where: { id: { in: old.players.map((p) => p.id) } },
+    })
+    expect(anon).toHaveLength(2)
+    for (const p of anon)
+      expect(p).toMatchObject({
+        firstName: 'Joueur',
+        lastName: 'anonymisé',
+        email: null,
+        hideName: true,
+        licence: `anon-${p.id}`,
+      })
+    expect(
+      (await prisma.registration.findFirstOrThrow({ where: { event: { tournamentId: old.t.id } } }))
+        .contactEmail,
+    ).toBeNull()
+    // Une seconde purge ne refait rien
+    expect((await service.purge(now)).tournaments).toBe(0)
     expect(await prisma.tournament.findUnique({ where: { id: recent.t.id } })).not.toBeNull()
     expect(
       await prisma.player.count({ where: { id: { in: recent.players.map((p) => p.id) } } }),

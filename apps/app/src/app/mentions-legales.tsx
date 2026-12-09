@@ -14,8 +14,9 @@ export default function LegalPage() {
       <Text style={site.h2}>Confidentialité</Text>
       <Text style={site.p}>
         Padel JA traite les données des joueurs pour le compte des clubs organisateurs : nom,
-        licence, classement et contact, pour l'organisation du tournoi. Elles sont purgées 24 mois
-        après le tournoi. La mesure d'audience (Umami) ne dépose aucun cookie.
+        licence, classement et contact, pour l'organisation du tournoi. Elles sont anonymisées 24
+        mois après le tournoi : les résultats restent, sans nom, licence ni contact. La mesure
+        d'audience (Umami) ne dépose aucun cookie.
       </Text>
     </SitePage>
   )

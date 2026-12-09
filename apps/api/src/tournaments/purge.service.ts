@@ -1,4 +1,5 @@
 import { Injectable, type OnModuleInit } from '@nestjs/common'
+import { Prisma } from '../generated/prisma/client'
 import { JobsService } from '../jobs/jobs.service'
 import { PrismaService } from '../prisma/prisma.service'
 import { PushService } from '../push/push.service'
@@ -7,8 +8,10 @@ import { PushService } from '../push/push.service'
 const MONTHS = 24
 
 /**
- * Purge RGPD (PJA-48), chaque nuit à 3 h : tournois archivés depuis plus de 24 mois (inscriptions, matchs,
- * convocations, journal partent avec), puis paires et joueurs qui ne figurent plus dans aucun tournoi.
+ * Purge RGPD (PJA-48), chaque nuit à 3 h. Tournois archivés depuis plus de 24 mois : résultats gardés
+ * (tableaux, poules, scores) mais anonymisés ; contacts, convocations, SMS, incidents et journal effacés ;
+ * joueurs qui ne figurent que dans ces tournois renommés « Joueur anonymisé », sans licence ni contact.
+ * Paires et joueurs rattachés à aucun tournoi sont supprimés.
  */
 @Injectable()
 export class PurgeService implements OnModuleInit {
@@ -27,9 +30,62 @@ export class PurgeService implements OnModuleInit {
   async purge(now = new Date()) {
     const limit = new Date(now)
     limit.setMonth(limit.getMonth() - MONTHS)
-    const tournaments = await this.prisma.tournament.deleteMany({
-      where: { archivedAt: { lt: limit } },
+    const old = { archivedAt: { lt: limit } }
+    const ids = (
+      await this.prisma.tournament.findMany({
+        where: { ...old, anonymizedAt: null },
+        select: { id: true },
+      })
+    ).map((t) => t.id)
+    const tournamentId = { in: ids }
+    // Joueurs présents uniquement dans des tournois à anonymiser (ou déjà anonymisés)
+    const players = await this.prisma.player.findMany({
+      where: {
+        licence: { not: { startsWith: 'anon-' } },
+        teamMembers: {
+          some: { team: { registrations: { some: { event: { tournamentId } } } } },
+          every: { team: { registrations: { every: { event: { tournament: old } } } } },
+        },
+      },
+      select: { id: true },
     })
+    await this.prisma.$transaction([
+      this.prisma.convocation.deleteMany({ where: { tournamentId } }),
+      this.prisma.smsMessage.deleteMany({ where: { tournamentId } }),
+      this.prisma.incident.deleteMany({ where: { tournamentId } }),
+      this.prisma.invitation.deleteMany({ where: { tournamentId } }),
+      this.prisma.importJob.deleteMany({ where: { tournamentId } }),
+      this.prisma.tournamentLog.deleteMany({ where: { tournamentId } }),
+      this.prisma.registration.updateMany({
+        where: { event: { tournamentId } },
+        data: {
+          contactEmail: null,
+          contactPhone: null,
+          availability: null,
+          manageToken: null,
+          validationReasons: [],
+        },
+      }),
+      ...players.map((pl) =>
+        this.prisma.player.update({
+          where: { id: pl.id },
+          data: {
+            licence: `anon-${pl.id}`,
+            firstName: 'Joueur',
+            lastName: 'anonymisé',
+            birthYear: null,
+            clubName: null,
+            email: null,
+            phone: null,
+            hideName: true,
+          },
+        }),
+      ),
+      this.prisma.tournament.updateMany({
+        where: { id: tournamentId },
+        data: { anonymizedAt: now, jaExpenses: Prisma.DbNull },
+      }),
+    ])
     const teams = await this.prisma.team.deleteMany({
       where: {
         registrations: { none: {} },
@@ -38,14 +94,14 @@ export class PurgeService implements OnModuleInit {
         createdAt: { lt: limit },
       },
     })
-    const players = await this.prisma.player.deleteMany({
+    const orphans = await this.prisma.player.deleteMany({
       where: { teamMembers: { none: {} }, updatedAt: { lt: limit } },
     })
     const push = await this.push.purgeExpired(now)
     return {
-      tournaments: tournaments.count,
+      tournaments: ids.length,
+      players: players.length + orphans.count,
       teams: teams.count,
-      players: players.count,
       pushTokens: push.count,
     }
   }
