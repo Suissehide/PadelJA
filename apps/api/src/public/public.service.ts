@@ -48,7 +48,7 @@ export class PublicService {
         },
       },
     })
-    const plan = await this.schedule.view(t.id)
+    const plan = await this.schedule.view(t.id, true)
     const courts = new Map(plan.courts.map((c) => [c.id, c.name]))
     const none = () => null
     return {
@@ -71,8 +71,8 @@ export class PublicService {
         t.events.map(async (e) => ({
           id: e.id,
           label: `${e.category} ${GENDER[e.gender]}`,
-          draw: await this.brackets.view(t.id, e.id).catch(none),
-          pools: await this.pools.view(t.id, e.id).catch(none),
+          draw: await this.brackets.view(t.id, e.id, true).catch(none),
+          pools: await this.pools.view(t.id, e.id, true).catch(none),
         })),
       ),
     }

@@ -11,9 +11,16 @@ const all = { rankings: true, scores: true, blank: false }
 
 describe('impression', () => {
   it('masque le nom des moins de 15 ans', () => {
-    expect(printName(p('DURAND', 2015), 2027)).toBe('Léa D.')
-    expect(printName(p('DURAND', 2010), 2027)).toBe('DURAND')
-    expect(printName(p('DURAND', null), 2027)).toBe('DURAND')
+    expect(printName(p('DURAND', 2015), true, 2027)).toBe('Léa D.')
+    expect(printName(p('DURAND', 2010), true, 2027)).toBe('DURAND')
+    expect(printName(p('DURAND', null), true, 2027)).toBe('DURAND')
+  })
+
+  it('joueur opposé à l’affichage : « Joueur masqué » en public, nom pour le JAP', () => {
+    const hidden = { ...p('DURAND', 1990), hideName: true }
+    expect(printName(hidden, true, 2027)).toBe('Joueur masqué')
+    expect(printName(hidden, false, 2027)).toBe('DURAND')
+    expect(printName(p('DURAND', 2015), false, 2027)).toBe('DURAND')
   })
 
   it('liste des inscrits : WC numérotée, classements en option, HTML échappé', () => {

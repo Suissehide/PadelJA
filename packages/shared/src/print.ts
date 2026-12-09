@@ -9,9 +9,23 @@ type Player = Pick<
   'firstName' | 'lastName' | 'birthYear' | 'ranking'
 >
 
-/** RGPD : nom d'un mineur de moins de 15 ans, ou d'un joueur opposé à l'affichage, réduit à « Prénom N. ». */
-export function printName(p: Player & { hideName?: boolean }, year = new Date().getFullYear()) {
-  return p.hideName || (p.birthYear && year - p.birthYear < 15)
+/** Mention affichée à la place du nom d'un joueur opposé à l'affichage public. */
+export const HIDDEN_NAME = 'Joueur masqué'
+
+/**
+ * Nom d'un joueur, fonction unique de toutes les surfaces (PJA-52). Par défaut, vue publique (page du
+ * tournoi, « ma paire », TV, convocations, impressions affichées) : moins de 15 ans dans l'année réduit
+ * à « Prénom N. », joueur opposé à l'affichage remplacé par « Joueur masqué ». `pub: false` pour les
+ * écrans du JAP, connectés, qui gardent le nom.
+ */
+export function printName(
+  p: Player & { hideName?: boolean },
+  pub = true,
+  year = new Date().getFullYear(),
+) {
+  if (!pub) return p.lastName
+  if (p.hideName) return HIDDEN_NAME
+  return p.birthYear && year - p.birthYear < 15
     ? `${p.firstName} ${p.lastName.charAt(0)}.`
     : p.lastName
 }

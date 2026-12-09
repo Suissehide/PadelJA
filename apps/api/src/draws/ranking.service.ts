@@ -109,6 +109,7 @@ export class RankingService {
                 lastName: player.lastName,
                 firstName: player.firstName,
                 birthYear: player.birthYear,
+                hideName: player.hideName,
               })),
             },
           ]

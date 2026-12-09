@@ -121,7 +121,8 @@ export class PoolsService {
     return this.view(tournamentId, eventId)
   }
 
-  async view(tournamentId: string, eventId: string) {
+  /** `pub` : noms de la vue publique (mineurs et joueurs masqués). */
+  async view(tournamentId: string, eventId: string, pub = false) {
     const stage = await this.prisma.stage.findFirst({
       where: { eventId, type: 'POOL', event: { tournamentId } },
       include: { event: true, matches: { orderBy: [{ round: 'asc' }, { order: 'asc' }] } },
@@ -152,7 +153,7 @@ export class PoolsService {
                 {
                   registrationId: r.id,
                   teamId: r.teamId,
-                  label: r.team.members.map((m) => printName(m.player)).join(' / '),
+                  label: r.team.members.map((m) => printName(m.player, pub)).join(' / '),
                   weight: r.weight,
                   seed: r.seed,
                 },

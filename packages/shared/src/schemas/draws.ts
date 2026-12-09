@@ -101,6 +101,7 @@ export const rankingRowSchema = z.object({
       lastName: z.string(),
       firstName: z.string(),
       birthYear: z.number().int().nullable(),
+      hideName: z.boolean(),
     }),
   ),
 })

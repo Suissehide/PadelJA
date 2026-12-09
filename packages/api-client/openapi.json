@@ -3748,6 +3748,9 @@
                                 "phone": {
                                   "nullable": true,
                                   "type": "string"
+                                },
+                                "hideName": {
+                                  "type": "boolean"
                                 }
                               },
                               "required": [
@@ -3759,7 +3762,8 @@
                                 "birthYear",
                                 "ranking",
                                 "email",
-                                "phone"
+                                "phone",
+                                "hideName"
                               ]
                             }
                           }
@@ -4104,6 +4108,9 @@
                                 "phone": {
                                   "nullable": true,
                                   "type": "string"
+                                },
+                                "hideName": {
+                                  "type": "boolean"
                                 }
                               },
                               "required": [
@@ -4115,7 +4122,8 @@
                                 "birthYear",
                                 "ranking",
                                 "email",
-                                "phone"
+                                "phone",
+                                "hideName"
                               ]
                             }
                           }
@@ -4343,6 +4351,9 @@
                                 "phone": {
                                   "nullable": true,
                                   "type": "string"
+                                },
+                                "hideName": {
+                                  "type": "boolean"
                                 }
                               },
                               "required": [
@@ -4354,7 +4365,8 @@
                                 "birthYear",
                                 "ranking",
                                 "email",
-                                "phone"
+                                "phone",
+                                "hideName"
                               ]
                             }
                           }
@@ -4577,6 +4589,9 @@
                                 "phone": {
                                   "nullable": true,
                                   "type": "string"
+                                },
+                                "hideName": {
+                                  "type": "boolean"
                                 }
                               },
                               "required": [
@@ -4588,7 +4603,252 @@
                                 "birthYear",
                                 "ranking",
                                 "email",
-                                "phone"
+                                "phone",
+                                "hideName"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "status",
+                          "weight",
+                          "wildcardNumber",
+                          "waitlistRank",
+                          "seed",
+                          "source",
+                          "teamId",
+                          "forfeited",
+                          "players"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "eventId",
+                    "maxTeams",
+                    "blockedSpots",
+                    "freeSpots",
+                    "drawSeed",
+                    "seededAt",
+                    "registrations"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "registrations"
+        ]
+      }
+    },
+    "/tournaments/{tournamentId}/events/{eventId}/registrations/{registrationId}/players/{position}/hide-name": {
+      "put": {
+        "operationId": "RegistrationsController_hideName",
+        "parameters": [
+          {
+            "name": "tournamentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "registrationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "position",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "hideName": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "hideName"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "eventId": {
+                      "type": "string"
+                    },
+                    "maxTeams": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "blockedSpots": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "freeSpots": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "drawSeed": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "seededAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "registrations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "CONFIRMED",
+                              "QUALIFYING",
+                              "WAITLIST",
+                              "WITHDRAWN",
+                              "WILDCARD",
+                              "PENDING_VALIDATION"
+                            ]
+                          },
+                          "weight": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "wildcardNumber": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "waitlistRank": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "seed": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "MANUAL",
+                              "MOJA",
+                              "TENUP",
+                              "ONLINE"
+                            ]
+                          },
+                          "teamId": {
+                            "type": "string"
+                          },
+                          "forfeited": {
+                            "type": "boolean"
+                          },
+                          "players": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "licence": {
+                                  "type": "string"
+                                },
+                                "firstName": {
+                                  "type": "string"
+                                },
+                                "lastName": {
+                                  "type": "string"
+                                },
+                                "sex": {
+                                  "type": "string",
+                                  "enum": [
+                                    "M",
+                                    "F"
+                                  ]
+                                },
+                                "birthYear": {
+                                  "nullable": true,
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "ranking": {
+                                  "nullable": true,
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "email": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "phone": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "hideName": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "licence",
+                                "firstName",
+                                "lastName",
+                                "sex",
+                                "birthYear",
+                                "ranking",
+                                "email",
+                                "phone",
+                                "hideName"
                               ]
                             }
                           }
@@ -4865,6 +5125,9 @@
                                 "phone": {
                                   "nullable": true,
                                   "type": "string"
+                                },
+                                "hideName": {
+                                  "type": "boolean"
                                 }
                               },
                               "required": [
@@ -4876,7 +5139,8 @@
                                 "birthYear",
                                 "ranking",
                                 "email",
-                                "phone"
+                                "phone",
+                                "hideName"
                               ]
                             }
                           }
@@ -5103,6 +5367,9 @@
                                 "phone": {
                                   "nullable": true,
                                   "type": "string"
+                                },
+                                "hideName": {
+                                  "type": "boolean"
                                 }
                               },
                               "required": [
@@ -5114,7 +5381,8 @@
                                 "birthYear",
                                 "ranking",
                                 "email",
-                                "phone"
+                                "phone",
+                                "hideName"
                               ]
                             }
                           }
@@ -5333,6 +5601,9 @@
                                 "phone": {
                                   "nullable": true,
                                   "type": "string"
+                                },
+                                "hideName": {
+                                  "type": "boolean"
                                 }
                               },
                               "required": [
@@ -5344,7 +5615,8 @@
                                 "birthYear",
                                 "ranking",
                                 "email",
-                                "phone"
+                                "phone",
+                                "hideName"
                               ]
                             }
                           }
@@ -7487,13 +7759,17 @@
                                         "type": "integer",
                                         "minimum": -9007199254740991,
                                         "maximum": 9007199254740991
+                                      },
+                                      "hideName": {
+                                        "type": "boolean"
                                       }
                                     },
                                     "required": [
                                       "licence",
                                       "lastName",
                                       "firstName",
-                                      "birthYear"
+                                      "birthYear",
+                                      "hideName"
                                     ]
                                   }
                                 }

@@ -32,6 +32,10 @@ const SEXES: { value: Sex; label: string }[] = [
   { value: 'M', label: 'H' },
   { value: 'F', label: 'F' },
 ]
+const NAME_SHOWN: { value: 'show' | 'hide'; label: string }[] = [
+  { value: 'show', label: 'Affiché' },
+  { value: 'hide', label: 'Joueur masqué' },
+]
 
 const tag = (r: RegistrationDetail) =>
   r.status === 'WILDCARD'
@@ -227,6 +231,15 @@ export default function EventScreen() {
       ),
     )
 
+  /** Opposition du joueur à l'affichage public de son nom, à tout moment (page publique, TV, impressions). */
+  const setHideName = async (registrationId: string, position: 1 | 2, hideName: boolean) =>
+    apply(
+      await api.PUT(
+        '/tournaments/{tournamentId}/events/{eventId}/registrations/{registrationId}/players/{position}/hide-name',
+        { params: { path: { ...path, registrationId, position } }, body: { hideName } },
+      ),
+    )
+
   const savePlayer = async (registrationId: string, position: 1 | 2) =>
     apply(
       await api.PUT(
@@ -410,6 +423,18 @@ export default function EventScreen() {
                   value={r.status as ManualStatus}
                   onChange={(s) => setRegStatus(r.id, s)}
                 />
+                {r.players.map((p, i) => (
+                  <View key={`${p.id}-name`} style={styles.inline}>
+                    <Text style={[styles.meta, styles.grow]}>
+                      {p.lastName} {p.firstName} : nom en public
+                    </Text>
+                    <Choices
+                      options={NAME_SHOWN}
+                      value={p.hideName ? 'hide' : 'show'}
+                      onChange={(v) => setHideName(r.id, i === 0 ? 1 : 2, v === 'hide')}
+                    />
+                  </View>
+                ))}
                 {edit.map((p, i) => (
                   <View key={`${r.id}-${i === 0 ? 'a' : 'b'}`}>
                     <PlayerFields

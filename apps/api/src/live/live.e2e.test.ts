@@ -137,6 +137,33 @@ describe.skipIf(!hasDatabase)('Temps réel (base du seed)', () => {
     expect(view.events[0].draw.matches.length).toBeGreaterThan(0)
     const names = JSON.stringify(view)
     expect(names).toContain('Test C.')
-    expect(names).not.toContain('Cl00')
+    expect(names).not.toContain('CL00')
+  })
+
+  it('joueur opposé à l’affichage : « Joueur masqué » en public, nom gardé pour le JAP (PJA-52)', async () => {
+    const { code } = await prisma.tournament.findUniqueOrThrow({ where: { id: tournamentId } })
+    const list = (await ev('/registrations')).body as AnyBody
+    const reg = list.registrations.find((r: AnyBody) =>
+      r.players.some((p: AnyBody) => p.licence === '9900001'),
+    )
+    const position = reg.players.findIndex((p: AnyBody) => p.licence === '9900001') + 1
+    const saved = await ev(`/registrations/${reg.id}/players/${position}/hide-name`, 'PUT', {
+      hideName: true,
+    })
+    expect(saved.status).toBe(200)
+    const updated = (saved.body as AnyBody).registrations
+      .flatMap((r: AnyBody) => r.players)
+      .find((p: AnyBody) => p.licence === '9900001')
+    expect(updated.hideName).toBe(true)
+
+    const pub = JSON.stringify(
+      await (await fetch(`${base}/public/tournaments/${code}/live`)).json(),
+    )
+    expect(pub).toContain('Joueur masqué')
+    expect(pub).not.toContain('CL01')
+    expect(pub).not.toContain('CL00')
+    const ja = JSON.stringify((await ev('/draw')).body)
+    expect(ja).toContain('CL01')
+    expect(ja).toContain('CL00')
   })
 })

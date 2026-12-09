@@ -5,6 +5,7 @@ import {
   changeRegistrationStatusSchema,
   createRegistrationSchema,
   eventRegistrationsSchema,
+  hideNameSchema,
   type PlayerInput,
   playerInputSchema,
   type SeedingInput,
@@ -65,6 +66,27 @@ export class RegistrationsController {
     @ZodBody(swapSeedsSchema) body: z.infer<typeof swapSeedsSchema>,
   ) {
     return this.registrations.swapSeeds(tournamentId, eventId, user.id, body.a, body.b, body.reason)
+  }
+
+  /** Joueur 1 ou 2 opposé (ou non) à l'affichage public de son nom. */
+  @Put(':registrationId/players/:position/hide-name')
+  @ZodResponse(eventRegistrationsSchema)
+  hideName(
+    @Param('tournamentId') tournamentId: string,
+    @Param('eventId') eventId: string,
+    @Param('registrationId') registrationId: string,
+    @Param('position', ParseIntPipe) position: number,
+    @CurrentUser() user: AuthUser,
+    @ZodBody(hideNameSchema) body: z.infer<typeof hideNameSchema>,
+  ) {
+    return this.registrations.setHideName(
+      tournamentId,
+      eventId,
+      registrationId,
+      position === 2 ? 2 : 1,
+      user.id,
+      body.hideName,
+    )
   }
 
   /** Corriger le joueur 1 ou 2, ou le remplacer (changement de partenaire). */

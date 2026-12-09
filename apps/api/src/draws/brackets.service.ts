@@ -271,7 +271,8 @@ export class BracketsService {
     }
   }
 
-  async view(tournamentId: string, eventId: string) {
+  /** `pub` : noms de la vue publique (mineurs et joueurs masqués). */
+  async view(tournamentId: string, eventId: string, pub = false) {
     const stage = await this.prisma.stage.findFirst({
       where: { eventId, type: 'BRACKET', event: { tournamentId } },
       include: { matches: true, event: { select: { matchFormat: true } } },
@@ -288,7 +289,7 @@ export class BracketsService {
       include: { members: { include: { player: true }, orderBy: { position: 'asc' } } },
     })
     const label = new Map(
-      teams.map((t) => [t.id, t.members.map((m) => printName(m.player)).join(' / ')]),
+      teams.map((t) => [t.id, t.members.map((m) => printName(m.player, pub)).join(' / ')]),
     )
     const byKey = new Map(stage.matches.map((m) => [`${m.round}:${m.order}`, m]))
     const places = new Map<string, number>()

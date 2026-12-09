@@ -25,7 +25,8 @@ export class ScheduleService {
     private readonly live: LiveGateway,
   ) {}
 
-  async view(tournamentId: string) {
+  /** `pub` : noms de la vue publique (mineurs et joueurs masqués). */
+  async view(tournamentId: string, pub = false) {
     const t = await this.prisma.tournament.findUnique({
       where: { id: tournamentId },
       include: {
@@ -45,7 +46,7 @@ export class ScheduleService {
       include: { members: { include: { player: true }, orderBy: { position: 'asc' } } },
     })
     const name = new Map(
-      teams.map((tm) => [tm.id, tm.members.map((m) => printName(m.player)).join(' / ')]),
+      teams.map((tm) => [tm.id, tm.members.map((m) => printName(m.player, pub)).join(' / ')]),
     )
 
     const matches: ScheduleMatch[] = []

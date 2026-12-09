@@ -25,6 +25,9 @@ export const playerInputSchema = z.object({
   phone: z.string().trim().max(20).nullable().default(null),
 })
 
+/** Opposition d'un joueur à l'affichage public de son nom (« Joueur masqué »), à tout moment. */
+export const hideNameSchema = z.object({ hideName: z.boolean() })
+
 /** Statuts qu'un JAP donne à la main ; « désisté » passe par le désistement. */
 export const manualStatusSchema = z.enum(['CONFIRMED', 'QUALIFYING', 'WILDCARD', 'WAITLIST'])
 
@@ -48,6 +51,7 @@ export const registrationPlayerSchema = z.object({
   ranking: z.number().int().nullable(),
   email: z.string().nullable(),
   phone: z.string().nullable(),
+  hideName: z.boolean(),
 })
 
 export const registrationDetailSchema = z.object({

@@ -420,6 +420,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tournaments/{tournamentId}/events/{eventId}/registrations/{registrationId}/players/{position}/hide-name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["RegistrationsController_hideName"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tournaments/{tournamentId}/events/{eventId}/registrations/{registrationId}/players/{position}": {
         parameters: {
             query?: never;
@@ -2136,6 +2152,7 @@ export interface operations {
                                 ranking: number | null;
                                 email: string | null;
                                 phone: string | null;
+                                hideName: boolean;
                             }[];
                         }[];
                     };
@@ -2235,6 +2252,7 @@ export interface operations {
                                 ranking: number | null;
                                 email: string | null;
                                 phone: string | null;
+                                hideName: boolean;
                             }[];
                         }[];
                     };
@@ -2297,6 +2315,7 @@ export interface operations {
                                 ranking: number | null;
                                 email: string | null;
                                 phone: string | null;
+                                hideName: boolean;
                             }[];
                         }[];
                     };
@@ -2359,6 +2378,70 @@ export interface operations {
                                 ranking: number | null;
                                 email: string | null;
                                 phone: string | null;
+                                hideName: boolean;
+                            }[];
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    RegistrationsController_hideName: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                eventId: string;
+                registrationId: string;
+                position: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    hideName: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        eventId: string;
+                        maxTeams: number;
+                        blockedSpots: number;
+                        freeSpots: number;
+                        drawSeed: string | null;
+                        seededAt: string | null;
+                        registrations: {
+                            id: string;
+                            /** @enum {string} */
+                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                            weight: number | null;
+                            wildcardNumber: number | null;
+                            waitlistRank: number | null;
+                            seed: number | null;
+                            /** @enum {string} */
+                            source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
+                            teamId: string;
+                            forfeited: boolean;
+                            players: {
+                                id: string;
+                                licence: string;
+                                firstName: string;
+                                lastName: string;
+                                /** @enum {string} */
+                                sex: "M" | "F";
+                                birthYear: number | null;
+                                ranking: number | null;
+                                email: string | null;
+                                phone: string | null;
+                                hideName: boolean;
                             }[];
                         }[];
                     };
@@ -2436,6 +2519,7 @@ export interface operations {
                                 ranking: number | null;
                                 email: string | null;
                                 phone: string | null;
+                                hideName: boolean;
                             }[];
                         }[];
                     };
@@ -2498,6 +2582,7 @@ export interface operations {
                                 ranking: number | null;
                                 email: string | null;
                                 phone: string | null;
+                                hideName: boolean;
                             }[];
                         }[];
                     };
@@ -2560,6 +2645,7 @@ export interface operations {
                                 ranking: number | null;
                                 email: string | null;
                                 phone: string | null;
+                                hideName: boolean;
                             }[];
                         }[];
                     };
@@ -3170,6 +3256,7 @@ export interface operations {
                                     lastName: string;
                                     firstName: string;
                                     birthYear: number | null;
+                                    hideName: boolean;
                                 }[];
                             }[];
                             problems: string[];

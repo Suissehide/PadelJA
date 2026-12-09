@@ -16,6 +16,7 @@ import {
   wildcardNumbers,
 } from '@padelja/shared'
 import type { Prisma, RegistrationStatus } from '../generated/prisma/client'
+import { LiveGateway } from '../live/live.gateway'
 import { PrismaService } from '../prisma/prisma.service'
 
 const MAIN: RegistrationStatus[] = ['CONFIRMED', 'WILDCARD']
@@ -46,7 +47,10 @@ const playerName = (p: {
  */
 @Injectable()
 export class RegistrationsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly live: LiveGateway,
+  ) {}
 
   async list(tournamentId: string, eventId: string) {
     const event = await this.event(tournamentId, eventId)
@@ -89,6 +93,7 @@ export class RegistrationsService {
           ranking: p.ranking,
           email: p.email,
           phone: p.phone,
+          hideName: p.hideName,
         })),
       })),
     }
@@ -134,6 +139,27 @@ export class RegistrationsService {
   }
 
   /** Corriger un joueur (même licence) ou changer de partenaire (autre licence) ; le poids est recalculé. */
+  /**
+   * Opposition à l'affichage public du nom (PJA-52) : possible à tout moment, même tournoi lancé,
+   * et visible aussitôt sur la page publique et la TV.
+   */
+  async setHideName(
+    tournamentId: string,
+    eventId: string,
+    registrationId: string,
+    position: 1 | 2,
+    userId: string,
+    hideName: boolean,
+  ) {
+    const reg = await this.registration(tournamentId, eventId, registrationId)
+    const member = reg.team.members.find((m) => m.position === position)
+    if (!member) throw conflict('INCOMPLETE_PAIR', 'Paire incomplète')
+    await this.prisma.player.update({ where: { id: member.playerId }, data: { hideName } })
+    await this.log(tournamentId, userId, 'player.hide_name', { registrationId, position, hideName })
+    this.live.publish(tournamentId, 'schedule.changed')
+    return this.list(tournamentId, eventId)
+  }
+
   async setPlayer(
     tournamentId: string,
     eventId: string,
@@ -382,9 +408,10 @@ export class RegistrationsService {
       firstName: p.firstName,
       lastName: p.lastName.toUpperCase(),
       sex: p.sex,
-      birthYear: p.birthYear,
       ranking: p.ranking,
-      // Un contact absent ne doit pas effacer celui déjà connu
+      // Une donnée absente (saisie à la main) n'efface pas celle déjà connue : l'année de naissance
+      // de MOJA masque le nom des moins de 15 ans
+      ...(p.birthYear && { birthYear: p.birthYear }),
       ...(p.email && { email: p.email }),
       ...(p.phone && { phone: p.phone }),
     }

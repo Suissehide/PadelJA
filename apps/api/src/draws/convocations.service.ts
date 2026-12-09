@@ -74,7 +74,8 @@ export class ConvocationsService implements OnModuleInit {
 
   async list(tournamentId: string) {
     const [v, t] = await Promise.all([
-      this.schedule.view(tournamentId),
+      // Adversaire et texte envoyés aux joueurs : noms de la vue publique
+      this.schedule.view(tournamentId, true),
       this.prisma.tournament.findUniqueOrThrow({ where: { id: tournamentId } }),
     ])
     const court = new Map(v.courts.map((c) => [c.id, c.name]))
@@ -114,7 +115,8 @@ export class ConvocationsService implements OnModuleInit {
               : 'SENT'
       return {
         teamId: tm.id,
-        team: tm.members.map((x) => printName(x.player)).join(' / '),
+        // Écran du JAP (pointage) : nom complet
+        team: tm.members.map((x) => printName(x.player, false)).join(' / '),
         eventId: any?.eventId ?? '',
         eventLabel: any?.eventLabel ?? '',
         checkedInAt: checkedIn.get(tm.id)?.toISOString() ?? null,
@@ -223,7 +225,7 @@ export class ConvocationsService implements OnModuleInit {
       await this.prisma.convocation.update({ where: { id }, data: { readAt: new Date() } })
       this.live.publish(c.tournamentId, 'convocation', undefined, true)
     }
-    const v = await this.schedule.view(c.tournamentId)
+    const v = await this.schedule.view(c.tournamentId, true)
     const court = new Map(v.courts.map((x) => [x.id, x.name]))
     const mine = v.matches.filter((m) => m.teamAId === c.teamId || m.teamBId === c.teamId)
     const side = (m: (typeof mine)[number]) =>
