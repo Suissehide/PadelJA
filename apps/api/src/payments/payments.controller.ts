@@ -1,5 +1,6 @@
 import {
   Controller,
+  Delete,
   Get,
   Headers,
   HttpCode,
@@ -12,7 +13,9 @@ import {
 import { ApiTags } from '@nestjs/swagger'
 import {
   cancelEventResultSchema,
+  cashSummarySchema,
   clubPaymentsSchema,
+  onSitePaymentSchema,
   paymentPolicySchema,
   redirectUrlSchema,
   refundResultSchema,
@@ -77,6 +80,36 @@ export class PaymentsController {
     @CurrentUser() user: AuthUser,
   ) {
     return this.payments.cancelEvent(tournamentId, eventId, user.id)
+  }
+
+  /** Encaissement sur place au pointage (adjoint ou JAP), rejouable hors ligne. */
+  @Post('tournaments/:tournamentId/payments/on-site')
+  @TournamentRoles('ASSISTANT')
+  @HttpCode(204)
+  async onSite(
+    @Param('tournamentId') tournamentId: string,
+    @CurrentUser() user: AuthUser,
+    @ZodBody(onSitePaymentSchema) body: z.infer<typeof onSitePaymentSchema>,
+  ) {
+    await this.payments.recordOnSite(tournamentId, user.id, body)
+  }
+
+  @Delete('tournaments/:tournamentId/payments/:paymentId')
+  @TournamentRoles('JAP')
+  @HttpCode(204)
+  async cancelOnSite(
+    @Param('tournamentId') tournamentId: string,
+    @Param('paymentId') paymentId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    await this.payments.cancelOnSite(tournamentId, paymentId, user.id)
+  }
+
+  @Get('tournaments/:tournamentId/payments/summary')
+  @TournamentRoles('JAP')
+  @ZodResponse(cashSummarySchema)
+  summary(@Param('tournamentId') tournamentId: string) {
+    return this.payments.summary(tournamentId)
   }
 
   @Public()

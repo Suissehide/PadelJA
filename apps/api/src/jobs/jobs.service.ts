@@ -32,7 +32,10 @@ export class JobsService implements OnModuleDestroy {
 
   private start() {
     this.started ??= (async () => {
-      const boss = new PgBoss(process.env.DATABASE_URL ?? '')
+      const boss = new PgBoss({
+        connectionString: process.env.DATABASE_URL ?? '',
+        max: process.env.VITEST ? 2 : 10,
+      })
       boss.on('error', (error) => {
         this.logger.error(error)
         Sentry.captureException(error, { tags: { job: 'pg-boss' } })

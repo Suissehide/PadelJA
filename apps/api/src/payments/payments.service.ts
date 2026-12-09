@@ -1,11 +1,13 @@
 import { ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common'
+import { ON_SITE_METHODS, printName } from '@padelja/shared'
 import Stripe from 'stripe'
 import { loadEnv } from '../config/env'
+import type { PaymentMethod } from '../generated/prisma/client'
 import { MailService } from '../mail/mail.service'
 import { PrismaService } from '../prisma/prisma.service'
 import { eventLabel } from '../public/registration.mails'
 import { RegistrationsService } from '../registrations/registrations.service'
-import { amountDue, isPayable } from './payable'
+import { amountDue, creditedCents, isPayable } from './payable'
 import { disputeMail, receiptMail, refundMail } from './payments.mails'
 
 const conflict = (code: string, message: string) => new ConflictException({ code, message })
@@ -456,6 +458,124 @@ export class PaymentsService {
           ),
         )
         .catch((error) => this.logger.error('Alerte litige non envoyée', error))
+  }
+
+  // ---------- Encaissements sur place (PJA-58) ----------
+
+  /** Encaissement au pointage, en un geste : par défaut tout le reste dû. Rejeu hors ligne sans doublon. */
+  async recordOnSite(
+    tournamentId: string,
+    userId: string,
+    input: { teamId: string; method: PaymentMethod; amountCents?: number; clientRef: string },
+  ) {
+    if (await this.prisma.payment.count({ where: { clientRef: input.clientRef } })) return
+    const reg = await this.prisma.registration.findFirst({
+      where: { teamId: input.teamId, event: { tournamentId }, status: { not: 'WITHDRAWN' } },
+      include: { event: true, payments: true },
+    })
+    if (!reg) throw new NotFoundException({ code: 'NOT_FOUND', message: 'Paire introuvable' })
+    const left =
+      reg.event.priceCents -
+      reg.payments.reduce((sum, p) => sum + creditedCents(p, reg.event.priceCents), 0)
+    // Jamais au-delà du reste dû : une double saisie ne crée pas de trop-perçu
+    const amount = Math.min(input.amountCents ?? left, left)
+    if (amount <= 0) throw conflict('NOTHING_DUE', 'Cette paire ne doit plus rien')
+    const created = await this.prisma.payment
+      .create({
+        data: {
+          registrationId: reg.id,
+          amountCents: amount,
+          method: input.method,
+          status: 'SUCCEEDED',
+          recordedById: userId,
+          clientRef: input.clientRef,
+        },
+      })
+      .catch((error: unknown) => {
+        // Deux rejeus simultanés : le second ne crée rien
+        if ((error as { code?: string }).code === 'P2002') return null
+        throw error
+      })
+    if (created)
+      await this.registrations.log(tournamentId, userId, 'payment.on_site', {
+        registrationId: reg.id,
+        paymentId: created.id,
+        method: input.method,
+        amountCents: amount,
+      })
+  }
+
+  /** Correction d'une saisie sur place : elle est retirée et la suppression reste au journal. */
+  async cancelOnSite(tournamentId: string, paymentId: string, userId: string) {
+    const p = await this.prisma.payment.findFirst({
+      where: {
+        id: paymentId,
+        method: { not: 'ONLINE' },
+        registration: { event: { tournamentId } },
+      },
+    })
+    if (!p) throw new NotFoundException({ code: 'NOT_FOUND', message: 'Encaissement introuvable' })
+    await this.prisma.payment.delete({ where: { id: p.id } })
+    await this.registrations.log(tournamentId, userId, 'payment.on_site_cancelled', {
+      registrationId: p.registrationId,
+      method: p.method,
+      amountCents: p.amountCents,
+    })
+  }
+
+  /** Récapitulatif financier du tournoi : solde par paire et total par mode, pour le trésorier. */
+  async summary(tournamentId: string) {
+    const regs = await this.prisma.registration.findMany({
+      where: { event: { tournamentId, priceCents: { gt: 0 } } },
+      include: {
+        event: true,
+        payments: { orderBy: { createdAt: 'asc' } },
+        team: { include: { members: { include: { player: true }, orderBy: { position: 'asc' } } } },
+      },
+      orderBy: { createdAt: 'asc' },
+    })
+    const totals: Record<string, number> = {
+      ONLINE: 0,
+      CASH: 0,
+      CARD_ON_SITE: 0,
+      CHECK: 0,
+      TRANSFER: 0,
+    }
+    const pairs = regs
+      // Paire retirée sans rien avoir payé : hors du récapitulatif
+      .filter((r) => r.status !== 'WITHDRAWN' || r.payments.some((p) => creditedCents(p, 1) > 0))
+      .map((r) => {
+        const price = r.event.priceCents
+        const paid = r.payments
+          .map((p) => ({ p, cents: creditedCents(p, price) }))
+          .filter((x) => x.cents > 0)
+        for (const { p, cents } of paid) totals[p.method] = (totals[p.method] ?? 0) + cents
+        const onlineCents = paid
+          .filter((x) => x.p.method === 'ONLINE')
+          .reduce((s, x) => s + x.cents, 0)
+        const onSiteCents = paid
+          .filter((x) => x.p.method !== 'ONLINE')
+          .reduce((s, x) => s + x.cents, 0)
+        const dueCents = r.status === 'WITHDRAWN' ? 0 : price
+        return {
+          registrationId: r.id,
+          team: r.team.members.map((m) => printName(m.player, false)).join(' / '),
+          event: eventLabel(r.event),
+          dueCents,
+          onlineCents,
+          onSiteCents,
+          remainingCents: Math.max(0, dueCents - onlineCents - onSiteCents),
+          payments: paid.map(({ p, cents }) => ({
+            id: p.id,
+            method: p.method,
+            amountCents: cents,
+            at: p.createdAt.toISOString(),
+          })),
+        }
+      })
+    totals.onSite = ON_SITE_METHODS.reduce((sum, m) => sum + (totals[m] ?? 0), 0)
+    totals.remaining = pairs.reduce((s, x) => s + x.remainingCents, 0)
+    return { pairs, totals }
   }
 
   async assertInTournament(paymentId: string, tournamentId: string) {

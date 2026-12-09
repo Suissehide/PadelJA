@@ -4,6 +4,7 @@ import { loadEnv } from '../config/env'
 import { JobsService } from '../jobs/jobs.service'
 import { LiveGateway } from '../live/live.gateway'
 import { MailService } from '../mail/mail.service'
+import { creditedCents } from '../payments/payable'
 import { PrismaService } from '../prisma/prisma.service'
 import { ScheduleService } from './schedule.service'
 
@@ -90,10 +91,25 @@ export class ConvocationsService implements OnModuleInit {
       this.prisma.convocation.findMany({ where: { tournamentId }, orderBy: { createdAt: 'asc' } }),
       this.prisma.registration.findMany({
         where: { teamId: { in: teamIds }, event: { tournamentId } },
-        select: { teamId: true, checkedInAt: true },
+        select: {
+          teamId: true,
+          checkedInAt: true,
+          event: { select: { priceCents: true } },
+          payments: true,
+        },
       }),
     ])
     const checkedIn = new Map(regs.map((r) => [r.teamId, r.checkedInAt]))
+    const due = new Map(
+      regs.map((r) => [
+        r.teamId,
+        Math.max(
+          0,
+          r.event.priceCents -
+            r.payments.reduce((sum, p) => sum + creditedCents(p, r.event.priceCents), 0),
+        ),
+      ]),
+    )
     const last = new Map(convs.map((c) => [c.teamId, c]))
     const upcoming = v.matches
       .filter((m) => m.scheduledAt && TO_PLAY.has(m.status))
@@ -120,6 +136,7 @@ export class ConvocationsService implements OnModuleInit {
         eventId: any?.eventId ?? '',
         eventLabel: any?.eventLabel ?? '',
         checkedInAt: checkedIn.get(tm.id)?.toISOString() ?? null,
+        dueCents: due.get(tm.id) ?? 0,
         emails: tm.members.flatMap((x) => (x.player.email ? [x.player.email] : [])),
         phone: tm.members.find((x) => x.player.phone)?.player.phone ?? null,
         match: m?.scheduledAt

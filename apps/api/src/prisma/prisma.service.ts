@@ -5,7 +5,13 @@ import { PrismaClient } from '../generated/prisma/client'
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
   constructor() {
-    super({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) })
+    super({
+      adapter: new PrismaPg({
+        connectionString: process.env.DATABASE_URL,
+        // Tests : une appli par fichier, en parallèle ; petits pools pour rester sous max_connections
+        max: process.env.VITEST ? 3 : 10,
+      }),
+    })
   }
 
   async onModuleInit() {

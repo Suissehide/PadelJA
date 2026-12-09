@@ -13,3 +13,16 @@ export const amountDue = (
   club: { feePaidByPlayer: boolean },
   feeCents: number,
 ) => event.priceCents + (club.feePaidByPlayer ? feeCents : 0)
+
+/**
+ * Part du prix réglée par un paiement (PJA-58) : net des remboursements, frais de service exclus
+ * (un paiement en ligne n'est jamais compté au-delà du prix). Échecs et attentes ne comptent pas.
+ */
+export const creditedCents = (
+  p: { method: string; status: string; amountCents: number; refundedCents: number },
+  priceCents: number,
+) => {
+  if (!['SUCCEEDED', 'PARTIALLY_REFUNDED', 'DISPUTED'].includes(p.status)) return 0
+  const net = p.amountCents - p.refundedCents
+  return p.method === 'ONLINE' ? Math.min(net, priceCents) : net
+}

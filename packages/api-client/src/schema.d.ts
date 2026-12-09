@@ -980,6 +980,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tournaments/{tournamentId}/payments/on-site": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PaymentsController_onSite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tournaments/{tournamentId}/payments/{paymentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["PaymentsController_cancelOnSite"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tournaments/{tournamentId}/payments/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PaymentsController_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/registrations/{token}/checkout": {
         parameters: {
             query?: never;
@@ -3865,6 +3913,7 @@ export interface operations {
                             sentAt: string | null;
                             /** Format: date-time */
                             readAt: string | null;
+                            dueCents: number;
                         }[];
                     };
                 };
@@ -3960,6 +4009,7 @@ export interface operations {
                             sentAt: string | null;
                             /** Format: date-time */
                             readAt: string | null;
+                            dueCents: number;
                         }[];
                     };
                 };
@@ -4850,6 +4900,95 @@ export interface operations {
                     "application/json": {
                         withdrawn: number;
                         refunded: number;
+                    };
+                };
+            };
+        };
+    };
+    PaymentsController_onSite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    teamId: string;
+                    /** @enum {string} */
+                    method: "CASH" | "CARD_ON_SITE" | "CHECK" | "TRANSFER";
+                    amountCents?: number;
+                    clientRef: string;
+                };
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PaymentsController_cancelOnSite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                paymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PaymentsController_summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        pairs: {
+                            registrationId: string;
+                            team: string;
+                            event: string;
+                            dueCents: number;
+                            onlineCents: number;
+                            onSiteCents: number;
+                            remainingCents: number;
+                            payments: {
+                                id: string;
+                                method: string;
+                                amountCents: number;
+                                at: string;
+                            }[];
+                        }[];
+                        totals: {
+                            [key: string]: number;
+                        };
                     };
                 };
             };

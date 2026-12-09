@@ -78,6 +78,8 @@ export const convocationTeamSchema = z.object({
   status: z.enum(['NONE', 'TODO', 'SENT', 'READ', 'STALE']),
   sentAt: z.iso.datetime().nullable(),
   readAt: z.iso.datetime().nullable(),
+  /** Reste à payer par la paire (PJA-58), encaissable au pointage. */
+  dueCents: z.number().int(),
 })
 export const convocationsSchema = z.object({
   tournament: z.string(),

@@ -1,5 +1,5 @@
 import { Button, colors, Field, fonts, rules, touch } from '@padelja/design-system'
-import type { ConvocationTeam } from '@padelja/shared'
+import { type ConvocationTeam, ON_SITE_METHODS, PAYMENT_METHOD_LABELS } from '@padelja/shared'
 import { useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -46,6 +46,22 @@ export default function CheckInScreen() {
     // Hors ligne : affiché tout de suite, envoyé au retour du réseau
     const at = present ? new Date().toISOString() : null
     setTeams((all) => all.map((x) => (x.teamId === t.teamId ? { ...x, checkedInAt: at } : x)))
+  }
+
+  /** Encaissement du reste dû en un geste (PJA-58) ; hors ligne, mis en file comme le pointage. */
+  async function cash(t: ConvocationTeam, method: (typeof ON_SITE_METHODS)[number]) {
+    const res = await api.POST('/tournaments/{tournamentId}/payments/on-site', {
+      params: { path: { tournamentId: id } },
+      body: {
+        teamId: t.teamId,
+        method,
+        clientRef: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      },
+    })
+    if (!res.response.ok) return setError(errorMessage(res.error))
+    // 202 : hors ligne, encaissement en file ; affiché réglé tout de suite
+    if (res.response.status !== 202) return load()
+    setTeams((all) => all.map((x) => (x.teamId === t.teamId ? { ...x, dueCents: 0 } : x)))
   }
 
   async function forfeit(t: ConvocationTeam) {
@@ -124,6 +140,25 @@ export default function CheckInScreen() {
                   {t.eventLabel} · {t.match?.label}
                 </Text>
                 {isLate ? <Text style={styles.error}>Absente à l’heure de convocation</Text> : null}
+                {t.dueCents > 0 ? (
+                  <View style={styles.cash}>
+                    <Text style={styles.error}>
+                      Reste{' '}
+                      {(t.dueCents / 100).toLocaleString('fr-FR', {
+                        style: 'currency',
+                        currency: 'EUR',
+                      })}
+                    </Text>
+                    {ON_SITE_METHODS.map((m) => (
+                      <Button
+                        key={m}
+                        label={PAYMENT_METHOD_LABELS[m] ?? m}
+                        variant="contour"
+                        onPress={() => cash(t, m)}
+                      />
+                    ))}
+                  </View>
+                ) : null}
               </View>
               {isLate && t.match ? (
                 <View style={styles.actions}>
@@ -183,6 +218,7 @@ const styles = StyleSheet.create({
   checkText: { fontFamily: fonts.monoBold, fontSize: 22, color: colors.encre },
   checkTextOn: { color: colors.papier },
   actions: { gap: 6 },
+  cash: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 4 },
   label: {
     fontFamily: fonts.monoMedium,
     fontSize: 15,

@@ -50,3 +50,46 @@ export function refundPolicyText(days: number | null, retainedCents: number) {
 export const redirectUrlSchema = z.object({ url: z.string() })
 
 export type ClubPayments = z.infer<typeof clubPaymentsSchema>
+
+// ---------- Encaissements sur place (PJA-58) ----------
+
+export const ON_SITE_METHODS = ['CASH', 'CARD_ON_SITE', 'CHECK', 'TRANSFER'] as const
+export const PAYMENT_METHOD_LABELS: Record<string, string> = {
+  ONLINE: 'En ligne',
+  CASH: 'Espèces',
+  CARD_ON_SITE: 'CB',
+  CHECK: 'Chèque',
+  TRANSFER: 'Virement',
+}
+export const onSitePaymentSchema = z.object({
+  teamId: z.string(),
+  method: z.enum(ON_SITE_METHODS),
+  /** Absent = tout le reste dû. */
+  amountCents: z.number().int().positive().optional(),
+  /** Référence de l'appareil : un rejeu hors ligne n'encaisse pas deux fois. */
+  clientRef: z.string().min(8).max(64),
+})
+export const cashSummarySchema = z.object({
+  pairs: z.array(
+    z.object({
+      registrationId: z.string(),
+      team: z.string(),
+      event: z.string(),
+      dueCents: z.number().int(),
+      onlineCents: z.number().int(),
+      onSiteCents: z.number().int(),
+      remainingCents: z.number().int(),
+      payments: z.array(
+        z.object({
+          id: z.string(),
+          method: z.string(),
+          amountCents: z.number().int(),
+          at: z.string(),
+        }),
+      ),
+    }),
+  ),
+  /** Total par mode (ONLINE, CASH, CARD_ON_SITE, CHECK, TRANSFER), en ligne, sur place, reste dû. */
+  totals: z.record(z.string(), z.number().int()),
+})
+export type CashSummary = z.infer<typeof cashSummarySchema>

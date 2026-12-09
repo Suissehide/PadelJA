@@ -622,6 +622,9 @@ model Payment {
   /// Session Stripe Checkout : rend le webhook rejoué idempotent (PJA-56).
   stripeCheckoutSessionId String?     @unique
   refundedCents         Int           @default(0)
+  /// Encaissement sur place (PJA-58) : qui l'a saisi, et la référence de l'appareil qui rend un rejeu hors ligne idempotent.
+  recordedById          String?
+  clientRef             String?       @unique
   createdAt             DateTime      @default(now())
   updatedAt             DateTime      @updatedAt
 }
