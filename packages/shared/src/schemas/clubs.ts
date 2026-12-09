@@ -143,6 +143,8 @@ export const clubStatsSchema = z.object({
 })
 export const publicClubSchema = z.object({
   name: z.string(),
+  /** Club Pro : widget pour le site du club (PJA-73). */
+  pro: z.boolean(),
   city: z.string().nullable(),
   address: z.string().nullable(),
   logoUrl: z.string().nullable(),
@@ -162,3 +164,5 @@ export const publicClubSchema = z.object({
 })
 export type ClubStats = z.infer<typeof clubStatsSchema>
 export type PublicClub = z.infer<typeof publicClubSchema>
+
+export const apiKeySchema = z.object({ key: z.string() })

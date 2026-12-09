@@ -7,5 +7,6 @@ import { InvitationsController, RefereesController } from './invitations.control
 @Module({
   controllers: [ClubsController, PublicClubController, InvitationsController, RefereesController],
   providers: [ClubsService, ClubStatsService],
+  exports: [ClubStatsService],
 })
 export class ClubsModule {}

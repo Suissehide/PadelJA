@@ -140,5 +140,23 @@ describe.skipIf(!hasDatabase)('Espace club (base du seed)', () => {
     expect(pub.tournaments.map((t: AnyBody) => t.name)).toEqual(['Stats A', 'Stats B'])
     expect(pub.tournaments[0]).toMatchObject({ registrationOpen: true, events: ['P100 Messieurs'] })
     expect((await fetch(`${base}/public/clubs/inconnu`)).status).toBe(404)
+
+    // API publique (PJA-73) : Club Pro requis, clé montrée une fois, tournoi d'un autre club refusé
+    expect((await call('POST', `/clubs/${CLUB}/api-key`)).status).toBe(403)
+    await prisma.club.update({ where: { id: CLUB }, data: { pro: true } })
+    await prisma.membership.updateMany({ where: { clubId: CLUB }, data: { role: 'ADMIN' } })
+    const { key } = (await call('POST', `/clubs/${CLUB}/api-key`)).body
+    expect(key).toMatch(/^pja_/)
+    const api = (path: string, k = key) =>
+      fetch(`${base}/api/v1${path}`, { headers: { 'x-api-key': k } })
+    expect((await api('/tournaments', 'pja_faux')).status).toBe(401)
+    const list = await api('/tournaments')
+    expect(list.headers.get('cache-control')).toContain('max-age')
+    expect(((await list.json()) as AnyBody).tournaments).toHaveLength(2)
+    expect((await api(`/tournaments/${a.code}`)).status).toBe(200)
+    const demo = await prisma.tournament.findFirstOrThrow({
+      where: { clubId: 'club-demo', status: { not: 'DRAFT' } },
+    })
+    expect((await api(`/tournaments/${demo.code}`)).status).toBe(403)
   })
 })

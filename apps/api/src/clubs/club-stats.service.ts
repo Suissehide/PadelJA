@@ -1,4 +1,10 @@
-import { Injectable, NotFoundException } from '@nestjs/common'
+import { createHash, randomBytes } from 'node:crypto'
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common'
 import type { ClubStats, PublicClub } from '@padelja/shared'
 import { creditedCents } from '../payments/payable'
 import { PrismaService } from '../prisma/prisma.service'
@@ -6,6 +12,7 @@ import { eventLabel } from '../public/registration.mails'
 
 const IN = ['CONFIRMED', 'WILDCARD', 'QUALIFYING']
 const DAY = 86_400_000
+const hashKey = (key: string) => createHash('sha256').update(key).digest('hex')
 const ymd = (d: Date) => d.toISOString().slice(0, 10)
 
 /** Espace club (PJA-72) : chiffres du directeur de club, calculés à la demande sur les tournois du club. */
@@ -142,6 +149,7 @@ export class ClubStatsService {
     const today = new Date(new Date().toDateString())
     return {
       name: club.name,
+      pro: club.pro,
       city: club.city,
       address: club.address,
       logoUrl: club.logoUrl,
@@ -157,5 +165,31 @@ export class ClubStatsService {
         events: t.events.map(eventLabel),
       })),
     }
+  }
+
+  /** Nouvelle clé d'API (Club Pro) : l'ancienne cesse de fonctionner. */
+  async newApiKey(clubId: string) {
+    const club = await this.prisma.club.findUniqueOrThrow({ where: { id: clubId } })
+    if (!club.pro)
+      throw new ForbiddenException({
+        code: 'PRO_REQUIRED',
+        message: 'Réservé à l’abonnement Club Pro',
+      })
+    const key = `pja_${randomBytes(24).toString('base64url')}`
+    await this.prisma.club.update({ where: { id: clubId }, data: { apiKeyHash: hashKey(key) } })
+    return { key }
+  }
+
+  /** Club d'une clé d'API, ou refus. */
+  async clubOfKey(key: string | undefined) {
+    const club = key
+      ? await this.prisma.club.findUnique({
+          where: { apiKeyHash: hashKey(key) },
+          select: { id: true, pro: true },
+        })
+      : null
+    if (!club?.pro)
+      throw new UnauthorizedException({ code: 'BAD_API_KEY', message: 'Clé d’API invalide' })
+    return club.id
   }
 }

@@ -58,6 +58,15 @@ export default function ClubSpace() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const [s, setS] = useState<ClubStats | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [apiKey, setApiKey] = useState<string | null>(null)
+  const origin = typeof window === 'undefined' ? 'https://padelja.fr' : window.location.origin
+  const snippet = `<iframe src="${origin}/widget/${id}?n=5" width="100%" height="480" style="border:0" title="Tournois du club"></iframe>`
+
+  async function newKey() {
+    const res = await api.POST('/clubs/{clubId}/api-key', { params: { path: { clubId: id } } })
+    if (res.data) setApiKey(res.data.key)
+    else setError(errorMessage(res.error))
+  }
 
   useEffect(() => {
     api
@@ -151,6 +160,27 @@ export default function ClubSpace() {
                 {p.name} · {p.tournaments} tournois · {p.categories.join(', ')}
               </Text>
             ))}
+            <Text style={styles.h2}>WIDGET ET API (CLUB PRO)</Text>
+            <Text style={styles.meta}>
+              Copier-coller ce code dans une page de votre site (WordPress : bloc « HTML
+              personnalisé »). Options : n = nombre de tournois, couleur = code hexadécimal sans #.
+            </Text>
+            <Text selectable style={styles.code}>
+              {snippet}
+            </Text>
+            <Text style={styles.meta}>
+              API en lecture : GET /api/v1/tournaments et /api/v1/tournaments/CODE, en-tête
+              x-api-key. La clé n’est montrée qu’une fois ; en générer une nouvelle révoque
+              l’ancienne.
+            </Text>
+            {apiKey ? (
+              <Text selectable style={styles.code}>
+                {apiKey}
+              </Text>
+            ) : null}
+            <View style={styles.inline}>
+              <Button label="Générer une clé d’API" variant="contour" onPress={newKey} />
+            </View>
             <Text style={styles.h2}>PASSÉS ({past.length})</Text>
             {past.map(row)}
           </>
@@ -188,5 +218,13 @@ const styles = StyleSheet.create({
   fill: { backgroundColor: colors.encre },
   label: { fontFamily: fonts.monoMedium, fontSize: 14, color: colors.encre },
   meta: { fontFamily: fonts.mono, fontSize: 13, color: colors.grisTexte },
+  code: {
+    fontFamily: fonts.mono,
+    fontSize: 12,
+    color: colors.encre,
+    borderWidth: 1,
+    borderColor: colors.encre,
+    padding: 8,
+  },
   error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
 })

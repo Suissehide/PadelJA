@@ -12,6 +12,7 @@ import {
 import { ApiTags } from '@nestjs/swagger'
 import { ThrottlerGuard } from '@nestjs/throttler'
 import {
+  apiKeySchema,
   type CreateClubInput,
   type CreateCourtInput,
   type CreateInvitationInput,
@@ -83,6 +84,14 @@ export class ClubsController {
   @ZodResponse(clubSchema)
   update(@Param('clubId') clubId: string, @ZodBody(updateClubSchema) body: UpdateClubInput) {
     return this.clubs.update(clubId, body)
+  }
+
+  /** Clé de l'API publique (Club Pro, PJA-73), montrée une seule fois ; en générer une révoque la précédente. */
+  @Post(':clubId/api-key')
+  @ClubRoles('ADMIN')
+  @ZodResponse(apiKeySchema, 201)
+  apiKey(@Param('clubId') clubId: string) {
+    return this.statsService.newApiKey(clubId)
   }
 
   /** Mode TV Club Pro : canaux (URL /tv/<code>?canal=<id>) et sponsors en rotation. */

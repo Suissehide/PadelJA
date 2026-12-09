@@ -29,6 +29,7 @@ RUN cd apps/app && pnpm exec expo export --platform web --output-dir dist
 FROM nginx:1.29-alpine AS runner
 COPY deploy/app/nginx.conf /etc/nginx/conf.d/default.conf
 COPY deploy/app/security-headers.conf /etc/nginx/snippets/security-headers.conf
+COPY deploy/app/widget-headers.conf /etc/nginx/snippets/widget-headers.conf
 COPY --from=builder /app/apps/app/dist /usr/share/nginx/html
 EXPOSE 80
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \

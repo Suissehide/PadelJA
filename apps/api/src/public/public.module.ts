@@ -1,10 +1,12 @@
 import { Module } from '@nestjs/common'
 import { ThrottlerModule } from '@nestjs/throttler'
+import { ClubsModule } from '../clubs/clubs.module'
 import { loadEnv } from '../config/env'
 import { DrawsModule } from '../draws/draws.module'
 import { PaymentsModule } from '../payments/payments.module'
 import { RegistrationsModule } from '../registrations/registrations.module'
 import { TournamentsModule } from '../tournaments/tournaments.module'
+import { ApiV1Controller } from './api-v1.controller'
 import { PublicController } from './public.controller'
 import { PublicService } from './public.service'
 import { RegistrationService } from './registration.service'
@@ -19,8 +21,9 @@ import { RegistrationService } from './registration.service'
     DrawsModule,
     RegistrationsModule,
     PaymentsModule,
+    ClubsModule,
   ],
-  controllers: [PublicController],
+  controllers: [PublicController, ApiV1Controller],
   providers: [PublicService, RegistrationService],
 })
 export class PublicModule {}
