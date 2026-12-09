@@ -153,14 +153,30 @@ export class MatchesService {
         code: 'COURT_BUSY',
         message: 'Un match est déjà en cours sur cette piste',
       })
-    return this.apply(tournamentId, matchId, userId, input, 'STARTED', (m) => {
-      if (!(['PENDING', 'READY', 'CALLED'] as string[]).includes(m.status))
-        throw new ConflictException({
-          code: 'ALREADY_STARTED',
-          message: 'Match déjà lancé ou terminé',
-        })
-      return { status: 'IN_PROGRESS', courtId: input.courtId, startedAt: new Date() }
-    })
+    if (input.underRest)
+      await this.prisma.tournamentLog.create({
+        data: {
+          tournamentId,
+          userId,
+          action: 'match.started_under_rest',
+          details: { matchId, reason: input.underRest },
+        },
+      })
+    return this.apply(
+      tournamentId,
+      matchId,
+      userId,
+      input,
+      input.underRest ? 'STARTED_UNDER_REST' : 'STARTED',
+      (m) => {
+        if (!(['PENDING', 'READY', 'CALLED'] as string[]).includes(m.status))
+          throw new ConflictException({
+            code: 'ALREADY_STARTED',
+            message: 'Match déjà lancé ou terminé',
+          })
+        return { status: 'IN_PROGRESS', courtId: input.courtId, startedAt: new Date() }
+      },
+    )
   }
 
   /** W.O., abandon (score partiel conservé) ou disqualification, avec motif pour le rapport du JA. */
@@ -210,6 +226,8 @@ export class MatchesService {
         score: undefined,
         walkoverReason: null,
         finishedAt: null,
+        // Annule aussi un lancement sur piste
+        startedAt: null,
       }),
       false,
     )

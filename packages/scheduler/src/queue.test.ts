@@ -22,7 +22,8 @@ describe('file de lancement', () => {
       m('next', ['2', '4'], { after: ['live'] }),
     ]
     const q = launchQueue(matches, new Set(['1', '2', '3', '4', '5', '9']), 120)
-    expect(q[0]).toEqual({ id: 'ok', ready: true, reasons: [] })
+    expect(q[0]).toEqual({ id: 'ok', ready: true, reasons: [], waitingMin: null, onlyRest: false })
+    expect(q.find((x) => x.id === 'rest')).toMatchObject({ waitingMin: 20, onlyRest: true })
     const why = Object.fromEntries(q.map((x) => [x.id, x.reasons]))
     expect(why.rest).toEqual(['Repos encore 10 min'])
     expect(why.absent).toEqual(['Paire non pointée'])

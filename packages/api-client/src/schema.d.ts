@@ -2701,6 +2701,7 @@ export interface operations {
                     version: number;
                     operationId: string;
                     courtId: string;
+                    underRest?: string;
                 };
             };
         };

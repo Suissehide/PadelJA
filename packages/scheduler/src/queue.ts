@@ -9,7 +9,15 @@ export type QueueMatch = {
   /** Fin réelle, en minutes. */
   finishedAt?: number | null
 }
-export type QueueItem = { id: string; ready: boolean; reasons: string[] }
+export type QueueItem = {
+  id: string
+  ready: boolean
+  reasons: string[]
+  /** Attente de la paire qui attend le plus depuis la fin de son dernier match (null : pas encore jouée). */
+  waitingMin: number | null
+  /** Seul le repos manque (lancement possible après confirmation). */
+  onlyRest: boolean
+}
 
 const DONE = new Set(['FINISHED', 'WALKOVER', 'NOT_PLAYED'])
 const OPEN = new Set(['PENDING', 'READY', 'CALLED'])
@@ -21,29 +29,42 @@ const OPEN = new Set(['PENDING', 'READY', 'CALLED'])
 export function launchQueue(matches: QueueMatch[], present: Set<string>, now: number): QueueItem[] {
   const byId = new Map(matches.map((m) => [m.id, m]))
   const playing = new Set(matches.filter((m) => m.status === 'IN_PROGRESS').flatMap((m) => m.teams))
-  const lastEnd = new Map<string, number>()
+  // Fin du dernier match de chaque paire et repos dû selon le format de ce match
+  const last = new Map<string, { end: number; rest: number }>()
   for (const m of matches)
     if (DONE.has(m.status) && m.finishedAt != null)
-      for (const t of m.teams) lastEnd.set(t, Math.max(lastEnd.get(t) ?? -Infinity, m.finishedAt))
+      for (const t of m.teams)
+        if (m.finishedAt > (last.get(t)?.end ?? -Infinity))
+          last.set(t, { end: m.finishedAt, rest: m.restMin })
 
   return matches
     .filter((m) => OPEN.has(m.status))
     .map((m) => {
       const reasons: string[] = []
+      let rest = false
       if (m.teams.length < 2) reasons.push('Paires pas encore connues')
       if (m.after.some((a) => !DONE.has(byId.get(a)?.status ?? 'FINISHED')))
         reasons.push('Match précédent non terminé')
       for (const t of m.teams) {
         if (!present.has(t)) reasons.push('Paire non pointée')
         if (playing.has(t)) reasons.push('Paire en train de jouer')
-        const end = lastEnd.get(t)
-        if (end !== undefined && now < end + m.restMin)
-          reasons.push(`Repos encore ${Math.ceil(end + m.restMin - now)} min`)
+        const l = last.get(t)
+        if (l && now < l.end + l.rest) {
+          rest = true
+          reasons.push(`Repos encore ${Math.ceil(l.end + l.rest - now)} min`)
+        }
       }
+      const ends = m.teams.flatMap((t) => {
+        const l = last.get(t)
+        return l ? [l.end] : []
+      })
+      const unique = [...new Set(reasons)]
       return {
         id: m.id,
         ready: !reasons.length,
-        reasons: [...new Set(reasons)],
+        reasons: unique,
+        waitingMin: ends.length ? Math.floor(now - Math.min(...ends)) : null,
+        onlyRest: rest && unique.every((r) => r.startsWith('Repos')),
         at: m.scheduledAt ?? Infinity,
       }
     })

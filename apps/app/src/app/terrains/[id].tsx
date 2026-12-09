@@ -1,5 +1,5 @@
-import { Button, colors, fonts, rules } from '@padelja/design-system'
-import { launchQueue } from '@padelja/scheduler'
+import { Button, colors, Field, fonts, rules } from '@padelja/design-system'
+import { launchQueue, type QueueItem } from '@padelja/scheduler'
 import type { ScheduleView } from '@padelja/shared'
 import { useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
@@ -18,6 +18,12 @@ export default function CourtsScreen() {
   const [selected, setSelected] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [now, setNow] = useState(Date.now())
+  const [maxWait, setMaxWait] = useState('60')
+  const [confirm, setConfirm] = useState<{
+    matchId: string
+    courtId: string
+    reasons: string[]
+  } | null>(null)
 
   const load = useCallback(async () => {
     const path = { params: { path: { tournamentId: id } } }
@@ -44,13 +50,22 @@ export default function CourtsScreen() {
     return () => clearInterval(timer)
   }, [load])
 
-  async function start(matchId: string, courtId: string) {
+  /** Lance un match ; repos FFT insuffisant : confirmation explicite, tracée dans le journal. */
+  async function start(matchId: string, courtId: string, q: QueueItem | undefined, force = false) {
     const m = view?.matches.find((x) => x.id === matchId)
-    if (!m) return
+    if (!m || !q) return
+    if (!q.ready && !q.onlyRest) return setError(`Impossible de lancer : ${q.reasons.join(' · ')}`)
+    if (!q.ready && !force) return setConfirm({ matchId, courtId, reasons: q.reasons })
     const res = await api.POST('/tournaments/{tournamentId}/matches/{matchId}/start', {
       params: { path: { tournamentId: id, matchId } },
-      body: { version: m.version, operationId: operationId(), courtId },
+      body: {
+        version: m.version,
+        operationId: operationId(),
+        courtId,
+        ...(q.ready ? {} : { underRest: q.reasons.join(' · ') }),
+      },
     })
+    setConfirm(null)
     if (!res.data) return setError(errorMessage(res.error))
     setError(null)
     setSelected(null)
@@ -107,7 +122,37 @@ export default function CourtsScreen() {
           </Text>
           <Text style={styles.title}>Terrains</Text>
         </View>
+        <View style={styles.small}>
+          <Field
+            label="Alerte attente (min)"
+            value={maxWait}
+            onChangeText={setMaxWait}
+            keyboardType="number-pad"
+          />
+        </View>
         {error ? <Text style={styles.error}>{error}</Text> : null}
+        {confirm ? (
+          <View style={styles.confirm}>
+            <Text style={styles.error}>
+              Repos FFT insuffisant ({confirm.reasons.join(' · ')}) : {title(confirm.matchId)}
+            </Text>
+            <View style={styles.inline}>
+              <Button
+                label="Lancer malgré le repos"
+                variant="contour"
+                onPress={() =>
+                  start(
+                    confirm.matchId,
+                    confirm.courtId,
+                    queue.find((q) => q.id === confirm.matchId),
+                    true,
+                  )
+                }
+              />
+              <Button label="Annuler" variant="discret" onPress={() => setConfirm(null)} />
+            </View>
+          </View>
+        ) : null}
         {selected ? (
           <Text style={styles.label}>Touche une piste libre pour lancer : {title(selected)}</Text>
         ) : null}
@@ -147,7 +192,16 @@ export default function CourtsScreen() {
                         <Text style={styles.meta} numberOfLines={2}>
                           {title(next)}
                         </Text>
-                        <Button label="Lancer" onPress={() => start(next, c.id)} />
+                        <Button
+                          label="Lancer"
+                          onPress={() =>
+                            start(
+                              next,
+                              c.id,
+                              queue.find((q) => q.id === next),
+                            )
+                          }
+                        />
                       </>
                     ) : (
                       <Text style={styles.meta}>Aucun match prêt</Text>
@@ -177,6 +231,14 @@ export default function CourtsScreen() {
                   : 'Non programmé'}
                 {q.reasons.length ? ` · ${q.reasons.join(' · ')}` : ''}
               </Text>
+              {q.waitingMin !== null ? (
+                <Text
+                  style={q.waitingMin > Number(maxWait || Infinity) ? styles.error : styles.meta}
+                >
+                  Attente {q.waitingMin} min
+                  {q.waitingMin > Number(maxWait || Infinity) ? ' : à faire jouer en priorité' : ''}
+                </Text>
+              ) : null}
             </View>
           </Pressable>
         ))}
@@ -237,6 +299,15 @@ const styles = StyleSheet.create({
   tagReady: { backgroundColor: colors.encre, color: colors.papier },
   tagWait: { borderWidth: 1, borderColor: colors.grisTexte, color: colors.grisTexte },
   grow: { flex: 1, gap: 2 },
+  small: { width: 200 },
+  inline: { flexDirection: 'row', gap: 12, alignItems: 'center' },
+  confirm: {
+    gap: 8,
+    borderWidth: 2,
+    borderColor: colors.alerte,
+    padding: 12,
+    backgroundColor: colors.blanc,
+  },
   label: {
     fontFamily: fonts.monoMedium,
     fontSize: 13,

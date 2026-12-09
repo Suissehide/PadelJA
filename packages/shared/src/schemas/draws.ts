@@ -68,7 +68,12 @@ export const walkoverSchema = z.object({
 export const matchOperationSchema = z.object(operation)
 
 /** Lancement d'un match sur une piste. */
-export const startMatchSchema = z.object({ ...operation, courtId: z.string() })
+export const startMatchSchema = z.object({
+  ...operation,
+  courtId: z.string(),
+  /** Lancement confirmé malgré un repos FFT insuffisant : motif tracé dans le journal. */
+  underRest: z.string().max(200).optional(),
+})
 
 /** Forfait d'une paire pour la suite de l'épreuve. */
 export const forfeitSchema = z.object({
