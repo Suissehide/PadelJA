@@ -5,7 +5,7 @@
     "moduleResolution": "nodenext",
     "outDir": "dist",
     "rootDir": "src",
-    "lib": ["ES2023"]
+    "lib": ["ES2023", "DOM"]
   },
   "include": ["src"],
   "exclude": ["src/**/*.test.ts"]

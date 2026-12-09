@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeLicence } from './licence'
+import { normalizeLicence } from './normalize'
 
 describe('normalizeLicence', () => {
   it('nettoie et complète', () => {
