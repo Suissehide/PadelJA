@@ -24,6 +24,7 @@ export const en: Messages = {
   'public.drawNotPublished': 'Draw not published yet',
   'public.pool': '{event} · Group {name}',
   'public.poolPoints': '{points} pts · {won}/{played}',
+  'public.simulators': 'My points and categories →',
   'public.noPools': 'No groups in this tournament',
   'public.ogDescription': '{club}, {from} to {to}: order of play and live results',
   'photos.none': 'No photos yet.',

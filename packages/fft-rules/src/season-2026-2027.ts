@@ -27,6 +27,13 @@ export const RULES_2026_2027: FftRules<Category2027> = {
   source: 'Guide de la compétition padel FFT, chapitre I, MAJ juillet 2026',
   sportingYear: 2027,
   categories: CATEGORIES_2027,
+  // Chapitre III « Cahiers des charges des tournois », MAJ février 2026, pages 9 et 16
+  rankingCaps: {
+    P25: { men: 30000, women: 3000, mixed: true },
+    P50: { men: 10000, women: 1000, mixed: true },
+    P100: { men: 3000, women: 300, mixed: true },
+    P250: { men: 800, women: 100, mixed: false },
+  },
   ageGroups: [
     { group: 'U10', minAge: 9, maxAge: 10 },
     { group: 'U12', minAge: 11, maxAge: 12 },

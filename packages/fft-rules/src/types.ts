@@ -51,6 +51,11 @@ export type FftRules<C extends string = string> = {
   points: PointsTable
   /** Catégorie maximale qu'un JAP peut diriger (null = toutes). */
   japMaxCategory: Record<JapLevel, C | null>
+  /**
+   * « Interdiction aux N meilleurs joueurs » (chapitre III) : un joueur classé dans le top N inclus
+   * ne peut pas entrer. `mixed: false` : pas de limite en mixte. Catégorie absente : ouverte à tous.
+   */
+  rankingCaps?: Partial<Record<C, { men: number; women: number; mixed: boolean }>>
 }
 
 export type PointsTable = {

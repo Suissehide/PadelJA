@@ -29,6 +29,14 @@ export default function ToolsPage() {
           </Text>
         </View>
         <View style={site.card}>
+          <Link href="/outils/simulateurs" style={site.h2}>
+            Simulateurs de points →
+          </Link>
+          <Text style={site.p}>
+            Catégories accessibles selon votre classement, résultat qu'il vous faut pour progresser.
+          </Text>
+        </View>
+        <View style={site.card}>
           <Link href="/outils/tableaux-vierges" style={site.h2}>
             Tableaux vierges →
           </Link>

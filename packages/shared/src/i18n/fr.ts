@@ -26,6 +26,7 @@ export const fr = {
   'public.drawNotPublished': 'Tableau pas encore publié',
   'public.pool': '{event} · Poule {name}',
   'public.poolPoints': '{points} pts · {won}/{played}',
+  'public.simulators': 'Mes points et catégories →',
   'public.noPools': 'Pas de poules dans ce tournoi',
   'public.ogDescription': '{club}, du {from} au {to} : ordre de jeu et résultats en direct',
   'photos.none': 'Pas encore de photo.',

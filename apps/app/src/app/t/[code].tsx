@@ -102,6 +102,9 @@ export default function PublicTournamentScreen() {
               {tr('public.podium')}
             </Link>
           ) : null}
+          <Link href="/outils/simulateurs" style={styles.register}>
+            {tr('public.simulators')}
+          </Link>
         </View>
         {error ? <Text style={styles.error}>{error}</Text> : null}
         <View style={styles.tabs}>
