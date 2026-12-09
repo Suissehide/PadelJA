@@ -149,6 +149,7 @@ model Club {
   invitations Invitation[]
   tournaments Tournament[]
   animations  Animation[]
+  leagues     League[]
   players     Player[]
 }
 
@@ -736,4 +737,24 @@ model Animation {
   updatedAt    DateTime @updatedAt
 
   @@index([clubId, date])
+}
+
+/// Ligue interne du club (PJA-75) : journées hebdomadaires, résultats saisis par les joueurs et confirmés par l'adversaire.
+model League {
+  id        String   @id @default(cuid())
+  clubId    String
+  club      Club     @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  code      String   @unique
+  name      String
+  level     String   @default("")
+  startsOn  DateTime @db.Date
+  weeks     Int
+  /// [{ id, name, email }]
+  teams     Json
+  /// [{ id, week, a, b, sets, forfeit, proposal }]
+  matches   Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([clubId])
 }

@@ -258,6 +258,11 @@ export default function ClubScreen() {
         {canEdit && club ? (
           <>
             <Button
+              label="Ligues du club"
+              variant="contour"
+              onPress={() => router.push({ pathname: '/ligues/[club]', params: { club: club.id } })}
+            />
+            <Button
               label="Animations : americano, mexicano, montante"
               variant="contour"
               onPress={() =>

@@ -100,6 +100,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clubs/{clubId}/leagues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["LeaguesController_list"];
+        put?: never;
+        post: operations["LeaguesController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clubs/{clubId}/leagues/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["LeaguesController_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clubs/{clubId}/leagues/{id}/matches/{matchId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["LeaguesController_setMatch"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/leagues/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicLeaguesController_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/leagues/{code}/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicLeaguesController_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/tournaments": {
         parameters: {
             query?: never;
@@ -1839,6 +1919,365 @@ export interface operations {
                             played: number;
                             wins: number;
                         }[];
+                    };
+                };
+            };
+        };
+    };
+    LeaguesController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        code: string;
+                        name: string;
+                        level: string;
+                        startsOn: string;
+                    }[];
+                };
+            };
+        };
+    };
+    LeaguesController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    /** @default  */
+                    level?: string;
+                    startsOn: string;
+                    weeks: number;
+                    teams: {
+                        name: string;
+                        /** Format: email */
+                        email: string | null;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        name: string;
+                        level: string;
+                        club: string;
+                        startsOn: string;
+                        weeks: number;
+                        teams: {
+                            id: string;
+                            name: string;
+                        }[];
+                        matches: {
+                            id: string;
+                            week: number;
+                            date: string;
+                            a: string;
+                            b: string;
+                            sets: {
+                                a: number;
+                                b: number;
+                            }[] | null;
+                            forfeit: string | null;
+                            proposal: {
+                                sets: {
+                                    a: number;
+                                    b: number;
+                                }[];
+                                by: string;
+                            } | null;
+                        }[];
+                        standings: {
+                            id: string;
+                            name: string;
+                            played: number;
+                            wins: number;
+                            losses: number;
+                            points: number;
+                            setDiff: number;
+                            gameDiff: number;
+                        }[];
+                        me: string | null;
+                        id: string;
+                        links: {
+                            id: string;
+                            email: string | null;
+                            url: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    LeaguesController_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        name: string;
+                        level: string;
+                        club: string;
+                        startsOn: string;
+                        weeks: number;
+                        teams: {
+                            id: string;
+                            name: string;
+                        }[];
+                        matches: {
+                            id: string;
+                            week: number;
+                            date: string;
+                            a: string;
+                            b: string;
+                            sets: {
+                                a: number;
+                                b: number;
+                            }[] | null;
+                            forfeit: string | null;
+                            proposal: {
+                                sets: {
+                                    a: number;
+                                    b: number;
+                                }[];
+                                by: string;
+                            } | null;
+                        }[];
+                        standings: {
+                            id: string;
+                            name: string;
+                            played: number;
+                            wins: number;
+                            losses: number;
+                            points: number;
+                            setDiff: number;
+                            gameDiff: number;
+                        }[];
+                        me: string | null;
+                        id: string;
+                        links: {
+                            id: string;
+                            email: string | null;
+                            url: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    LeaguesController_setMatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+                id: string;
+                matchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    sets: {
+                        a: number;
+                        b: number;
+                    }[] | null;
+                    forfeit: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        name: string;
+                        level: string;
+                        club: string;
+                        startsOn: string;
+                        weeks: number;
+                        teams: {
+                            id: string;
+                            name: string;
+                        }[];
+                        matches: {
+                            id: string;
+                            week: number;
+                            date: string;
+                            a: string;
+                            b: string;
+                            sets: {
+                                a: number;
+                                b: number;
+                            }[] | null;
+                            forfeit: string | null;
+                            proposal: {
+                                sets: {
+                                    a: number;
+                                    b: number;
+                                }[];
+                                by: string;
+                            } | null;
+                        }[];
+                        standings: {
+                            id: string;
+                            name: string;
+                            played: number;
+                            wins: number;
+                            losses: number;
+                            points: number;
+                            setDiff: number;
+                            gameDiff: number;
+                        }[];
+                        me: string | null;
+                        id: string;
+                        links: {
+                            id: string;
+                            email: string | null;
+                            url: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    PublicLeaguesController_read: {
+        parameters: {
+            query?: {
+                /** @description Jeton du lien personnel de l’équipe */
+                equipe?: string;
+            };
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        name: string;
+                        level: string;
+                        club: string;
+                        startsOn: string;
+                        weeks: number;
+                        teams: {
+                            id: string;
+                            name: string;
+                        }[];
+                        matches: {
+                            id: string;
+                            week: number;
+                            date: string;
+                            a: string;
+                            b: string;
+                            sets: {
+                                a: number;
+                                b: number;
+                            }[] | null;
+                            forfeit: string | null;
+                            proposal: {
+                                sets: {
+                                    a: number;
+                                    b: number;
+                                }[];
+                                by: string;
+                            } | null;
+                        }[];
+                        standings: {
+                            id: string;
+                            name: string;
+                            played: number;
+                            wins: number;
+                            losses: number;
+                            points: number;
+                            setDiff: number;
+                            gameDiff: number;
+                        }[];
+                        me: string | null;
+                    };
+                };
+            };
+        };
+    };
+    PublicLeaguesController_submit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    token: string;
+                    matchId: string;
+                    sets: {
+                        a: number;
+                        b: number;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "PROPOSED" | "CONFIRMED";
                     };
                 };
             };

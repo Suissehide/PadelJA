@@ -57,7 +57,7 @@ export function standings(units: string[], rounds: AnimationRound[]): Standing[]
 }
 
 /** Méthode du cercle : round r d'un tournoi toutes rondes (n pair), chaque paire n'apparaît qu'une fois sur n-1 rounds. */
-function circlePairs(ids: string[], r: number): [string, string][] {
+export function circlePairs(ids: string[], r: number): [string, string][] {
   const list = ids.length % 2 ? [...ids, ''] : [...ids]
   const n = list.length
   const k = r % (n - 1)
