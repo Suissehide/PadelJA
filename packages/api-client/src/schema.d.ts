@@ -3889,14 +3889,26 @@ export interface operations {
                 content: {
                     "application/json": {
                         tournament: string;
+                        tournamentId: string;
+                        code: string;
                         eventLabel: string;
-                        label: string;
-                        /** Format: date-time */
-                        scheduledAt: string;
-                        court: string | null;
                         team: string;
-                        opponent: string | null;
-                        changed: boolean;
+                        next: {
+                            label: string;
+                            /** Format: date-time */
+                            scheduledAt: string | null;
+                            court: string | null;
+                            opponent: string | null;
+                            /** @enum {string} */
+                            status: "PENDING" | "READY" | "CALLED" | "IN_PROGRESS" | "FINISHED" | "WALKOVER" | "NOT_PLAYED";
+                            changed: boolean;
+                        } | null;
+                        played: {
+                            label: string;
+                            opponent: string | null;
+                            score: string;
+                            won: boolean;
+                        }[];
                     };
                 };
             };

@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common'
-import { type ConvocationTeam, convocationText } from '@padelja/shared'
+import { type ConvocationTeam, convocationText, printName } from '@padelja/shared'
 import { loadEnv } from '../config/env'
 import { LiveGateway } from '../live/live.gateway'
 import { MailService } from '../mail/mail.service'
@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma/prisma.service'
 import { ScheduleService } from './schedule.service'
 
 const TO_PLAY = new Set(['PENDING', 'READY', 'CALLED'])
+const DAY = 24 * 3600 * 1000
 
 /** Convocations des paires à leur prochain match : e-mail ou lien WhatsApp, accusé de lecture par lien unique. */
 @Injectable()
@@ -61,7 +62,7 @@ export class ConvocationsService {
               : 'SENT'
       return {
         teamId: tm.id,
-        team: tm.members.map((x) => x.player.lastName).join(' / '),
+        team: tm.members.map((x) => printName(x.player)).join(' / '),
         eventId: any?.eventId ?? '',
         eventLabel: any?.eventLabel ?? '',
         checkedInAt: checkedIn.get(tm.id)?.toISOString() ?? null,
@@ -154,24 +155,71 @@ export class ConvocationsService {
   }
 
   /** Ouverture du lien par un joueur : accusé de lecture et horaire à jour. */
+  /** Page « ma paire » : l'ouverture vaut accusé de lecture ; le lien expire 7 jours après la fin du tournoi. */
   async read(id: string) {
-    const c = await this.prisma.convocation.findUnique({ where: { id } })
+    const c = await this.prisma.convocation.findUnique({
+      where: { id },
+      include: { tournament: { select: { name: true, code: true, endsOn: true } } },
+    })
     if (!c) throw new NotFoundException({ code: 'NOT_FOUND', message: 'Convocation introuvable' })
+    if (c.tournament.endsOn.getTime() + 8 * DAY < Date.now())
+      throw new NotFoundException({
+        code: 'EXPIRED',
+        message: 'Lien expiré : le tournoi est terminé',
+      })
     if (!c.readAt) {
       await this.prisma.convocation.update({ where: { id }, data: { readAt: new Date() } })
       this.live.publish(c.tournamentId, 'convocation', undefined, true)
     }
-    // ponytail: recharge tout le planning du tournoi pour une paire ; à cibler si la page est très consultée
-    const { tournament, teams } = await this.list(c.tournamentId)
-    const tm = teams.find((x) => x.teamId === c.teamId)
-    if (!tm?.match)
-      throw new NotFoundException({ code: 'NOT_FOUND', message: 'Plus de match à venir' })
+    const v = await this.schedule.view(c.tournamentId)
+    const court = new Map(v.courts.map((x) => [x.id, x.name]))
+    const mine = v.matches.filter((m) => m.teamAId === c.teamId || m.teamBId === c.teamId)
+    const side = (m: (typeof mine)[number]) =>
+      m.teamAId === c.teamId
+        ? { team: m.teamA, opponent: m.teamB }
+        : { team: m.teamB, opponent: m.teamA }
+    const next = mine
+      .filter((m) => m.status === 'IN_PROGRESS' || TO_PLAY.has(m.status))
+      .sort((a, b) => (a.scheduledAt ?? 'z').localeCompare(b.scheduledAt ?? 'z'))[0]
+    const done = mine.filter((m) => m.status === 'FINISHED' || m.status === 'WALKOVER')
+    const scores = new Map(
+      (
+        await this.prisma.match.findMany({
+          where: { id: { in: done.map((m) => m.id) } },
+          select: { id: true, score: true, winnerId: true, teamAId: true },
+        })
+      ).map((m) => [m.id, m]),
+    )
     return {
-      tournament,
-      eventLabel: tm.eventLabel,
-      team: tm.team,
-      ...tm.match,
-      changed: tm.match.id !== c.matchId || tm.match.scheduledAt !== c.convokedAt.toISOString(),
+      tournament: c.tournament.name,
+      tournamentId: c.tournamentId,
+      code: c.tournament.code,
+      eventLabel: mine[0]?.eventLabel ?? '',
+      team: (mine[0] && side(mine[0]).team) ?? '',
+      next: next
+        ? {
+            label: next.label,
+            scheduledAt: next.scheduledAt,
+            court: next.courtId ? (court.get(next.courtId) ?? null) : null,
+            opponent: side(next).opponent,
+            status: next.status,
+            changed: next.id !== c.matchId || next.scheduledAt !== c.convokedAt.toISOString(),
+          }
+        : null,
+      played: done.map((m) => {
+        const r = scores.get(m.id)
+        const sets = (r?.score ?? []) as { a: number; b: number }[]
+        const asA = r?.teamAId === c.teamId
+        return {
+          label: m.label,
+          opponent: side(m).opponent,
+          score:
+            m.status === 'WALKOVER'
+              ? 'W.O.'
+              : sets.map((x) => (asA ? `${x.a}-${x.b}` : `${x.b}-${x.a}`)).join(' '),
+          won: r?.winnerId === c.teamId,
+        }
+      }),
     }
   }
 }

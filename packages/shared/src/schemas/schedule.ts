@@ -103,16 +103,33 @@ export const sentConvocationsSchema = z.object({
 })
 
 /** Page ouverte par le joueur depuis sa convocation (sans compte) : vaut accusé de lecture. */
+/** Page « ma paire » (lien de convocation, sans compte) : prochain match en direct et matchs joués. */
 export const publicConvocationSchema = z.object({
   tournament: z.string(),
+  /** Pour suivre le canal public du tournoi. */
+  tournamentId: z.string(),
+  code: z.string(),
   eventLabel: z.string(),
-  label: z.string(),
-  scheduledAt: z.iso.datetime(),
-  court: z.string().nullable(),
   team: z.string(),
-  opponent: z.string().nullable(),
-  /** Horaire changé depuis la convocation : le joueur voit le nouvel horaire. */
-  changed: z.boolean(),
+  next: z
+    .object({
+      label: z.string(),
+      scheduledAt: z.iso.datetime().nullable(),
+      court: z.string().nullable(),
+      opponent: z.string().nullable(),
+      status: matchStatusSchema,
+      /** Horaire changé depuis la convocation : le joueur voit le nouvel horaire. */
+      changed: z.boolean(),
+    })
+    .nullable(),
+  played: z.array(
+    z.object({
+      label: z.string(),
+      opponent: z.string().nullable(),
+      score: z.string(),
+      won: z.boolean(),
+    }),
+  ),
 })
 
 /** Texte de convocation (e-mail et WhatsApp). Heure de Paris. */
@@ -174,3 +191,4 @@ export const publicLiveSchema = z.object({
   ),
 })
 export type PublicLive = z.infer<typeof publicLiveSchema>
+export type PublicConvocation = z.infer<typeof publicConvocationSchema>

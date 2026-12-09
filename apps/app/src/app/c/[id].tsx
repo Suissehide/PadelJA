@@ -1,67 +1,98 @@
 import { colors, fonts, rules } from '@padelja/design-system'
-import { useLocalSearchParams } from 'expo-router'
-import { useEffect, useState } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import type { PublicConvocation } from '@padelja/shared'
+import { Link, useLocalSearchParams } from 'expo-router'
+import { useCallback, useEffect, useState } from 'react'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { api, errorMessage } from '@/lib/api'
+import { useLive } from '@/lib/live'
 
-type Convocation = {
-  tournament: string
-  eventLabel: string
-  label: string
-  scheduledAt: string
-  court: string | null
-  team: string
-  opponent: string | null
-  changed: boolean
-}
+const paris = { timeZone: 'Europe/Paris' } as const
 
-/** Lien de convocation ouvert par un joueur, sans compte : l'ouverture vaut accusé de lecture. */
-export default function ConvocationPage() {
+/**
+ * Page « ma paire » (lien de la convocation, sans compte) : prochain match, piste, heure et adversaires
+ * mis à jour en direct, puis les matchs déjà joués. L'ouverture vaut accusé de lecture.
+ */
+export default function MaPairePage() {
   const { id } = useLocalSearchParams<{ id: string }>()
-  const [c, setC] = useState<Convocation | null>(null)
+  const [c, setC] = useState<PublicConvocation | null>(null)
   const [error, setError] = useState<string | null>(null)
-  useEffect(() => {
-    api.GET('/public/convocations/{id}', { params: { path: { id } } }).then((res) => {
-      if (res.data) setC(res.data)
-      else setError(errorMessage(res.error))
-    })
+  const load = useCallback(async () => {
+    const res = await api.GET('/public/convocations/{id}', { params: { path: { id } } })
+    if (res.data) setC(res.data)
+    else setError(errorMessage(res.error))
   }, [id])
+  useEffect(() => {
+    load()
+    const timer = setInterval(load, 15_000)
+    return () => clearInterval(timer)
+  }, [load])
+  useLive(c?.tournamentId, 'public', load)
+  const n = c?.next
 
   return (
     <SafeAreaView style={styles.page}>
-      <View style={styles.content}>
+      <ScrollView contentContainerStyle={styles.content}>
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {c ? (
           <>
             <Text style={styles.kicker}>
-              {c.tournament.toUpperCase()} · {c.eventLabel}
+              {c.tournament.toUpperCase()} · {c.eventLabel} · {c.team}
             </Text>
-            <Text style={styles.title}>
-              {new Date(c.scheduledAt).toLocaleTimeString('fr-FR', {
-                hour: '2-digit',
-                minute: '2-digit',
-              })}
-            </Text>
-            {c.changed ? (
+            {n?.status === 'IN_PROGRESS' ? (
+              <Text style={styles.title}>En jeu</Text>
+            ) : n?.scheduledAt ? (
+              <Text style={styles.title}>
+                {new Date(n.scheduledAt).toLocaleTimeString('fr-FR', {
+                  ...paris,
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}
+              </Text>
+            ) : (
+              <Text style={styles.big}>{n ? 'Horaire à venir' : 'Plus de match à jouer'}</Text>
+            )}
+            {n?.changed ? (
               <Text style={styles.error}>Horaire modifié depuis ta convocation</Text>
             ) : null}
-            <Text style={styles.big}>
-              {new Date(c.scheduledAt).toLocaleDateString('fr-FR', {
-                weekday: 'long',
-                day: 'numeric',
-                month: 'long',
-              })}
-            </Text>
-            <Text style={styles.big}>{c.court ?? 'Piste annoncée au club'}</Text>
-            <Text style={styles.meta}>
-              {c.label} · {c.team}
-              {c.opponent ? ` contre ${c.opponent}` : ''}
-            </Text>
-            <Text style={styles.meta}>Présente-toi au JA 15 min avant. Bonne partie !</Text>
+            {n?.scheduledAt ? (
+              <Text style={styles.big}>
+                {new Date(n.scheduledAt).toLocaleDateString('fr-FR', {
+                  ...paris,
+                  weekday: 'long',
+                  day: 'numeric',
+                  month: 'long',
+                })}
+              </Text>
+            ) : null}
+            {n ? (
+              <>
+                <Text style={styles.big}>{n.court ?? 'Piste annoncée au club'}</Text>
+                <Text style={styles.meta}>
+                  {n.label}
+                  {n.opponent ? ` contre ${n.opponent}` : ' · adversaire à venir'}
+                </Text>
+                <Text style={styles.meta}>Présente-toi au JA 15 min avant. Bonne partie !</Text>
+              </>
+            ) : null}
+            {c.played.length ? <Text style={styles.kicker}>DÉJÀ JOUÉ</Text> : null}
+            {c.played.map((p, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: liste dans l'ordre du jour
+              <View key={i} style={styles.row}>
+                <Text style={styles.meta}>
+                  {p.label} · {p.opponent}
+                </Text>
+                <Text style={p.won ? styles.big : styles.meta}>
+                  {p.won ? 'Gagné' : 'Perdu'} {p.score}
+                </Text>
+              </View>
+            ))}
+            <Link href={{ pathname: '/t/[code]', params: { code: c.code } }} style={styles.link}>
+              Tout le tournoi (ordre de jeu, tableaux)
+            </Link>
           </>
         ) : null}
-      </View>
+      </ScrollView>
     </SafeAreaView>
   )
 }
@@ -86,5 +117,12 @@ const styles = StyleSheet.create({
     textTransform: 'capitalize',
   },
   meta: { fontFamily: fonts.mono, fontSize: 14, color: colors.grisTexte },
+  row: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  link: {
+    fontFamily: fonts.monoBold,
+    fontSize: 14,
+    color: colors.encre,
+    textDecorationLine: 'underline',
+  },
   error: { fontFamily: fonts.monoMedium, fontSize: 14, color: colors.alerte },
 })

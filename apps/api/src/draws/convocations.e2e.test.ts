@@ -111,8 +111,8 @@ describe.skipIf(!hasDatabase)('Convocations (base du seed)', () => {
     const pub = await fetch(`${base}/public/convocations/${id}`)
     expect(pub.status).toBe(200)
     expect(await pub.json()).toMatchObject({
-      changed: false,
-      scheduledAt: '2027-02-06T09:00:00.000Z',
+      next: { changed: false, scheduledAt: '2027-02-06T09:00:00.000Z' },
+      played: [],
     })
     list = (await req('/convocations')).body as ConvocationsList
     expect(list.teams.find((t) => t.teamId === sent.body.sent[0].teamId)?.status).toBe('READ')
@@ -121,8 +121,11 @@ describe.skipIf(!hasDatabase)('Convocations (base du seed)', () => {
     list = (await req('/convocations')).body as ConvocationsList
     expect(list.teams.find((t) => t.teamId === sf?.teamAId)?.status).toBe('STALE')
     expect(
-      ((await (await fetch(`${base}/public/convocations/${id}`)).json()) as { changed: boolean })
-        .changed,
+      (
+        (await (await fetch(`${base}/public/convocations/${id}`)).json()) as {
+          next: { changed: boolean }
+        }
+      ).next.changed,
     ).toBe(true)
 
     // Lancement sur une piste : en cours, piste occupée refusée pour un autre match
@@ -142,5 +145,13 @@ describe.skipIf(!hasDatabase)('Convocations (base du seed)', () => {
     expect(started.status).toBe(201)
     expect(await started.json()).toMatchObject({ status: 'IN_PROGRESS' })
     expect((await start(b)).status).toBe(409)
+
+    // Lien expiré une semaine après la fin du tournoi (RGPD)
+    await prisma.tournament.update({
+      where: { id: tournamentId },
+      data: { startsOn: new Date('2020-01-01'), endsOn: new Date('2020-01-01') },
+    })
+    const expired = await fetch(`${base}/public/convocations/${id}`)
+    expect(((await expired.json()) as { code: string }).code).toBe('EXPIRED')
   })
 })
