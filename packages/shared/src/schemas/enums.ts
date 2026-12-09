@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 // Miroir des enums Prisma (apps/api/prisma/schema.prisma) : l'app et l'API parlent le même vocabulaire.
 
-export const dataSourceSchema = z.enum(['MANUAL', 'MOJA', 'TENUP', 'ONLINE'])
+export const dataSourceSchema = z.enum(['MANUAL', 'MOJA', 'TENUP', 'ONLINE', 'EXTENSION'])
 export const clubRoleSchema = z.enum(['ADMIN', 'JAP', 'ASSISTANT'])
 export const refereeRoleSchema = z.enum(['JAP', 'ASSISTANT'])
 export const tournamentStatusSchema = z.enum([

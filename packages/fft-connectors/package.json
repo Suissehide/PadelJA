@@ -2,7 +2,7 @@
   "name": "@padelja/fft-connectors",
   "version": "0.0.0",
   "private": true,
-  "description": "Interface commune des sources de données externes (MOJA, Ten'Up, extension). Cœur sans réseau.",
+  "description": "Interface commune des sources de donn\u00e9es externes (MOJA, Ten'Up, extension). C\u0153ur sans r\u00e9seau.",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -20,7 +20,10 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run"
   },
-  "dependencies": {},
+  "dependencies": {
+    "@padelja/moja": "workspace:*",
+    "zod": "^4.6.7"
+  },
   "devDependencies": {
     "typescript": "~6.0.3",
     "vitest": "^5.0.3"

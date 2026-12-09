@@ -4074,7 +4074,7 @@ export interface operations {
                         /** @enum {string} */
                         status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED";
                         /** @enum {string} */
-                        source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
+                        source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE" | "EXTENSION";
                         rulesVersion: string;
                         dayStartsAt: string;
                         dayEndsAt: string;
@@ -4112,7 +4112,7 @@ export interface operations {
                         /** @enum {string} */
                         status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED";
                         /** @enum {string} */
-                        source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
+                        source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE" | "EXTENSION";
                         rulesVersion: string;
                         dayStartsAt: string;
                         dayEndsAt: string;
@@ -4161,6 +4161,11 @@ export interface operations {
                         /** @default 0 */
                         priceCents?: number;
                     }[];
+                    origin?: {
+                        /** @enum {string} */
+                        source: "MANUAL" | "MOJA" | "TENUP" | "EXTENSION";
+                        sourceUrl: string | null;
+                    };
                 };
             };
         };
@@ -4183,7 +4188,7 @@ export interface operations {
                         /** @enum {string} */
                         status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED";
                         /** @enum {string} */
-                        source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
+                        source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE" | "EXTENSION";
                         rulesVersion: string;
                         dayStartsAt: string;
                         dayEndsAt: string;
@@ -4242,7 +4247,7 @@ export interface operations {
                         /** @enum {string} */
                         status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED";
                         /** @enum {string} */
-                        source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
+                        source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE" | "EXTENSION";
                         rulesVersion: string;
                         dayStartsAt: string;
                         dayEndsAt: string;
@@ -4317,7 +4322,7 @@ export interface operations {
                         /** @enum {string} */
                         status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED";
                         /** @enum {string} */
-                        source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
+                        source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE" | "EXTENSION";
                         rulesVersion: string;
                         dayStartsAt: string;
                         dayEndsAt: string;
@@ -4383,7 +4388,7 @@ export interface operations {
                         /** @enum {string} */
                         status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED";
                         /** @enum {string} */
-                        source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
+                        source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE" | "EXTENSION";
                         rulesVersion: string;
                         dayStartsAt: string;
                         dayEndsAt: string;
@@ -4593,7 +4598,7 @@ export interface operations {
                         /** @enum {string} */
                         status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED";
                         /** @enum {string} */
-                        source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
+                        source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE" | "EXTENSION";
                         rulesVersion: string;
                         dayStartsAt: string;
                         dayEndsAt: string;
@@ -4684,7 +4689,7 @@ export interface operations {
                             waitlistRank: number | null;
                             seed: number | null;
                             /** @enum {string} */
-                            source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
+                            source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE" | "EXTENSION";
                             teamId: string;
                             forfeited: boolean;
                             payments: {
@@ -4795,7 +4800,7 @@ export interface operations {
                             waitlistRank: number | null;
                             seed: number | null;
                             /** @enum {string} */
-                            source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
+                            source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE" | "EXTENSION";
                             teamId: string;
                             forfeited: boolean;
                             payments: {
@@ -4869,7 +4874,7 @@ export interface operations {
                             waitlistRank: number | null;
                             seed: number | null;
                             /** @enum {string} */
-                            source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
+                            source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE" | "EXTENSION";
                             teamId: string;
                             forfeited: boolean;
                             payments: {
@@ -4943,7 +4948,7 @@ export interface operations {
                             waitlistRank: number | null;
                             seed: number | null;
                             /** @enum {string} */
-                            source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
+                            source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE" | "EXTENSION";
                             teamId: string;
                             forfeited: boolean;
                             payments: {
@@ -5017,7 +5022,7 @@ export interface operations {
                             waitlistRank: number | null;
                             seed: number | null;
                             /** @enum {string} */
-                            source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
+                            source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE" | "EXTENSION";
                             teamId: string;
                             forfeited: boolean;
                             payments: {
@@ -5106,7 +5111,7 @@ export interface operations {
                             waitlistRank: number | null;
                             seed: number | null;
                             /** @enum {string} */
-                            source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
+                            source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE" | "EXTENSION";
                             teamId: string;
                             forfeited: boolean;
                             payments: {
@@ -5180,7 +5185,7 @@ export interface operations {
                             waitlistRank: number | null;
                             seed: number | null;
                             /** @enum {string} */
-                            source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
+                            source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE" | "EXTENSION";
                             teamId: string;
                             forfeited: boolean;
                             payments: {
@@ -5255,7 +5260,7 @@ export interface operations {
                             waitlistRank: number | null;
                             seed: number | null;
                             /** @enum {string} */
-                            source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
+                            source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE" | "EXTENSION";
                             teamId: string;
                             forfeited: boolean;
                             payments: {
@@ -5329,7 +5334,7 @@ export interface operations {
                             waitlistRank: number | null;
                             seed: number | null;
                             /** @enum {string} */
-                            source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
+                            source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE" | "EXTENSION";
                             teamId: string;
                             forfeited: boolean;
                             payments: {

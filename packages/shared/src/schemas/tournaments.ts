@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import {
   ageGroupSchema,
+  dataSourceSchema,
   genderSchema,
   matchFormatSchema,
   type TournamentStatus,
@@ -88,7 +89,17 @@ const datesInOrder = (v: { startsOn?: string; endsOn?: string }) =>
 
 /** Assistant de création : tournoi, épreuves, pistes et horaires en une requête. */
 export const createTournamentSchema = z
-  .object({ ...tournamentFields, events: z.array(eventInputSchema).min(1).max(12) })
+  .object({
+    ...tournamentFields,
+    events: z.array(eventInputSchema).min(1).max(12),
+    /** Tournoi créé depuis une source de données (fichier MOJA, extension) : origine tracée (PJA-83). */
+    origin: z
+      .object({
+        source: dataSourceSchema.exclude(['ONLINE']),
+        sourceUrl: z.string().max(500).nullable(),
+      })
+      .optional(),
+  })
   .refine(datesInOrder, { message: 'La fin précède le début', path: ['endsOn'] })
 
 export const updateTournamentSchema = z

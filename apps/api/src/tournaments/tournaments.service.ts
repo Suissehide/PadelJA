@@ -109,6 +109,11 @@ export class TournamentsService {
           clubId,
           name: input.name,
           homologationNumber: input.homologationNumber ?? null,
+          ...(input.origin && {
+            source: input.origin.source,
+            sourceUrl: input.origin.sourceUrl,
+            fetchedAt: new Date(),
+          }),
           startsOn: day(input.startsOn),
           endsOn: day(input.endsOn),
           dayStartsAt: input.dayStartsAt,

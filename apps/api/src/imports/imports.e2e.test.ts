@@ -65,6 +65,7 @@ describe.skipIf(!hasDatabase)('Import MOJA : aperçu, synchro, saisies manuelles
         endsOn: '2027-03-06',
         courtIds: [],
         events: [{ category: 'P250', gender: 'MEN', matchFormat: 'B2', maxTeams: 16 }],
+        origin: { source: 'MOJA', sourceUrl: 'export-moja.xlsx' },
       }),
     })
     const t = (await res.json()) as { id: string; events: { id: string }[] }
@@ -103,6 +104,17 @@ describe.skipIf(!hasDatabase)('Import MOJA : aperçu, synchro, saisies manuelles
     })
     expect(regs.filter((r) => r.status === 'CONFIRMED')).toHaveLength(4)
     expect(regs.filter((r) => r.status === 'WAITLIST').map((r) => r.waitlistRank)).toEqual([1, 2])
+  })
+
+  it('origine tracée : tournoi et inscriptions importés portent source et fetchedAt (PJA-83)', async () => {
+    const t = await prisma.tournament.findUniqueOrThrow({ where: { id: tournamentId } })
+    expect(t).toMatchObject({ source: 'MOJA', sourceUrl: 'export-moja.xlsx' })
+    const regs = await prisma.registration.findMany({ where: { eventId } })
+    expect(regs.length).toBeGreaterThan(0)
+    for (const r of regs) {
+      expect(r.source).toBe('MOJA')
+      expect(r.fetchedAt).toBeInstanceOf(Date)
+    }
   })
 
   it('réimport après 2 désistements : seuls ces 2 changements ; la WC manuelle n’est pas écrasée', async () => {

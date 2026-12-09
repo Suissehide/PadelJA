@@ -6917,7 +6917,8 @@
                           "MANUAL",
                           "MOJA",
                           "TENUP",
-                          "ONLINE"
+                          "ONLINE",
+                          "EXTENSION"
                         ]
                       },
                       "rulesVersion": {
@@ -7025,7 +7026,8 @@
                           "MANUAL",
                           "MOJA",
                           "TENUP",
-                          "ONLINE"
+                          "ONLINE",
+                          "EXTENSION"
                         ]
                       },
                       "rulesVersion": {
@@ -7191,6 +7193,29 @@
                         "maxTeams"
                       ]
                     }
+                  },
+                  "origin": {
+                    "type": "object",
+                    "properties": {
+                      "source": {
+                        "type": "string",
+                        "enum": [
+                          "MANUAL",
+                          "MOJA",
+                          "TENUP",
+                          "EXTENSION"
+                        ]
+                      },
+                      "sourceUrl": {
+                        "nullable": true,
+                        "type": "string",
+                        "maxLength": 500
+                      }
+                    },
+                    "required": [
+                      "source",
+                      "sourceUrl"
+                    ]
                   }
                 },
                 "required": [
@@ -7259,7 +7284,8 @@
                         "MANUAL",
                         "MOJA",
                         "TENUP",
-                        "ONLINE"
+                        "ONLINE",
+                        "EXTENSION"
                       ]
                     },
                     "rulesVersion": {
@@ -7482,7 +7508,8 @@
                         "MANUAL",
                         "MOJA",
                         "TENUP",
-                        "ONLINE"
+                        "ONLINE",
+                        "EXTENSION"
                       ]
                     },
                     "rulesVersion": {
@@ -7752,7 +7779,8 @@
                         "MANUAL",
                         "MOJA",
                         "TENUP",
-                        "ONLINE"
+                        "ONLINE",
+                        "EXTENSION"
                       ]
                     },
                     "rulesVersion": {
@@ -8003,7 +8031,8 @@
                         "MANUAL",
                         "MOJA",
                         "TENUP",
-                        "ONLINE"
+                        "ONLINE",
+                        "EXTENSION"
                       ]
                     },
                     "rulesVersion": {
@@ -8729,7 +8758,8 @@
                         "MANUAL",
                         "MOJA",
                         "TENUP",
-                        "ONLINE"
+                        "ONLINE",
+                        "EXTENSION"
                       ]
                     },
                     "rulesVersion": {
@@ -9048,7 +9078,8 @@
                               "MANUAL",
                               "MOJA",
                               "TENUP",
-                              "ONLINE"
+                              "ONLINE",
+                              "EXTENSION"
                             ]
                           },
                           "teamId": {
@@ -9466,7 +9497,8 @@
                               "MANUAL",
                               "MOJA",
                               "TENUP",
-                              "ONLINE"
+                              "ONLINE",
+                              "EXTENSION"
                             ]
                           },
                           "teamId": {
@@ -9767,7 +9799,8 @@
                               "MANUAL",
                               "MOJA",
                               "TENUP",
-                              "ONLINE"
+                              "ONLINE",
+                              "EXTENSION"
                             ]
                           },
                           "teamId": {
@@ -10063,7 +10096,8 @@
                               "MANUAL",
                               "MOJA",
                               "TENUP",
-                              "ONLINE"
+                              "ONLINE",
+                              "EXTENSION"
                             ]
                           },
                           "teamId": {
@@ -10365,7 +10399,8 @@
                               "MANUAL",
                               "MOJA",
                               "TENUP",
-                              "ONLINE"
+                              "ONLINE",
+                              "EXTENSION"
                             ]
                           },
                           "teamId": {
@@ -10715,7 +10750,8 @@
                               "MANUAL",
                               "MOJA",
                               "TENUP",
-                              "ONLINE"
+                              "ONLINE",
+                              "EXTENSION"
                             ]
                           },
                           "teamId": {
@@ -11015,7 +11051,8 @@
                               "MANUAL",
                               "MOJA",
                               "TENUP",
-                              "ONLINE"
+                              "ONLINE",
+                              "EXTENSION"
                             ]
                           },
                           "teamId": {
@@ -11314,7 +11351,8 @@
                               "MANUAL",
                               "MOJA",
                               "TENUP",
-                              "ONLINE"
+                              "ONLINE",
+                              "EXTENSION"
                             ]
                           },
                           "teamId": {
@@ -11606,7 +11644,8 @@
                               "MANUAL",
                               "MOJA",
                               "TENUP",
-                              "ONLINE"
+                              "ONLINE",
+                              "EXTENSION"
                             ]
                           },
                           "teamId": {

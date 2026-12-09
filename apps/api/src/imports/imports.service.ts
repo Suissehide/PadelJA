@@ -77,6 +77,7 @@ export class ImportsService {
           weight: pairWeight(players.map((p) => p.ranking)),
           waitlistRank: pair.status === 'WAITLIST' ? 1000 + index : null,
           wildcardNumber: null,
+          fetchedAt: new Date(),
         },
       })
     }

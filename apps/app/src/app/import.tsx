@@ -1,5 +1,6 @@
 import { Button, Choices, colors, fonts, rules } from '@padelja/design-system'
-import { type MojaImport, parseMojaFile, type Template, UnknownTemplateError } from '@padelja/moja'
+import { mojaFileSource, PRISMA_SOURCE } from '@padelja/fft-connectors'
+import { type MojaImport, type Template, UnknownTemplateError } from '@padelja/moja'
 import {
   type ImportDiff,
   type MyClub,
@@ -93,7 +94,8 @@ export default function ImportScreen() {
     setDiff(null)
     setError(null)
     try {
-      setParsed(parseMojaFile(bytes, { templates }))
+      // Passe par l'interface commune des sources (PJA-83) : origine et date de lecture tracées
+      setParsed(mojaFileSource({ name: 'import', bytes }, { templates }).read())
       setHeader(null)
     } catch (e) {
       if (e instanceof UnknownTemplateError) return setHeader(e.header.filter(Boolean))
@@ -160,6 +162,7 @@ export default function ImportScreen() {
         startsOn: m.startsOn ?? today,
         endsOn: m.endsOn ?? m.startsOn ?? today,
         homologationNumber: m.mojaId,
+        origin: { source: PRISMA_SOURCE.moja_file, sourceUrl: file.name },
         courtIds: [],
         events: [event()],
       },

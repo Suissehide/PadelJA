@@ -17,6 +17,8 @@ enum DataSource {
   MOJA
   TENUP
   ONLINE
+  /// Extension navigateur « Assistant MOJA » (PJA-79).
+  EXTENSION
 }
 
 // ---------- Authentification (tables Better Auth) ----------
@@ -254,6 +256,8 @@ model Tournament {
   endsOn             DateTime         @db.Date
   status             TournamentStatus @default(DRAFT)
   source             DataSource       @default(MANUAL)
+  /// Page ou fichier d'origine d'un tournoi importé (PJA-83).
+  sourceUrl          String?
   /// Version des règles FFT figée à la création (« 2026-2027 », @padelja/fft-rules) : une nouvelle saison ne la change pas.
   rulesVersion       String
   /// Créneau quotidien des matchs, « HH:MM ».
