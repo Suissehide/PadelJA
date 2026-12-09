@@ -1,3 +1,4 @@
+export * from './academy'
 export * from './balls'
 export * from './draws'
 export * from './formats'

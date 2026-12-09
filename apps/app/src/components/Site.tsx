@@ -9,6 +9,7 @@ const NAV = [
   { href: '/jap', label: 'Pour les JAP' },
   { href: '/clubs', label: 'Clubs' },
   { href: '/outils', label: 'Outils gratuits' },
+  { href: '/academie', label: 'Académie JA' },
   { href: '/tarifs', label: 'Tarifs' },
   { href: '/connexion', label: 'Connexion' },
 ] as const
