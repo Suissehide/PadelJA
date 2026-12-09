@@ -388,6 +388,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tournaments/{tournamentId}/events/{eventId}/imports/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ImportsController_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tournaments/{tournamentId}/events/{eventId}/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ImportsController_apply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tournaments/{tournamentId}/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ImportsController_jobs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/tournaments/{code}": {
         parameters: {
             query?: never;
@@ -1840,6 +1888,260 @@ export interface operations {
                             }[];
                         }[];
                     };
+                };
+            };
+        };
+    };
+    ImportsController_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    fileName: string;
+                    template: string;
+                    pairs: {
+                        key: string;
+                        /** @enum {string} */
+                        status: "MAIN" | "QUALIFYING" | "WAITLIST" | "WILDCARD";
+                        players: ({
+                            licence: string;
+                            lastName: string;
+                            firstName: string;
+                            /** @enum {string|null} */
+                            sex: "M" | "F" | null;
+                            birthYear: number | null;
+                            ranking: number | null;
+                        } | {
+                            licence: string;
+                            lastName: string;
+                            firstName: string;
+                            /** @enum {string|null} */
+                            sex: "M" | "F" | null;
+                            birthYear: number | null;
+                            ranking: number | null;
+                        })[];
+                    }[];
+                    accept?: string[];
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        added: {
+                            key: string;
+                            label: string;
+                            /** @enum {string} */
+                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                        }[];
+                        removed: {
+                            key: string;
+                            label: string;
+                            /** @enum {string} */
+                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                        }[];
+                        changed: {
+                            key: string;
+                            label: string;
+                            /** @enum {string} */
+                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                            changes: string[];
+                        }[];
+                        conflicts: {
+                            key: string;
+                            label: string;
+                            /** @enum {string} */
+                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                            reason: string;
+                        }[];
+                        unchanged: number;
+                    };
+                };
+            };
+        };
+    };
+    ImportsController_apply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    fileName: string;
+                    template: string;
+                    pairs: {
+                        key: string;
+                        /** @enum {string} */
+                        status: "MAIN" | "QUALIFYING" | "WAITLIST" | "WILDCARD";
+                        players: ({
+                            licence: string;
+                            lastName: string;
+                            firstName: string;
+                            /** @enum {string|null} */
+                            sex: "M" | "F" | null;
+                            birthYear: number | null;
+                            ranking: number | null;
+                        } | {
+                            licence: string;
+                            lastName: string;
+                            firstName: string;
+                            /** @enum {string|null} */
+                            sex: "M" | "F" | null;
+                            birthYear: number | null;
+                            ranking: number | null;
+                        })[];
+                    }[];
+                    accept?: string[];
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        job: {
+                            id: string;
+                            fileName: string;
+                            template: string | null;
+                            status: string;
+                            createdAt: string;
+                            diff: {
+                                added: {
+                                    key: string;
+                                    label: string;
+                                    /** @enum {string} */
+                                    status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                                }[];
+                                removed: {
+                                    key: string;
+                                    label: string;
+                                    /** @enum {string} */
+                                    status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                                }[];
+                                changed: {
+                                    key: string;
+                                    label: string;
+                                    /** @enum {string} */
+                                    status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                                    changes: string[];
+                                }[];
+                                conflicts: {
+                                    key: string;
+                                    label: string;
+                                    /** @enum {string} */
+                                    status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                                    reason: string;
+                                }[];
+                                unchanged: number;
+                            } | null;
+                        };
+                        diff: {
+                            added: {
+                                key: string;
+                                label: string;
+                                /** @enum {string} */
+                                status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                            }[];
+                            removed: {
+                                key: string;
+                                label: string;
+                                /** @enum {string} */
+                                status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                            }[];
+                            changed: {
+                                key: string;
+                                label: string;
+                                /** @enum {string} */
+                                status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                                changes: string[];
+                            }[];
+                            conflicts: {
+                                key: string;
+                                label: string;
+                                /** @enum {string} */
+                                status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                                reason: string;
+                            }[];
+                            unchanged: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    ImportsController_jobs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        fileName: string;
+                        template: string | null;
+                        status: string;
+                        createdAt: string;
+                        diff: {
+                            added: {
+                                key: string;
+                                label: string;
+                                /** @enum {string} */
+                                status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                            }[];
+                            removed: {
+                                key: string;
+                                label: string;
+                                /** @enum {string} */
+                                status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                            }[];
+                            changed: {
+                                key: string;
+                                label: string;
+                                /** @enum {string} */
+                                status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                                changes: string[];
+                            }[];
+                            conflicts: {
+                                key: string;
+                                label: string;
+                                /** @enum {string} */
+                                status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                                reason: string;
+                            }[];
+                            unchanged: number;
+                        } | null;
+                    }[];
                 };
             };
         };

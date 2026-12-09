@@ -1,5 +1,6 @@
 export * from './schemas/clubs'
 export * from './schemas/enums'
+export * from './schemas/imports'
 export * from './schemas/me'
 export * from './schemas/models'
 export * from './schemas/registrations'

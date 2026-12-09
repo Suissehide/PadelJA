@@ -112,6 +112,11 @@ export default function Home() {
               <Text style={styles.text}>Aucun tournoi pour l'instant.</Text>
             ) : null}
             <Button label="Nouveau tournoi" arrow onPress={() => router.push('/tournoi-nouveau')} />
+            <Button
+              label="Importer un export MOJA"
+              variant="contour"
+              onPress={() => router.push('/import')}
+            />
           </>
         ) : (
           <Text style={styles.text}>{mineError ?? 'Chargement…'}</Text>

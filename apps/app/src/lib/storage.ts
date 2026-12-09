@@ -19,3 +19,4 @@ export const storage = {
 
 export const CURRENT_CLUB = 'padelja_club'
 export const PENDING_INVITATION = 'padelja_invitation'
+export const MOJA_TEMPLATES = 'padelja_moja_templates'

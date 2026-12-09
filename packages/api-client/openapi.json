@@ -4255,6 +4255,1083 @@
         ]
       }
     },
+    "/tournaments/{tournamentId}/events/{eventId}/imports/preview": {
+      "post": {
+        "operationId": "ImportsController_preview",
+        "parameters": [
+          {
+            "name": "tournamentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "fileName": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "template": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "pairs": {
+                    "maxItems": 500,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "MAIN",
+                            "QUALIFYING",
+                            "WAITLIST",
+                            "WILDCARD"
+                          ]
+                        },
+                        "players": {
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "licence": {
+                                    "type": "string"
+                                  },
+                                  "lastName": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 60
+                                  },
+                                  "firstName": {
+                                    "type": "string",
+                                    "maxLength": 60
+                                  },
+                                  "sex": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "enum": [
+                                      "M",
+                                      "F"
+                                    ]
+                                  },
+                                  "birthYear": {
+                                    "nullable": true,
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "ranking": {
+                                    "nullable": true,
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "exclusiveMinimum": true,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "licence",
+                                  "lastName",
+                                  "firstName",
+                                  "sex",
+                                  "birthYear",
+                                  "ranking"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "licence": {
+                                    "type": "string"
+                                  },
+                                  "lastName": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 60
+                                  },
+                                  "firstName": {
+                                    "type": "string",
+                                    "maxLength": 60
+                                  },
+                                  "sex": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "enum": [
+                                      "M",
+                                      "F"
+                                    ]
+                                  },
+                                  "birthYear": {
+                                    "nullable": true,
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "ranking": {
+                                    "nullable": true,
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "exclusiveMinimum": true,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "licence",
+                                  "lastName",
+                                  "firstName",
+                                  "sex",
+                                  "birthYear",
+                                  "ranking"
+                                ]
+                              }
+                            ]
+                          },
+                          "minItems": 2,
+                          "maxItems": 2
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "status",
+                        "players"
+                      ]
+                    }
+                  },
+                  "accept": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "fileName",
+                  "template",
+                  "pairs"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "added": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "CONFIRMED",
+                              "QUALIFYING",
+                              "WAITLIST",
+                              "WITHDRAWN",
+                              "WILDCARD",
+                              "PENDING_VALIDATION"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "label",
+                          "status"
+                        ]
+                      }
+                    },
+                    "removed": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "CONFIRMED",
+                              "QUALIFYING",
+                              "WAITLIST",
+                              "WITHDRAWN",
+                              "WILDCARD",
+                              "PENDING_VALIDATION"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "label",
+                          "status"
+                        ]
+                      }
+                    },
+                    "changed": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "CONFIRMED",
+                              "QUALIFYING",
+                              "WAITLIST",
+                              "WITHDRAWN",
+                              "WILDCARD",
+                              "PENDING_VALIDATION"
+                            ]
+                          },
+                          "changes": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "label",
+                          "status",
+                          "changes"
+                        ]
+                      }
+                    },
+                    "conflicts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "CONFIRMED",
+                              "QUALIFYING",
+                              "WAITLIST",
+                              "WITHDRAWN",
+                              "WILDCARD",
+                              "PENDING_VALIDATION"
+                            ]
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "label",
+                          "status",
+                          "reason"
+                        ]
+                      }
+                    },
+                    "unchanged": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "added",
+                    "removed",
+                    "changed",
+                    "conflicts",
+                    "unchanged"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "imports"
+        ]
+      }
+    },
+    "/tournaments/{tournamentId}/events/{eventId}/imports": {
+      "post": {
+        "operationId": "ImportsController_apply",
+        "parameters": [
+          {
+            "name": "tournamentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "fileName": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "template": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "pairs": {
+                    "maxItems": 500,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "MAIN",
+                            "QUALIFYING",
+                            "WAITLIST",
+                            "WILDCARD"
+                          ]
+                        },
+                        "players": {
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "licence": {
+                                    "type": "string"
+                                  },
+                                  "lastName": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 60
+                                  },
+                                  "firstName": {
+                                    "type": "string",
+                                    "maxLength": 60
+                                  },
+                                  "sex": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "enum": [
+                                      "M",
+                                      "F"
+                                    ]
+                                  },
+                                  "birthYear": {
+                                    "nullable": true,
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "ranking": {
+                                    "nullable": true,
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "exclusiveMinimum": true,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "licence",
+                                  "lastName",
+                                  "firstName",
+                                  "sex",
+                                  "birthYear",
+                                  "ranking"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "licence": {
+                                    "type": "string"
+                                  },
+                                  "lastName": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 60
+                                  },
+                                  "firstName": {
+                                    "type": "string",
+                                    "maxLength": 60
+                                  },
+                                  "sex": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "enum": [
+                                      "M",
+                                      "F"
+                                    ]
+                                  },
+                                  "birthYear": {
+                                    "nullable": true,
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "ranking": {
+                                    "nullable": true,
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "exclusiveMinimum": true,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "licence",
+                                  "lastName",
+                                  "firstName",
+                                  "sex",
+                                  "birthYear",
+                                  "ranking"
+                                ]
+                              }
+                            ]
+                          },
+                          "minItems": 2,
+                          "maxItems": 2
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "status",
+                        "players"
+                      ]
+                    }
+                  },
+                  "accept": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "fileName",
+                  "template",
+                  "pairs"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "job": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "fileName": {
+                          "type": "string"
+                        },
+                        "template": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "diff": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "added": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "status": {
+                                    "type": "string",
+                                    "enum": [
+                                      "CONFIRMED",
+                                      "QUALIFYING",
+                                      "WAITLIST",
+                                      "WITHDRAWN",
+                                      "WILDCARD",
+                                      "PENDING_VALIDATION"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "label",
+                                  "status"
+                                ]
+                              }
+                            },
+                            "removed": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "status": {
+                                    "type": "string",
+                                    "enum": [
+                                      "CONFIRMED",
+                                      "QUALIFYING",
+                                      "WAITLIST",
+                                      "WITHDRAWN",
+                                      "WILDCARD",
+                                      "PENDING_VALIDATION"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "label",
+                                  "status"
+                                ]
+                              }
+                            },
+                            "changed": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "status": {
+                                    "type": "string",
+                                    "enum": [
+                                      "CONFIRMED",
+                                      "QUALIFYING",
+                                      "WAITLIST",
+                                      "WITHDRAWN",
+                                      "WILDCARD",
+                                      "PENDING_VALIDATION"
+                                    ]
+                                  },
+                                  "changes": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "label",
+                                  "status",
+                                  "changes"
+                                ]
+                              }
+                            },
+                            "conflicts": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "status": {
+                                    "type": "string",
+                                    "enum": [
+                                      "CONFIRMED",
+                                      "QUALIFYING",
+                                      "WAITLIST",
+                                      "WITHDRAWN",
+                                      "WILDCARD",
+                                      "PENDING_VALIDATION"
+                                    ]
+                                  },
+                                  "reason": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "label",
+                                  "status",
+                                  "reason"
+                                ]
+                              }
+                            },
+                            "unchanged": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "added",
+                            "removed",
+                            "changed",
+                            "conflicts",
+                            "unchanged"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "fileName",
+                        "template",
+                        "status",
+                        "createdAt",
+                        "diff"
+                      ]
+                    },
+                    "diff": {
+                      "type": "object",
+                      "properties": {
+                        "added": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "CONFIRMED",
+                                  "QUALIFYING",
+                                  "WAITLIST",
+                                  "WITHDRAWN",
+                                  "WILDCARD",
+                                  "PENDING_VALIDATION"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "label",
+                              "status"
+                            ]
+                          }
+                        },
+                        "removed": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "CONFIRMED",
+                                  "QUALIFYING",
+                                  "WAITLIST",
+                                  "WITHDRAWN",
+                                  "WILDCARD",
+                                  "PENDING_VALIDATION"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "label",
+                              "status"
+                            ]
+                          }
+                        },
+                        "changed": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "CONFIRMED",
+                                  "QUALIFYING",
+                                  "WAITLIST",
+                                  "WITHDRAWN",
+                                  "WILDCARD",
+                                  "PENDING_VALIDATION"
+                                ]
+                              },
+                              "changes": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "label",
+                              "status",
+                              "changes"
+                            ]
+                          }
+                        },
+                        "conflicts": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "CONFIRMED",
+                                  "QUALIFYING",
+                                  "WAITLIST",
+                                  "WITHDRAWN",
+                                  "WILDCARD",
+                                  "PENDING_VALIDATION"
+                                ]
+                              },
+                              "reason": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "label",
+                              "status",
+                              "reason"
+                            ]
+                          }
+                        },
+                        "unchanged": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "added",
+                        "removed",
+                        "changed",
+                        "conflicts",
+                        "unchanged"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "job",
+                    "diff"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "imports"
+        ]
+      }
+    },
+    "/tournaments/{tournamentId}/imports": {
+      "get": {
+        "operationId": "ImportsController_jobs",
+        "parameters": [
+          {
+            "name": "tournamentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "fileName": {
+                        "type": "string"
+                      },
+                      "template": {
+                        "nullable": true,
+                        "type": "string"
+                      },
+                      "status": {
+                        "type": "string"
+                      },
+                      "createdAt": {
+                        "type": "string"
+                      },
+                      "diff": {
+                        "nullable": true,
+                        "type": "object",
+                        "properties": {
+                          "added": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "key": {
+                                  "type": "string"
+                                },
+                                "label": {
+                                  "type": "string"
+                                },
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "CONFIRMED",
+                                    "QUALIFYING",
+                                    "WAITLIST",
+                                    "WITHDRAWN",
+                                    "WILDCARD",
+                                    "PENDING_VALIDATION"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "label",
+                                "status"
+                              ]
+                            }
+                          },
+                          "removed": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "key": {
+                                  "type": "string"
+                                },
+                                "label": {
+                                  "type": "string"
+                                },
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "CONFIRMED",
+                                    "QUALIFYING",
+                                    "WAITLIST",
+                                    "WITHDRAWN",
+                                    "WILDCARD",
+                                    "PENDING_VALIDATION"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "label",
+                                "status"
+                              ]
+                            }
+                          },
+                          "changed": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "key": {
+                                  "type": "string"
+                                },
+                                "label": {
+                                  "type": "string"
+                                },
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "CONFIRMED",
+                                    "QUALIFYING",
+                                    "WAITLIST",
+                                    "WITHDRAWN",
+                                    "WILDCARD",
+                                    "PENDING_VALIDATION"
+                                  ]
+                                },
+                                "changes": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "label",
+                                "status",
+                                "changes"
+                              ]
+                            }
+                          },
+                          "conflicts": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "key": {
+                                  "type": "string"
+                                },
+                                "label": {
+                                  "type": "string"
+                                },
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "CONFIRMED",
+                                    "QUALIFYING",
+                                    "WAITLIST",
+                                    "WITHDRAWN",
+                                    "WILDCARD",
+                                    "PENDING_VALIDATION"
+                                  ]
+                                },
+                                "reason": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "label",
+                                "status",
+                                "reason"
+                              ]
+                            }
+                          },
+                          "unchanged": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "added",
+                          "removed",
+                          "changed",
+                          "conflicts",
+                          "unchanged"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "fileName",
+                      "template",
+                      "status",
+                      "createdAt",
+                      "diff"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "imports"
+        ]
+      }
+    },
     "/public/tournaments/{code}": {
       "get": {
         "operationId": "PublicController_tournament",

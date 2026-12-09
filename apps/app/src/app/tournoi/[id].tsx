@@ -157,6 +157,13 @@ export default function TournamentScreen() {
             ) : null}
           </Pressable>
         ))}
+        {canEditEvents(t.status) ? (
+          <Button
+            label="Importer un export MOJA"
+            variant="contour"
+            onPress={() => router.push({ pathname: '/import', params: { tournamentId: t.id } })}
+          />
+        ) : null}
         {!canEditEvents(t.status) ? (
           <Text style={styles.meta}>Tableaux publiés : les épreuves ne se modifient plus.</Text>
         ) : null}

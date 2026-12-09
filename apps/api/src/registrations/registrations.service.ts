@@ -148,6 +148,7 @@ export class RegistrationsService {
     const player = await this.upsertPlayer(clubId, input)
     const data: Prisma.RegistrationUpdateInput = {
       weight: pairWeight([other.player.ranking, player.ranking]),
+      source: 'MANUAL',
     }
     // Les matchs passés gardent l'ancienne équipe : un changement de partenaire crée une nouvelle paire
     if (changed)
@@ -189,6 +190,8 @@ export class RegistrationsService {
         status,
         waitlistRank: status === 'WAITLIST' ? 1e6 : null,
         wildcardNumber: null,
+        // Décision du JAP : un réimport MOJA ne l'écrasera pas
+        source: 'MANUAL',
       },
     })
     await this.renumber(eventId)
@@ -218,7 +221,7 @@ export class RegistrationsService {
     if (reg.status === 'WITHDRAWN') return this.list(tournamentId, eventId)
     await this.prisma.registration.update({
       where: { id: registrationId },
-      data: { status: 'WITHDRAWN', waitlistRank: null, wildcardNumber: null },
+      data: { status: 'WITHDRAWN', waitlistRank: null, wildcardNumber: null, source: 'MANUAL' },
     })
     const next =
       promote && MAIN.includes(reg.status)
@@ -245,7 +248,7 @@ export class RegistrationsService {
   // ---------- Contrôles et calculs ----------
 
   /** WC numérotées par poids, liste d'attente renumérotée 1, 2, 3… sans trou. */
-  private async renumber(eventId: string) {
+  async renumber(eventId: string) {
     const regs = await this.prisma.registration.findMany({
       where: { eventId, status: { in: ['WILDCARD', 'WAITLIST'] } },
       orderBy: [{ waitlistRank: 'asc' }, { createdAt: 'asc' }],
@@ -283,7 +286,7 @@ export class RegistrationsService {
       throw conflict('ALREADY_REGISTERED', 'Un de ces joueurs est déjà inscrit dans l’épreuve')
   }
 
-  private upsertPlayer(clubId: string, p: PlayerInput) {
+  upsertPlayer(clubId: string, p: PlayerInput) {
     const fields = {
       firstName: p.firstName,
       lastName: p.lastName.toUpperCase(),
@@ -326,12 +329,7 @@ export class RegistrationsService {
     return reg
   }
 
-  private log(
-    tournamentId: string,
-    userId: string,
-    action: string,
-    details: Prisma.InputJsonValue,
-  ) {
+  log(tournamentId: string, userId: string, action: string, details: Prisma.InputJsonValue) {
     return this.prisma.tournamentLog.create({ data: { tournamentId, userId, action, details } })
   }
 }
