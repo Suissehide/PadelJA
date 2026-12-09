@@ -10,7 +10,8 @@ import { createOpenApiDocument } from './openapi'
 
 async function bootstrap() {
   const env = loadEnv()
-  const app = await NestFactory.create(AppModule)
+  // Corps brut conservé : la signature des webhooks Stripe se vérifie dessus
+  const app = await NestFactory.create(AppModule, { rawBody: true })
   app.enableCors({ origin: env.CORS_ORIGINS, credentials: true })
   app.enableShutdownHooks()
   // Better Auth lit lui-même le corps : monté après CORS mais avant le body parser de Nest

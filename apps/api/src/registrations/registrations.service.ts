@@ -21,6 +21,7 @@ import type { Prisma, RegistrationStatus } from '../generated/prisma/client'
 import { JobsService } from '../jobs/jobs.service'
 import { LiveGateway } from '../live/live.gateway'
 import { MailService } from '../mail/mail.service'
+import { isPayable, payHours } from '../payments/payable'
 import { PrismaService } from '../prisma/prisma.service'
 import { decisionMail, eventLabel, waitlistMail } from '../public/registration.mails'
 
@@ -330,7 +331,13 @@ export class RegistrationsService implements OnModuleInit {
   async promote(eventId: string): Promise<string[]> {
     const promoted = await this.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${eventId}))`
-      const event = await tx.event.findUniqueOrThrow({ where: { id: eventId } })
+      const event = await tx.event.findUniqueOrThrow({
+        where: { id: eventId },
+        include: { tournament: { include: { club: true } } },
+      })
+      // Épreuve payante : la place offerte se confirme en payant (PJA-56)
+      const payable = isPayable(event, event.tournament.club)
+      const hours = payable ? payHours(event) : event.offerHours
       const inMain = await tx.registration.count({ where: { eventId, status: { in: MAIN } } })
       const free = event.maxTeams - event.blockedSpots - inMain
       if (free <= 0) return []
@@ -347,11 +354,11 @@ export class RegistrationsService implements OnModuleInit {
               status: 'CONFIRMED',
               waitlistRank: null,
               offerExpiresAt:
-                r.contactEmail && r.manageToken && event.offerHours > 0
-                  ? new Date(Date.now() + event.offerHours * 3_600_000)
+                r.contactEmail && r.manageToken && hours > 0
+                  ? new Date(Date.now() + hours * 3_600_000)
                   : null,
             },
-            include: { event: { include: { tournament: true } } },
+            include: { event: { include: { tournament: { include: { club: true } } } } },
           }),
         ),
       )
@@ -373,7 +380,11 @@ export class RegistrationsService implements OnModuleInit {
             waitlistMail(r.contactEmail, {
               tournament: r.event.tournament.name,
               event: eventLabel(r.event),
-              kind: r.offerExpiresAt ? 'OFFER' : 'PROMOTED',
+              kind: !r.offerExpiresAt
+                ? 'PROMOTED'
+                : isPayable(r.event, r.event.tournament.club)
+                  ? 'PAY'
+                  : 'OFFER',
               expiresAt: r.offerExpiresAt,
               url: r.manageToken ? `${this.appUrl}/inscription/gerer/${r.manageToken}` : null,
             }),
@@ -381,6 +392,19 @@ export class RegistrationsService implements OnModuleInit {
           .catch(() => undefined)
     }
     return promoted.map((r) => r.id)
+  }
+
+  /** Place tenue jusqu'à une date (paiement ou confirmation) ; la tâche d'expiration la libère sinon. */
+  async hold(registrationId: string, until: Date) {
+    await this.prisma.registration.update({
+      where: { id: registrationId },
+      data: { offerExpiresAt: until },
+    })
+    await this.jobs.send(
+      OFFER_JOB,
+      { registrationId },
+      { startAfter: until, key: `${registrationId}:${until.toISOString()}` },
+    )
   }
 
   /** Offre non confirmée dans le délai : la paire est retirée, la suivante reçoit la place. */

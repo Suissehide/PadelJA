@@ -38,6 +38,12 @@ const envSchema = z
     SENTRY_ENVIRONMENT: z.string().optional(),
     /** Version déployée (tag git), posée par le build. */
     SENTRY_RELEASE: z.string().optional(),
+    /** Stripe Connect (PJA-56) : sans clé, le paiement en ligne est désactivé. Clés de test sk_test_… en dev. */
+    STRIPE_SECRET_KEY: z.string().optional(),
+    /** Secret du point de terminaison webhook (Connect), whsec_… */
+    STRIPE_WEBHOOK_SECRET: z.string().optional(),
+    /** Commission Padel JA par paire inscrite, en centimes. */
+    PLATFORM_FEE_CENTS: z.coerce.number().int().min(0).default(100),
   })
   .refine((env) => !(env.NODE_ENV === 'production' && env.DEV_AUTH_HEADER), {
     message: 'DEV_AUTH_HEADER interdit en production',

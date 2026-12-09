@@ -28,6 +28,8 @@ const WAITLIST_TEXT = {
   OFFER: (until: string) =>
     `Une place s'est libérée pour ta paire. Confirme-la avant le ${until}, sinon elle passe à la paire suivante.`,
   PROMOTED: () => 'Une place s’est libérée : ta paire passe titulaire.',
+  PAY: (until: string) =>
+    `Une place est réservée pour ta paire : règle l'inscription avant le ${until}, sinon elle passe à la paire suivante.`,
   EXPIRED: () => 'La place offerte n’a pas été confirmée à temps : elle passe à la paire suivante.',
 }
 
@@ -49,10 +51,15 @@ export function waitlistMail(
       timeStyle: 'short',
     }) ?? ''
   const line = WAITLIST_TEXT[r.kind](until)
-  const action = r.kind === 'OFFER' ? 'Confirmer ma place →' : 'Gérer mon inscription →'
+  const action =
+    r.kind === 'OFFER'
+      ? 'Confirmer ma place →'
+      : r.kind === 'PAY'
+        ? 'Payer mon inscription →'
+        : 'Gérer mon inscription →'
   return {
     to,
-    subject: `${r.kind === 'OFFER' ? 'Place libérée' : 'Liste d’attente'} · ${r.tournament} · ${r.event}`,
+    subject: `${r.kind === 'OFFER' || r.kind === 'PAY' ? 'Place libérée' : 'Liste d’attente'} · ${r.tournament} · ${r.event}`,
     text: `${r.tournament} (${r.event}) : ${line}${r.url ? `\n\n${r.url}` : ''}`,
     html: frame(
       `<p><b>${esc(r.tournament)}</b> (${esc(r.event)})</p><p>${esc(line)}</p>${
@@ -114,9 +121,13 @@ export function registrationMail(
     status: string
     waitlistRank: number | null
     url: string
+    /** Épreuve payante : place tenue jusqu'à cette date (PJA-56). */
+    payBefore?: Date | null
   },
 ): MailContent {
-  const state = stateOf(r.status, r.waitlistRank)
+  const state = r.payBefore
+    ? `réservée : règle l'inscription avant le ${r.payBefore.toLocaleString('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'full', timeStyle: 'short' })}, sinon la place passe à la paire suivante`
+    : stateOf(r.status, r.waitlistRank)
   const pair = r.players.join(' / ')
   return {
     to,

@@ -15,6 +15,7 @@ import { LiveModule } from './live/live.module'
 import { MailModule } from './mail/mail.module'
 import { MatchesModule } from './matches/matches.module'
 import { MeModule } from './me/me.module'
+import { PaymentsModule } from './payments/payments.module'
 import { PrismaModule } from './prisma/prisma.module'
 import { PublicModule } from './public/public.module'
 import { RegistrationsModule } from './registrations/registrations.module'
@@ -43,6 +44,7 @@ import { TournamentsModule } from './tournaments/tournaments.module'
     ImportsModule,
     ExportsModule,
     PublicModule,
+    PaymentsModule,
     LiveModule,
     JobsModule,
     AuditModule,

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { api, errorMessage } from '@/lib/api'
+import { payOnline } from '@/lib/payments'
 
 type Sex = 'M' | 'F'
 type Player = {
@@ -116,6 +117,7 @@ export default function InscriptionPage() {
     status: string
     waitlistRank: number | null
     manageUrl: string
+    paymentDue: boolean
   } | null>(null)
   const openedAt = useRef(Date.now())
 
@@ -185,9 +187,17 @@ export default function InscriptionPage() {
             <Text style={styles.meta}>
               {done.status === 'WAITLIST'
                 ? 'L’épreuve est complète : tu seras prévenu si une place se libère.'
-                : 'Un e-mail de confirmation part au capitaine.'}{' '}
+                : done.paymentDue
+                  ? 'Ta place est réservée : règle l’inscription pour la garder.'
+                  : 'Un e-mail de confirmation part au capitaine.'}{' '}
               Garde ce lien pour modifier ton contact ou te désister :
             </Text>
+            {done.paymentDue ? (
+              <Button
+                label="Payer l’inscription →"
+                onPress={() => payOnline(done.manageUrl.split('/').pop() ?? '', setError)}
+              />
+            ) : null}
             <Link
               href={{
                 pathname: '/inscription/gerer/[token]',

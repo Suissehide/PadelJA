@@ -174,6 +174,8 @@ export const onlineRegistrationResultSchema = z.object({
   waitlistRank: z.number().int().nullable(),
   /** Lien de gestion (modifier, se désister), aussi envoyé par e-mail. */
   manageUrl: z.string(),
+  /** Épreuve payante : la place est tenue jusqu'au paiement (PJA-56). */
+  paymentDue: z.boolean(),
 })
 
 export const registrationEventSchema = z.object({
@@ -211,6 +213,9 @@ export const managedRegistrationSchema = z.object({
   phone: z.string().nullable(),
   availability: z.string().nullable(),
   offerExpiresAt: z.string().nullable(),
+  /** Montant à régler pour garder la place (frais compris), null si rien à payer. */
+  amountDueCents: z.number().int().nullable(),
+  paid: z.boolean(),
   /** Modifier ou se désister reste possible tant que les tableaux ne sont pas publiés. */
   canChange: z.boolean(),
 })

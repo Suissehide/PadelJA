@@ -17,6 +17,7 @@ import { z } from 'zod'
 import { loadEnv } from '../config/env'
 import type { Event, Tournament } from '../generated/prisma/client'
 import { MailService } from '../mail/mail.service'
+import { amountDue, isPayable, payHours } from '../payments/payable'
 import { PrismaService } from '../prisma/prisma.service'
 import { RegistrationsService } from '../registrations/registrations.service'
 import { eventLabel, pendingMail, registrationMail } from './registration.mails'
@@ -93,7 +94,7 @@ export class RegistrationService {
       throw new BadRequestException({ code: 'REJECTED', message: 'Envoi refusé, réessaie' })
     const event = await this.prisma.event.findUnique({
       where: { id: eventId },
-      include: { tournament: true },
+      include: { tournament: { include: { club: true } } },
     })
     if (!event) throw new NotFoundException({ code: 'NOT_FOUND', message: 'Épreuve introuvable' })
     if (!isOpen(event.tournament, event))
@@ -181,6 +182,10 @@ export class RegistrationService {
       status: reg.status,
       players: players.map((p) => `${p.lastName} ${p.firstName} (${p.licence})`),
     })
+    // Épreuve payante : la place est tenue jusqu'au paiement, puis rendue à la liste d'attente
+    const payable = isPayable(event, event.tournament.club) && reg.status === 'CONFIRMED'
+    const payBefore = payable ? new Date(Date.now() + payHours(event) * 3_600_000) : null
+    if (payBefore) await this.registrations.hold(reg.id, payBefore)
     const saved = await this.prisma.registration.findUniqueOrThrow({ where: { id: reg.id } })
     if (reasons.length) await this.notifyJap(event, players, reasons)
     const manageUrl = `${this.appUrl}/inscription/gerer/${manageToken}`
@@ -193,11 +198,17 @@ export class RegistrationService {
           status: saved.status,
           waitlistRank: saved.waitlistRank,
           url: manageUrl,
+          payBefore,
         }),
       )
       // L'inscription est faite : un e-mail perdu ne doit pas la faire échouer (le lien est aussi affiché)
       .catch((error) => this.logger.error('E-mail de confirmation non envoyé', error))
-    return { status: saved.status, waitlistRank: saved.waitlistRank, manageUrl }
+    return {
+      status: saved.status,
+      waitlistRank: saved.waitlistRank,
+      manageUrl,
+      paymentDue: !!payBefore,
+    }
   }
 
   /** Prévient les JAP du tournoi qu'une inscription attend leur validation. */
@@ -229,6 +240,7 @@ export class RegistrationService {
 
   async managed(token: string) {
     const reg = await this.byToken(token)
+    const paid = reg.payments.some((p) => p.status === 'SUCCEEDED')
     return {
       tournament: reg.event.tournament.name,
       code: reg.event.tournament.code,
@@ -244,6 +256,11 @@ export class RegistrationService {
       phone: reg.contactPhone,
       availability: reg.availability,
       offerExpiresAt: reg.offerExpiresAt?.toISOString() ?? null,
+      amountDueCents:
+        reg.offerExpiresAt && !paid && isPayable(reg.event, reg.event.tournament.club)
+          ? amountDue(reg.event, reg.event.tournament.club, loadEnv().PLATFORM_FEE_CENTS)
+          : null,
+      paid,
       canChange: reg.status !== 'WITHDRAWN' && canEditEvents(reg.event.tournament.status),
     }
   }
@@ -274,6 +291,8 @@ export class RegistrationService {
   /** La paire confirme la place offerte depuis la liste d'attente (PJA-55). */
   async confirm(token: string) {
     const reg = await this.changeable(token)
+    if (isPayable(reg.event, reg.event.tournament.club))
+      throw conflict('PAYMENT_REQUIRED', 'La place se confirme en réglant l’inscription')
     if (reg.status === 'CONFIRMED' && reg.offerExpiresAt) {
       await this.prisma.registration.update({
         where: { id: reg.id },
@@ -292,7 +311,8 @@ export class RegistrationService {
       ? await this.prisma.registration.findUnique({
           where: { manageToken: parsed.data },
           include: {
-            event: { include: { tournament: true } },
+            event: { include: { tournament: { include: { club: true } } } },
+            payments: { select: { status: true } },
             team: {
               include: { members: { include: { player: true }, orderBy: { position: 'asc' } } },
             },

@@ -1,8 +1,8 @@
 import { Button, Choices, colors, Field, fonts, rules, Status } from '@padelja/design-system'
-import type { ClubRole, Court, Invitation, Member, MyClub } from '@padelja/shared'
+import type { ClubPayments, ClubRole, Court, Invitation, Member, MyClub } from '@padelja/shared'
 import { router } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { api, errorMessage } from '@/lib/api'
 import { CURRENT_CLUB, storage } from '@/lib/storage'
@@ -31,6 +31,7 @@ export default function ClubScreen() {
   const [role, setRole] = useState<ClubRole>('ASSISTANT')
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
+  const [payments, setPayments] = useState<ClubPayments | null>(null)
 
   const club = clubs?.find((c) => c.id === clubId)
   const isAdmin = club?.roles.includes('ADMIN') ?? false
@@ -53,6 +54,8 @@ export default function ClubScreen() {
       api.GET('/clubs/{clubId}/courts', { params }),
       api.GET('/clubs/{clubId}/members', { params }),
     ])
+    if (club.roles.some((r) => r !== 'ASSISTANT'))
+      setPayments((await api.GET('/clubs/{clubId}/payments', { params })).data ?? null)
     setCourts(c.data ?? [])
     setMembers(m.data ?? [])
     const canInvite = club.roles.some((r) => r !== 'ASSISTANT')
@@ -157,6 +160,56 @@ export default function ClubScreen() {
             {[club.address, club.city].filter(Boolean).join(', ')}
             {club.openingHours ? `\n${club.openingHours}` : ''}
           </Text>
+        ) : null}
+
+        {payments ? (
+          <>
+            <Text style={styles.section}>PAIEMENT EN LIGNE</Text>
+            <Text style={styles.meta}>
+              {!payments.available
+                ? 'Paiement en ligne pas encore ouvert sur Padel JA.'
+                : payments.chargesEnabled
+                  ? 'Compte Stripe actif : les inscriptions aux épreuves payantes se règlent en ligne et arrivent sur le compte du club.'
+                  : payments.connected
+                    ? 'Compte Stripe à compléter avant de recevoir des paiements.'
+                    : 'Connecte le compte Stripe du club pour encaisser les inscriptions en ligne.'}
+            </Text>
+            {isAdmin && payments.available ? (
+              <>
+                {!payments.chargesEnabled ? (
+                  <Button
+                    label={payments.connected ? 'Compléter le compte Stripe' : 'Connecter Stripe'}
+                    onPress={async () => {
+                      const res = await api.POST('/clubs/{clubId}/payments/onboarding', {
+                        params: { path: { clubId: clubId ?? '' } },
+                      })
+                      if (res.data) Linking.openURL(res.data.url)
+                      else setError(errorMessage(res.error))
+                    }}
+                  />
+                ) : null}
+                <Text style={styles.meta}>
+                  Frais de service Padel JA :{' '}
+                  {(payments.feeCents / 100).toFixed(2).replace('.', ',')} € par paire
+                </Text>
+                <Choices
+                  options={[
+                    { value: 'player', label: 'Payés par le joueur' },
+                    { value: 'club', label: 'Absorbés par le club' },
+                  ]}
+                  value={payments.feePaidByPlayer ? 'player' : 'club'}
+                  onChange={async (v) => {
+                    const res = await api.PUT('/clubs/{clubId}/payments/fees', {
+                      params: { path: { clubId: clubId ?? '' } },
+                      body: { feePaidByPlayer: v === 'player' },
+                    })
+                    if (res.data) setPayments(res.data)
+                    else setError(errorMessage(res.error))
+                  }}
+                />
+              </>
+            ) : null}
+          </>
         ) : null}
 
         <Text style={styles.section}>PISTES</Text>

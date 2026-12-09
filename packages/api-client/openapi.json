@@ -11557,12 +11557,16 @@
                     },
                     "manageUrl": {
                       "type": "string"
+                    },
+                    "paymentDue": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
                     "status",
                     "waitlistRank",
-                    "manageUrl"
+                    "manageUrl",
+                    "paymentDue"
                   ]
                 }
               }
@@ -11659,6 +11663,15 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "amountDueCents": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "paid": {
+                      "type": "boolean"
+                    },
                     "canChange": {
                       "type": "boolean"
                     }
@@ -11674,6 +11687,8 @@
                     "phone",
                     "availability",
                     "offerExpiresAt",
+                    "amountDueCents",
+                    "paid",
                     "canChange"
                   ]
                 }
@@ -11800,6 +11815,15 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "amountDueCents": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "paid": {
+                      "type": "boolean"
+                    },
                     "canChange": {
                       "type": "boolean"
                     }
@@ -11815,6 +11839,8 @@
                     "phone",
                     "availability",
                     "offerExpiresAt",
+                    "amountDueCents",
+                    "paid",
                     "canChange"
                   ]
                 }
@@ -11912,6 +11938,15 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "amountDueCents": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "paid": {
+                      "type": "boolean"
+                    },
                     "canChange": {
                       "type": "boolean"
                     }
@@ -11927,6 +11962,8 @@
                     "phone",
                     "availability",
                     "offerExpiresAt",
+                    "amountDueCents",
+                    "paid",
                     "canChange"
                   ]
                 }
@@ -12024,6 +12061,15 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "amountDueCents": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "paid": {
+                      "type": "boolean"
+                    },
                     "canChange": {
                       "type": "boolean"
                     }
@@ -12039,6 +12085,8 @@
                     "phone",
                     "availability",
                     "offerExpiresAt",
+                    "amountDueCents",
+                    "paid",
                     "canChange"
                   ]
                 }
@@ -12048,6 +12096,235 @@
         },
         "tags": [
           "public"
+        ]
+      }
+    },
+    "/clubs/{clubId}/payments": {
+      "get": {
+        "operationId": "PaymentsController_status",
+        "parameters": [
+          {
+            "name": "clubId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "available": {
+                      "type": "boolean"
+                    },
+                    "connected": {
+                      "type": "boolean"
+                    },
+                    "chargesEnabled": {
+                      "type": "boolean"
+                    },
+                    "feePaidByPlayer": {
+                      "type": "boolean"
+                    },
+                    "feeCents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "available",
+                    "connected",
+                    "chargesEnabled",
+                    "feePaidByPlayer",
+                    "feeCents"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "payments"
+        ]
+      }
+    },
+    "/clubs/{clubId}/payments/onboarding": {
+      "post": {
+        "operationId": "PaymentsController_onboarding",
+        "parameters": [
+          {
+            "name": "clubId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "url"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "payments"
+        ]
+      }
+    },
+    "/clubs/{clubId}/payments/fees": {
+      "put": {
+        "operationId": "PaymentsController_fees",
+        "parameters": [
+          {
+            "name": "clubId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "feePaidByPlayer": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "feePaidByPlayer"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "available": {
+                      "type": "boolean"
+                    },
+                    "connected": {
+                      "type": "boolean"
+                    },
+                    "chargesEnabled": {
+                      "type": "boolean"
+                    },
+                    "feePaidByPlayer": {
+                      "type": "boolean"
+                    },
+                    "feeCents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "available",
+                    "connected",
+                    "chargesEnabled",
+                    "feePaidByPlayer",
+                    "feeCents"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "payments"
+        ]
+      }
+    },
+    "/public/registrations/{token}/checkout": {
+      "post": {
+        "operationId": "PaymentsController_checkout",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "url"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "payments"
+        ]
+      }
+    },
+    "/stripe/webhook": {
+      "post": {
+        "operationId": "PaymentsController_webhook",
+        "parameters": [
+          {
+            "name": "stripe-signature",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "payments"
         ]
       }
     }

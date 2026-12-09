@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { api, errorMessage } from '@/lib/api'
+import { payOnline } from '@/lib/payments'
 
 const STATUS: Record<string, string> = {
   CONFIRMED: 'Inscrite',
@@ -17,7 +18,7 @@ const STATUS: Record<string, string> = {
 
 /** Lien de gestion d'une inscription en ligne (PJA-53) : voir, modifier le contact, se désister, sans compte. */
 export default function GererInscription() {
-  const { token } = useLocalSearchParams<{ token: string }>()
+  const { token, paiement } = useLocalSearchParams<{ token: string; paiement?: string }>()
   const [r, setR] = useState<ManagedRegistration | null>(null)
   const [form, setForm] = useState({ email: '', phone: '', availability: '' })
   const [confirm, setConfirm] = useState(false)
@@ -92,7 +93,27 @@ export default function GererInscription() {
               </Text>
             ))}
             {message ? <Text style={styles.ok}>{message}</Text> : null}
-            {r.offerExpiresAt ? (
+            {r.paid ? (
+              <Text style={styles.ok}>Inscription payée</Text>
+            ) : paiement === 'ok' ? (
+              <Text style={styles.ok}>Paiement reçu : la confirmation arrive par e-mail.</Text>
+            ) : null}
+            {r.amountDueCents && r.offerExpiresAt ? (
+              <View style={styles.block}>
+                <Text style={styles.ok}>
+                  Place réservée : règle l’inscription avant le{' '}
+                  {new Date(r.offerExpiresAt).toLocaleString('fr-FR', {
+                    dateStyle: 'full',
+                    timeStyle: 'short',
+                  })}
+                  , sinon elle passe à la paire suivante.
+                </Text>
+                <Button
+                  label={`Payer ${(r.amountDueCents / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })}`}
+                  onPress={() => payOnline(token, setError)}
+                />
+              </View>
+            ) : r.offerExpiresAt ? (
               <View style={styles.block}>
                 <Text style={styles.ok}>
                   Une place s’est libérée : confirme-la avant le{' '}

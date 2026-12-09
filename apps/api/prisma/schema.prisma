@@ -123,6 +123,11 @@ model Club {
   dpaVersion      String
   dpaAcceptedAt   DateTime
   dpaAcceptedById String?
+  /// Stripe Connect (PJA-56) : compte Standard du club, marchand des inscriptions.
+  stripeAccountId      String?  @unique
+  stripeChargesEnabled Boolean  @default(false)
+  /// Frais de service Padel JA payés par le joueur (en plus du prix) ou absorbés par le club.
+  feePaidByPlayer      Boolean  @default(true)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
@@ -611,6 +616,8 @@ model Payment {
   method                PaymentMethod
   status                PaymentStatus @default(PENDING)
   stripePaymentIntentId String?       @unique
+  /// Session Stripe Checkout : rend le webhook rejoué idempotent (PJA-56).
+  stripeCheckoutSessionId String?     @unique
   refundedCents         Int           @default(0)
   createdAt             DateTime      @default(now())
   updatedAt             DateTime      @updatedAt
