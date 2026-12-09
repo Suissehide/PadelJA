@@ -1,32 +1,24 @@
 import { colors, fonts, rules } from '@padelja/design-system'
-import type { PublicLive } from '@padelja/shared'
+import type { MessageKey, PublicLive } from '@padelja/shared'
 import { Link, useLocalSearchParams } from 'expo-router'
 import Head from 'expo-router/head'
 import { useCallback, useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { ClubBrandBar, PoweredBy } from '@/components/ClubBrand'
+import { LanguagePicker } from '@/components/LanguagePicker'
 import { PhotoGallery } from '@/components/PhotoGallery'
 import { ShareButton } from '@/components/ShareButton'
 import { api, errorMessage } from '@/lib/api'
 import { API_URL } from '@/lib/auth'
+import { useT } from '@/lib/i18n'
 import { useLive } from '@/lib/live'
 
-const TABS = ['Ordre de jeu', 'Tableaux', 'Poules', 'Photos'] as const
-const STATUS: Record<string, string> = {
-  IN_PROGRESS: 'EN COURS',
-  FINISHED: 'TERMINÉ',
-  WALKOVER: 'W.O.',
+const TABS = ['schedule', 'draws', 'pools', 'photos'] as const
+const STATUS: Record<string, MessageKey> = {
+  IN_PROGRESS: 'public.status.inProgress',
+  FINISHED: 'public.status.finished',
 }
-const hour = (iso: string | null) =>
-  iso
-    ? new Date(iso).toLocaleString('fr-FR', {
-        weekday: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-        timeZone: 'Europe/Paris',
-      })
-    : 'horaire à venir'
 const score = (s: { a: number; b: number }[] | null) =>
   s ? s.map((x) => `${x.a}-${x.b}`).join(' ') : ''
 
@@ -34,8 +26,13 @@ const score = (s: { a: number; b: number }[] | null) =>
 export default function PublicTournamentScreen() {
   const { code } = useLocalSearchParams<{ code: string }>()
   const [view, setView] = useState<PublicLive | null>(null)
-  const [tab, setTab] = useState<(typeof TABS)[number]>('Ordre de jeu')
+  const [tab, setTab] = useState<(typeof TABS)[number]>('schedule')
   const [error, setError] = useState<string | null>(null)
+  const tr = useT()
+  const hour = (iso: string | null) =>
+    iso
+      ? tr.date(iso, { weekday: 'short', hour: '2-digit', minute: '2-digit' })
+      : tr('public.timeTbd')
 
   const load = useCallback(async () => {
     const res = await api.GET('/public/tournaments/{code}/live', {
@@ -62,7 +59,11 @@ export default function PublicTournamentScreen() {
           <meta property="og:title" content={t.name} />
           <meta
             property="og:description"
-            content={`${t.clubName}, du ${t.startsOn} au ${t.endsOn} : ordre de jeu et résultats en direct`}
+            content={tr('public.ogDescription', {
+              club: t.clubName,
+              from: t.startsOn,
+              to: t.endsOn,
+            })}
           />
           <meta
             property="og:image"
@@ -75,15 +76,22 @@ export default function PublicTournamentScreen() {
         <ClubBrandBar brand={view?.brand} />
         <View style={styles.header}>
           <Text style={styles.kicker}>
-            {t ? `${t.clubName} · DU ${t.startsOn} AU ${t.endsOn} · CODE ${t.code}` : 'PADEL JA'}
+            {t
+              ? tr('public.kicker', {
+                  club: t.clubName,
+                  from: t.startsOn,
+                  to: t.endsOn,
+                  code: t.code,
+                }).toUpperCase()
+              : 'PADEL JA'}
           </Text>
-          <Text style={styles.title}>{t?.name ?? (error ? 'Tournoi introuvable' : '…')}</Text>
+          <Text style={styles.title}>{t?.name ?? (error ? tr('public.notFound') : '…')}</Text>
           {t?.status === 'REGISTRATION_OPEN' ? (
             <Link
               href={{ pathname: '/inscription/[code]', params: { code: t.code } }}
               style={styles.register}
             >
-              S’inscrire en ligne →
+              {tr('public.register')}
             </Link>
           ) : null}
           {t?.status === 'FINISHED' || t?.status === 'EXPORTED' ? (
@@ -91,7 +99,7 @@ export default function PublicTournamentScreen() {
               href={{ pathname: '/podium/[code]', params: { code: t.code } }}
               style={styles.register}
             >
-              Podium à partager →
+              {tr('public.podium')}
             </Link>
           ) : null}
         </View>
@@ -105,44 +113,50 @@ export default function PublicTournamentScreen() {
               accessibilityState={{ selected: tab === x }}
               style={[styles.tab, tab === x && styles.tabOn]}
             >
-              <Text style={[styles.tabText, tab === x && styles.tabTextOn]}>{x}</Text>
+              <Text style={[styles.tabText, tab === x && styles.tabTextOn]}>
+                {tr(`public.tab.${x}`)}
+              </Text>
             </Pressable>
           ))}
         </View>
 
-        {view && tab !== 'Photos' ? (
+        {view && tab !== 'photos' ? (
           <ShareButton
             code={view.tournament.code}
-            kind={tab === 'Ordre de jeu' ? 'schedule' : tab === 'Tableaux' ? 'draw' : 'pools'}
+            kind={tab === 'schedule' ? 'schedule' : tab === 'draws' ? 'draw' : 'pools'}
             eventId={
-              tab === 'Ordre de jeu'
+              tab === 'schedule'
                 ? undefined
-                : view.events.find((e) => (tab === 'Tableaux' ? e.draw : e.pools))?.id
+                : view.events.find((e) => (tab === 'draws' ? e.draw : e.pools))?.id
             }
           />
         ) : null}
-        {tab === 'Ordre de jeu'
+        {tab === 'schedule'
           ? view?.matches.map((m) => (
               <View key={m.id} style={styles.row}>
                 <Text style={styles.time}>{hour(m.scheduledAt)}</Text>
                 <View style={styles.grow}>
                   <Text style={styles.label}>
-                    {m.teamA ?? 'à venir'} — {m.teamB ?? 'à venir'}
+                    {m.teamA ?? tr('public.teamTbd')} — {m.teamB ?? tr('public.teamTbd')}
                   </Text>
                   <Text style={styles.meta}>
-                    {m.court ?? 'piste à définir'} · {m.eventLabel} · {m.label}
+                    {m.court ?? tr('public.courtTbd')} · {m.eventLabel} · {m.label}
                   </Text>
                 </View>
-                {STATUS[m.status] ? <Text style={styles.badge}>{STATUS[m.status]}</Text> : null}
+                {m.status === 'WALKOVER' ? (
+                  <Text style={styles.badge}>W.O.</Text>
+                ) : STATUS[m.status] ? (
+                  <Text style={styles.badge}>{tr(STATUS[m.status] as MessageKey)}</Text>
+                ) : null}
               </View>
             ))
           : null}
 
-        {tab === 'Tableaux'
+        {tab === 'draws'
           ? view?.events.map((e) => (
               <View key={e.id} style={styles.block}>
                 <Text style={styles.section}>{e.label}</Text>
-                {!e.draw ? <Text style={styles.meta}>Tableau pas encore publié</Text> : null}
+                {!e.draw ? <Text style={styles.meta}>{tr('public.drawNotPublished')}</Text> : null}
                 {e.draw?.matches.map((m) => (
                   <View key={m.id} style={styles.row}>
                     <View style={styles.grow}>
@@ -162,7 +176,7 @@ export default function PublicTournamentScreen() {
                     </View>
                     <Text style={styles.score}>
                       {m.walkover ? 'W.O.' : score(m.score)}
-                      {m.status === 'IN_PROGRESS' ? 'EN COURS' : ''}
+                      {m.status === 'IN_PROGRESS' ? tr('public.status.inProgress') : ''}
                     </Text>
                   </View>
                 ))}
@@ -170,21 +184,25 @@ export default function PublicTournamentScreen() {
             ))
           : null}
 
-        {tab === 'Poules'
+        {tab === 'pools'
           ? view?.events.map((e) =>
               e.pools?.pools.map((p) => {
                 const name = new Map(p.teams.map((x) => [x.teamId, x.label]))
                 return (
                   <View key={`${e.id}${p.name}`} style={styles.block}>
                     <Text style={styles.section}>
-                      {e.label} · Poule {p.name}
+                      {tr('public.pool', { event: e.label, name: p.name })}
                     </Text>
                     {p.standings.map((s) => (
                       <View key={s.teamId} style={styles.row}>
                         <Text style={styles.time}>{s.rank}</Text>
                         <Text style={[styles.label, styles.grow]}>{name.get(s.teamId)}</Text>
                         <Text style={styles.score}>
-                          {s.points} pts · {s.won}/{s.played}
+                          {tr('public.poolPoints', {
+                            points: s.points,
+                            won: s.won,
+                            played: s.played,
+                          })}
                         </Text>
                       </View>
                     ))}
@@ -201,11 +219,12 @@ export default function PublicTournamentScreen() {
               }),
             )
           : null}
-        {tab === 'Poules' && view && !view.events.some((e) => e.pools) ? (
-          <Text style={styles.meta}>Pas de poules dans ce tournoi</Text>
+        {tab === 'pools' && view && !view.events.some((e) => e.pools) ? (
+          <Text style={styles.meta}>{tr('public.noPools')}</Text>
         ) : null}
-        {tab === 'Photos' && t ? <PhotoGallery code={t.code} tournamentId={t.id} /> : null}
+        {tab === 'photos' && t ? <PhotoGallery code={t.code} tournamentId={t.id} /> : null}
         <PoweredBy brand={view?.brand} />
+        <LanguagePicker />
       </ScrollView>
     </SafeAreaView>
   )

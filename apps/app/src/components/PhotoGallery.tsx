@@ -4,11 +4,13 @@ import { useCallback, useEffect, useState } from 'react'
 import { Image, Platform, StyleSheet, Text, View } from 'react-native'
 import { api } from '@/lib/api'
 import { API_URL } from '@/lib/auth'
+import { useT } from '@/lib/i18n'
 import { useLive } from '@/lib/live'
 
 /** Galerie publique du tournoi (PJA-100), rechargée à chaque photo ajoutée ou retirée. */
 export function PhotoGallery({ code, tournamentId }: { code: string; tournamentId?: string }) {
   const [list, setList] = useState<Photo[]>([])
+  const t = useT()
   const load = useCallback(() => {
     api
       .GET('/public/tournaments/{code}/photos', { params: { path: { code } } })
@@ -18,15 +20,13 @@ export function PhotoGallery({ code, tournamentId }: { code: string; tournamentI
   useLive(tournamentId, 'public', load)
 
   async function removal(id: string) {
-    const ok =
-      Platform.OS !== 'web' ||
-      window.confirm('Vous figurez sur cette photo ? Elle sera retirée tout de suite.')
+    const ok = Platform.OS !== 'web' || window.confirm(t('photos.removalConfirm'))
     if (!ok) return
     await api.POST('/public/photos/{id}/removal', { params: { path: { id } } })
     load()
   }
 
-  if (!list.length) return <Text style={styles.note}>Pas encore de photo.</Text>
+  if (!list.length) return <Text style={styles.note}>{t('photos.none')}</Text>
   return (
     <View style={styles.grid}>
       {list.map((p) => (
@@ -34,11 +34,11 @@ export function PhotoGallery({ code, tournamentId }: { code: string; tournamentI
           <Image
             source={{ uri: `${API_URL}${p.path}` }}
             style={[styles.img, { aspectRatio: p.width / p.height }]}
-            accessibilityLabel={p.caption || 'Photo du tournoi'}
+            accessibilityLabel={p.caption || t('photos.alt')}
           />
           {p.caption ? <Text style={styles.caption}>{p.caption}</Text> : null}
           <Text style={styles.note} onPress={() => removal(p.id)}>
-            Vous êtes sur la photo ? Demander le retrait
+            {t('photos.removal')}
           </Text>
         </View>
       ))}

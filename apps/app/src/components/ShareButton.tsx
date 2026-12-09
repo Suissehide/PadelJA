@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Linking, Platform, Share, StyleSheet, Text, View } from 'react-native'
 import { api, errorMessage } from '@/lib/api'
 import { API_URL } from '@/lib/auth'
+import { useT } from '@/lib/i18n'
 import { openWhatsApp } from '@/lib/whatsapp'
 
 /**
@@ -16,7 +17,7 @@ export function ShareButton({
   kind,
   eventId,
   matchId,
-  label = 'Partager',
+  label,
 }: {
   code?: string
   tournamentId?: string
@@ -25,6 +26,7 @@ export function ShareButton({
   matchId?: string
   label?: string
 }) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const [note, setNote] = useState<string | null>(null)
 
@@ -51,20 +53,23 @@ export function ShareButton({
     if (typeof navigator.share === 'function')
       return navigator.share({ text: s.text }).catch(() => {})
     await navigator.clipboard.writeText(s.text)
-    setNote('Texte copié')
+    setNote(t('common.copied'))
   }
 
-  if (!open) return <Button label={label} variant="contour" onPress={() => setOpen(true)} />
+  if (!open)
+    return (
+      <Button label={label ?? t('common.share')} variant="contour" onPress={() => setOpen(true)} />
+    )
   return (
     <View style={styles.row}>
       <Button label="WhatsApp" onPress={() => run('whatsapp')} />
       <Button
-        label={Platform.OS === 'web' ? 'Partager / copier' : 'Partager…'}
+        label={Platform.OS === 'web' ? t('common.shareCopy') : `${t('common.share')}…`}
         variant="contour"
         onPress={() => run('native')}
       />
-      <Button label="Image" variant="contour" onPress={() => run('image')} />
-      <Button label="Fermer" variant="discret" onPress={() => setOpen(false)} />
+      <Button label={t('common.image')} variant="contour" onPress={() => run('image')} />
+      <Button label={t('common.close')} variant="discret" onPress={() => setOpen(false)} />
       {note ? <Text>{note}</Text> : null}
     </View>
   )

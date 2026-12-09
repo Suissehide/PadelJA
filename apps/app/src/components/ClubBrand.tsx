@@ -1,6 +1,7 @@
 import { clubPalette, colors, fonts } from '@padelja/design-system'
 import type { PublicBrand } from '@padelja/shared'
 import { Image, Linking, StyleSheet, Text, View } from 'react-native'
+import { useT } from '@/lib/i18n'
 
 /** Bandeau aux couleurs du club Club Pro (PJA-99) ; couleur ajustée pour garder le contraste AA. */
 export function ClubBrandBar({ brand }: { brand?: PublicBrand | null }) {
@@ -22,10 +23,11 @@ export function ClubBrandBar({ brand }: { brand?: PublicBrand | null }) {
 
 /** Mention « Propulsé par Padel JA », masquable en Club Pro. */
 export function PoweredBy({ brand }: { brand?: PublicBrand | null }) {
+  const t = useT()
   if (brand && !brand.poweredBy) return null
   return (
     <Text style={styles.powered} onPress={() => Linking.openURL('https://padelja.fr')}>
-      Propulsé par Padel JA
+      {t('common.poweredBy')}
     </Text>
   )
 }
