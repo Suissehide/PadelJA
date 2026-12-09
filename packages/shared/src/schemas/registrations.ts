@@ -54,6 +54,9 @@ export const registrationDetailSchema = z.object({
   /** Rang d'entrée 1 à N par poids (tableau final) ; les premiers sont têtes de série. */
   seed: z.number().int().nullable(),
   source: dataSourceSchema,
+  teamId: z.string(),
+  /** Forfait déclaré le jour J (W.O. sur la suite de l'épreuve). */
+  forfeited: z.boolean(),
   players: z.array(registrationPlayerSchema),
 })
 

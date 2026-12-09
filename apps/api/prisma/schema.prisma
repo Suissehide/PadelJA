@@ -389,25 +389,29 @@ enum RegistrationStatus {
 }
 
 model Registration {
-  id             String             @id @default(cuid())
-  eventId        String
-  event          Event              @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  teamId         String
-  team           Team               @relation(fields: [teamId], references: [id], onDelete: Restrict)
-  status         RegistrationStatus @default(CONFIRMED)
+  id               String             @id @default(cuid())
+  eventId          String
+  event            Event              @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  teamId           String
+  team             Team               @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  status           RegistrationStatus @default(CONFIRMED)
   /// Poids de la paire (somme des classements) au moment du calcul.
-  weight         Int?
-  seed           Int?
+  weight           Int?
+  seed             Int?
+  /// Forfait déclaré le jour J : W.O. sur tous ses matchs suivants (annulables un par un).
+  forfeitedAt      DateTime?
+  forfeitJustified Boolean?
+  forfeitReason    String?
   /// Numéro de wild card (WC1, WC2…).
-  wildcardNumber Int?
-  waitlistRank   Int?
+  wildcardNumber   Int?
+  waitlistRank     Int?
   /// Montant restant à payer sur place, en centimes.
-  balanceCents   Int                @default(0)
-  checkedInAt    DateTime?
-  source         DataSource         @default(MANUAL)
-  fetchedAt      DateTime           @default(now())
-  createdAt      DateTime           @default(now())
-  updatedAt      DateTime           @updatedAt
+  balanceCents     Int                @default(0)
+  checkedInAt      DateTime?
+  source           DataSource         @default(MANUAL)
+  fetchedAt        DateTime           @default(now())
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
 
   payments Payment[]
 

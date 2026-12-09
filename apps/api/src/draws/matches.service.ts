@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import {
   ConflictException,
   Injectable,
@@ -5,13 +6,22 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common'
 import { type MatchFormatCode, validateScore } from '@padelja/fft-rules'
-import type { setMatchScoreSchema } from '@padelja/shared'
+import type {
+  forfeitSchema,
+  matchOperationSchema,
+  setMatchScoreSchema,
+  walkoverSchema,
+} from '@padelja/shared'
 import type { z } from 'zod'
 import type { Prisma } from '../generated/prisma/client'
 import { PrismaService } from '../prisma/prisma.service'
 import { BracketsService } from './brackets.service'
 
-/** Score final d'un match (poule ou tableau) : contrôle FFT, journal, concurrence, progression. */
+type Operation = z.infer<typeof matchOperationSchema>
+type Found = Awaited<ReturnType<MatchesService['find']>>
+const OPEN = ['PENDING', 'READY', 'CALLED', 'IN_PROGRESS'] as const
+
+/** Résultat d'un match (poule ou tableau) : score, W.O., abandon, non disputé, annulation, forfait. */
 @Injectable()
 export class MatchesService {
   constructor(
@@ -28,63 +38,218 @@ export class MatchesService {
     return match
   }
 
-  async setScore(
+  /**
+   * Écrit le résultat en une transaction : contrôle de version, journal avant / après, puis
+   * progression du tableau. Un rejeu de la même opération renvoie l'état actuel.
+   */
+  private async apply(
     tournamentId: string,
     matchId: string,
     userId: string,
-    input: z.infer<typeof setMatchScoreSchema>,
+    op: Operation,
+    type: string | ((m: Found) => string),
+    data: (m: Found) => Prisma.MatchUpdateManyMutationInput,
+    needsTeams = true,
   ) {
     const match = await this.find(tournamentId, matchId)
-    const replay = await this.prisma.matchEvent.findUnique({
-      where: { operationId: input.operationId },
-    })
-    if (replay) return this.dto(await this.find(tournamentId, matchId))
-    if (input.version !== match.version)
-      throw new ConflictException({
+    if (await this.prisma.matchEvent.findUnique({ where: { operationId: op.operationId } }))
+      return this.dto(match)
+    const conflict = () =>
+      new ConflictException({
         code: 'VERSION_CONFLICT',
         message: 'Le match a été modifié entre-temps : recharge-le',
       })
-    if (!match.teamAId || !match.teamBId)
+    if (op.version !== match.version) throw conflict()
+    if (needsTeams && (!match.teamAId || !match.teamBId))
       throw new ConflictException({
         code: 'NOT_READY',
         message: 'Les deux paires ne sont pas encore connues',
       })
-    const check = validateScore(match.stage.event.matchFormat as MatchFormatCode, input.score)
-    if (!check.ok)
-      throw new UnprocessableEntityException({ code: 'INVALID_SCORE', message: check.error })
-    const winnerId = check.winner === 'a' ? match.teamAId : match.teamBId
-    const correction = match.status === 'FINISHED'
+    const update = data(match)
     await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.match.updateMany({
         where: { id: matchId, version: match.version },
-        data: {
-          score: input.score as Prisma.InputJsonValue,
-          winnerId,
-          status: 'FINISHED',
-          finishedAt: correction ? match.finishedAt : new Date(),
-          version: { increment: 1 },
-        },
+        data: { ...update, version: { increment: 1 } },
       })
-      if (!count)
-        throw new ConflictException({
-          code: 'VERSION_CONFLICT',
-          message: 'Le match a été modifié entre-temps : recharge-le',
-        })
+      if (!count) throw conflict()
       await tx.matchEvent.create({
         data: {
-          operationId: input.operationId,
+          operationId: op.operationId,
           matchId,
           userId,
-          type: correction ? 'SCORE_CORRECTED' : 'SCORE',
+          type: typeof type === 'string' ? type : type(match),
           payload: {
-            before: { score: match.score, winnerId: match.winnerId, status: match.status },
-            after: { score: input.score, winnerId, status: 'FINISHED' },
+            before: {
+              score: match.score,
+              winnerId: match.winnerId,
+              status: match.status,
+              walkover: match.walkoverReason,
+            },
+            after: update,
           } as Prisma.InputJsonValue,
         },
       })
       if (match.stage.type !== 'POOL') await this.brackets.propagate(tx, match.stageId)
     })
     return this.dto(await this.find(tournamentId, matchId))
+  }
+
+  setScore(
+    tournamentId: string,
+    matchId: string,
+    userId: string,
+    input: z.infer<typeof setMatchScoreSchema>,
+  ) {
+    return this.apply(tournamentId, matchId, userId, input, 'SCORE', (m) => {
+      const check = validateScore(m.stage.event.matchFormat as MatchFormatCode, input.score)
+      if (!check.ok)
+        throw new UnprocessableEntityException({ code: 'INVALID_SCORE', message: check.error })
+      const correction = m.status === 'FINISHED'
+      return {
+        score: input.score as Prisma.InputJsonValue,
+        winnerId: check.winner === 'a' ? m.teamAId : m.teamBId,
+        status: 'FINISHED',
+        walkoverReason: null,
+        finishedAt: correction ? m.finishedAt : new Date(),
+      }
+    })
+  }
+
+  /** W.O., abandon (score partiel conservé) ou disqualification, avec motif pour le rapport du JA. */
+  walkover(
+    tournamentId: string,
+    matchId: string,
+    userId: string,
+    input: z.infer<typeof walkoverSchema>,
+  ) {
+    return this.apply(tournamentId, matchId, userId, input, input.kind, (m) => ({
+      status: 'WALKOVER',
+      winnerId: input.winner === 'a' ? m.teamAId : m.teamBId,
+      score:
+        input.kind === 'RETIREMENT' && input.partialScore
+          ? (input.partialScore as Prisma.InputJsonValue)
+          : undefined,
+      walkoverReason: JSON.stringify({
+        kind: input.kind,
+        justified: input.justified,
+        reason: input.reason,
+      }),
+      finishedAt: new Date(),
+    }))
+  }
+
+  /** Match non disputé (météo, incident) : les deux paires prennent le rang le moins favorable. */
+  notPlayed(tournamentId: string, matchId: string, userId: string, op: Operation) {
+    return this.apply(tournamentId, matchId, userId, op, 'NOT_PLAYED', () => ({
+      status: 'NOT_PLAYED',
+      winnerId: null,
+      score: undefined,
+      walkoverReason: null,
+    }))
+  }
+
+  /** Annule le résultat (score, W.O., non disputé) : le match redevient à jouer. */
+  reset(tournamentId: string, matchId: string, userId: string, op: Operation) {
+    return this.apply(
+      tournamentId,
+      matchId,
+      userId,
+      op,
+      (m) => (m.status === 'WALKOVER' ? 'WALKOVER_CANCELLED' : 'RESET'),
+      () => ({
+        status: 'READY',
+        winnerId: null,
+        score: undefined,
+        walkoverReason: null,
+        finishedAt: null,
+      }),
+      false,
+    )
+  }
+
+  /**
+   * Forfait d'une paire pour la suite de l'épreuve : W.O. sur tous ses matchs de poule non joués,
+   * puis en cascade dans le tableau dès qu'elle y est placée (chaque W.O. reste annulable).
+   */
+  async forfeit(
+    tournamentId: string,
+    eventId: string,
+    userId: string,
+    input: z.infer<typeof forfeitSchema>,
+  ) {
+    const reg = await this.prisma.registration.findFirst({
+      where: { eventId, teamId: input.teamId, event: { tournamentId } },
+    })
+    if (!reg)
+      throw new NotFoundException({
+        code: 'NOT_FOUND',
+        message: 'Paire introuvable dans cette épreuve',
+      })
+    const count = () =>
+      this.prisma.match.count({
+        where: {
+          stage: { eventId },
+          status: 'WALKOVER',
+          OR: [{ teamAId: input.teamId }, { teamBId: input.teamId }],
+        },
+      })
+    const before = await count()
+    await this.prisma.$transaction(async (tx) => {
+      await tx.registration.update({
+        where: { id: reg.id },
+        data: {
+          forfeitedAt: new Date(),
+          forfeitJustified: input.justified,
+          forfeitReason: input.reason ?? null,
+        },
+      })
+      const reason = JSON.stringify({
+        kind: 'WALKOVER',
+        justified: input.justified,
+        reason: input.reason,
+        auto: true,
+      })
+      const poolMatches = await tx.match.findMany({
+        where: {
+          stage: { eventId, type: 'POOL' },
+          status: { in: [...OPEN] },
+          OR: [{ teamAId: input.teamId }, { teamBId: input.teamId }],
+        },
+      })
+      const forfeited = new Set(
+        (await tx.registration.findMany({ where: { eventId, forfeitedAt: { not: null } } })).map(
+          (r) => r.teamId,
+        ),
+      )
+      for (const m of poolMatches) {
+        const other = m.teamAId === input.teamId ? m.teamBId : m.teamAId
+        const both = !!other && forfeited.has(other)
+        await tx.match.update({
+          where: { id: m.id },
+          data: {
+            status: both ? 'NOT_PLAYED' : 'WALKOVER',
+            winnerId: both ? null : other,
+            walkoverReason: both ? null : reason,
+            version: { increment: 1 },
+          },
+        })
+        await tx.matchEvent.create({
+          data: {
+            operationId: randomUUID(),
+            matchId: m.id,
+            userId,
+            type: 'WALKOVER_AUTO',
+            payload: { forfeit: input },
+          },
+        })
+      }
+      for (const stage of await tx.stage.findMany({ where: { eventId, type: { not: 'POOL' } } }))
+        await this.brackets.propagate(tx, stage.id)
+      await tx.tournamentLog.create({
+        data: { tournamentId, userId, action: 'team.forfeited', details: { eventId, ...input } },
+      })
+    })
+    return { walkovers: (await count()) - before }
   }
 
   async events(tournamentId: string, matchId: string) {
@@ -103,7 +268,7 @@ export class MatchesService {
     }))
   }
 
-  private dto(m: Awaited<ReturnType<MatchesService['find']>>) {
+  private dto(m: Found) {
     return {
       id: m.id,
       stageId: m.stageId,

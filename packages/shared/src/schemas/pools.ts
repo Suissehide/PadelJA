@@ -32,6 +32,7 @@ export const poolsViewSchema = z.object({
           status: matchStatusSchema,
           score: matchScoreSchema.nullable(),
           winnerId: z.string().nullable(),
+          walkover: z.string().nullable(),
           version: z.number().int(),
         }),
       ),

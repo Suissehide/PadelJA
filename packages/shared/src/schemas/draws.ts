@@ -25,6 +25,8 @@ export const drawMatchSchema = z.object({
   status: matchStatusSchema,
   score: matchScoreSchema.nullable(),
   winnerId: z.string().nullable(),
+  /** Motif d'un W.O., abandon ou disqualification. */
+  walkover: z.string().nullable(),
   version: z.number().int(),
 })
 
@@ -48,3 +50,31 @@ export const matchEventSchema = z.object({
 
 export type DrawView = z.infer<typeof drawViewSchema>
 export type DrawMatch = z.infer<typeof drawMatchSchema>
+
+const operation = { version: z.number().int().min(0), operationId: z.string().min(8).max(64) }
+
+/** W.O., abandon (score partiel conservé) ou disqualification sur un match. */
+export const walkoverSchema = z.object({
+  ...operation,
+  winner: z.enum(['a', 'b']),
+  kind: z.enum(['WALKOVER', 'RETIREMENT', 'DISQUALIFIED']),
+  justified: z.boolean(),
+  reason: z.string().trim().max(200).optional(),
+  partialScore: matchScoreSchema.optional(),
+})
+/** Match non disputé (météo, incident) ou annulation d'un résultat / W.O. : retour à « à jouer ». */
+export const matchOperationSchema = z.object(operation)
+
+/** Forfait d'une paire pour la suite de l'épreuve. */
+export const forfeitSchema = z.object({
+  teamId: z.string(),
+  justified: z.boolean(),
+  reason: z.string().trim().max(200).optional(),
+})
+export const forfeitResultSchema = z.object({ walkovers: z.number().int() })
+
+export const WALKOVER_KIND_LABEL = {
+  WALKOVER: 'W.O.',
+  RETIREMENT: 'Abandon',
+  DISQUALIFIED: 'Disqualification',
+} as const

@@ -77,6 +77,8 @@ export class RegistrationsService {
         waitlistRank: r.waitlistRank,
         seed: r.seed,
         source: r.source,
+        teamId: r.teamId,
+        forfeited: !!r.forfeitedAt,
         players: r.team.members.map(({ player: p }) => ({
           id: p.id,
           licence: p.licence,

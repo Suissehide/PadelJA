@@ -211,6 +211,16 @@ export default function EventScreen() {
       ),
     )
 
+  async function forfeit(teamId: string, justified: boolean) {
+    const res = await api.POST('/tournaments/{tournamentId}/events/{eventId}/draw/forfeit', {
+      params: { path },
+      body: { teamId, justified },
+    })
+    if (!res.data) return setError(errorMessage(res.error))
+    setError(null)
+    load()
+  }
+
   async function seed() {
     apply(
       await api.POST('/tournaments/{tournamentId}/events/{eventId}/registrations/seeding', {
@@ -341,7 +351,9 @@ export default function EventScreen() {
         {active.map((r) => (
           <View key={r.id}>
             <Pressable accessibilityRole="button" onPress={() => toggle(r)} style={styles.row}>
-              <Text style={[styles.tag, r.status === 'WILDCARD' && styles.tagWc]}>{tag(r)}</Text>
+              <Text style={[styles.tag, r.status === 'WILDCARD' && styles.tagWc]}>
+                {r.forfeited ? 'FORF.' : tag(r)}
+              </Text>
               <View style={styles.grow}>
                 {r.players.map((p) => (
                   <Text key={p.id} style={styles.name}>
@@ -401,6 +413,22 @@ export default function EventScreen() {
                   variant="discret"
                   onPress={() => withdraw(r.id)}
                 />
+                {r.forfeited ? (
+                  <Text style={styles.meta}>Forfait déclaré : W.O. sur la suite de l’épreuve.</Text>
+                ) : (
+                  <View style={styles.inline}>
+                    <Button
+                      label="Forfait justifié"
+                      variant="discret"
+                      onPress={() => forfeit(r.teamId, true)}
+                    />
+                    <Button
+                      label="Forfait non justifié"
+                      variant="discret"
+                      onPress={() => forfeit(r.teamId, false)}
+                    />
+                  </View>
+                )}
               </View>
             ) : null}
           </View>

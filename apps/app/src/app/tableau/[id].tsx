@@ -14,6 +14,13 @@ const FORMATS: { value: Format; label: string }[] = [
   { value: 'TEE', label: 'Entrées échelonnées' },
 ]
 
+function resultLabel(m: DrawMatch) {
+  if (m.status === 'FINISHED') return formatScore(m.score)
+  if (m.status === 'WALKOVER') return `${formatScore(m.score)} ${m.walkover ?? 'W.O.'}`.trim()
+  if (m.status === 'READY') return 'à jouer'
+  return m.status === 'NOT_PLAYED' && m.teamAId && m.teamBId ? 'non disputé' : ''
+}
+
 /** Tableau d'une épreuve : génération, matchs par tour, saisie du score, rangs fixés. */
 export default function DrawScreen() {
   const { id, tournamentId } = useLocalSearchParams<{ id: string; tournamentId: string }>()
@@ -70,7 +77,7 @@ export default function DrawScreen() {
               TOUR {key.split('|')[0]} · {key.split('|')[1]?.toUpperCase()}
             </Text>
             {matches.map((m) => {
-              const playable = !!m.teamAId && !!m.teamBId && m.status !== 'NOT_PLAYED'
+              const playable = !!m.teamAId && !!m.teamBId
               return (
                 <View key={m.id}>
                   <Pressable
@@ -97,13 +104,7 @@ export default function DrawScreen() {
                         {m.teamB ?? (m.status === 'NOT_PLAYED' ? 'Exempt' : '…')}
                       </Text>
                     </View>
-                    <Text style={styles.score}>
-                      {m.status === 'FINISHED'
-                        ? formatScore(m.score)
-                        : m.status === 'READY'
-                          ? 'à jouer'
-                          : ''}
-                    </Text>
+                    <Text style={styles.score}>{resultLabel(m)}</Text>
                   </Pressable>
                   {open === m.id && playable ? (
                     <ScoreEntry

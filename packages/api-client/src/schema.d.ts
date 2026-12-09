@@ -436,6 +436,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tournaments/{tournamentId}/events/{eventId}/draw/forfeit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["BracketsController_forfeit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tournaments/{tournamentId}/events/{eventId}/draw": {
         parameters: {
             query?: never;
@@ -462,6 +478,54 @@ export interface paths {
         get?: never;
         put: operations["MatchesController_setScore"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tournaments/{tournamentId}/matches/{matchId}/walkover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MatchesController_walkover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tournaments/{tournamentId}/matches/{matchId}/not-played": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MatchesController_notPlayed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tournaments/{tournamentId}/matches/{matchId}/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MatchesController_reset"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1725,6 +1789,8 @@ export interface operations {
                             seed: number | null;
                             /** @enum {string} */
                             source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
+                            teamId: string;
+                            forfeited: boolean;
                             players: {
                                 id: string;
                                 licence: string;
@@ -1806,6 +1872,8 @@ export interface operations {
                             seed: number | null;
                             /** @enum {string} */
                             source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
+                            teamId: string;
+                            forfeited: boolean;
                             players: {
                                 id: string;
                                 licence: string;
@@ -1864,6 +1932,8 @@ export interface operations {
                             seed: number | null;
                             /** @enum {string} */
                             source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
+                            teamId: string;
+                            forfeited: boolean;
                             players: {
                                 id: string;
                                 licence: string;
@@ -1922,6 +1992,8 @@ export interface operations {
                             seed: number | null;
                             /** @enum {string} */
                             source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
+                            teamId: string;
+                            forfeited: boolean;
                             players: {
                                 id: string;
                                 licence: string;
@@ -1988,6 +2060,8 @@ export interface operations {
                             seed: number | null;
                             /** @enum {string} */
                             source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
+                            teamId: string;
+                            forfeited: boolean;
                             players: {
                                 id: string;
                                 licence: string;
@@ -2046,6 +2120,8 @@ export interface operations {
                             seed: number | null;
                             /** @enum {string} */
                             source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
+                            teamId: string;
+                            forfeited: boolean;
                             players: {
                                 id: string;
                                 licence: string;
@@ -2104,6 +2180,8 @@ export interface operations {
                             seed: number | null;
                             /** @enum {string} */
                             source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE";
+                            teamId: string;
+                            forfeited: boolean;
                             players: {
                                 id: string;
                                 licence: string;
@@ -2164,6 +2242,7 @@ export interface operations {
                                     tbB?: number;
                                 }[] | null;
                                 winnerId: string | null;
+                                walkover: string | null;
                                 version: number;
                             }[];
                             standings: {
@@ -2236,6 +2315,7 @@ export interface operations {
                                     tbB?: number;
                                 }[] | null;
                                 winnerId: string | null;
+                                walkover: string | null;
                                 version: number;
                             }[];
                             standings: {
@@ -2249,6 +2329,38 @@ export interface operations {
                                 drawn: boolean;
                             }[];
                         }[];
+                    };
+                };
+            };
+        };
+    };
+    BracketsController_forfeit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    teamId: string;
+                    justified: boolean;
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        walkovers: number;
                     };
                 };
             };
@@ -2295,6 +2407,7 @@ export interface operations {
                                 tbB?: number;
                             }[] | null;
                             winnerId: string | null;
+                            walkover: string | null;
                             version: number;
                         }[];
                         places: {
@@ -2355,6 +2468,7 @@ export interface operations {
                                 tbB?: number;
                             }[] | null;
                             winnerId: string | null;
+                            walkover: string | null;
                             version: number;
                         }[];
                         places: {
@@ -2393,6 +2507,159 @@ export interface operations {
         };
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        stageId: string;
+                        round: number;
+                        order: number;
+                        teamAId: string | null;
+                        teamBId: string | null;
+                        courtId: string | null;
+                        /** @enum {string} */
+                        status: "PENDING" | "READY" | "CALLED" | "IN_PROGRESS" | "FINISHED" | "WALKOVER" | "NOT_PLAYED";
+                        score: {
+                            a: number;
+                            b: number;
+                            tbA?: number;
+                            tbB?: number;
+                        }[] | null;
+                        winnerId: string | null;
+                        version: number;
+                    };
+                };
+            };
+        };
+    };
+    MatchesController_walkover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                matchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                    operationId: string;
+                    /** @enum {string} */
+                    winner: "a" | "b";
+                    /** @enum {string} */
+                    kind: "WALKOVER" | "RETIREMENT" | "DISQUALIFIED";
+                    justified: boolean;
+                    reason?: string;
+                    partialScore?: {
+                        a: number;
+                        b: number;
+                        tbA?: number;
+                        tbB?: number;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        stageId: string;
+                        round: number;
+                        order: number;
+                        teamAId: string | null;
+                        teamBId: string | null;
+                        courtId: string | null;
+                        /** @enum {string} */
+                        status: "PENDING" | "READY" | "CALLED" | "IN_PROGRESS" | "FINISHED" | "WALKOVER" | "NOT_PLAYED";
+                        score: {
+                            a: number;
+                            b: number;
+                            tbA?: number;
+                            tbB?: number;
+                        }[] | null;
+                        winnerId: string | null;
+                        version: number;
+                    };
+                };
+            };
+        };
+    };
+    MatchesController_notPlayed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                matchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                    operationId: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        stageId: string;
+                        round: number;
+                        order: number;
+                        teamAId: string | null;
+                        teamBId: string | null;
+                        courtId: string | null;
+                        /** @enum {string} */
+                        status: "PENDING" | "READY" | "CALLED" | "IN_PROGRESS" | "FINISHED" | "WALKOVER" | "NOT_PLAYED";
+                        score: {
+                            a: number;
+                            b: number;
+                            tbA?: number;
+                            tbB?: number;
+                        }[] | null;
+                        winnerId: string | null;
+                        version: number;
+                    };
+                };
+            };
+        };
+    };
+    MatchesController_reset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                matchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                    operationId: string;
+                };
+            };
+        };
+        responses: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

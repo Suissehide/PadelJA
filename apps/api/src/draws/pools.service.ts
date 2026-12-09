@@ -11,6 +11,7 @@ import {
 import { canEditEvents } from '@padelja/shared'
 import type { Prisma } from '../generated/prisma/client'
 import { PrismaService } from '../prisma/prisma.service'
+import { walkoverLabel } from './brackets.service'
 
 type Layout = { kind: 'pools'; seed: string; method: string; pools: string[][] }
 const NAMES = 'ABCDEFGHIJKLMNOP'
@@ -22,6 +23,13 @@ function rankingSets(format: MatchFormatCode, score: unknown) {
   const sets = (score as { a: number; b: number }[] | null) ?? []
   const check = validateScore(format, sets)
   return check.ok ? check.rankingSets : sets.map((s) => ({ a: s.a, b: s.b }))
+}
+
+/** Abandon = match joué (score partiel) ; W.O. et disqualification ont leurs propres points. */
+function outcome(status: string, reason: string | null): PoolResult<string>['outcome'] {
+  if (status !== 'WALKOVER') return 'PLAYED'
+  const kind = reason ? (JSON.parse(reason) as { kind?: string }).kind : 'WALKOVER'
+  return kind === 'RETIREMENT' ? 'PLAYED' : kind === 'DISQUALIFIED' ? 'DISQUALIFIED' : 'WALKOVER'
 }
 
 /** Poules d'une épreuve : génération depuis l'ordre d'entrée, classement recalculé à chaque score. */
@@ -158,7 +166,7 @@ export class PoolsService {
             b: m.teamBId as string,
             winner: m.winnerId as string,
             sets: rankingSets(stage.event.matchFormat as MatchFormatCode, m.score),
-            outcome: m.status === 'WALKOVER' ? 'WALKOVER' : 'PLAYED',
+            outcome: outcome(m.status, m.walkoverReason),
           }))
         const standings = poolStandings(
           teams.map((t) => t.teamId),
@@ -176,6 +184,7 @@ export class PoolsService {
             status: m.status,
             score: (m.score as { a: number; b: number }[] | null) ?? null,
             winnerId: m.winnerId,
+            walkover: walkoverLabel(m.walkoverReason),
             version: m.version,
           })),
           standings: standings.map(({ team, ...s }) => ({ teamId: team, ...s })),

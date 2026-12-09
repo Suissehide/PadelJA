@@ -112,7 +112,13 @@ export default function PoolsScreen() {
                       {name.get(m.teamBId)}
                     </Text>
                     <Text style={styles.cell}>
-                      {DONE.has(m.status) ? score(m) || 'W.O.' : 'à jouer'}
+                      {m.status === 'WALKOVER'
+                        ? `${score(m)} ${m.walkover ?? 'W.O.'}`.trim()
+                        : DONE.has(m.status)
+                          ? score(m)
+                          : m.status === 'NOT_PLAYED'
+                            ? 'non disputé'
+                            : 'à jouer'}
                     </Text>
                   </Pressable>
                   {open === m.id ? (

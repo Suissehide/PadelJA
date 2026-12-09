@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common'
 import {
   type DrawFormat,
@@ -6,7 +7,7 @@ import {
   generateDraw,
   roundLabel,
 } from '@padelja/fft-rules'
-import { canEditEvents } from '@padelja/shared'
+import { canEditEvents, WALKOVER_KIND_LABEL } from '@padelja/shared'
 import type { Prisma } from '../generated/prisma/client'
 import { PrismaService } from '../prisma/prisma.service'
 
@@ -19,6 +20,52 @@ export type BracketLayout = {
   placement: (string | null)[]
 }
 type Value = { team: string } | { bye: true } | { pending: true }
+type MatchRow = { status: string; teamAId: string | null; teamBId: string | null }
+
+/** Match tranché : joué, W.O., ou non disputé alors que les deux paires étaient connues. */
+export const isDecided = (m: MatchRow) =>
+  m.status === 'FINISHED' ||
+  m.status === 'WALKOVER' ||
+  (m.status === 'NOT_PLAYED' && !!m.teamAId && !!m.teamBId)
+
+export async function forfeitedTeams(tx: Tx, eventId: string) {
+  const regs = await tx.registration.findMany({ where: { eventId, forfeitedAt: { not: null } } })
+  return new Map(
+    regs.map((r) => [
+      r.teamId,
+      { justified: r.forfeitJustified ?? false, reason: r.forfeitReason },
+    ]),
+  )
+}
+
+/** Matchs dont le W.O. a été annulé à la main : le forfait en cascade ne s'y applique plus. */
+export async function cancelledWalkovers(tx: Tx, matchIds: string[]) {
+  const events = await tx.matchEvent.findMany({
+    where: { matchId: { in: matchIds }, type: 'WALKOVER_CANCELLED' },
+  })
+  return new Set(events.map((e) => e.matchId))
+}
+
+/** « W.O. justifié · blessure » depuis le motif stocké. */
+export function walkoverLabel(raw: string | null) {
+  if (!raw) return null
+  try {
+    const w = JSON.parse(raw) as {
+      kind: keyof typeof WALKOVER_KIND_LABEL
+      justified: boolean
+      reason?: string
+    }
+    return [
+      WALKOVER_KIND_LABEL[w.kind] ?? w.kind,
+      w.justified ? 'justifié' : 'non justifié',
+      w.reason,
+    ]
+      .filter(Boolean)
+      .join(' · ')
+  } catch {
+    return raw
+  }
+}
 
 /** Clé d'un match du gabarit en base : tour + rang dans le tour. */
 export function templateKeys(t: DrawTemplate) {
@@ -125,6 +172,11 @@ export class BracketsService {
     const layout = stage.layout as unknown as BracketLayout
     const template = drawTemplate(layout.format, layout.size)
     const byKey = new Map(stage.matches.map((m) => [`${m.round}:${m.order}`, m]))
+    const forfeits = await forfeitedTeams(tx, stage.eventId)
+    const cancelled = await cancelledWalkovers(
+      tx,
+      stage.matches.map((m) => m.id),
+    )
     const results = new Map<string, { winner: Value; loser: Value }>()
     const resolve = (s: DrawTemplate['matches'][number]['a']): Value => {
       if ('slot' in s) {
@@ -142,7 +194,7 @@ export class BracketsService {
       const b = resolve(tm.b)
       const teamAId = 'team' in a ? a.team : null
       const teamBId = 'team' in b ? b.team : null
-      const played = row.status === 'FINISHED' || row.status === 'WALKOVER'
+      const played = isDecided(row)
       if (played && (row.teamAId !== teamAId || row.teamBId !== teamBId))
         throw new ConflictException({
           code: 'DOWNSTREAM_PLAYED',
@@ -151,44 +203,70 @@ export class BracketsService {
         })
       let status = row.status
       let winnerId = row.winnerId
+      let walkoverReason = row.walkoverReason
       if (!played) {
-        const bye =
-          ('bye' in a && 'team' in b) || ('bye' in b && 'team' in a) || ('bye' in a && 'bye' in b)
+        const bye = ('bye' in a && !('pending' in b)) || ('bye' in b && !('pending' in a))
+        winnerId = null
+        walkoverReason = null
         if (bye) {
           status = 'NOT_PLAYED'
           winnerId = teamAId ?? teamBId
-        } else {
+        } else if (
+          teamAId &&
+          teamBId &&
+          !cancelled.has(row.id) &&
+          (forfeits.has(teamAId) || forfeits.has(teamBId))
+        ) {
+          // Forfait en cascade : W.O. dès que la paire forfait est placée face à un adversaire connu
+          const out = forfeits.get(forfeits.has(teamAId) ? teamAId : teamBId)
+          if (forfeits.has(teamAId) && forfeits.has(teamBId)) status = 'NOT_PLAYED'
+          else {
+            status = 'WALKOVER'
+            winnerId = forfeits.has(teamAId) ? teamBId : teamAId
+            walkoverReason = JSON.stringify({
+              kind: 'WALKOVER',
+              justified: out?.justified ?? false,
+              reason: out?.reason,
+              auto: true,
+            })
+          }
+          await tx.matchEvent.create({
+            data: {
+              operationId: randomUUID(),
+              matchId: row.id,
+              type: 'WALKOVER_AUTO',
+              payload: { forfeit: true, winnerId },
+            },
+          })
+        } else
           status =
             teamAId && teamBId
               ? row.status === 'CALLED' || row.status === 'IN_PROGRESS'
                 ? row.status
                 : 'READY'
               : 'PENDING'
-          winnerId = null
-        }
       }
-      const done = played || status === 'NOT_PLAYED'
-      const winner: Value = done
-        ? winnerId
-          ? { team: winnerId }
-          : { bye: true }
-        : { pending: true }
+      const done = played || status === 'NOT_PLAYED' || status === 'WALKOVER'
+      const contested = !!teamAId && !!teamBId && (played || status === 'WALKOVER')
       const loserId = winnerId === teamAId ? teamBId : teamAId
-      const loser: Value = done
-        ? loserId && played
-          ? { team: loserId }
-          : { bye: true }
-        : { pending: true }
-      results.set(id, { winner, loser })
+      results.set(id, {
+        winner: done ? (winnerId ? { team: winnerId } : { bye: true }) : { pending: true },
+        loser: done
+          ? contested && winnerId && loserId
+            ? { team: loserId }
+            : { bye: true }
+          : { pending: true },
+      })
       if (
         row.teamAId !== teamAId ||
         row.teamBId !== teamBId ||
         row.status !== status ||
-        row.winnerId !== winnerId
+        row.winnerId !== winnerId ||
+        row.walkoverReason !== walkoverReason
       )
         await tx.match.update({
           where: { id: row.id },
-          data: { teamAId, teamBId, status, winnerId },
+          data: { teamAId, teamBId, status, winnerId, walkoverReason },
         })
     }
   }
@@ -221,6 +299,10 @@ export class BracketsService {
         const loser = m.winnerId === m.teamAId ? m.teamBId : m.teamAId
         if (tm.winnerPlace !== undefined && m.winnerId) places.set(m.winnerId, tm.winnerPlace)
         if (tm.loserPlace !== undefined && loser) places.set(loser, tm.loserPlace)
+      } else if (isDecided(m)) {
+        // Non disputé : les deux paires au rang le moins favorable de la section
+        const worst = Number(tm.section.split('-')[1])
+        for (const t of [m.teamAId, m.teamBId]) if (t) places.set(t, worst)
       }
       return [
         {
@@ -236,6 +318,7 @@ export class BracketsService {
           status: m.status,
           score: (m.score as { a: number; b: number }[] | null) ?? null,
           winnerId: m.winnerId,
+          walkover: walkoverLabel(m.walkoverReason),
           version: m.version,
         },
       ]
