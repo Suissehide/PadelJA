@@ -220,3 +220,43 @@ export const jaReportSchema = z.object({
   expenses: jaExpensesSchema,
 })
 export type JaReport = z.infer<typeof jaReportSchema>
+
+// ---------- Placement manuel dans le tableau (PJA-88) ----------
+
+/** Échange de deux places (`with`) ou pose d'une paire non placée (`teamId`) ; l'occupant devient non placé. */
+export const drawMoveSchema = z
+  .object({
+    operationId: z.string().min(8).max(64),
+    slot: z.number().int().min(0),
+    with: z.number().int().min(0).optional(),
+    teamId: z.string().optional(),
+    /** Confirmation explicite pour toucher un match appelé ou en cours. */
+    confirm: z.boolean().optional(),
+  })
+  .refine(
+    (v) => (v.with === undefined) !== (v.teamId === undefined),
+    'Indique une place ou une paire',
+  )
+export const drawUndoSchema = z.object({ operationId: z.string().min(8).max(64) })
+export const drawMoveResultSchema = z.object({
+  draw: drawViewSchema,
+  /** Places du tableau dans l'ordre (null = exempt). */
+  slots: z.array(
+    z.object({
+      slot: z.number().int(),
+      teamId: z.string().nullable(),
+      label: z.string().nullable(),
+    }),
+  ),
+  /** Paires inscrites hors du tableau (à placer). */
+  unplaced: z.array(z.object({ teamId: z.string(), label: z.string() })),
+  warnings: z.array(z.string()),
+})
+export const drawMoveLogSchema = z.object({
+  id: z.string(),
+  kind: z.enum(['move', 'undo']),
+  summary: z.string(),
+  userName: z.string().nullable(),
+  createdAt: z.iso.datetime(),
+})
+export type DrawMoveResult = z.infer<typeof drawMoveResultSchema>

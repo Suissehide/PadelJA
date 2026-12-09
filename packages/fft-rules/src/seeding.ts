@@ -100,7 +100,7 @@ export function seedCount(
 }
 
 /** Places du « chapeau » de chaque niveau : 1-2 aux extrémités, puis 3-4, 5-8, 9-16… aux bords des sections. */
-function potSlots(size: number) {
+export function potSlots(size: number) {
   const used = new Set<number>()
   const pots: number[][] = []
   for (let s = size; s >= 2; s /= 2) {
@@ -177,3 +177,19 @@ export function poolPlacement<T>(
   }
   return out
 }
+
+/**
+ * Zone d'une tête de série (PJA-88) : niveau du chapeau d'un rang d'entrée (0 = TS1-2, 1 = TS3-4…) et
+ * niveau d'une place. Une tête de série posée sur une place d'un autre niveau sort de sa zone.
+ */
+export function seedLevel(size: number, rank: number): number {
+  let seen = 0
+  const pots = potSlots(size)
+  for (let level = 0; level < pots.length; level++) {
+    seen += level === 0 ? 2 : (pots[level] as number[]).length
+    if (rank < seen) return level
+  }
+  return pots.length - 1
+}
+export const slotLevel = (size: number, slot: number) =>
+  potSlots(size).findIndex((s) => s.includes(slot))

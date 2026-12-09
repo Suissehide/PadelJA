@@ -48,9 +48,11 @@ const save = () => {
 
 /** Saisies qui peuvent attendre le réseau : actions sur un match et pointage. */
 const QUEUABLE =
-  /\/tournaments\/[^/]+\/(matches\/[^/]+\/\w+|convocations\/check-in|payments\/on-site|events\/[^/]+\/draw\/forfeit)$/
+  /\/tournaments\/[^/]+\/(matches\/[^/]+\/\w+|convocations\/check-in|payments\/on-site|events\/[^/]+\/draw\/(forfeit|move|undo))$/
 const LABEL: Record<string, string> = {
   score: 'Score',
+  move: 'Placement dans le tableau',
+  undo: 'Annulation de placement',
   start: 'Lancement',
   walkover: 'Forfait',
   reset: 'Annulation',

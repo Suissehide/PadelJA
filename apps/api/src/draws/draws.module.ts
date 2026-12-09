@@ -3,6 +3,7 @@ import { BracketsController, MatchesController } from './brackets.controller'
 import { BracketsService } from './brackets.service'
 import { ConvocationsController } from './convocations.controller'
 import { ConvocationsService } from './convocations.service'
+import { DrawMovesService } from './draw-moves.service'
 import { MatchesService } from './matches.service'
 import { PodiumService } from './podium.service'
 import { PoolsController } from './pools.controller'
@@ -31,6 +32,7 @@ import { ScoresService } from './scores.service'
   providers: [
     PoolsService,
     BracketsService,
+    DrawMovesService,
     MatchesService,
     RankingService,
     ScheduleService,

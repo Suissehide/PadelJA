@@ -102,3 +102,15 @@ describe('têtes de série et tirage', () => {
     expect(byRank.every((p) => p.length === 4 && (p[1] ?? 0) >= 5 && (p[1] ?? 0) <= 8)).toBe(true)
   })
 })
+
+describe('zones des têtes de série (PJA-88)', () => {
+  it('TS1-2 aux extrémités, TS3-4 aux bords des moitiés', async () => {
+    const { seedLevel, slotLevel } = await import('./seeding')
+    expect([0, 1, 2, 3, 4, 7].map((r) => seedLevel(16, r))).toEqual([0, 0, 1, 1, 2, 2])
+    expect(slotLevel(16, 0)).toBe(0)
+    expect(slotLevel(16, 15)).toBe(0)
+    expect(slotLevel(16, 7)).toBe(1)
+    expect(slotLevel(16, 8)).toBe(1)
+    expect(slotLevel(16, 1)).toBe(3)
+  })
+})

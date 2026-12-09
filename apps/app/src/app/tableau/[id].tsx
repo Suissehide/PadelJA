@@ -152,6 +152,15 @@ export default function DrawScreen() {
           arrow
           onPress={generate}
         />
+        {view ? (
+          <Button
+            label="Placement manuel des paires"
+            variant="contour"
+            onPress={() =>
+              router.push({ pathname: '/placement/[id]', params: { id, tournamentId } })
+            }
+          />
+        ) : null}
         <Button
           label="Retour à l’épreuve"
           variant="discret"

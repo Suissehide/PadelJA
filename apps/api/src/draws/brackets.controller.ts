@@ -1,6 +1,10 @@
 import { Controller, Get, Param, Post, Put } from '@nestjs/common'
 import { ApiTags } from '@nestjs/swagger'
 import {
+  drawMoveLogSchema,
+  drawMoveResultSchema,
+  drawMoveSchema,
+  drawUndoSchema,
   drawViewSchema,
   forfeitResultSchema,
   forfeitSchema,
@@ -17,6 +21,7 @@ import { CurrentUser, TournamentRoles } from '../auth/auth.decorators'
 import type { AuthUser } from '../auth/auth.types'
 import { ZodBody, ZodResponse } from '../common/zod'
 import { BracketsService } from './brackets.service'
+import { DrawMovesService } from './draw-moves.service'
 import { MatchesService } from './matches.service'
 
 @ApiTags('draws')
@@ -25,7 +30,50 @@ export class BracketsController {
   constructor(
     private readonly brackets: BracketsService,
     private readonly matches: MatchesService,
+    private readonly moves: DrawMovesService,
   ) {}
+
+  /** Placement manuel (PJA-88) : échange de deux places ou pose d'une paire non placée. */
+  @Post('move')
+  @TournamentRoles('JAP')
+  @ZodResponse(drawMoveResultSchema, 201)
+  move(
+    @Param('tournamentId') tournamentId: string,
+    @Param('eventId') eventId: string,
+    @CurrentUser() user: AuthUser,
+    @ZodBody(drawMoveSchema) body: z.infer<typeof drawMoveSchema>,
+  ) {
+    return this.moves.move(tournamentId, eventId, user.id, body)
+  }
+
+  /** Annule le dernier déplacement de l'épreuve. */
+  @Post('undo')
+  @TournamentRoles('JAP')
+  @ZodResponse(drawMoveResultSchema, 201)
+  undo(
+    @Param('tournamentId') tournamentId: string,
+    @Param('eventId') eventId: string,
+    @CurrentUser() user: AuthUser,
+    @ZodBody(drawUndoSchema) body: z.infer<typeof drawUndoSchema>,
+  ) {
+    return this.moves.undo(tournamentId, eventId, user.id, body.operationId)
+  }
+
+  /** Tableau et paires non placées, pour l'écran de placement. */
+  @Get('placement')
+  @TournamentRoles('ASSISTANT')
+  @ZodResponse(drawMoveResultSchema)
+  placement(@Param('tournamentId') tournamentId: string, @Param('eventId') eventId: string) {
+    return this.moves.result(tournamentId, eventId)
+  }
+
+  /** Journal des déplacements de l'épreuve. */
+  @Get('moves')
+  @TournamentRoles('ASSISTANT')
+  @ZodResponse(z.array(drawMoveLogSchema))
+  history(@Param('tournamentId') tournamentId: string, @Param('eventId') eventId: string) {
+    return this.moves.history(tournamentId, eventId)
+  }
 
   /** Forfait d'une paire : W.O. sur tous ses matchs suivants, en poule et en cascade dans le tableau. */
   @Post('forfeit')
