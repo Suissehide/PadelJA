@@ -1,14 +1,14 @@
 import { colors, fonts } from '@padelja/design-system'
-import type { PublicLive } from '@padelja/shared'
+import { type PublicLive, TV_VIEW_LABELS, type TV_VIEWS } from '@padelja/shared'
 import { useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
-import { Platform, StyleSheet, Text, View } from 'react-native'
+import { Image, Platform, StyleSheet, Text, View } from 'react-native'
 import { api } from '@/lib/api'
 import { useLive } from '@/lib/live'
 
-/** Durée de chaque vue avant rotation. */
-const ROTATE_MS = 15_000
-const VIEWS = ['Pistes', 'À suivre', 'Classements'] as const
+type TvView = (typeof TV_VIEWS)[number]
+/** Offre de base : un seul canal, rotation pistes → à suivre → classements toutes les 15 s. */
+const BASE = { views: ['COURTS', 'NEXT', 'RESULTS'] as TvView[], rotateSec: 15 }
 const hour = (iso: string | null) =>
   iso
     ? new Date(iso).toLocaleTimeString('fr-FR', {
@@ -23,11 +23,21 @@ const score = (s: { a: number; b: number }[] | null) =>
 /**
  * Mode TV (/tv/CODE) : plein écran pour l'écran du club, lisible à 10 m (texte ≥ 48 px en 1080p).
  * Rotation pistes → à suivre → classements, direct par le canal public, écran maintenu allumé.
+ * Club Pro (PJA-71) : /tv/CODE?canal=<id> affiche les vues de ce canal, aux couleurs du club, avec les sponsors.
  */
 export default function TvScreen() {
-  const { code } = useLocalSearchParams<{ code: string }>()
+  const { code, canal } = useLocalSearchParams<{ code: string; canal?: string }>()
   const [view, setView] = useState<PublicLive | null>(null)
   const [i, setI] = useState(0)
+  const [s, setS] = useState(0)
+  const tv = view?.tv ?? null
+  const channel = tv?.config.channels.find((c) => c.id === canal) ?? tv?.config.channels[0]
+  const views = (channel?.views ?? BASE.views).filter(
+    (v) => v !== 'SPONSORS' || tv?.config.sponsors.length,
+  )
+  const sponsors = tv?.config.sponsors ?? []
+  const current: TvView = views[i % Math.max(views.length, 1)] ?? 'COURTS'
+  const sponsor = sponsors[s % Math.max(sponsors.length, 1)]
 
   const load = useCallback(async () => {
     const res = await api.GET('/public/tournaments/{code}/live', {
@@ -37,13 +47,23 @@ export default function TvScreen() {
   }, [code])
   useEffect(() => {
     load()
+    // Reprise après coupure : la vue est redemandée toutes les 30 s, en plus du direct
     const refresh = setInterval(load, 30_000)
-    const rotate = setInterval(() => setI((x) => x + 1), ROTATE_MS)
-    return () => {
-      clearInterval(refresh)
-      clearInterval(rotate)
-    }
+    return () => clearInterval(refresh)
   }, [load])
+  // Rotation : durée du canal, ou durée propre à chaque sponsor ; tous les sponsors défilent avant la vue suivante
+  useEffect(() => {
+    const ms =
+      (current === 'SPONSORS' && sponsor
+        ? sponsor.seconds
+        : (channel?.rotateSec ?? BASE.rotateSec)) * 1000
+    const timer = setTimeout(() => {
+      if (current === 'SPONSORS' && (s + 1) % sponsors.length !== 0) return setS(s + 1)
+      if (current === 'SPONSORS') setS(s + 1)
+      setI(i + 1)
+    }, ms)
+    return () => clearTimeout(timer)
+  }, [current, sponsor, channel, i, s, sponsors.length])
   useLive(view?.tournament.id, 'public', load)
 
   // Écran allumé (navigateur de TV, PC branché) ; redemandé quand l'onglet revient au premier plan
@@ -56,7 +76,7 @@ export default function TvScreen() {
   }, [])
 
   if (!view) return <View style={styles.page} />
-  const current = VIEWS[i % VIEWS.length]
+  const accent = tv?.color ? { backgroundColor: tv.color } : null
   const playing = new Map(
     view.matches.filter((m) => m.status === 'IN_PROGRESS').map((m) => [m.court, m]),
   )
@@ -85,17 +105,56 @@ export default function TvScreen() {
         ]
       : []),
   ])
-  const block = results[Math.floor(i / VIEWS.length) % Math.max(results.length, 1)]
+  const block = results[Math.floor(i / Math.max(views.length, 1)) % Math.max(results.length, 1)]
+  const central = tv?.centralCourt ?? view.courts[0] ?? null
+  const onCentral = view.matches.filter(
+    (m) => m.court === central && m.status !== 'FINISHED' && m.status !== 'WALKOVER',
+  )
 
   return (
     <View style={styles.page}>
-      <View style={styles.top}>
+      <View style={[styles.top, accent && styles.topColor, accent]}>
+        {tv?.logoUrl ? (
+          <Image source={{ uri: tv.logoUrl }} style={styles.logo} resizeMode="contain" />
+        ) : null}
         <Text style={styles.brand} numberOfLines={1}>
           {view.tournament.name}
         </Text>
-        <Text style={styles.view}>{current}</Text>
+        <Text style={styles.view}>{TV_VIEW_LABELS[current]}</Text>
       </View>
-      {current === 'Pistes' ? (
+      {current === 'SPONSORS' && sponsor ? (
+        <View style={styles.sponsor}>
+          <Image
+            source={{ uri: sponsor.logoUrl }}
+            style={styles.sponsorLogo}
+            resizeMode="contain"
+          />
+          <Text style={styles.line}>{sponsor.name}</Text>
+        </View>
+      ) : current === 'CENTRAL' ? (
+        <View style={styles.list}>
+          <Text style={styles.courtName}>{central ?? ''}</Text>
+          {onCentral[0] ? (
+            <>
+              <Text style={styles.central}>{onCentral[0].teamA ?? '?'}</Text>
+              <Text style={styles.central}>{onCentral[0].teamB ?? '?'}</Text>
+              <Text style={styles.small}>
+                {onCentral[0].status === 'IN_PROGRESS'
+                  ? 'EN COURS'
+                  : hour(onCentral[0].scheduledAt)}{' '}
+                · {onCentral[0].eventLabel} · {onCentral[0].label}
+              </Text>
+            </>
+          ) : (
+            <Text style={styles.line}>Pas de match prévu</Text>
+          )}
+          {onCentral.slice(1, 4).map((m) => (
+            <Text key={m.id} style={styles.small} numberOfLines={1}>
+              {hour(m.scheduledAt)} · {m.teamA} — {m.teamB}
+            </Text>
+          ))}
+        </View>
+      ) : current === 'COURTS' ? (
         <View style={styles.grid}>
           {view.courts.map((c) => {
             const m = playing.get(c)
@@ -114,7 +173,7 @@ export default function TvScreen() {
             )
           })}
         </View>
-      ) : current === 'À suivre' ? (
+      ) : current === 'NEXT' ? (
         <View style={styles.list}>
           {next.length ? null : <Text style={styles.line}>Pas de match à venir</Text>}
           {next.map((m) => (
@@ -146,7 +205,17 @@ export default function TvScreen() {
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.encre, padding: 48, gap: 32 },
-  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 24 },
+  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 24 },
+  topColor: { marginHorizontal: -48, marginTop: -48, paddingHorizontal: 48, paddingVertical: 24 },
+  logo: { width: 120, height: 96 },
+  sponsor: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 32 },
+  sponsorLogo: { width: '60%', height: '60%' },
+  central: {
+    fontFamily: fonts.display,
+    fontSize: 110,
+    color: colors.papier,
+    textTransform: 'uppercase',
+  },
   brand: { flex: 1, fontFamily: fonts.display, fontSize: 96, color: colors.papier },
   view: {
     fontFamily: fonts.display,

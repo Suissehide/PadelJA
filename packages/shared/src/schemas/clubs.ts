@@ -66,3 +66,37 @@ export type UpdateCourtInput = z.infer<typeof updateCourtSchema>
 export type Member = z.infer<typeof memberSchema>
 export type CreateInvitationInput = z.infer<typeof createInvitationSchema>
 export type Invitation = z.infer<typeof invitationSchema>
+
+// ---------- Mode TV Club Pro (PJA-71) ----------
+
+export const TV_VIEWS = ['COURTS', 'NEXT', 'RESULTS', 'CENTRAL', 'SPONSORS'] as const
+export const TV_VIEW_LABELS: Record<(typeof TV_VIEWS)[number], string> = {
+  COURTS: 'Pistes',
+  NEXT: 'À suivre',
+  RESULTS: 'Classements',
+  CENTRAL: 'Piste centrale',
+  SPONSORS: 'Sponsors',
+}
+export const tvConfigSchema = z.object({
+  channels: z
+    .array(
+      z.object({
+        id: z.string().regex(/^[a-z0-9-]{1,20}$/, 'Identifiant : minuscules, chiffres, tirets'),
+        name: z.string().trim().min(1).max(40),
+        views: z.array(z.enum(TV_VIEWS)).min(1),
+        rotateSec: z.number().int().min(5).max(120),
+      }),
+    )
+    .max(8, '8 canaux au plus'),
+  sponsors: z
+    .array(
+      z.object({
+        name: z.string().trim().min(1).max(60),
+        logoUrl: z.url({ protocol: /^https$/ }),
+        seconds: z.number().int().min(3).max(60),
+      }),
+    )
+    .max(20),
+})
+export const clubTvSchema = z.object({ pro: z.boolean(), config: tvConfigSchema })
+export type TvConfig = z.infer<typeof tvConfigSchema>

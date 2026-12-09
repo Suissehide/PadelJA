@@ -1,4 +1,4 @@
-import { Controller, Delete, Get, HttpCode, Param, Patch, Post } from '@nestjs/common'
+import { Controller, Delete, Get, HttpCode, Param, Patch, Post, Put } from '@nestjs/common'
 import { ApiTags } from '@nestjs/swagger'
 import {
   type CreateClubInput,
@@ -6,6 +6,7 @@ import {
   type CreateInvitationInput,
   clubRoleSchema,
   clubSchema,
+  clubTvSchema,
   courtSchema,
   createClubSchema,
   createCourtSchema,
@@ -13,6 +14,8 @@ import {
   invitationSchema,
   memberSchema,
   myClubSchema,
+  type TvConfig,
+  tvConfigSchema,
   type UpdateClubInput,
   type UpdateCourtInput,
   updateClubSchema,
@@ -55,6 +58,21 @@ export class ClubsController {
   @ZodResponse(clubSchema)
   update(@Param('clubId') clubId: string, @ZodBody(updateClubSchema) body: UpdateClubInput) {
     return this.clubs.update(clubId, body)
+  }
+
+  /** Mode TV Club Pro : canaux (URL /tv/<code>?canal=<id>) et sponsors en rotation. */
+  @Get(':clubId/tv')
+  @ClubRoles('ADMIN', 'JAP')
+  @ZodResponse(clubTvSchema)
+  tv(@Param('clubId') clubId: string) {
+    return this.clubs.tv(clubId)
+  }
+
+  @Put(':clubId/tv')
+  @ClubRoles('ADMIN')
+  @ZodResponse(clubTvSchema)
+  setTv(@Param('clubId') clubId: string, @ZodBody(tvConfigSchema) body: TvConfig) {
+    return this.clubs.setTv(clubId, body)
   }
 
   @Get(':clubId/courts')

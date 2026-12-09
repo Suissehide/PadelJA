@@ -116,6 +116,22 @@ export interface paths {
         patch: operations["ClubsController_update"];
         trace?: never;
     };
+    "/clubs/{clubId}/tv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ClubsController_tv"];
+        put: operations["ClubsController_setTv"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/clubs/{clubId}/courts": {
         parameters: {
             query?: never;
@@ -1592,6 +1608,97 @@ export interface operations {
                         logoUrl: string | null;
                         color: string | null;
                         openingHours: string | null;
+                    };
+                };
+            };
+        };
+    };
+    ClubsController_tv: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        pro: boolean;
+                        config: {
+                            channels: {
+                                id: string;
+                                name: string;
+                                views: ("COURTS" | "NEXT" | "RESULTS" | "CENTRAL" | "SPONSORS")[];
+                                rotateSec: number;
+                            }[];
+                            sponsors: {
+                                name: string;
+                                /** Format: uri */
+                                logoUrl: string;
+                                seconds: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+    };
+    ClubsController_setTv: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    channels: {
+                        id: string;
+                        name: string;
+                        views: ("COURTS" | "NEXT" | "RESULTS" | "CENTRAL" | "SPONSORS")[];
+                        rotateSec: number;
+                    }[];
+                    sponsors: {
+                        name: string;
+                        /** Format: uri */
+                        logoUrl: string;
+                        seconds: number;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        pro: boolean;
+                        config: {
+                            channels: {
+                                id: string;
+                                name: string;
+                                views: ("COURTS" | "NEXT" | "RESULTS" | "CENTRAL" | "SPONSORS")[];
+                                rotateSec: number;
+                            }[];
+                            sponsors: {
+                                name: string;
+                                /** Format: uri */
+                                logoUrl: string;
+                                seconds: number;
+                            }[];
+                        };
                     };
                 };
             };
@@ -4940,6 +5047,25 @@ export interface operations {
                             clubName: string;
                             id: string;
                         };
+                        tv: {
+                            color: string | null;
+                            logoUrl: string | null;
+                            centralCourt: string | null;
+                            config: {
+                                channels: {
+                                    id: string;
+                                    name: string;
+                                    views: ("COURTS" | "NEXT" | "RESULTS" | "CENTRAL" | "SPONSORS")[];
+                                    rotateSec: number;
+                                }[];
+                                sponsors: {
+                                    name: string;
+                                    /** Format: uri */
+                                    logoUrl: string;
+                                    seconds: number;
+                                }[];
+                            };
+                        } | null;
                         courts: string[];
                         matches: {
                             id: string;

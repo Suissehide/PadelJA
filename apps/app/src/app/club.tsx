@@ -255,6 +255,13 @@ export default function ClubScreen() {
           </>
         ) : null}
 
+        {canEdit && club ? (
+          <Button
+            label="Écrans TV du club (Club Pro)"
+            variant="contour"
+            onPress={() => router.push({ pathname: '/ecrans/[id]', params: { id: club.id } })}
+          />
+        ) : null}
         <Text style={styles.section}>PISTES</Text>
         {courts.map((c) => (
           <View key={c.id} style={styles.row}>

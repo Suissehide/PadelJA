@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common'
-import type { PublicLive } from '@padelja/shared'
+import { type PublicLive, tvConfigSchema } from '@padelja/shared'
 import { BracketsService } from '../draws/brackets.service'
 import { PoolsService } from '../draws/pools.service'
 import { ScheduleService } from '../draws/schedule.service'
@@ -42,6 +42,7 @@ export class PublicService {
       where: { code },
       select: {
         id: true,
+        club: { select: { pro: true, color: true, logoUrl: true, tvConfig: true } },
         events: {
           select: { id: true, category: true, gender: true },
           orderBy: { createdAt: 'asc' },
@@ -53,6 +54,17 @@ export class PublicService {
     const none = () => null
     return {
       tournament: { ...pub, id: t.id },
+      tv: t.club.pro
+        ? {
+            color: t.club.color,
+            logoUrl: t.club.logoUrl,
+            centralCourt: plan.courts.find((c) => c.central)?.name ?? plan.courts[0]?.name ?? null,
+            config: tvConfigSchema.safeParse(t.club.tvConfig).data ?? {
+              channels: [],
+              sponsors: [],
+            },
+          }
+        : null,
       courts: plan.courts.map((c) => c.name),
       matches: plan.matches
         .filter((m) => m.status !== 'NOT_PLAYED')

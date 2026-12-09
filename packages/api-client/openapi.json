@@ -797,6 +797,329 @@
         ]
       }
     },
+    "/clubs/{clubId}/tv": {
+      "get": {
+        "operationId": "ClubsController_tv",
+        "parameters": [
+          {
+            "name": "clubId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "pro": {
+                      "type": "boolean"
+                    },
+                    "config": {
+                      "type": "object",
+                      "properties": {
+                        "channels": {
+                          "maxItems": 8,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9-]{1,20}$"
+                              },
+                              "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 40
+                              },
+                              "views": {
+                                "minItems": 1,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "COURTS",
+                                    "NEXT",
+                                    "RESULTS",
+                                    "CENTRAL",
+                                    "SPONSORS"
+                                  ]
+                                }
+                              },
+                              "rotateSec": {
+                                "type": "integer",
+                                "minimum": 5,
+                                "maximum": 120
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "views",
+                              "rotateSec"
+                            ]
+                          }
+                        },
+                        "sponsors": {
+                          "maxItems": 20,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 60
+                              },
+                              "logoUrl": {
+                                "type": "string",
+                                "format": "uri"
+                              },
+                              "seconds": {
+                                "type": "integer",
+                                "minimum": 3,
+                                "maximum": 60
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "logoUrl",
+                              "seconds"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "channels",
+                        "sponsors"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "pro",
+                    "config"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "clubs"
+        ]
+      },
+      "put": {
+        "operationId": "ClubsController_setTv",
+        "parameters": [
+          {
+            "name": "clubId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "channels": {
+                    "maxItems": 8,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9-]{1,20}$"
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 40
+                        },
+                        "views": {
+                          "minItems": 1,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "COURTS",
+                              "NEXT",
+                              "RESULTS",
+                              "CENTRAL",
+                              "SPONSORS"
+                            ]
+                          }
+                        },
+                        "rotateSec": {
+                          "type": "integer",
+                          "minimum": 5,
+                          "maximum": 120
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "views",
+                        "rotateSec"
+                      ]
+                    }
+                  },
+                  "sponsors": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 60
+                        },
+                        "logoUrl": {
+                          "type": "string",
+                          "format": "uri"
+                        },
+                        "seconds": {
+                          "type": "integer",
+                          "minimum": 3,
+                          "maximum": 60
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "logoUrl",
+                        "seconds"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "channels",
+                  "sponsors"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "pro": {
+                      "type": "boolean"
+                    },
+                    "config": {
+                      "type": "object",
+                      "properties": {
+                        "channels": {
+                          "maxItems": 8,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9-]{1,20}$"
+                              },
+                              "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 40
+                              },
+                              "views": {
+                                "minItems": 1,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "COURTS",
+                                    "NEXT",
+                                    "RESULTS",
+                                    "CENTRAL",
+                                    "SPONSORS"
+                                  ]
+                                }
+                              },
+                              "rotateSec": {
+                                "type": "integer",
+                                "minimum": 5,
+                                "maximum": 120
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "views",
+                              "rotateSec"
+                            ]
+                          }
+                        },
+                        "sponsors": {
+                          "maxItems": 20,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 60
+                              },
+                              "logoUrl": {
+                                "type": "string",
+                                "format": "uri"
+                              },
+                              "seconds": {
+                                "type": "integer",
+                                "minimum": 3,
+                                "maximum": 60
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "logoUrl",
+                              "seconds"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "channels",
+                        "sponsors"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "pro",
+                    "config"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "clubs"
+        ]
+      }
+    },
     "/clubs/{clubId}/courts": {
       "get": {
         "operationId": "ClubsController_courts",
@@ -12110,6 +12433,110 @@
                         "id"
                       ]
                     },
+                    "tv": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "color": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "logoUrl": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "centralCourt": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "config": {
+                          "type": "object",
+                          "properties": {
+                            "channels": {
+                              "maxItems": 8,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[a-z0-9-]{1,20}$"
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 40
+                                  },
+                                  "views": {
+                                    "minItems": 1,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "enum": [
+                                        "COURTS",
+                                        "NEXT",
+                                        "RESULTS",
+                                        "CENTRAL",
+                                        "SPONSORS"
+                                      ]
+                                    }
+                                  },
+                                  "rotateSec": {
+                                    "type": "integer",
+                                    "minimum": 5,
+                                    "maximum": 120
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "views",
+                                  "rotateSec"
+                                ]
+                              }
+                            },
+                            "sponsors": {
+                              "maxItems": 20,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 60
+                                  },
+                                  "logoUrl": {
+                                    "type": "string",
+                                    "format": "uri"
+                                  },
+                                  "seconds": {
+                                    "type": "integer",
+                                    "minimum": 3,
+                                    "maximum": 60
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "logoUrl",
+                                  "seconds"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "channels",
+                            "sponsors"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "color",
+                        "logoUrl",
+                        "centralCourt",
+                        "config"
+                      ]
+                    },
                     "courts": {
                       "type": "array",
                       "items": {
@@ -12594,6 +13021,7 @@
                   },
                   "required": [
                     "tournament",
+                    "tv",
                     "courts",
                     "matches",
                     "events"

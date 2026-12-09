@@ -11,6 +11,8 @@ import {
   type CreateCourtInput,
   type CreateInvitationInput,
   DPA_VERSION,
+  type TvConfig,
+  tvConfigSchema,
   type UpdateClubInput,
   type UpdateCourtInput,
 } from '@padelja/shared'
@@ -364,5 +366,28 @@ export class ClubsService {
       code: 'FORBIDDEN',
       message: 'Seul l’administrateur du club peut inviter un JAP ou un administrateur',
     })
+  }
+
+  /** Mode TV Club Pro (PJA-71) : canaux et sponsors du club. */
+  async tv(clubId: string) {
+    const club = await this.prisma.club.findUniqueOrThrow({ where: { id: clubId } })
+    const parsed = tvConfigSchema.safeParse(club.tvConfig)
+    return { pro: club.pro, config: parsed.success ? parsed.data : { channels: [], sponsors: [] } }
+  }
+
+  async setTv(clubId: string, config: TvConfig) {
+    const club = await this.prisma.club.findUniqueOrThrow({ where: { id: clubId } })
+    if (!club.pro)
+      throw new ForbiddenException({
+        code: 'PRO_REQUIRED',
+        message: 'Réservé à l’abonnement Club Pro',
+      })
+    if (new Set(config.channels.map((c) => c.id)).size !== config.channels.length)
+      throw new ConflictException({
+        code: 'DUPLICATE',
+        message: 'Deux canaux ont le même identifiant',
+      })
+    await this.prisma.club.update({ where: { id: clubId }, data: { tvConfig: config } })
+    return { pro: true, config }
   }
 }
