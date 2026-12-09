@@ -1,6 +1,7 @@
-import { Injectable, NotFoundException } from '@nestjs/common'
+import { Injectable, NotFoundException, type OnModuleInit } from '@nestjs/common'
 import { type ConvocationTeam, convocationText, printName } from '@padelja/shared'
 import { loadEnv } from '../config/env'
+import { JobsService } from '../jobs/jobs.service'
 import { LiveGateway } from '../live/live.gateway'
 import { MailService } from '../mail/mail.service'
 import { PrismaService } from '../prisma/prisma.service'
@@ -8,17 +9,68 @@ import { ScheduleService } from './schedule.service'
 
 const TO_PLAY = new Set(['PENDING', 'READY', 'CALLED'])
 const DAY = 24 * 3600 * 1000
+const SEND_JOB = 'convocations.send'
+const REMINDER_JOB = 'convocations.reminder'
+type Deferred = { tournamentId: string; userId: string; teamIds: string[] }
 
 /** Convocations des paires à leur prochain match : e-mail ou lien WhatsApp, accusé de lecture par lien unique. */
 @Injectable()
-export class ConvocationsService {
+export class ConvocationsService implements OnModuleInit {
   private readonly env = loadEnv()
   constructor(
     private readonly prisma: PrismaService,
     private readonly schedule: ScheduleService,
     private readonly mail: MailService,
     private readonly live: LiveGateway,
+    private readonly jobs: JobsService,
   ) {}
+
+  /** Tâches de fond (PJA-48) : convocations différées et rappel de la veille à 18 h. */
+  async onModuleInit() {
+    await this.jobs.handle<Deferred>(SEND_JOB, async (d) => {
+      await this.send(d.tournamentId, d.userId, d.teamIds, 'EMAIL')
+    })
+    await this.jobs.handle(REMINDER_JOB, () => this.remindTomorrow(), { cron: '0 18 * * *' })
+  }
+
+  /** Programme l'envoi par e-mail ; la même demande deux fois ne crée qu'une tâche. */
+  async sendLater(tournamentId: string, userId: string, teamIds: string[], sendAt: string) {
+    const ids = [...teamIds].sort()
+    await this.jobs.send(SEND_JOB, { tournamentId, userId, teamIds: ids } satisfies Deferred, {
+      startAfter: new Date(sendAt),
+      key: `convocation:${tournamentId}:${ids.join(',')}:${sendAt}`,
+    })
+    return { scheduledFor: sendAt, sent: [] }
+  }
+
+  /**
+   * Veille du tournoi : les paires pas encore convoquées (ou dont l'horaire a changé) reçoivent leur
+   * convocation par e-mail, au nom du JAP principal. Rejouer la tâche n'envoie rien de plus.
+   */
+  async remindTomorrow(now = new Date()) {
+    const tomorrow = new Date(
+      `${new Date(now.getTime() + DAY).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' })}T00:00:00Z`,
+    )
+    const tournaments = await this.prisma.tournament.findMany({
+      where: { startsOn: tomorrow, status: { notIn: ['DRAFT', 'ARCHIVED'] } },
+      select: { id: true, referees: { where: { role: 'JAP' }, select: { userId: true } } },
+    })
+    for (const t of tournaments) {
+      const jap = t.referees[0]?.userId
+      if (!jap) continue
+      const { teams } = await this.list(t.id)
+      const todo = teams.filter(
+        (x) => (x.status === 'TODO' || x.status === 'STALE') && x.emails.length,
+      )
+      if (todo.length)
+        await this.send(
+          t.id,
+          jap,
+          todo.map((x) => x.teamId),
+          'EMAIL',
+        )
+    }
+  }
 
   async list(tournamentId: string) {
     const [v, t] = await Promise.all([

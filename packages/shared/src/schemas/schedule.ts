@@ -89,8 +89,12 @@ export const checkInSchema = z.object({ teamId: z.string(), present: z.boolean()
 export const sendConvocationsSchema = z.object({
   teamIds: z.array(z.string()).min(1),
   channel: convocationChannelSchema,
+  /** Envoi différé (e-mail seulement) : la convocation part à cette heure, sans action du JAP. */
+  sendAt: z.iso.datetime().optional(),
 })
 export const sentConvocationsSchema = z.object({
+  /** Envoi différé : heure programmée (rien n'est encore envoyé). */
+  scheduledFor: z.iso.datetime().optional(),
   sent: z.array(
     z.object({
       teamId: z.string(),

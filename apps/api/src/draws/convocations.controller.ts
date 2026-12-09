@@ -33,6 +33,8 @@ export class ConvocationsController {
     @ZodBody(sendConvocationsSchema) body: z.infer<typeof sendConvocationsSchema>,
     @CurrentUser() user: AuthUser,
   ) {
+    if (body.sendAt && new Date(body.sendAt) > new Date() && body.channel === 'EMAIL')
+      return this.convocations.sendLater(tournamentId, user.id, body.teamIds, body.sendAt)
     return this.convocations.send(tournamentId, user.id, body.teamIds, body.channel)
   }
 

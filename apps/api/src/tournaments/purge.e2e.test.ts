@@ -1,0 +1,92 @@
+import { afterAll, describe, expect, it } from 'vitest'
+import { hasDatabase, testPrisma } from '../test/db'
+import { PurgeService } from './purge.service'
+
+/**
+ * Jeu de données daté de 2024-2025 (licences 87…) et purge à la date du jour : seules ces lignes
+ * de test ont plus de 24 mois dans une base créée depuis, rien d'autre n'est concerné.
+ */
+describe.skipIf(!hasDatabase)('Purge RGPD (base du seed)', () => {
+  const prisma = testPrisma()
+  const service = new PurgeService(prisma as never, {} as never)
+  const ids: string[] = []
+
+  /** Tournoi archivé à une date donnée, avec une paire de deux joueurs. */
+  async function archived(at: Date, n: number) {
+    const season = await prisma.season.findFirstOrThrow()
+    const t = await prisma.tournament.create({
+      data: {
+        code: `PURG${n}X`,
+        clubId: 'club-demo',
+        name: `Purge ${n}`,
+        startsOn: at,
+        endsOn: at,
+        rulesVersion: '2026-2027',
+        status: 'ARCHIVED',
+        archivedAt: at,
+        events: {
+          create: {
+            seasonId: season.id,
+            category: 'P100',
+            gender: 'MEN',
+            matchFormat: 'D2',
+            maxTeams: 4,
+          },
+        },
+      },
+      include: { events: true },
+    })
+    ids.push(t.id)
+    const players = await Promise.all(
+      [0, 1].map((k) =>
+        prisma.player.create({
+          data: {
+            clubId: 'club-demo',
+            licence: `87${n}${k}`,
+            firstName: 'Ancien',
+            lastName: `Joueur${n}${k}`,
+            sex: 'M',
+            email: `ancien${n}${k}@example.test`,
+            updatedAt: at,
+          },
+        }),
+      ),
+    )
+    const team = await prisma.team.create({
+      data: {
+        createdAt: at,
+        members: { create: players.map((p, position) => ({ playerId: p.id, position })) },
+      },
+    })
+    await prisma.registration.create({
+      data: { eventId: t.events[0]?.id ?? '', teamId: team.id, status: 'CONFIRMED' },
+    })
+    return { t, players }
+  }
+
+  afterAll(async () => {
+    await prisma.tournament.deleteMany({ where: { id: { in: ids } } })
+    await prisma.team.deleteMany({
+      where: { members: { some: { player: { licence: { startsWith: '87' } } } } },
+    })
+    await prisma.player.deleteMany({ where: { licence: { startsWith: '87' } } })
+    await prisma.$disconnect()
+  })
+
+  it('supprime les tournois archivés depuis plus de 24 mois et leurs joueurs, garde les récents', async () => {
+    const now = new Date()
+    const monthsAgo = (m: number) => new Date(now.getFullYear(), now.getMonth() - m, 15)
+    const old = await archived(monthsAgo(30), 1)
+    const recent = await archived(monthsAgo(18), 2)
+    await service.purge(now)
+
+    expect(await prisma.tournament.findUnique({ where: { id: old.t.id } })).toBeNull()
+    expect(await prisma.player.count({ where: { id: { in: old.players.map((p) => p.id) } } })).toBe(
+      0,
+    )
+    expect(await prisma.tournament.findUnique({ where: { id: recent.t.id } })).not.toBeNull()
+    expect(
+      await prisma.player.count({ where: { id: { in: recent.players.map((p) => p.id) } } }),
+    ).toBe(2)
+  })
+})

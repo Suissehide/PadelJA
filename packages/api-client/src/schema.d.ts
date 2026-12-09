@@ -3383,6 +3383,8 @@ export interface operations {
                     teamIds: string[];
                     /** @enum {string} */
                     channel: "EMAIL" | "WHATSAPP";
+                    /** Format: date-time */
+                    sendAt?: string;
                 };
             };
         };
@@ -3393,6 +3395,8 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** Format: date-time */
+                        scheduledFor?: string;
                         sent: {
                             teamId: string;
                             url: string;

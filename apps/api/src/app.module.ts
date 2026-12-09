@@ -9,6 +9,7 @@ import { EventsModule } from './events/events.module'
 import { ExportsModule } from './exports/exports.module'
 import { HealthModule } from './health/health.module'
 import { ImportsModule } from './imports/imports.module'
+import { JobsModule } from './jobs/jobs.module'
 import { LiveModule } from './live/live.module'
 import { MailModule } from './mail/mail.module'
 import { MatchesModule } from './matches/matches.module'
@@ -41,6 +42,7 @@ import { TournamentsModule } from './tournaments/tournaments.module'
     ExportsModule,
     PublicModule,
     LiveModule,
+    JobsModule,
     AuditModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: HttpExceptionFilter }],

@@ -1,5 +1,5 @@
 import type { INestApplication } from '@nestjs/common'
-import { Test } from '@nestjs/testing'
+import { Test, type TestingModule } from '@nestjs/testing'
 import type { ConvocationTeam, ScheduleView } from '@padelja/shared'
 
 type ConvocationsList = { teams: ConvocationTeam[] }
@@ -33,9 +33,11 @@ describe.skipIf(!hasDatabase)('Convocations (base du seed)', () => {
   const ev = (path: string, method = 'GET', body?: unknown) =>
     req(`/events/${eventId}${path}`, method, body)
 
+  let moduleRef: TestingModule
+
   beforeAll(async () => {
     const { AppModule } = await import('../app.module.js')
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile()
+    moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile()
     app = moduleRef.createNestApplication()
     await app.listen(0)
     base = await app.getUrl()
@@ -97,6 +99,35 @@ describe.skipIf(!hasDatabase)('Convocations (base du seed)', () => {
     expect(team?.status).toBe('TODO')
     expect(team?.emails).toHaveLength(1)
     expect(list.teams.filter((t) => t.status === 'NONE')).toHaveLength(2)
+
+    // Rappel de la veille : convoque les paires à faire, et rien de plus si la tâche est rejouée
+    const { ConvocationsService } = await import('./convocations.service.js')
+    await prisma.tournament.update({
+      where: { id: tournamentId },
+      data: { status: 'REGISTRATION_CLOSED' },
+    })
+    const service = moduleRef.get(ConvocationsService)
+    const before = await prisma.convocation.count({ where: { tournamentId } })
+    await service.remindTomorrow(new Date('2027-02-05T17:00:00Z'))
+    const after = await prisma.convocation.count({ where: { tournamentId } })
+    expect(after).toBeGreaterThan(before)
+    await service.remindTomorrow(new Date('2027-02-05T17:00:00Z'))
+    expect(await prisma.convocation.count({ where: { tournamentId } })).toBe(after)
+
+    // Envoi différé (pg-boss) : programmé une seule fois, même demandé deux fois
+    const later = {
+      teamIds: [sf?.teamAId, sf?.teamBId],
+      channel: 'EMAIL',
+      sendAt: '2030-01-01T08:00:00.000Z',
+    }
+    expect((await req('/convocations', 'POST', later)).body).toEqual({
+      scheduledFor: later.sendAt,
+      sent: [],
+    })
+    await req('/convocations', 'POST', later)
+    const jobs = await prisma.$queryRaw<{ n: bigint }[]>`
+      SELECT count(*) AS n FROM pgboss.job WHERE name = 'convocations.send' AND data->>'tournamentId' = ${tournamentId}`
+    expect(Number(jobs[0]?.n)).toBe(1)
 
     const sent = await req('/convocations', 'POST', {
       teamIds: [sf?.teamAId, sf?.teamBId],
