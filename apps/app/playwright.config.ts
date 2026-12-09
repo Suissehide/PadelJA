@@ -13,6 +13,8 @@ export default defineConfig({
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: 'http://localhost:8081',
+    // Les parcours vérifient les textes français ; la page suit la langue du navigateur (PJA-101)
+    locale: 'fr-FR',
     // En local : le Chrome installé, sans télécharger de navigateur
     channel: process.env.CI ? undefined : 'chrome',
     trace: 'retain-on-failure',
