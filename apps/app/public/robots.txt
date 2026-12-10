@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /tournoi/
 Disallow: /compte
-Sitemap: https://padelja.fr/sitemap.xml
+Sitemap: https://padelja.qwetle.fr/sitemap.xml

@@ -47,7 +47,7 @@ export function podiumSvg(p: PodiumInput, format: PodiumFormat) {
 <text x="80" y="${top + 200}" font-family="Anton" font-size="56" fill="${accent}">${esc(clip(p.event, 28))}</text>
 <text x="80" y="${top + 260}" font-family="IBM Plex Mono" font-size="30" fill="#111111">${esc(clip(`${p.tournament} · ${p.date}`, 50))}</text>
 ${rows}
-<text x="80" y="${H - 60}" font-family="IBM Plex Mono" font-size="26" fill="#555555">Résultats sur padelja.fr</text>
+<text x="80" y="${H - 60}" font-family="IBM Plex Mono" font-size="26" fill="#555555">Résultats sur padelja.qwetle.fr</text>
 </svg>`
 }
 
@@ -89,7 +89,7 @@ export function listPng(p: {
 <text x="80" y="200" font-family="Anton" font-size="64" fill="#111111">${esc(clip(p.title, 30))}</text>
 <text x="80" y="260" font-family="Anton" font-size="44" fill="${accent}">${esc(clip(p.subtitle.toUpperCase(), 40))}</text>
 ${body}
-<text x="80" y="${H - 60}" font-family="IBM Plex Mono" font-size="26" fill="#555555">Résultats en direct sur padelja.fr</text>
+<text x="80" y="${H - 60}" font-family="IBM Plex Mono" font-size="26" fill="#555555">Résultats en direct sur padelja.qwetle.fr</text>
 </svg>`
   return new Resvg(svg, {
     font: {

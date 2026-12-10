@@ -26,7 +26,7 @@ export function PoweredBy({ brand }: { brand?: PublicBrand | null }) {
   const t = useT()
   if (brand && !brand.poweredBy) return null
   return (
-    <Text style={styles.powered} onPress={() => Linking.openURL('https://padelja.fr')}>
+    <Text style={styles.powered} onPress={() => Linking.openURL('https://padelja.qwetle.fr')}>
       {t('common.poweredBy')}
     </Text>
   )

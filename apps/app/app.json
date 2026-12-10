@@ -15,7 +15,7 @@
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       },
-      "associatedDomains": ["applinks:padelja.fr"]
+      "associatedDomains": ["applinks:padelja.qwetle.fr"]
     },
     "android": {
       "package": "fr.padelja.app",
@@ -26,32 +26,32 @@
           "data": [
             {
               "scheme": "https",
-              "host": "padelja.fr",
+              "host": "padelja.qwetle.fr",
               "pathPrefix": "/t/"
             },
             {
               "scheme": "https",
-              "host": "padelja.fr",
+              "host": "padelja.qwetle.fr",
               "pathPrefix": "/inscription/"
             },
             {
               "scheme": "https",
-              "host": "padelja.fr",
+              "host": "padelja.qwetle.fr",
               "pathPrefix": "/score/"
             },
             {
               "scheme": "https",
-              "host": "padelja.fr",
+              "host": "padelja.qwetle.fr",
               "pathPrefix": "/a/"
             },
             {
               "scheme": "https",
-              "host": "padelja.fr",
+              "host": "padelja.qwetle.fr",
               "pathPrefix": "/convocations/"
             },
             {
               "scheme": "https",
-              "host": "padelja.fr",
+              "host": "padelja.qwetle.fr",
               "pathPrefix": "/invitation"
             }
           ],
