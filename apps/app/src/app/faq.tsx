@@ -1,5 +1,4 @@
-import { Text, View } from 'react-native'
-import { SitePage, site } from '@/components/Site'
+import { Faq, Section, SectionTitle, SitePage } from '@/components/Site'
 
 const FAQ = [
   [
@@ -32,17 +31,14 @@ export default function FaqPage() {
   return (
     <SitePage
       page="faq"
+      bleed
       title="Questions fréquentes"
       description="MOJA, règles FFT, réseau au club, applications, paiements et données des joueurs : les réponses aux questions des JAP et des clubs."
     >
-      <Text style={site.kicker}>FAQ</Text>
-      <Text style={site.h1}>Questions fréquentes</Text>
-      {FAQ.map(([q, a]) => (
-        <View key={q} style={site.card}>
-          <Text style={site.h2}>{q}</Text>
-          <Text style={site.p}>{a}</Text>
-        </View>
-      ))}
+      <Section>
+        <SectionTitle kicker="FAQ" title="Questions fréquentes" />
+        <Faq items={FAQ} />
+      </Section>
     </SitePage>
   )
 }

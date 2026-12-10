@@ -1,7 +1,7 @@
 import { Button, colors, Field, fonts, rules } from '@padelja/design-system'
 import { router } from 'expo-router'
 import { useState } from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { authCallbackURL, authClient } from '@/lib/auth'
 
@@ -13,6 +13,7 @@ export default function Connexion() {
   const [error, setError] = useState<string | null>(null)
   const [sentTo, setSentTo] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const wide = useWindowDimensions().width >= 900
 
   async function sendLink() {
     const value = email.trim().toLowerCase()
@@ -39,11 +40,21 @@ export default function Connexion() {
   }
 
   return (
-    <SafeAreaView style={styles.page}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <SafeAreaView style={[styles.page, wide && styles.split]}>
+      <View style={[styles.brand, wide && styles.brandWide]}>
+        <Text style={styles.logo}>PADEL JA</Text>
+        <Text style={[styles.slogan, wide && styles.sloganWide]}>
+          Ton tournoi, sans papier ni tableur
+        </Text>
+      </View>
+      <ScrollView
+        style={wide && styles.formSide}
+        contentContainerStyle={[styles.content, wide && styles.contentWide]}
+        keyboardShouldPersistTaps="handled"
+      >
         <View style={styles.header}>
-          <Text style={styles.kicker}>JUGE-ARBITRE · ADJOINT · CLUB</Text>
-          <Text style={styles.title}>CONNEXION</Text>
+          <Text style={styles.title}>SE CONNECTER</Text>
+          <Text style={styles.text}>Sans mot de passe : on t'envoie un lien.</Text>
         </View>
 
         {sentTo ? (
@@ -82,6 +93,9 @@ export default function Connexion() {
             />
           </>
         )}
+        <Text style={styles.small}>
+          En continuant, tu acceptes les CGU et la politique de confidentialité.
+        </Text>
         <Button label="Retour" variant="discret" onPress={() => router.replace('/')} />
       </ScrollView>
     </SafeAreaView>
@@ -90,15 +104,29 @@ export default function Connexion() {
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.papier },
+  split: { flexDirection: 'row' },
+  brand: { backgroundColor: colors.encre, padding: 20, gap: 12 },
+  brandWide: { flex: 1, padding: 56, justifyContent: 'space-between' },
+  logo: { fontFamily: fonts.display, fontSize: 34, color: colors.blanc },
+  slogan: {
+    fontFamily: fonts.display,
+    fontSize: 32,
+    lineHeight: 36,
+    color: colors.blanc,
+    textTransform: 'uppercase',
+  },
+  sloganWide: { fontSize: 96, lineHeight: 100 },
+  formSide: { flex: 1 },
   content: { padding: 20, gap: 14, maxWidth: 520, width: '100%' },
+  contentWide: { alignSelf: 'center', paddingVertical: 96, flexGrow: 1, justifyContent: 'center' },
+  small: { fontFamily: fonts.mono, fontSize: 12, color: colors.grisTexte, lineHeight: 18 },
   header: {
     borderBottomWidth: rules.section,
     borderColor: colors.encre,
     paddingBottom: 12,
     marginBottom: 12,
   },
-  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
-  title: { fontFamily: fonts.display, fontSize: 64, color: colors.encre },
+  title: { fontFamily: fonts.display, fontSize: 48, color: colors.encre },
   label: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
   or: { textAlign: 'center', marginVertical: 4 },
   card: {

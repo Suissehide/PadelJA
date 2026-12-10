@@ -1,33 +1,77 @@
-import { Button, Field } from '@padelja/design-system'
-import { tournamentCodeSchema } from '@padelja/shared'
-import { Link, router } from 'expo-router'
+import { colors, fonts } from '@padelja/design-system'
 import Head from 'expo-router/head'
 import { useState } from 'react'
-import { Text, View } from 'react-native'
-import { cta, SitePage, site } from './Site'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { CodeForm } from './CodeForm'
+import {
+  Bullets,
+  Hero,
+  Phone,
+  Pricing,
+  Section,
+  SectionTitle,
+  SiteButton,
+  SitePage,
+  Steps,
+  site,
+  useSiteWidth,
+} from './Site'
 
-const FEATURES = [
-  [
-    'IMPORT ET EXPORT MOJA',
-    'Les paires arrivent de MOJA, le classement final y retourne sans ressaisie.',
-  ],
-  [
-    'PLANNING DES PISTES',
-    'Grille pistes × heures, retards absorbés, convocations renvoyées en un geste.',
-  ],
-  [
-    'MARCHE HORS LIGNE',
-    'Les scores se saisissent même sans réseau et se synchronisent tout seuls.',
-  ],
+const PROFILES = {
+  jap: {
+    label: 'Juges-arbitres',
+    title: 'Toute la table de marque dans ton téléphone',
+    points: [
+      'Import et export MOJA',
+      'Planning qui se recale tout seul',
+      'Appels et scores en un geste',
+    ],
+    href: '/jap',
+  },
+  clubs: {
+    label: 'Clubs',
+    title: 'Des tournois pleins, à tes couleurs',
+    points: [
+      'Inscriptions et paiement en ligne',
+      'Écran TV avec ton logo',
+      'Zéro commission pour le club',
+    ],
+    href: '/clubs',
+  },
+  joueurs: {
+    label: 'Joueurs',
+    title: 'Ton heure, ta piste, ton adversaire',
+    points: [
+      'Suivi en direct avec le code',
+      'Alerte quand ton match est appelé',
+      'Gratuit, sur iPhone, Android et web',
+    ],
+    href: '/joueurs',
+  },
+} as const
+
+const DAY = [
+  ['Ton match est appelé', "Le téléphone sonne : piste 3, c'est à toi."],
+  ['Tu as du retard', 'Le JA est prévenu, il décale ton match.'],
+  ['Score par QR code', "Tu le tapes, l'adversaire confirme."],
+  ['Le JA valide', 'Un geste, et le score est publié.'],
 ] as const
 
-/** Accueil du site vitrine (PJA-66), servi sur le web aux visiteurs non connectés. */
+const QUESTIONS = [
+  ['Ça remplace MOJA ?', 'Non : import depuis MOJA, classement renvoyé à MOJA.'],
+  ['Sans réseau au club ?', 'Ça marche quand même. Tout part au retour du réseau.'],
+  ["L'app est obligatoire ?", 'Non, tout se suit aussi sur le web avec le code.'],
+] as const
+
+/** Accueil du site vitrine (maquette S1), servi sur le web aux visiteurs non connectés. */
 export function Landing() {
-  const [code, setCode] = useState('')
-  const valid = tournamentCodeSchema.safeParse(code.toUpperCase()).success
+  const { narrow } = useSiteWidth()
+  const [profile, setProfile] = useState<keyof typeof PROFILES>('jap')
+  const p = PROFILES[profile]
   return (
     <SitePage
       page="accueil"
+      bleed
       title="Logiciel de tournoi de padel pour juges-arbitres et clubs"
       description="Padel JA gère ton tournoi de padel FFT de l'import MOJA au classement : tableaux, poules, planning des pistes, convocations, scores en direct, même hors ligne. Gratuit le jour J."
     >
@@ -43,58 +87,237 @@ export function Landing() {
           })}
         </script>
       </Head>
-      <Text style={site.kicker}>POUR LES JUGES-ARBITRES ET LES CLUBS DE PADEL</Text>
-      <Text style={site.hero}>Ton tournoi, de l'import MOJA au classement.</Text>
-      <View style={site.actions}>
-        <Button
-          label="Créer un tournoi gratuit"
-          arrow
-          onPress={() => cta('accueil', '/connexion')}
-        />
-        <Link href="/jap" style={site.p}>
-          Voir comment ça marche
-        </Link>
-      </View>
-      <View style={site.row}>
-        {FEATURES.map(([title, text]) => (
-          <View key={title} style={site.card}>
-            <Text style={site.h2}>{title}</Text>
-            <Text style={site.p}>{text}</Text>
-          </View>
+      <Hero
+        dark
+        kicker="JUGES-ARBITRES · CLUBS · JOUEURS"
+        title="Ton tournoi de padel, sans papier ni tableur"
+        points={[
+          'De MOJA au classement final',
+          'Joueurs prévenus sur leur téléphone',
+          'Marche même sans réseau',
+        ]}
+        aside={<PlayerPhone />}
+      >
+        <SiteButton label="Créer un tournoi gratuit →" href="/connexion" event="accueil" />
+        <CodeForm dark />
+      </Hero>
+      <View style={[styles.trust, narrow && { paddingHorizontal: 20 }]}>
+        {[
+          'Compatible MOJA',
+          'Règles FFT 2026-2027',
+          'iPhone · Android · Web',
+          'Marche hors ligne',
+        ].map((t) => (
+          <Text key={t} style={styles.trustText}>
+            ✓ {t}
+          </Text>
         ))}
       </View>
-      <View style={site.card}>
-        <Text style={site.h2}>Outils gratuits sans compte</Text>
-        <View style={site.actions}>
-          <Link href="/outils/tableau" style={site.p}>
-            Calculateur de tableau →
-          </Link>
-          <Link href="/outils/bareme" style={site.p}>
-            Barème de points FFT →
-          </Link>
+
+      <Section tone="blanc">
+        <SectionTitle kicker="Pour qui" title="Choisis ton profil" />
+        <View style={styles.tabs} accessibilityRole="tablist">
+          {(Object.keys(PROFILES) as (keyof typeof PROFILES)[]).map((k) => (
+            <Pressable
+              key={k}
+              onPress={() => setProfile(k)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: profile === k }}
+              style={[styles.tab, profile === k && styles.tabOn]}
+            >
+              <Text style={[styles.tabText, profile === k && { color: colors.blanc }]}>
+                {PROFILES[k].label.toUpperCase()}
+              </Text>
+            </Pressable>
+          ))}
         </View>
-      </View>
-      <View style={site.card}>
-        <Text style={site.h2}>Joueur ? Suis ton tournoi</Text>
-        <View style={site.actions}>
-          <View style={{ minWidth: 220 }}>
-            <Field
-              label="Code du tournoi"
-              value={code}
-              onChangeText={setCode}
-              autoCapitalize="characters"
+        <View style={styles.profile}>
+          <Text style={[styles.profileTitle, narrow && { fontSize: 34, lineHeight: 38 }]}>
+            {p.title}
+          </Text>
+          <Bullets items={p.points} />
+          <SiteButton label="En savoir plus →" href={p.href} tone="encre" />
+        </View>
+      </Section>
+
+      <Section tone="piste">
+        <SectionTitle kicker="Le jour J" title="Joueurs et JA connectés" color={colors.blanc} />
+        <Steps items={DAY} color={colors.blanc} />
+      </Section>
+
+      <Section tone="blanc">
+        <View style={[site.row, { alignItems: 'center', gap: 40 }]}>
+          <View style={{ flex: 1, minWidth: 280, gap: 20 }}>
+            <SectionTitle kicker="App joueur" title="Ne rate plus jamais l'appel de ton match" />
+            <Bullets
+              items={[
+                'Ton heure et ta piste',
+                'Une alerte quand ton match est appelé',
+                'Ton score saisi par QR code',
+              ]}
             />
+            <SiteButton label="Suivre mon tournoi →" href="/joueurs" tone="encre" />
           </View>
-          <Button
-            label="Voir le tournoi"
-            variant="contour"
-            disabled={!valid}
-            onPress={() =>
-              router.push({ pathname: '/t/[code]', params: { code: code.toUpperCase() } })
-            }
-          />
+          <ScorePhone />
         </View>
-      </View>
+      </Section>
+
+      <Section>
+        <SectionTitle kicker="Tarifs" title="Simple. Gratuit le jour J." />
+        <Pricing />
+      </Section>
+
+      <Section>
+        <View style={site.row}>
+          {QUESTIONS.map(([q, a]) => (
+            <View key={q} style={site.card}>
+              <Text style={styles.qTitle}>{q}</Text>
+              <Text style={site.p}>{a}</Text>
+            </View>
+          ))}
+        </View>
+      </Section>
     </SitePage>
   )
 }
+
+const RESULTS = [
+  ['V', 'CARON / DUMAS', '6-2 6-4'],
+  ['V', 'BERTIN / ROUX', '6-1 6-3'],
+  ['D', 'LEROY / GARCIA', '4-6 6-7'],
+] as const
+
+/** Écran joueur de la maquette : prochain match et derniers résultats. */
+function PlayerPhone() {
+  return (
+    <Phone>
+      <View style={styles.phHead}>
+        <Text style={styles.phSmall}>OPEN D'AUTOMNE · P100 M</Text>
+        <Text style={styles.phTeam}>DUPONT / MARTIN</Text>
+      </View>
+      <View style={styles.phNext}>
+        <Text style={[styles.phSmall, { color: colors.blanc }]}>PROCHAIN MATCH · QUART</Text>
+        <View style={styles.phRow}>
+          <Text style={styles.phTime}>13:00</Text>
+          <Text style={styles.phCourt}>P1</Text>
+        </View>
+        <Text style={styles.phVs}>CONTRE PICARD / ROGER</Text>
+      </View>
+      {RESULTS.map(([r, team, score]) => (
+        <View key={team} style={styles.phResult}>
+          <Text style={[styles.phR, r === 'V' && { color: colors.pisteHover }]}>{r}</Text>
+          <Text style={styles.phResTeam}>{team}</Text>
+          <Text style={styles.phSmall}>{score}</Text>
+        </View>
+      ))}
+      <View style={styles.phCall}>
+        <Text style={styles.phCallText}>Ton match est appelé : piste 1</Text>
+      </View>
+    </Phone>
+  )
+}
+
+/** Saisie du score par le joueur (maquette « Ton score »). */
+function ScorePhone() {
+  return (
+    <Phone>
+      <View style={styles.phHead}>
+        <Text style={styles.phSmall}>TON SCORE · PISTE 3 · POULE D</Text>
+      </View>
+      {(
+        [
+          ['GUERIN / BOYER', '6', '7'],
+          ['SIMON / LAURENT', '4', '5'],
+        ] as const
+      ).map(([team, a, b]) => (
+        <View key={team} style={styles.phResult}>
+          <Text style={styles.phResTeam}>{team}</Text>
+          <Text style={styles.phSet}>{a}</Text>
+          <Text style={styles.phSet}>{b}</Text>
+        </View>
+      ))}
+      <View style={[styles.phResult, { borderBottomWidth: 0 }]}>
+        <Text style={styles.phSmall}>Adversaire</Text>
+        <Text style={[styles.phSmall, { color: colors.pisteHover }]}>✓ CONFIRMÉ</Text>
+      </View>
+      <Text style={[styles.phSmall, { paddingHorizontal: 16 }]}>
+        Le JA valide avant la publication.
+      </Text>
+      <View style={{ flex: 1 }} />
+      <View style={[styles.phNext, { alignItems: 'center' }]}>
+        <Text style={styles.phVs}>ENVOYER AU JA →</Text>
+      </View>
+    </Phone>
+  )
+}
+
+const styles = StyleSheet.create({
+  trust: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 28,
+    paddingHorizontal: 56,
+    paddingVertical: 20,
+    borderTopWidth: 4,
+    borderColor: colors.encre,
+    backgroundColor: colors.papier,
+  },
+  trustText: { fontFamily: fonts.monoBold, fontSize: 15, color: colors.encre },
+  tabs: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    borderWidth: 2,
+    borderColor: colors.encre,
+    alignSelf: 'flex-start',
+  },
+  tab: { paddingHorizontal: 22, height: 52, justifyContent: 'center' },
+  tabOn: { backgroundColor: colors.encre },
+  tabText: { fontFamily: fonts.display, fontSize: 20, color: colors.encre },
+  profile: { gap: 20, marginTop: 28, maxWidth: 820 },
+  profileTitle: {
+    fontFamily: fonts.display,
+    fontSize: 52,
+    lineHeight: 56,
+    color: colors.encre,
+    textTransform: 'uppercase',
+  },
+  qTitle: {
+    fontFamily: fonts.display,
+    fontSize: 26,
+    color: colors.encre,
+    textTransform: 'uppercase',
+  },
+  phHead: { padding: 16, borderBottomWidth: 4, borderColor: colors.encre, gap: 6 },
+  phSmall: { fontFamily: fonts.monoBold, fontSize: 12, color: colors.grisTexte },
+  phTeam: { fontFamily: fonts.display, fontSize: 30, lineHeight: 32, color: colors.encre },
+  phNext: { backgroundColor: colors.piste, padding: 16, gap: 8 },
+  phRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
+  phTime: { fontFamily: fonts.display, fontSize: 70, lineHeight: 70, color: colors.blanc },
+  phCourt: { fontFamily: fonts.display, fontSize: 46, lineHeight: 46, color: colors.blanc },
+  phVs: { fontFamily: fonts.display, fontSize: 19, color: colors.blanc },
+  phResult: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1.5,
+    borderColor: colors.encre,
+  },
+  phR: { fontFamily: fonts.display, fontSize: 22, width: 22, color: colors.encre },
+  phResTeam: { flex: 1, fontFamily: fonts.display, fontSize: 16, color: colors.encre },
+  phSet: {
+    fontFamily: fonts.display,
+    fontSize: 28,
+    width: 28,
+    textAlign: 'center',
+    color: colors.encre,
+  },
+  phCall: { margin: 16, backgroundColor: colors.encre, padding: 12 },
+  phCallText: {
+    fontFamily: fonts.monoBold,
+    fontSize: 13,
+    color: colors.blanc,
+    textAlign: 'center',
+  },
+})

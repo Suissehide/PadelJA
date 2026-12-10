@@ -8,16 +8,17 @@ test('calculateur de tableau et barème FFT, sans compte', async ({ page }) => {
   await page.getByLabel('Paires').fill('24')
   await expect(page.getByText(/fin estimée/).first()).toBeVisible()
 
-  await page.getByText('Barème de points FFT', { exact: true }).last().click()
-  await expect(page).toHaveURL(/\/outils\/bareme/)
+  await page.goto('/outils/bareme')
   await page.getByRole('radio', { name: 'P100' }).last().click()
   await expect(page.getByText('1re').last()).toBeVisible()
 
-  for (const [label, url] of [
-    ['Pour les JAP', /\/jap/],
-    ['Tarifs', /\/tarifs/],
-  ] as const) {
-    await page.getByText(label, { exact: true }).last().click()
-    await expect(page).toHaveURL(url)
-  }
+  await page.getByText('Pour qui ▾').last().click()
+  await page.getByText('Juges-arbitres', { exact: true }).locator('visible=true').first().click()
+  await expect(page).toHaveURL(/\/jap/)
+  await page.getByText('Fonctionnalités ▾').last().click()
+  await page.getByText('Saisie du score', { exact: true }).locator('visible=true').first().click()
+  await expect(page).toHaveURL(/\/saisie-score-direct-padel/)
+  await expect(page.getByText('En 3 étapes').last()).toBeVisible()
+  await page.getByText('Tarifs', { exact: true }).locator('visible=true').first().click()
+  await expect(page).toHaveURL(/\/tarifs/)
 })

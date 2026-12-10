@@ -1,23 +1,17 @@
-import { Button } from '@padelja/design-system'
-import { Text, View } from 'react-native'
-import { cta, SitePage, site } from '@/components/Site'
+import { Faq, Pricing, Section, SectionTitle, SitePage } from '@/components/Site'
 
-// Grille en vigueur (Notion « Modèle de revenus », hypothèses PDEC-3), à valider avant mise en ligne
-const OFFERS = [
+const QUESTIONS = [
   [
-    'Gratuit',
-    '0 €',
-    'Import et export MOJA, tableaux et poules, planning, scores, page publique, convocations e-mail et WhatsApp, mode TV.',
+    'Le jour J est vraiment gratuit ?',
+    'Oui : import MOJA, planning, scores, page publique, convocations et mode TV.',
   ],
   [
-    'Inscriptions en ligne',
-    '1 € par paire payée',
-    "Paiement encaissé par le club, contrôles, liste d'attente, remboursements. Frais affichés au joueur ou absorbés par le club, plus les frais Stripe.",
+    'Qui paie le 1 € par paire ?',
+    'Le joueur, ou le club s’il préfère l’absorber. Il ne s’applique qu’aux inscriptions payées en ligne.',
   ],
   [
-    'Club Pro',
-    '29 € HT / mois',
-    'TV avec sponsors et couleurs du club, SMS inclus, statistiques, widget pour le site du club, support prioritaire.',
+    'Qui encaisse les inscriptions ?',
+    "Le club, directement sur son compte Stripe. Padel JA ne touche jamais l'argent des inscriptions.",
   ],
 ] as const
 
@@ -25,23 +19,18 @@ export default function PricingPage() {
   return (
     <SitePage
       page="tarifs"
+      bleed
       title="Tarifs"
       description="Le jour J est gratuit. Padel JA se rémunère uniquement sur les inscriptions payées en ligne, et l'abonnement Club Pro est facultatif."
     >
-      <Text style={site.kicker}>TARIFS</Text>
-      <Text style={site.h1}>Gratuit le jour J.</Text>
-      <View style={site.row}>
-        {OFFERS.map(([name, price, text]) => (
-          <View key={name} style={site.card}>
-            <Text style={site.h2}>{name}</Text>
-            <Text style={site.h1}>{price}</Text>
-            <Text style={site.p}>{text}</Text>
-          </View>
-        ))}
-      </View>
-      <View style={site.actions}>
-        <Button label="Commencer gratuitement" arrow onPress={() => cta('tarifs', '/connexion')} />
-      </View>
+      <Section>
+        <SectionTitle kicker="Tarifs" title="Simple. Gratuit le jour J." />
+        <Pricing />
+      </Section>
+      <Section tone="blanc">
+        <SectionTitle kicker="Questions fréquentes" title="Tarifs" />
+        <Faq items={QUESTIONS} />
+      </Section>
     </SitePage>
   )
 }
