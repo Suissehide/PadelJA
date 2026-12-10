@@ -5,6 +5,10 @@ import { useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { track } from '@/lib/analytics'
 import { FEATURE_GROUPS, FEATURES } from './features'
+import { Rise } from './Motion'
+
+/** En dev, compte de démo sans connexion : accès direct à l'espace JA. */
+const DEV_SPACE = !!process.env.EXPO_PUBLIC_DEV_USER_ID
 
 const WHO = [
   { href: '/jap', label: 'Juges-arbitres' },
@@ -141,8 +145,8 @@ function Header({ menu, onMenu }: { menu: boolean; onMenu: () => void }) {
         </Pressable>
       ) : (
         <View style={styles.headerRight}>
-          <Link href="/connexion" style={styles.navLink}>
-            Connexion
+          <Link href={DEV_SPACE ? '/?espace=1' : '/connexion'} style={styles.navLink}>
+            {DEV_SPACE ? 'Espace JA (dev)' : 'Connexion'}
           </Link>
           <SiteButton label="Créer un tournoi" href="/connexion" event="entete" tone="encre" />
         </View>
@@ -389,7 +393,7 @@ export function Hero({
   return (
     <Section tone={dark ? 'encre' : 'papier'} style={{ borderTopWidth: 0 }}>
       <View style={[styles.heroRow, compact && { flexDirection: 'column', alignItems: 'stretch' }]}>
-        <View style={styles.heroText}>
+        <Rise style={styles.heroText}>
           {kicker ? (
             <Text style={[styles.heroKicker, { color: ink, borderColor: ink }]}>{kicker}</Text>
           ) : null}
@@ -407,8 +411,12 @@ export function Hero({
           {lead ? <Text style={[styles.lead, { color: ink }]}>{lead}</Text> : null}
           {points ? <Bullets items={points} color={ink} /> : null}
           {children}
-        </View>
-        {aside ? <View style={styles.heroAside}>{aside}</View> : null}
+        </Rise>
+        {aside ? (
+          <Rise delay={250} style={styles.heroAside}>
+            {aside}
+          </Rise>
+        ) : null}
       </View>
     </Section>
   )

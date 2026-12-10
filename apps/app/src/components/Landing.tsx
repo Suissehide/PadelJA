@@ -3,6 +3,7 @@ import Head from 'expo-router/head'
 import { useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { CodeForm } from './CodeForm'
+import { Float, Notif, Pulse, Rise } from './Motion'
 import {
   Bullets,
   Hero,
@@ -131,13 +132,13 @@ export function Landing() {
             </Pressable>
           ))}
         </View>
-        <View style={styles.profile}>
+        <Rise key={profile} style={styles.profile}>
           <Text style={[styles.profileTitle, narrow && { fontSize: 34, lineHeight: 38 }]}>
             {p.title}
           </Text>
           <Bullets items={p.points} />
           <SiteButton label="En savoir plus →" href={p.href} tone="encre" />
-        </View>
+        </Rise>
       </Section>
 
       <Section tone="piste">
@@ -190,30 +191,44 @@ const RESULTS = [
 /** Écran joueur de la maquette : prochain match et derniers résultats. */
 function PlayerPhone() {
   return (
-    <Phone>
-      <View style={styles.phHead}>
-        <Text style={styles.phSmall}>OPEN D'AUTOMNE · P100 M</Text>
-        <Text style={styles.phTeam}>DUPONT / MARTIN</Text>
-      </View>
-      <View style={styles.phNext}>
-        <Text style={[styles.phSmall, { color: colors.blanc }]}>PROCHAIN MATCH · QUART</Text>
-        <View style={styles.phRow}>
-          <Text style={styles.phTime}>13:00</Text>
-          <Text style={styles.phCourt}>P1</Text>
+    <Float>
+      <Notif style={styles.notif}>
+        <View style={styles.notifCourt}>
+          <Text style={styles.notifCourtText}>P3</Text>
         </View>
-        <Text style={styles.phVs}>CONTRE PICARD / ROGER</Text>
-      </View>
-      {RESULTS.map(([r, team, score]) => (
-        <View key={team} style={styles.phResult}>
-          <Text style={[styles.phR, r === 'V' && { color: colors.pisteHover }]}>{r}</Text>
-          <Text style={styles.phResTeam}>{team}</Text>
-          <Text style={styles.phSmall}>{score}</Text>
+        <View style={{ gap: 4 }}>
+          <Text style={styles.notifTitle}>TON MATCH EST APPELÉ</Text>
+          <Text style={styles.phSmall}>Piste 3 · maintenant</Text>
         </View>
-      ))}
-      <View style={styles.phCall}>
-        <Text style={styles.phCallText}>Ton match est appelé : piste 1</Text>
-      </View>
-    </Phone>
+      </Notif>
+      <Phone>
+        <View style={styles.phHead}>
+          <View style={styles.live}>
+            <Pulse color="#16a34a" size={8} />
+            <Text style={styles.phSmall}>EN DIRECT · P100 M</Text>
+          </View>
+          <Text style={styles.phTeam}>DUPONT / MARTIN</Text>
+        </View>
+        <View style={styles.phNext}>
+          <Text style={[styles.phSmall, { color: colors.blanc }]}>PROCHAIN MATCH · QUART</Text>
+          <View style={styles.phRow}>
+            <Text style={styles.phTime}>13:00</Text>
+            <Text style={styles.phCourt}>P1</Text>
+          </View>
+          <Text style={styles.phVs}>CONTRE PICARD / ROGER</Text>
+        </View>
+        {RESULTS.map(([r, team, score]) => (
+          <View key={team} style={styles.phResult}>
+            <Text style={[styles.phR, r === 'V' && { color: colors.pisteHover }]}>{r}</Text>
+            <Text style={styles.phResTeam}>{team}</Text>
+            <Text style={styles.phSmall}>{score}</Text>
+          </View>
+        ))}
+        <View style={styles.phCall}>
+          <Text style={styles.phCallText}>Ton match est appelé : piste 1</Text>
+        </View>
+      </Phone>
+    </Float>
   )
 }
 
@@ -287,6 +302,32 @@ const styles = StyleSheet.create({
     color: colors.encre,
     textTransform: 'uppercase',
   },
+  notif: {
+    position: 'absolute',
+    left: -30,
+    right: -30,
+    top: 58,
+    zIndex: 3,
+    backgroundColor: colors.blanc,
+    borderWidth: 2,
+    borderColor: colors.encre,
+    padding: 12,
+    flexDirection: 'row',
+    gap: 12,
+    alignItems: 'center',
+    // ombre portée des maquettes (web)
+    boxShadow: `6px 6px 0 ${colors.encre}`,
+  },
+  notifCourt: {
+    width: 38,
+    height: 38,
+    backgroundColor: colors.piste,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  notifCourtText: { fontFamily: fonts.display, fontSize: 18, color: colors.blanc },
+  notifTitle: { fontFamily: fonts.display, fontSize: 18, color: colors.encre },
+  live: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   phHead: { padding: 16, borderBottomWidth: 4, borderColor: colors.encre, gap: 6 },
   phSmall: { fontFamily: fonts.monoBold, fontSize: 12, color: colors.grisTexte },
   phTeam: { fontFamily: fonts.display, fontSize: 30, lineHeight: 32, color: colors.encre },
