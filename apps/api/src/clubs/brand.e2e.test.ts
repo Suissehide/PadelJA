@@ -15,7 +15,7 @@ describe.skipIf(!hasDatabase)('Marque blanche (base du seed)', () => {
   const prisma = testPrisma()
   let app: INestApplication
   let base = ''
-  const root = new URL(loadEnv().APP_URL).hostname
+  const root = new URL(loadEnv().APP_URL).hostname.replace(/^app\./, '')
   const patch = async (body: unknown) => {
     const res = await fetch(`${base}/clubs/${CLUB}`, {
       method: 'PATCH',

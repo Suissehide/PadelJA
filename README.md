@@ -40,11 +40,13 @@ pnpm db:up            # PostgreSQL dans Docker (port 5470)
 pnpm db:migrate       # applique les migrations
 pnpm db:seed          # club démo, 4 pistes, saison 2026-2027, tournoi K7M2QP
 pnpm db:demo          # + démo complète : tournoi terminé, en cours, à venir, ligue (API compilée requise : pnpm dev ou pnpm build)
-pnpm dev:https        # HTTPS local via Caddy : https://padelja.localhost (app), https://api.padelja.localhost (API) ; une fois : caddy trust
-pnpm dev              # API + app Expo (web : touche w, iOS : i, Android : a)
+pnpm dev:https        # HTTPS local via Caddy : https://padelja.localhost (site), https://app.padelja.localhost (app), https://api.padelja.localhost (API) ; une fois : caddy trust
+pnpm dev              # API + app Expo (web : touche w, iOS : i, Android : a) + site Next.js (port 3020)
 ```
 
-Une seule app : `pnpm dev:api` ou `pnpm dev:app`. Vérifier : http://localhost:3000/health répond `{"status":"ok","database":"up"}`.
+Une seule app : `pnpm dev:api`, `pnpm dev:app` ou `pnpm dev:site`.
+
+Site et app sont séparés, comme Lucko : `apps/site` (Next.js, rendu serveur pour le référencement) sert la vitrine, les outils gratuits et l'académie sur `padelja.qwetle.fr` ; `apps/app` (Expo) sert l'espace JA/club et les pages joueurs (`/t/…`, `/inscription/…`, `/c/…`) sur `app.padelja.qwetle.fr`. Les écrans du site sont en React Native (react-native-web) et partagent le design system ; `src/shims/expo-router.tsx` envoie les liens de l'app vers `NEXT_PUBLIC_APP_URL`, et le site redirige les anciens liens d'app vers ce domaine. Vérifier : http://localhost:3000/health répond `{"status":"ok","database":"up"}`.
 
 ## Connexion
 

@@ -180,7 +180,7 @@ export class ClubsService {
   /** Club servi par un hôte (PJA-99) : domaine du club, ou sous-domaine <x>.<domaine Padel JA>. */
   async brandByHost(host: string) {
     const h = host.toLowerCase().replace(/:\d+$/, '')
-    const root = new URL(loadEnv().APP_URL).hostname
+    const root = new URL(loadEnv().APP_URL).hostname.replace(/^app\./, '')
     const sub = h.endsWith(`.${root}`) ? h.slice(0, -root.length - 1) : null
     const club =
       (await this.prisma.club.findFirst({ where: { pro: true, customDomain: h } })) ??

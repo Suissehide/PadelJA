@@ -1,11 +1,12 @@
 import { Button, Field } from '@padelja/design-system'
 import type { Circuit } from '@padelja/shared'
-import { router, useLocalSearchParams } from 'expo-router'
+import { useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
-import { ScrollView, Text, View } from 'react-native'
+import { Linking, ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { CircuitStandings } from '@/components/CircuitStandings'
 import { api, errorMessage } from '@/lib/api'
+import { SITE_URL } from '@/lib/site'
 import { styles } from './index'
 
 /** Un circuit (PJA-98) : étapes ajoutées par code de tournoi, classement cumulé, page publique. */
@@ -52,7 +53,7 @@ export default function CircuitScreen() {
         <Button
           label="Voir la page publique"
           variant="discret"
-          onPress={() => router.push({ pathname: '/circuit/[code]', params: { code: c.code } })}
+          onPress={() => Linking.openURL(`${SITE_URL}/circuit/${c.code}`)}
         />
         <Text style={styles.h2}>AJOUTER UNE ÉTAPE</Text>
         <Text style={styles.row}>

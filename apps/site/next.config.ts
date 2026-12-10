@@ -1,0 +1,44 @@
+import path from 'node:path'
+import type { NextConfig } from 'next'
+
+// Le .env est à la racine du monorepo ; sans effet sur les variables déjà définies (build Docker)
+try {
+  process.loadEnvFile(path.join(__dirname, '../../.env'))
+} catch {}
+
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://app.padelja.qwetle.fr'
+/** Routes de l'app : un ancien lien ou QR code vers le domaine du site part vers l'app (même liste que src/shims/expo-router.tsx). */
+const APP_SEGMENTS =
+  'a|affiche|animation|animations|arbitres|auth|balles|bilan|c|caisse|circuits|classement|club-nouveau|club|compte|connexion|convocations|ecrans|espace-club|import|inscription|invitation|jour-j|ligue|ligues|mes-tournois|podium|score|t|tournoi-nouveau|tournoi|tv|verification|widget'
+
+const nextConfig: NextConfig = {
+  reactStrictMode: true,
+  agentRules: false,
+  experimental: { agentUpgrade: false },
+  // Dev derrière Caddy sur https://padelja.localhost
+  allowedDevOrigins: ['padelja.localhost'],
+  // Image Docker légère : serveur Node autonome (voir deploy/site/Dockerfile)
+  output: 'standalone',
+  outputFileTracingRoot: path.join(__dirname, '../../'),
+  // Design system et pages en React Native, rendus sur le web par react-native-web
+  transpilePackages: ['@padelja/design-system', '@padelja/api-client', 'react-native-web'],
+  redirects: async () => [
+    {
+      source: `/:segment(${APP_SEGMENTS})/:rest*`,
+      destination: `${APP_URL}/:segment/:rest*`,
+      permanent: false,
+    },
+    { source: '/clubs/:id', destination: `${APP_URL}/clubs/:id`, permanent: false },
+  ],
+  turbopack: {
+    resolveAlias: {
+      'react-native': 'react-native-web',
+      // Les écrans repris de l'app Expo : liens et paramètres d'URL servis par Next
+      'expo-router': './src/shims/expo-router.tsx',
+      'expo-router/head': './src/shims/head.tsx',
+    },
+    resolveExtensions: ['.web.tsx', '.web.ts', '.web.js', '.tsx', '.ts', '.jsx', '.js', '.json'],
+  },
+}
+
+export default nextConfig

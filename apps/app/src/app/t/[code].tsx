@@ -1,6 +1,6 @@
 import { colors, fonts, rules } from '@padelja/design-system'
 import type { MessageKey, PublicLive } from '@padelja/shared'
-import { Link, useLocalSearchParams } from 'expo-router'
+import { type Href, Link, useLocalSearchParams } from 'expo-router'
 import Head from 'expo-router/head'
 import { useCallback, useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -14,6 +14,7 @@ import { api, errorMessage } from '@/lib/api'
 import { API_URL } from '@/lib/auth'
 import { useT } from '@/lib/i18n'
 import { useLive } from '@/lib/live'
+import { SITE_URL } from '@/lib/site'
 
 const TABS = ['schedule', 'draws', 'pools', 'photos'] as const
 const STATUS: Record<string, MessageKey> = {
@@ -103,7 +104,7 @@ export default function PublicTournamentScreen() {
               {tr('public.podium')}
             </Link>
           ) : null}
-          <Link href="/outils/simulateurs" style={styles.register}>
+          <Link href={`${SITE_URL}/outils/simulateurs` as Href} style={styles.register}>
             {tr('public.simulators')}
           </Link>
         </View>

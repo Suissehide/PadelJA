@@ -6,7 +6,8 @@
 #   Compose Path : ./deploy/dokploy/docker-compose.dokploy.yml
 #   Environment  : variables de deploy/.env.example (vraies valeurs, jamais dans le dépôt)
 #   Domains      : onglet « Domains » de Dokploy, HTTPS Let's Encrypt
-#                  api → port 3000 · app → port 80
+#                  site (padelja.qwetle.fr) → port 3000 · app (app.padelja.qwetle.fr) → port 80
+#                  api (api.padelja.qwetle.fr) → port 3000
 # ────────────────────────────────────────────────────────────────
 services:
   api:
@@ -54,11 +55,28 @@ services:
       dockerfile: deploy/app/Dockerfile
       args:
         EXPO_PUBLIC_API_URL: ${BETTER_AUTH_URL}
+        EXPO_PUBLIC_SITE_URL: ${SITE_URL}
         EXPO_PUBLIC_SENTRY_DSN: ${SENTRY_DSN_APP:-}
         EXPO_PUBLIC_SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-production}
         EXPO_PUBLIC_SENTRY_RELEASE: ${RELEASE:-}
         EXPO_PUBLIC_UMAMI_URL: ${UMAMI_URL:-}
         EXPO_PUBLIC_UMAMI_WEBSITE_ID: ${UMAMI_WEBSITE_ID:-}
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: "3" }
+    restart: unless-stopped
+
+  # Site vitrine (Next.js, rendu serveur) : accueil, fonctionnalités, outils gratuits, académie
+  site:
+    build:
+      context: ../..
+      dockerfile: deploy/site/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${BETTER_AUTH_URL}
+        NEXT_PUBLIC_APP_URL: ${APP_URL}
+        NEXT_PUBLIC_SITE_URL: ${SITE_URL}
+        NEXT_PUBLIC_UMAMI_URL: ${UMAMI_URL:-}
+        NEXT_PUBLIC_UMAMI_WEBSITE_ID: ${UMAMI_WEBSITE_ID:-}
     logging:
       driver: json-file
       options: { max-size: 10m, max-file: "3" }

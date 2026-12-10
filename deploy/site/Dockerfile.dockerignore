@@ -1,0 +1,15 @@
+**/node_modules
+**/dist
+**/.turbo
+**/.expo
+**/src/generated
+**/*.tsbuildinfo
+.git
+.github
+.pnpm-store
+graphify-out
+.env
+.env.*
+!.env.example
+*.log
+**/.next

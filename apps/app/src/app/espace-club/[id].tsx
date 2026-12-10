@@ -61,7 +61,7 @@ export default function ClubSpace() {
   const [error, setError] = useState<string | null>(null)
   const [apiKey, setApiKey] = useState<string | null>(null)
   const origin =
-    typeof window === 'undefined' ? 'https://padelja.qwetle.fr' : window.location.origin
+    typeof window === 'undefined' ? 'https://app.padelja.qwetle.fr' : window.location.origin
   const snippet = `<iframe src="${origin}/widget/${id}?n=5" width="100%" height="480" style="border:0" title="Tournois du club"></iframe>`
 
   async function newKey() {

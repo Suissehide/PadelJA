@@ -1,11 +1,10 @@
 import { Button, colors, fonts, rules, Status } from '@padelja/design-system'
 import type { PublicTournament, Tournament } from '@padelja/shared'
 import { STATUS_LABEL, tournamentCodeSchema } from '@padelja/shared'
-import { router, useLocalSearchParams } from 'expo-router'
+import { router } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { Landing } from '@/components/Landing'
 import { api, errorMessage } from '@/lib/api'
 import { authClient } from '@/lib/auth'
 import { PENDING_INVITATION, storage } from '@/lib/storage'
@@ -13,7 +12,6 @@ import { PENDING_INVITATION, storage } from '@/lib/storage'
 /** Accueil commun iOS, Android et web : code tournoi (public) et, en dev, l'espace arbitre (route protégée). */
 export default function Home() {
   const { data: session } = authClient.useSession()
-  const { espace } = useLocalSearchParams<{ espace?: string }>()
   const [code, setCode] = useState('')
   const [found, setFound] = useState<PublicTournament | null>(null)
   const [codeError, setCodeError] = useState<string | null>(null)
@@ -67,9 +65,6 @@ export default function Home() {
     } else setCodeError(errorMessage(error))
   }
 
-  // Site vitrine (PJA-66) : sur le web, un visiteur sans compte voit l'accueil public
-  // (en dev, le compte EXPO_PUBLIC_DEV_USER_ID ouvre l'espace JA via /?espace=1)
-  if (Platform.OS === 'web' && !session && !espace) return <Landing />
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>

@@ -12,21 +12,23 @@ Même chaîne que Lucko : un serveur Dokploy, un service **Compose** par environ
 1. **Dokploy › Projects › Padel JA**, deux services *Compose* : `padelja-staging` (branche `main`) et `padelja-prod` (branche `production`).
    - Compose Path : `./deploy/dokploy/docker-compose.dokploy.yml`.
    - Environment : copier [`deploy/.env.example`](../deploy/.env.example) et remplir les vraies valeurs (secrets générés avec `openssl rand -base64 32`).
-   - Domains : `api` → port 3000, `app` → port 80, HTTPS Let's Encrypt.
-     - Staging : `api.staging.padelja.qwetle.fr`, `staging.padelja.qwetle.fr`.
-     - Prod : `api.padelja.qwetle.fr`, `padelja.qwetle.fr`.
+   - Domains : `site` → port 3000, `app` → port 80, `api` → port 3000, HTTPS Let's Encrypt.
+     - Staging : `staging.padelja.qwetle.fr` (site), `app.staging.padelja.qwetle.fr` (app), `api.staging.padelja.qwetle.fr`.
+     - Prod : `padelja.qwetle.fr` (site), `app.padelja.qwetle.fr` (app), `api.padelja.qwetle.fr`.
+     - Sous-domaines des clubs en marque blanche (PJA-99) : `<club>.padelja.qwetle.fr` → `app`.
    - Mettre `POSTGRES_HOST_PORT` à 5434 sur staging et à 5433 sur prod si les deux tournent sur le même serveur.
 2. **GitHub › Settings › Environments** : créer `staging` et `production`, chacun avec :
    - variable `DOKPLOY_URL` ;
    - variable `DOKPLOY_COMPOSE_ID` (l'identifiant du service correspondant) ;
    - secret `DOKPLOY_API_KEY` (Dokploy › Settings › API).
-3. **DNS** : les quatre sous-domaines en A/AAAA vers le serveur.
+3. **DNS** : les six sous-domaines en A/AAAA vers le serveur.
 4. **Uptime Kuma** : sonde HTTP sur `https://api.padelja.qwetle.fr/health` (et la même sur staging).
 
 ## Ce qui se passe à chaque déploiement
 
 - L'image `api` applique `prisma migrate deploy` au démarrage, puis lance l'API. Une migration en échec fait échouer le conteneur, et l'ancienne version reste en ligne.
-- L'image `app` est l'export web d'Expo, servi par nginx. `EXPO_PUBLIC_API_URL` y est figé au build et vaut `BETTER_AUTH_URL`.
+- L'image `site` est le site vitrine Next.js (serveur Node autonome). `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SITE_URL` et `NEXT_PUBLIC_API_URL` y sont figés au build.
+- L'image `app` est l'export web d'Expo, servi par nginx. `EXPO_PUBLIC_API_URL` (= `BETTER_AUTH_URL`) et `EXPO_PUBLIC_SITE_URL` y sont figés au build.
 - `postgres-backup` fait un `pg_dump` quotidien, conservé 7 jours, 4 semaines et 6 mois, dans le volume `postgres-backups`.
 
 ## Mettre en prod

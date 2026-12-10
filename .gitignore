@@ -15,6 +15,8 @@ out/
 # Expo
 .expo/
 web-build/
+.next/
+next-env.d.ts
 expo-env.d.ts
 apps/app/ios/
 apps/app/android/
@@ -36,3 +38,5 @@ coverage/
 # Playwright
 apps/app/test-results/
 apps/app/playwright-report/
+apps/site/test-results/
+apps/site/playwright-report/

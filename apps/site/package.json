@@ -1,0 +1,30 @@
+{
+  "name": "@padelja/site",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Site vitrine Padel JA (Next.js, rendu serveur) : accueil, fonctionnalités, outils gratuits, académie, recherche de tournois",
+  "scripts": {
+    "dev": "next dev --port 3020",
+    "build": "next build",
+    "start": "next start --port 3020",
+    "typecheck": "tsc --noEmit",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "@padelja/api-client": "workspace:*",
+    "@padelja/design-system": "workspace:*",
+    "@padelja/fft-rules": "workspace:*",
+    "@padelja/scheduler": "workspace:*",
+    "@padelja/shared": "workspace:*",
+    "next": "^16.3.8",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native-web": "^0.21.4"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "@types/react": "~19.2.2",
+    "@types/react-dom": "~19.2.2",
+    "typescript": "~6.0.3"
+  }
+}
