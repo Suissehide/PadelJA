@@ -3,6 +3,7 @@ import { tournamentCodeSchema } from '@padelja/shared'
 import { router } from 'expo-router'
 import { useState } from 'react'
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { hover } from './Site'
 
 /** Champ « code du tournoi » + bouton Suivre : ouvre la page publique du tournoi. */
 export function CodeForm({ dark, label = 'SUIVRE →' }: { dark?: boolean; label?: string }) {
@@ -33,6 +34,7 @@ export function CodeForm({ dark, label = 'SUIVRE →' }: { dark?: boolean; label
           onPress={go}
           accessibilityRole="button"
           style={[styles.btn, { backgroundColor: ink, borderColor: ink }]}
+          {...hover('btn', dark ? 'piste' : 'piste')}
         >
           <Text style={[styles.btnText, { color: dark ? colors.encre : colors.blanc }]}>
             {label}

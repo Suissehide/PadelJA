@@ -3,7 +3,7 @@ import type { Href } from 'expo-router'
 import { Link } from 'expo-router'
 import { StyleSheet, Text, View } from 'react-native'
 import { FEATURE_GROUPS, FEATURES } from '@/components/features'
-import { Hero, Section, SitePage, site } from '@/components/Site'
+import { Hero, hover, Section, SitePage, site } from '@/components/Site'
 
 /** Toutes les fonctionnalités, par moment du tournoi (maquette F0). */
 export default function FeaturesHub() {
@@ -32,7 +32,12 @@ export default function FeaturesHub() {
             </Text>
             <View style={site.row}>
               {items.map((f) => (
-                <Link key={f.slug} href={`/${f.slug}` as Href} style={styles.card}>
+                <Link
+                  key={f.slug}
+                  href={`/${f.slug}` as Href}
+                  style={styles.card}
+                  {...hover('card')}
+                >
                   <Text style={styles.title}>{f.title} →</Text>
                   {'\n'}
                   <Text style={site.p}>{f.summary}</Text>

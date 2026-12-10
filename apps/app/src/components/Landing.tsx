@@ -7,6 +7,7 @@ import { Float, Notif, Pulse, Rise } from './Motion'
 import {
   Bullets,
   Hero,
+  hover,
   Phone,
   Pricing,
   Section,
@@ -99,7 +100,7 @@ export function Landing() {
         ]}
         aside={<PlayerPhone />}
       >
-        <SiteButton label="Créer un tournoi gratuit →" href="/connexion" event="accueil" />
+        <SiteButton label="Créer un tournoi gratuit →" href="/connexion" event="accueil" onDark />
         <CodeForm dark />
       </Hero>
       <View style={[styles.trust, narrow && { paddingHorizontal: 20 }]}>
@@ -125,6 +126,7 @@ export function Landing() {
               accessibilityRole="tab"
               accessibilityState={{ selected: profile === k }}
               style={[styles.tab, profile === k && styles.tabOn]}
+              {...hover('tab')}
             >
               <Text style={[styles.tabText, profile === k && { color: colors.blanc }]}>
                 {PROFILES[k].label.toUpperCase()}

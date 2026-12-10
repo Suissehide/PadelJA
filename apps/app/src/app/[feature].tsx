@@ -6,6 +6,7 @@ import { FEATURE_GROUPS, FEATURES, featureBySlug } from '@/components/features'
 import {
   Faq,
   Hero,
+  hover,
   Section,
   SectionTitle,
   SiteButton,
@@ -25,8 +26,14 @@ export default function FeaturePage() {
     <SitePage page={`fonctionnalite-${f.slug}`} bleed title={f.title} description={f.lead}>
       <View style={styles.crumbs}>
         <Text style={styles.crumb}>
-          <Link href="/">Accueil</Link> › <Link href="/fonctionnalites">Fonctionnalités</Link> ›{' '}
-          {group} › {f.title}
+          <Link href="/" {...hover('u')}>
+            Accueil
+          </Link>{' '}
+          ›{' '}
+          <Link href="/fonctionnalites" {...hover('u')}>
+            Fonctionnalités
+          </Link>{' '}
+          › {group} › {f.title}
         </Text>
       </View>
       <Hero kicker={group.toUpperCase()} title={f.h1} lead={f.lead} points={f.points}>
@@ -48,7 +55,12 @@ export default function FeaturePage() {
         <SectionTitle kicker="À voir aussi" title={group} />
         <View style={site.actions}>
           {siblings.map((o) => (
-            <Link key={o.slug} href={`/${o.slug}` as Href} style={styles.sibling}>
+            <Link
+              key={o.slug}
+              href={`/${o.slug}` as Href}
+              style={styles.sibling}
+              {...hover('chip')}
+            >
               {o.title} →
             </Link>
           ))}

@@ -4,7 +4,7 @@ import { Link } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { CodeForm } from '@/components/CodeForm'
-import { Hero, Section, SectionTitle, SitePage, Steps, site } from '@/components/Site'
+import { Hero, hover, Section, SectionTitle, SitePage, Steps, site } from '@/components/Site'
 import { api } from '@/lib/api'
 
 const DURING = [
@@ -61,7 +61,7 @@ export default function PlayersPage() {
       <Section>
         <View style={styles.listHead}>
           <Text style={styles.listTitle}>Prochains tournois</Text>
-          <Link href="/tournois" style={styles.all}>
+          <Link href="/tournois" style={styles.all} {...hover('u')}>
             Tout voir →
           </Link>
         </View>
@@ -72,7 +72,12 @@ export default function PlayersPage() {
           const d = new Date(`${t.startsOn}T12:00:00`)
           const free = events.reduce((n, e) => n + (e.open ? e.freeSpots : 0), 0)
           return (
-            <Link key={t.code} href={`/inscription/${t.code}`} style={styles.item}>
+            <Link
+              key={t.code}
+              href={`/inscription/${t.code}`}
+              style={styles.item}
+              {...hover('rowBlanc')}
+            >
               <View style={styles.date}>
                 <Text style={styles.day}>{d.getDate()}</Text>
                 <Text style={styles.month}>{MONTHS[d.getMonth()]}</Text>

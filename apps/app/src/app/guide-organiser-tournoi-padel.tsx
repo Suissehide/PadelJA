@@ -3,7 +3,7 @@ import type { Href } from 'expo-router'
 import { Link } from 'expo-router'
 import { StyleSheet, Text, View } from 'react-native'
 import { featureBySlug } from '@/components/features'
-import { Hero, Section, SiteButton, SitePage, site } from '@/components/Site'
+import { Hero, hover, Section, SiteButton, SitePage, site } from '@/components/Site'
 
 const STEPS = [
   [
@@ -73,7 +73,7 @@ export default function GuidePage() {
             </Text>
             <Text style={site.p}>{text}</Text>
             {f ? (
-              <Link href={`/${f.slug}` as Href} style={styles.link}>
+              <Link href={`/${f.slug}` as Href} style={styles.link} {...hover('u')}>
                 Voir la fonctionnalité → {f.title}
               </Link>
             ) : null}

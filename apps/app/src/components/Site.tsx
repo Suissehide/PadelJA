@@ -1,11 +1,57 @@
 import { colors, fonts, rules } from '@padelja/design-system'
-import { type Href, Link, router } from 'expo-router'
+import { type Href, Link, router, usePathname } from 'expo-router'
 import Head from 'expo-router/head'
-import { useEffect, useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
+import { useEffect, useRef, useState } from 'react'
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native'
 import { track } from '@/lib/analytics'
 import { FEATURE_GROUPS, FEATURES } from './features'
 import { Rise } from './Motion'
+
+/**
+ * Survol, curseur et focus du site (web) : feuille de style globale ciblée par `data-hover`,
+ * plus simple que des états survolés composant par composant. `!important` passe devant les styles en ligne.
+ */
+const HOVER_CSS = `
+a,[role=button],[role=tab],[role=link]{cursor:pointer}
+[data-hover]{transition:transform .12s ease,box-shadow .12s ease,background-color .12s ease,color .12s ease,opacity .12s ease,border-color .12s ease}
+[data-hover=u]:hover{text-decoration:underline!important;text-decoration-thickness:2px!important;text-underline-offset:5px!important}
+[data-hover=btn]:hover{transform:translate(-3px,-3px)!important}
+[data-hover=btn][data-shadow=encre]:hover{box-shadow:4px 4px 0 ${colors.encre}!important}
+[data-hover=btn][data-shadow=blanc]:hover{box-shadow:4px 4px 0 ${colors.blanc}!important}
+[data-hover=btn][data-shadow=piste]:hover{box-shadow:4px 4px 0 ${colors.piste}!important}
+[data-hover=btn]:active{transform:none!important;box-shadow:none!important}
+[data-hover=row]:hover{background-color:${colors.papier}!important}
+[data-hover=rowBlanc]:hover{background-color:${colors.blanc}!important}
+[data-hover=dim]:hover{opacity:.65}
+[data-hover=chip]:hover{background-color:${colors.encre}!important;color:${colors.blanc}!important}
+[data-hover=card]:hover{border-color:${colors.piste}!important;color:${colors.piste}!important}
+[data-hover=tab]:hover{background-color:${colors.grisFond}!important}
+[data-hover=tab][aria-selected=true]:hover{background-color:${colors.encre}!important}
+:focus-visible{outline:3px solid ${colors.piste}!important;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){[data-hover]{transition:none}[data-hover=btn]:hover{transform:none!important}}
+`
+if (
+  Platform.OS === 'web' &&
+  typeof document !== 'undefined' &&
+  !document.getElementById('pj-hover')
+) {
+  const tag = document.createElement('style')
+  tag.id = 'pj-hover'
+  tag.textContent = HOVER_CSS
+  document.head.appendChild(tag)
+}
+
+/** Attribut `data-hover` (react-native-web le rend depuis `dataSet`). */
+export const hover = (kind: string, shadow?: string) =>
+  ({ dataSet: shadow ? { hover: kind, shadow } : { hover: kind } }) as object
 
 /** En dev, compte de démo sans connexion : accès direct à l'espace JA. */
 const DEV_SPACE = !!process.env.EXPO_PUBLIC_DEV_USER_ID
@@ -108,29 +154,55 @@ function Header({ menu, onMenu }: { menu: boolean; onMenu: () => void }) {
   const { narrow, compact } = useSiteWidth()
   const [open, setOpen] = useState<'features' | 'who' | null>(null)
   const toggle = (key: 'features' | 'who') => setOpen(open === key ? null : key)
+  const path = usePathname()
+  const ref = useRef<React.ComponentRef<typeof View>>(null)
+  // Menu ouvert : un clic ailleurs ou Échap le referme
+  useEffect(() => {
+    if (!open || Platform.OS !== 'web') return
+    const node = ref.current as unknown as HTMLElement | null
+    const away = (e: PointerEvent) => !node?.contains(e.target as Node) && setOpen(null)
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(null)
+    document.addEventListener('pointerdown', away)
+    document.addEventListener('keydown', esc)
+    return () => {
+      document.removeEventListener('pointerdown', away)
+      document.removeEventListener('keydown', esc)
+    }
+  }, [open])
+  const navLink = (href: Href, label: string) => (
+    <Link href={href} style={[styles.navLink, path === href && styles.navActive]} {...hover('u')}>
+      {label}
+    </Link>
+  )
+  const trigger = (key: 'features' | 'who', label: string) => (
+    <Pressable
+      onPress={() => toggle(key)}
+      accessibilityRole="button"
+      accessibilityState={{ expanded: open === key }}
+      {...hover('u')}
+    >
+      <Text style={[styles.navLink, open === key && styles.navActive]}>
+        {label} {open === key ? '▴' : '▾'}
+      </Text>
+    </Pressable>
+  )
   return (
-    <View style={[styles.header, narrow && styles.headerNarrow]}>
+    <View ref={ref} style={[styles.header, narrow && styles.headerNarrow]}>
       <View style={styles.headerLeft}>
-        <Link href="/" style={[styles.logo, narrow && { fontSize: 28 }]}>
+        <Link
+          href="/"
+          style={[styles.logo, narrow && { fontSize: 28 }]}
+          accessibilityLabel="Padel JA, accueil"
+        >
           PADEL JA
         </Link>
         {compact ? null : (
           <View style={styles.nav}>
-            <Pressable onPress={() => toggle('features')} accessibilityRole="button">
-              <Text style={styles.navLink}>Fonctionnalités ▾</Text>
-            </Pressable>
-            <Pressable onPress={() => toggle('who')} accessibilityRole="button">
-              <Text style={styles.navLink}>Pour qui ▾</Text>
-            </Pressable>
-            <Link href="/outils" style={styles.navLink}>
-              Outils gratuits
-            </Link>
-            <Link href="/tarifs" style={styles.navLink}>
-              Tarifs
-            </Link>
-            <Link href="/faq" style={styles.navLink}>
-              FAQ
-            </Link>
+            {trigger('features', 'Fonctionnalités')}
+            {trigger('who', 'Pour qui')}
+            {navLink('/outils', 'Outils gratuits')}
+            {navLink('/tarifs', 'Tarifs')}
+            {navLink('/faq', 'FAQ')}
           </View>
         )}
       </View>
@@ -140,14 +212,16 @@ function Header({ menu, onMenu }: { menu: boolean; onMenu: () => void }) {
           accessibilityRole="button"
           accessibilityLabel={menu ? 'Fermer le menu' : 'Ouvrir le menu'}
           style={styles.burger}
+          {...hover('tab')}
         >
           <Text style={styles.burgerText}>{menu ? '✕' : '☰'}</Text>
         </Pressable>
       ) : (
         <View style={styles.headerRight}>
-          <Link href={DEV_SPACE ? '/?espace=1' : '/connexion'} style={styles.navLink}>
-            {DEV_SPACE ? 'Espace JA (dev)' : 'Connexion'}
-          </Link>
+          {navLink(
+            DEV_SPACE ? '/?espace=1' : '/connexion',
+            DEV_SPACE ? 'Espace JA (dev)' : 'Connexion',
+          )}
           <SiteButton label="Créer un tournoi" href="/connexion" event="entete" tone="encre" />
         </View>
       )}
@@ -163,7 +237,7 @@ function Header({ menu, onMenu }: { menu: boolean; onMenu: () => void }) {
                   onPress={() => setOpen(null)}
                   asChild
                 >
-                  <Pressable style={styles.megaItem}>
+                  <Pressable style={styles.megaItem} {...hover('row')}>
                     <Text style={styles.megaTitle}>{f.title}</Text>
                     <Text style={styles.megaText} numberOfLines={1}>
                       {f.summary}
@@ -175,7 +249,12 @@ function Header({ menu, onMenu }: { menu: boolean; onMenu: () => void }) {
           ))}
           <View style={[styles.megaCol, styles.megaSide]}>
             <Text style={styles.megaKicker}>Tout voir</Text>
-            <Link href="/fonctionnalites" onPress={() => setOpen(null)} style={styles.megaTitle}>
+            <Link
+              href="/fonctionnalites"
+              onPress={() => setOpen(null)}
+              style={styles.megaTitle}
+              {...hover('u')}
+            >
               Toutes les fonctionnalités →
             </Link>
           </View>
@@ -189,7 +268,8 @@ function Header({ menu, onMenu }: { menu: boolean; onMenu: () => void }) {
                 key={w.href}
                 href={w.href}
                 onPress={() => setOpen(null)}
-                style={[styles.megaItem, styles.megaTitle]}
+                style={[styles.megaItem, styles.megaTitle, styles.whoItem]}
+                {...hover('row')}
               >
                 {w.label}
               </Link>
@@ -204,13 +284,21 @@ function Header({ menu, onMenu }: { menu: boolean; onMenu: () => void }) {
 function MobileMenu() {
   const [sub, setSub] = useState<'features' | 'who' | null>(null)
   const entry = (label: string, key: 'features' | 'who') => (
-    <Pressable onPress={() => setSub(sub === key ? null : key)} style={styles.mItem}>
-      <Text style={styles.mText}>{label} ▾</Text>
-      <Text style={styles.mArrow}>→</Text>
+    <Pressable
+      onPress={() => setSub(sub === key ? null : key)}
+      accessibilityRole="button"
+      accessibilityState={{ expanded: sub === key }}
+      style={styles.mItem}
+      {...hover('dim')}
+    >
+      <Text style={styles.mText}>
+        {label} {sub === key ? '▴' : '▾'}
+      </Text>
+      <Text style={styles.mArrow}>{sub === key ? '↓' : '→'}</Text>
     </Pressable>
   )
   const link = (label: string, href: Href) => (
-    <Link key={label} href={href} style={styles.mSub}>
+    <Link key={label} href={href} style={styles.mSub} {...hover('u')}>
       {label}
     </Link>
   )
@@ -234,8 +322,9 @@ function MobileMenu() {
           ['FAQ', '/faq'],
         ] as const
       ).map(([label, href]) => (
-        <Link key={href} href={href} style={styles.mItem}>
+        <Link key={href} href={href} style={styles.mItem} {...hover('dim')}>
           <Text style={styles.mText}>{label}</Text>
+          <Text style={styles.mArrow}>→</Text>
         </Link>
       ))}
       <View style={styles.mActions}>
@@ -276,7 +365,7 @@ function Footer() {
         <View key={col.title} style={[styles.footerCol, narrow && { flexBasis: '45%' }]}>
           <Text style={styles.footerKicker}>{col.title}</Text>
           {col.links.map((l) => (
-            <Link key={l.href} href={l.href as Href} style={styles.footerLink}>
+            <Link key={l.href} href={l.href as Href} style={styles.footerLink} {...hover('u')}>
               {l.label}
             </Link>
           ))}
@@ -302,6 +391,7 @@ export function SiteButton({
   event,
   tone = 'piste',
   full,
+  onDark,
 }: {
   label: string
   href?: Href
@@ -309,6 +399,8 @@ export function SiteButton({
   event?: string
   tone?: Tone
   full?: boolean
+  /** Sur fond sombre : ombre de survol blanche. */
+  onDark?: boolean
 }) {
   const press = () => {
     if (event) track(`cta-${event}`)
@@ -320,28 +412,33 @@ export function SiteButton({
     full && { alignSelf: 'stretch' as const },
   ])
   const text = <Text style={[styles.btnText, TONES[tone].text]}>{label}</Text>
+  const hv = hover('btn', onDark ? 'blanc' : TONES[tone].shadow)
   return href ? (
     <Link href={href} asChild onPress={press}>
-      <Pressable style={box}>{text}</Pressable>
+      <Pressable style={box} {...hv}>
+        {text}
+      </Pressable>
     </Link>
   ) : (
-    <Pressable onPress={press} style={box} accessibilityRole="button">
+    <Pressable onPress={press} style={box} accessibilityRole="button" {...hv}>
       {text}
     </Pressable>
   )
 }
 
 const TONES = {
-  piste: { box: { backgroundColor: colors.piste }, text: { color: colors.blanc } },
-  encre: { box: { backgroundColor: colors.encre }, text: { color: colors.blanc } },
-  blanc: { box: { backgroundColor: colors.blanc }, text: { color: colors.encre } },
+  piste: { box: { backgroundColor: colors.piste }, text: { color: colors.blanc }, shadow: 'encre' },
+  encre: { box: { backgroundColor: colors.encre }, text: { color: colors.blanc }, shadow: 'piste' },
+  blanc: { box: { backgroundColor: colors.blanc }, text: { color: colors.encre }, shadow: 'encre' },
   contour: {
     box: { borderWidth: 2, borderColor: colors.encre },
     text: { color: colors.encre },
+    shadow: 'piste',
   },
   contourBlanc: {
     box: { borderWidth: 2, borderColor: colors.blanc },
     text: { color: colors.blanc },
+    shadow: 'blanc',
   },
 } as const
 
@@ -498,6 +595,7 @@ export function Faq({ items }: { items: readonly (readonly [string, string])[] }
             accessibilityRole="button"
             accessibilityState={{ expanded: open === i }}
             style={styles.faqQ}
+            {...hover('u')}
           >
             <Text style={styles.h3}>{q}</Text>
             <Text style={styles.h3}>{open === i ? '−' : '+'}</Text>
@@ -638,6 +736,8 @@ const styles = StyleSheet.create({
   logo: { fontFamily: fonts.display, fontSize: 34, color: colors.encre },
   nav: { flexDirection: 'row', gap: 28 },
   navLink: { fontFamily: fonts.monoBold, fontSize: 15, color: colors.encre },
+  navActive: { textDecorationLine: 'underline', color: colors.pisteHover },
+  whoItem: { paddingHorizontal: 8 },
   burger: {
     width: 48,
     height: 48,
@@ -683,7 +783,14 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
-  megaItem: { gap: 4, paddingVertical: 10, borderBottomWidth: 1.5, borderColor: '#dddddd' },
+  megaItem: {
+    gap: 4,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+    marginHorizontal: -8,
+    borderBottomWidth: 1.5,
+    borderColor: '#dddddd',
+  },
   megaTitle: {
     fontFamily: fonts.display,
     fontSize: 20,
