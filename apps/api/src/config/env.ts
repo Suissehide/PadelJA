@@ -55,6 +55,11 @@ const envSchema = z
     SMS_WEBHOOK_SIGNATURE: z.string().optional(),
     /** Push (PJA-61) : jeton d'accès Expo, facultatif (requis si « Enhanced security » est activé sur le projet EAS). */
     EXPO_ACCESS_TOKEN: z.string().optional(),
+    /** Connecteur Ten'Up (PJA-84) : lecture nocturne des pages publiques des tournois. Désactivé par défaut. */
+    TENUP_CONNECTOR_ENABLED: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((value) => value === 'true'),
   })
   .refine((env) => !(env.NODE_ENV === 'production' && env.DEV_AUTH_HEADER), {
     message: 'DEV_AUTH_HEADER interdit en production',

@@ -731,6 +731,15 @@ model ExternalTournament {
   @@unique([source, externalId])
 }
 
+/// Cache HTTP du connecteur Ten'Up (PJA-84) : une page inchangée n'est ni retéléchargée ni relue.
+model TenupPage {
+  url          String   @id
+  etag         String?
+  lastModified String?
+  hash         String
+  fetchedAt    DateTime
+}
+
 /// SMS envoyé (PJA-60) : journal, accusé de réception du fournisseur, coût par tournoi.
 model SmsMessage {
   id           String   @id @default(cuid())

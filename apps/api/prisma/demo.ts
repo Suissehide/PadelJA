@@ -16,7 +16,7 @@ import { PrismaClient } from '../src/generated/prisma/client'
  *  - un tournoi en cours aujourd'hui (matchs joués, en jeu, convocations confirmées ou refusées) ;
  *  - un tournoi à venir aux inscriptions ouvertes (paires inscrites, paiements sur place) ;
  *  - une ligue d'hiver à mi-saison.
- * Chaque relance supprime d'abord ces seules données (noms ci-dessous, licences 97…).
+ * Chaque relance supprime d'abord ces seules données (noms ci-dessous, licences 61…, préfixe qu'aucun test n'utilise).
  */
 
 const CLUB = 'club-demo'
@@ -74,14 +74,14 @@ type Player = {
   ranking: number
 }
 const men: Player[] = MEN.map((firstName, i) => ({
-  licence: String(9_700_000 + i),
+  licence: String(6_100_000 + i),
   firstName,
   lastName: LAST[i] ?? 'Martin',
   sex: 'M',
   ranking: 900 + i * 410,
 }))
 const women: Player[] = WOMEN.map((firstName, i) => ({
-  licence: String(9_710_000 + i),
+  licence: String(6_110_000 + i),
   firstName,
   lastName: LAST[24 + i] ?? 'Martin',
   sex: 'F',
@@ -240,9 +240,9 @@ async function clean() {
   }
   await prisma.league.deleteMany({ where: { clubId: CLUB, name: NAMES.league } })
   await prisma.team.deleteMany({
-    where: { members: { some: { player: { licence: { startsWith: '97' } } } } },
+    where: { members: { some: { player: { licence: { startsWith: '61' } } } } },
   })
-  await prisma.player.deleteMany({ where: { licence: { startsWith: '97' } } })
+  await prisma.player.deleteMany({ where: { licence: { startsWith: '61' } } })
 }
 
 async function main() {

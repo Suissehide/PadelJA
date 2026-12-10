@@ -30,6 +30,7 @@ import { ScheduleModule } from './schedule/schedule.module'
 import { SeasonsModule } from './seasons/seasons.module'
 import { SmsModule } from './sms/sms.module'
 import { TeamsModule } from './teams/teams.module'
+import { TenupModule } from './tenup/tenup.module'
 import { TournamentsModule } from './tournaments/tournaments.module'
 
 @Module({
@@ -56,6 +57,7 @@ import { TournamentsModule } from './tournaments/tournaments.module'
     MatchesModule,
     ScheduleModule,
     ImportsModule,
+    TenupModule,
     ExportsModule,
     PublicModule,
     PaymentsModule,

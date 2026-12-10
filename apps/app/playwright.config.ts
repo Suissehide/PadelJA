@@ -15,6 +15,8 @@ export default defineConfig({
     baseURL: 'http://localhost:8081',
     // Les parcours vérifient les textes français ; la page suit la langue du navigateur (PJA-101)
     locale: 'fr-FR',
+    // En local, l'API peut passer par Caddy (https://api.padelja.localhost, certificat local)
+    ignoreHTTPSErrors: true,
     // En local : le Chrome installé, sans télécharger de navigateur
     channel: process.env.CI ? undefined : 'chrome',
     trace: 'retain-on-failure',
