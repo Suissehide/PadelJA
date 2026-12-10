@@ -4,24 +4,24 @@ Même chaîne que Lucko : un serveur Dokploy, un service **Compose** par environ
 
 | Environnement | Branche suivie | Déclencheur |
 |---|---|---|
-| test | `main` | CI verte sur `main` (workflow Deploy, job `test`) |
+| staging | `main` | CI verte sur `main` (workflow Deploy, job `staging`) |
 | prod | `production` | tag `v*` : le workflow avance `production` sur le tag puis déploie |
 
 ## Mise en place (une fois)
 
-1. **Dokploy › Projects › Padel JA**, deux services *Compose* : `padelja-test` (branche `main`) et `padelja-prod` (branche `production`).
+1. **Dokploy › Projects › Padel JA**, deux services *Compose* : `padelja-staging` (branche `main`) et `padelja-prod` (branche `production`).
    - Compose Path : `./deploy/dokploy/docker-compose.dokploy.yml`.
    - Environment : copier [`deploy/.env.example`](../deploy/.env.example) et remplir les vraies valeurs (secrets générés avec `openssl rand -base64 32`).
    - Domains : `api` → port 3000, `app` → port 80, HTTPS Let's Encrypt.
-     - Test : `api.test.padelja.qwetle.fr`, `test.padelja.qwetle.fr`.
+     - Staging : `api.staging.padelja.qwetle.fr`, `staging.padelja.qwetle.fr`.
      - Prod : `api.padelja.qwetle.fr`, `padelja.qwetle.fr`.
-   - Mettre `POSTGRES_HOST_PORT` à 5434 sur test et à 5433 sur prod si les deux tournent sur le même serveur.
-2. **GitHub › Settings › Environments** : créer `test` et `production`, chacun avec :
+   - Mettre `POSTGRES_HOST_PORT` à 5434 sur staging et à 5433 sur prod si les deux tournent sur le même serveur.
+2. **GitHub › Settings › Environments** : créer `staging` et `production`, chacun avec :
    - variable `DOKPLOY_URL` ;
    - variable `DOKPLOY_COMPOSE_ID` (l'identifiant du service correspondant) ;
    - secret `DOKPLOY_API_KEY` (Dokploy › Settings › API).
 3. **DNS** : les quatre sous-domaines en A/AAAA vers le serveur.
-4. **Uptime Kuma** : sonde HTTP sur `https://api.padelja.qwetle.fr/health` (et la même sur test).
+4. **Uptime Kuma** : sonde HTTP sur `https://api.padelja.qwetle.fr/health` (et la même sur staging).
 
 ## Ce qui se passe à chaque déploiement
 
@@ -44,7 +44,7 @@ Une migration déjà appliquée n'est pas annulée. Si le retour arrière doit d
 ## Restaurer une sauvegarde (test de restauration)
 
 1. Récupérer le dump de la veille. Dans Dokploy, ouvrir le terminal du conteneur `postgres-backup` : les fichiers sont dans `/backups/daily/`. Copier le fichier en local, par exemple avec `docker cp` en SSH.
-2. **Sur test**, couper l'API, puis restaurer depuis le conteneur postgres :
+2. **Sur staging**, couper l'API, puis restaurer depuis le conteneur postgres :
 
    ```bash
    pg_restore --clean --if-exists -U padelja -d padelja < dump.sql.gz

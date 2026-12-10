@@ -1,6 +1,6 @@
 name: Deploy
 
-# Test : automatique après une CI verte sur main.
+# Staging : automatique après une CI verte sur main.
 # Prod : à chaque tag v* (ou Actions › Deploy › Run workflow avec un tag, pour revenir en arrière) :
 #        la branche `production` est avancée sur le tag, puis Dokploy reconstruit depuis cette branche.
 on:
@@ -20,13 +20,13 @@ permissions:
   contents: write
 
 jobs:
-  test:
+  staging:
     if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
-    environment: test
-    concurrency: deploy-test
+    environment: staging
+    concurrency: deploy-staging
     steps:
-      - name: Déclencher le déploiement Dokploy (test)
+      - name: Déclencher le déploiement Dokploy (staging)
         env:
           DOKPLOY_URL: ${{ vars.DOKPLOY_URL }}
           DOKPLOY_COMPOSE_ID: ${{ vars.DOKPLOY_COMPOSE_ID }}

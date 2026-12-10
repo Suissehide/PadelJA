@@ -1,0 +1,14 @@
+# HTTPS local (dev) : https://padelja.localhost (app) et https://api.padelja.localhost (API).
+# Lancer : pnpm dev:https. Une seule fois : `caddy trust` (mot de passe du Mac) pour faire accepter le certificat local.
+{
+	local_certs
+	skip_install_trust
+}
+
+padelja.localhost {
+	reverse_proxy [::1]:8081
+}
+
+api.padelja.localhost {
+	reverse_proxy [::1]:3000
+}

@@ -2,7 +2,7 @@
 # Padel JA : déploiement Dokploy (service de type « Compose »)
 #
 #   Un service Compose par environnement, même fichier :
-#     test : branche main · prod : branche production (avancée sur un tag par le workflow Deploy)
+#     staging : branche main · prod : branche production (avancée sur un tag par le workflow Deploy)
 #   Compose Path : ./deploy/dokploy/docker-compose.dokploy.yml
 #   Environment  : variables de deploy/.env.example (vraies valeurs, jamais dans le dépôt)
 #   Domains      : onglet « Domains » de Dokploy, HTTPS Let's Encrypt
@@ -70,7 +70,7 @@ services:
       - POSTGRES_USER=${POSTGRES_USER}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
       - POSTGRES_DB=${POSTGRES_DB_NAME}
-    # Accès par tunnel SSH uniquement : lié à 127.0.0.1. Un port par environnement (test 5434, prod 5433).
+    # Accès par tunnel SSH uniquement : lié à 127.0.0.1. Un port par environnement (staging 5434, prod 5433).
     ports:
       - "127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"
     volumes:
