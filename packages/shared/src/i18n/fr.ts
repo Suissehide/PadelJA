@@ -15,6 +15,7 @@ export const fr = {
   'public.tab.draws': 'Tableaux',
   'public.tab.pools': 'Poules',
   'public.tab.photos': 'Photos',
+  'public.tab.results': 'Résultats',
   'public.played': '{done}/{total} matchs joués',
   'public.courtFree': 'Piste libre',
   'public.next': 'Ensuite',

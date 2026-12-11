@@ -13,6 +13,7 @@ export const es: Messages = {
   'public.tab.draws': 'Cuadros',
   'public.tab.pools': 'Grupos',
   'public.tab.photos': 'Fotos',
+  'public.tab.results': 'Resultados',
   'public.played': '{done}/{total} partidos jugados',
   'public.courtFree': 'Pista libre',
   'public.next': 'Después',

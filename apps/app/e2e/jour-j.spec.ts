@@ -75,7 +75,8 @@ test('page publique : tableau, puis score en direct en moins de 5 s', async ({ p
     operationId: crypto.randomUUID(),
   })
   expect(scored.status).toBe('FINISHED')
-  await expect(page.getByText('9-4')).toBeVisible({ timeout: 5_000 })
+  // Mobile : « 9-4 » ; bureau : un chiffre par paire dans la case du tableau
+  await expect(page.getByText(/^9(-4)?$/).first()).toBeVisible({ timeout: 5_000 })
 })
 
 test('mode TV : nom du tournoi et rotation des vues', async ({ page }) => {

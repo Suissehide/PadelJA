@@ -1,22 +1,28 @@
 import {
   Button,
   Checkbox,
+  ChoiceList,
   Choices,
   colors,
   ErrorText,
   Field,
   fonts,
   Kicker,
+  Label,
+  ListRow,
   Meta,
   rules,
+  Steps,
 } from '@padelja/design-system'
 import type { AvailabilitySlots, RegistrationPage } from '@padelja/shared'
 import { Link, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { AvailabilityEditor } from '@/components/AvailabilityEditor'
 import { ClubBrandBar, PoweredBy } from '@/components/ClubBrand'
+import { desk } from '@/components/Desk'
+import { useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { payOnline } from '@/lib/payments'
 
@@ -149,6 +155,7 @@ export default function InscriptionPage() {
   }, [load])
 
   const event = page?.events.find((e) => e.id === eventId)
+  const desktop = useDesktop()
 
   async function submit() {
     if (!event) return
@@ -180,192 +187,240 @@ export default function InscriptionPage() {
     load()
   }
 
+  const submitButton = (
+    <Button
+      label={
+        sending
+          ? 'Envoi…'
+          : !event || event.freeSpots
+            ? 'S’inscrire'
+            : 'S’inscrire en liste d’attente'
+      }
+      arrow
+      disabled={sending || !consent || !event}
+      onPress={submit}
+    />
+  )
+  const body = (
+    <>
+      <ClubBrandBar brand={page?.brand} />
+      {page ? (
+        <>
+          <Kicker>
+            {page.tournament.name.toUpperCase()} · {page.tournament.clubName.toUpperCase()}
+          </Kicker>
+          <Text style={styles.title}>
+            {done?.status === 'WAITLIST' ? 'En liste d’attente' : 'S’inscrire'}
+          </Text>
+        </>
+      ) : null}
+
+      {done ? (
+        <View style={styles.block}>
+          {done.status === 'WAITLIST' ? (
+            <View style={styles.rankRow}>
+              <Text style={styles.rank}>{done.waitlistRank ?? '?'}</Text>
+              <Text style={[styles.big, styles.grow]}>
+                Le tableau est complet. Vous êtes{' '}
+                {done.waitlistRank === 1 ? '1er' : `${done.waitlistRank ?? '?'}e`} de la liste
+                d’attente.
+              </Text>
+            </View>
+          ) : (
+            <Text style={styles.bigTitle}>Inscription enregistrée</Text>
+          )}
+          <Meta>
+            {done.status === 'WAITLIST'
+              ? 'L’épreuve est complète : tu seras prévenu si une place se libère.'
+              : done.paymentDue
+                ? 'Ta place est réservée : règle l’inscription pour la garder.'
+                : 'Un e-mail de confirmation part au capitaine.'}{' '}
+            Garde ce lien pour modifier ton contact ou te désister :
+          </Meta>
+          {done.paymentDue ? (
+            <Button
+              label="Payer l’inscription →"
+              onPress={() => payOnline(done.manageUrl.split('/').pop() ?? '', setError)}
+            />
+          ) : null}
+          <Link
+            href={{
+              pathname: '/inscription/gerer/[token]',
+              params: { token: done.manageUrl.split('/').pop() ?? '' },
+            }}
+            style={styles.link}
+          >
+            Gérer mon inscription
+          </Link>
+          <Link
+            href={{ pathname: '/t/[code]', params: { code: code.toUpperCase() } }}
+            style={styles.link}
+          >
+            Page du tournoi
+          </Link>
+        </View>
+      ) : page ? (
+        <>
+          {page.tournament.refundPolicy ? <Meta>{page.tournament.refundPolicy}</Meta> : null}
+          <Text style={styles.section}>ÉPREUVE</Text>
+          <ChoiceList
+            options={page.events.map((e) => ({
+              value: e.id,
+              title: `${e.label} · ${
+                e.freeSpots
+                  ? `${e.freeSpots} place${e.freeSpots > 1 ? 's' : ''}`
+                  : `complet, ${e.waitlist} en attente`
+              }`,
+              detail: `${
+                !e.open
+                  ? 'Inscriptions closes'
+                  : e.closesAt
+                    ? `Jusqu’au ${day(e.closesAt)}`
+                    : 'Inscriptions ouvertes'
+              }${e.priceCents ? ` · ${euros(e.priceCents)}` : ''}${
+                e.cutAt ? ` · cut le ${day(e.cutAt)}, paires retenues au poids` : ''
+              }`,
+            }))}
+            value={eventId ?? ''}
+            onChange={(id) => {
+              const e = page.events.find((x) => x.id === id)
+              if (!e?.open) return
+              setEventId(e.id)
+              // Sexe proposé selon l'épreuve : Dames, Messieurs, Mixte (un homme, une femme)
+              const a: Sex = e.gender === 'WOMEN' ? 'F' : 'M'
+              const b: Sex = e.gender === 'MEN' ? 'M' : 'F'
+              setPlayers(([p, q]) => [
+                { ...p, sex: a },
+                { ...q, sex: b },
+              ])
+            }}
+          />
+
+          {event ? (
+            <>
+              {players.map((p, i) => (
+                <PlayerFields
+                  // biome-ignore lint/suspicious/noArrayIndexKey: joueur 1 et joueur 2
+                  key={i}
+                  n={i + 1}
+                  value={p}
+                  onChange={(v) =>
+                    setPlayers(players.map((x, j) => (j === i ? v : x)) as [Player, Player])
+                  }
+                />
+              ))}
+              <View style={styles.block}>
+                <Kicker>CAPITAINE</Kicker>
+                <Field
+                  label="E-mail"
+                  value={email}
+                  onChangeText={setEmail}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                />
+                <Field
+                  label="Mobile"
+                  value={phone}
+                  onChangeText={setPhone}
+                  keyboardType="phone-pad"
+                />
+                <Field
+                  label="Disponibilités (facultatif)"
+                  value={availability}
+                  onChangeText={setAvailability}
+                  placeholder="Ex. pas avant 10 h le samedi"
+                />
+                <AvailabilityEditor value={availabilitySlots} onChange={setAvailabilitySlots} />
+              </View>
+              {/* Anti-robot : invisible pour un humain, rempli par les robots */}
+              {Platform.OS === 'web' ? (
+                <TextInput
+                  value={website}
+                  onChangeText={setWebsite}
+                  style={styles.trap}
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden
+                  nativeID="website"
+                />
+              ) : null}
+              <Checkbox checked={consent} onChange={setConsent}>
+                <Meta>
+                  Vos données servent uniquement à organiser ce tournoi (inscription, tableaux,
+                  convocations, classement transmis à la FFT) et sont anonymisées 24 mois après (les
+                  résultats restent, sans nom). Sur les pages publiques, le nom des moins de 15 ans
+                  est réduit à « Prénom N. » ; chacun peut demander au juge-arbitre de masquer son
+                  nom.
+                </Meta>
+              </Checkbox>
+              {error ? <ErrorText>{error}</ErrorText> : null}
+              {desktop ? null : submitButton}
+            </>
+          ) : null}
+        </>
+      ) : error ? (
+        <ErrorText>{error}</ErrorText>
+      ) : null}
+      <PoweredBy brand={page?.brand} />
+    </>
+  )
+
+  if (desktop) {
+    const fee = event?.priceCents ?? 0
+    return (
+      <View style={desk.columns}>
+        <ScrollView
+          style={desk.main}
+          contentContainerStyle={styles.deskMain}
+          keyboardShouldPersistTaps="handled"
+        >
+          <Steps
+            items={['Paire', 'Paiement', 'Confirmation']}
+            active={done ? (done.paymentDue ? 1 : 2) : 0}
+          />
+          {body}
+        </ScrollView>
+        <View style={desk.side}>
+          <Text style={desk.h2}>Récapitulatif</Text>
+          <ListRow>
+            <Label style={styles.grow}>
+              {event ? `Inscription ${event.label}` : 'Choisis une épreuve'}
+            </Label>
+            <Label>
+              {fee ? `${(fee / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2 })} €` : '—'}
+            </Label>
+          </ListRow>
+          <View style={styles.total}>
+            <Text style={desk.h2}>Total</Text>
+            <Text style={styles.totalValue}>
+              {fee
+                ? `${(fee / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2 })} €`
+                : 'Gratuit'}
+            </Text>
+          </View>
+          {page?.tournament.refundPolicy ? <Meta>{page.tournament.refundPolicy}</Meta> : null}
+          <View style={styles.grow} />
+          {done ? null : submitButton}
+        </View>
+      </View>
+    )
+  }
+
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <ClubBrandBar brand={page?.brand} />
-        {page ? (
-          <>
-            <Kicker>
-              {page.tournament.name.toUpperCase()} · {page.tournament.clubName.toUpperCase()}
-            </Kicker>
-            <Text style={styles.title}>
-              {done?.status === 'WAITLIST' ? 'En liste d’attente' : 'S’inscrire'}
-            </Text>
-          </>
-        ) : null}
-
-        {done ? (
-          <View style={styles.block}>
-            {done.status === 'WAITLIST' ? (
-              <View style={styles.rankRow}>
-                <Text style={styles.rank}>{done.waitlistRank ?? '?'}</Text>
-                <Text style={[styles.big, styles.grow]}>
-                  Le tableau est complet. Vous êtes{' '}
-                  {done.waitlistRank === 1 ? '1er' : `${done.waitlistRank ?? '?'}e`} de la liste
-                  d’attente.
-                </Text>
-              </View>
-            ) : (
-              <Text style={styles.bigTitle}>Inscription enregistrée</Text>
-            )}
-            <Meta>
-              {done.status === 'WAITLIST'
-                ? 'L’épreuve est complète : tu seras prévenu si une place se libère.'
-                : done.paymentDue
-                  ? 'Ta place est réservée : règle l’inscription pour la garder.'
-                  : 'Un e-mail de confirmation part au capitaine.'}{' '}
-              Garde ce lien pour modifier ton contact ou te désister :
-            </Meta>
-            {done.paymentDue ? (
-              <Button
-                label="Payer l’inscription →"
-                onPress={() => payOnline(done.manageUrl.split('/').pop() ?? '', setError)}
-              />
-            ) : null}
-            <Link
-              href={{
-                pathname: '/inscription/gerer/[token]',
-                params: { token: done.manageUrl.split('/').pop() ?? '' },
-              }}
-              style={styles.link}
-            >
-              Gérer mon inscription
-            </Link>
-            <Link
-              href={{ pathname: '/t/[code]', params: { code: code.toUpperCase() } }}
-              style={styles.link}
-            >
-              Page du tournoi
-            </Link>
-          </View>
-        ) : page ? (
-          <>
-            {page.tournament.refundPolicy ? <Meta>{page.tournament.refundPolicy}</Meta> : null}
-            <Text style={styles.section}>ÉPREUVE</Text>
-            {page.events.map((e) => (
-              <Pressable
-                key={e.id}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: e.id === eventId, disabled: !e.open }}
-                disabled={!e.open}
-                onPress={() => {
-                  setEventId(e.id)
-                  // Sexe proposé selon l'épreuve : Dames, Messieurs, Mixte (un homme, une femme)
-                  const a: Sex = e.gender === 'WOMEN' ? 'F' : 'M'
-                  const b: Sex = e.gender === 'MEN' ? 'M' : 'F'
-                  setPlayers(([p, q]) => [
-                    { ...p, sex: a },
-                    { ...q, sex: b },
-                  ])
-                }}
-                style={[styles.event, e.id === eventId && styles.eventOn]}
-              >
-                <View style={styles.grow}>
-                  <Text style={[styles.eventName, e.id === eventId && styles.on]}>{e.label}</Text>
-                  <Meta style={e.id === eventId && styles.on}>
-                    {!e.open
-                      ? 'Inscriptions closes'
-                      : e.closesAt
-                        ? `Jusqu’au ${day(e.closesAt)}`
-                        : 'Inscriptions ouvertes'}
-                    {e.priceCents ? ` · ${euros(e.priceCents)}` : ''}
-                    {e.cutAt ? ` · cut le ${day(e.cutAt)}, paires retenues au poids` : ''}
-                  </Meta>
-                </View>
-                <Text style={[styles.spots, e.id === eventId && styles.on]}>
-                  {e.freeSpots
-                    ? `${e.freeSpots} place${e.freeSpots > 1 ? 's' : ''}`
-                    : `Complet · ${e.waitlist} en attente`}
-                </Text>
-              </Pressable>
-            ))}
-
-            {event ? (
-              <>
-                {players.map((p, i) => (
-                  <PlayerFields
-                    // biome-ignore lint/suspicious/noArrayIndexKey: joueur 1 et joueur 2
-                    key={i}
-                    n={i + 1}
-                    value={p}
-                    onChange={(v) =>
-                      setPlayers(players.map((x, j) => (j === i ? v : x)) as [Player, Player])
-                    }
-                  />
-                ))}
-                <View style={styles.block}>
-                  <Kicker>CAPITAINE</Kicker>
-                  <Field
-                    label="E-mail"
-                    value={email}
-                    onChangeText={setEmail}
-                    keyboardType="email-address"
-                    autoCapitalize="none"
-                  />
-                  <Field
-                    label="Mobile"
-                    value={phone}
-                    onChangeText={setPhone}
-                    keyboardType="phone-pad"
-                  />
-                  <Field
-                    label="Disponibilités (facultatif)"
-                    value={availability}
-                    onChangeText={setAvailability}
-                    placeholder="Ex. pas avant 10 h le samedi"
-                  />
-                  <AvailabilityEditor value={availabilitySlots} onChange={setAvailabilitySlots} />
-                </View>
-                {/* Anti-robot : invisible pour un humain, rempli par les robots */}
-                {Platform.OS === 'web' ? (
-                  <TextInput
-                    value={website}
-                    onChangeText={setWebsite}
-                    style={styles.trap}
-                    accessibilityElementsHidden
-                    importantForAccessibility="no-hide-descendants"
-                    tabIndex={-1}
-                    autoComplete="off"
-                    aria-hidden
-                    nativeID="website"
-                  />
-                ) : null}
-                <Checkbox checked={consent} onChange={setConsent}>
-                  <Meta>
-                    Vos données servent uniquement à organiser ce tournoi (inscription, tableaux,
-                    convocations, classement transmis à la FFT) et sont anonymisées 24 mois après
-                    (les résultats restent, sans nom). Sur les pages publiques, le nom des moins de
-                    15 ans est réduit à « Prénom N. » ; chacun peut demander au juge-arbitre de
-                    masquer son nom.
-                  </Meta>
-                </Checkbox>
-                {error ? <ErrorText>{error}</ErrorText> : null}
-                <Button
-                  label={
-                    sending
-                      ? 'Envoi…'
-                      : event.freeSpots
-                        ? 'S’inscrire'
-                        : 'S’inscrire en liste d’attente'
-                  }
-                  arrow
-                  disabled={sending || !consent}
-                  onPress={submit}
-                />
-              </>
-            ) : null}
-          </>
-        ) : error ? (
-          <ErrorText>{error}</ErrorText>
-        ) : null}
-        <PoweredBy brand={page?.brand} />
+        {body}
       </ScrollView>
     </SafeAreaView>
   )
 }
 
 const styles = StyleSheet.create({
+  deskMain: { padding: 48, gap: 14, maxWidth: 900 },
+  total: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
+  totalValue: { fontFamily: fonts.display, fontSize: 56, lineHeight: 60, color: colors.encre },
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 24, gap: 14, maxWidth: 560, width: '100%', alignSelf: 'center' },
   title: {
@@ -388,16 +443,6 @@ const styles = StyleSheet.create({
   block: { gap: 10, borderTopWidth: rules.ligne, borderColor: colors.encre, paddingTop: 12 },
   inline: { flexDirection: 'row', gap: 10 },
   grow: { flex: 1 },
-  event: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    borderWidth: 2,
-    borderColor: colors.encre,
-    padding: 12,
-  },
-  eventOn: { backgroundColor: colors.piste, borderColor: colors.piste },
-  on: { color: colors.papier },
   big: { fontFamily: fonts.monoMedium, fontSize: 16, lineHeight: 22, color: colors.encre },
   bigTitle: {
     fontFamily: fonts.display,
@@ -405,15 +450,8 @@ const styles = StyleSheet.create({
     color: colors.encre,
     textTransform: 'uppercase',
   },
-  eventName: {
-    fontFamily: fonts.display,
-    fontSize: 30,
-    color: colors.piste,
-    textTransform: 'uppercase',
-  },
   rankRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   rank: { fontFamily: fonts.display, fontSize: 120, lineHeight: 124, color: colors.piste },
-  spots: { fontFamily: fonts.display, fontSize: 22, color: colors.encre, textAlign: 'right' },
   trap: { position: 'absolute', left: -10_000, width: 1, height: 1, opacity: 0 },
   link: {
     fontFamily: fonts.monoBold,

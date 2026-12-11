@@ -79,7 +79,7 @@ const styles = StyleSheet.create({
     fontSize: 17,
     textTransform: 'uppercase',
   },
-  cell: { width: 56, borderLeftWidth: rules.ligne },
+  cell: { width: 88, borderLeftWidth: rules.ligne },
   score: {
     fontFamily: fonts.monoBold,
     fontSize: 13,

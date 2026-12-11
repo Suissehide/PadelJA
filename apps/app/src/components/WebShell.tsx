@@ -4,7 +4,9 @@ import type { TournamentDetail } from '@padelja/shared'
 import { type Href, useGlobalSearchParams, usePathname } from 'expo-router'
 import { type ReactNode, useCallback, useEffect, useState } from 'react'
 import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
+import { ClubMenu } from '@/components/ClubMenu'
 import { DeskLayout } from '@/components/DeskLayout'
+import { PlayerLayout } from '@/components/PlayerLayout'
 import { HoverLink, Rail, railText } from '@/components/Rail'
 import { api } from '@/lib/api'
 import { useLive } from '@/lib/live'
@@ -35,6 +37,8 @@ const EVENT_ROUTES = new Set([
   'formule',
   'impression',
 ])
+/** Pages joueur (maquettes « Web · Joueur ») : barre noire en haut, sans rail. */
+const PLAYER_ROUTES = new Set(['t', 'c', 'inscription', 'mes-tournois', 'podium'])
 /** Largeur à partir de laquelle l'espace JA passe en mise en page bureau (maquettes Web). */
 export const DESKTOP_MIN = 1024
 
@@ -105,23 +109,28 @@ const ITEMS: Item[] = [
     route: 'rapport',
     href: (t) => ({ pathname: '/rapport/[id]', params: { id: t } }),
   },
-  { label: 'Club', route: 'club', href: () => '/club' },
+  {
+    label: 'Club',
+    route: 'club',
+    href: (t) => ({ pathname: '/club', params: { tournamentId: t } }),
+  },
 ]
 
-// Dernier tournoi ouvert : le rail reste affiché sur les écrans sans id de tournoi (import, club)
+// Dernier tournoi ouvert : le rail reste sur les écrans d'épreuve et sur import ou club ouverts depuis le rail
 let lastTournament: string | undefined
 let lastEvent: string | undefined
 
 /** Tournoi et épreuve de l'écran affiché, d'après la route. */
-function useContext(): { route: string; tournamentId?: string; eventId?: string } {
+function useContext(): { route: string; tournamentId?: string; eventId?: string; list?: boolean } {
   const route = usePathname().split('/')[1] ?? ''
-  const params = useGlobalSearchParams<{ id?: string; tournamentId?: string }>()
+  const params = useGlobalSearchParams<{ id?: string; tournamentId?: string; vue?: string }>()
   if (TOURNAMENT_ROUTES.has(route) && params.id) lastTournament = params.id
   else if (EVENT_ROUTES.has(route) && params.tournamentId) {
     lastTournament = params.tournamentId
     lastEvent = params.id
-  } else if (route === 'import' && params.tournamentId) lastTournament = params.tournamentId
-  else if (route !== 'club') return { route }
+  } else if ((route === 'import' || route === 'club') && params.tournamentId)
+    lastTournament = params.tournamentId
+  else return { route, list: params.vue === 'liste' }
   return { route, tournamentId: lastTournament, eventId: lastEvent }
 }
 
@@ -133,6 +142,7 @@ export function WebShell({ children }: { children: ReactNode }) {
   const { width } = useWindowDimensions()
   const ctx = useContext()
   if (Platform.OS !== 'web' || width < DESKTOP_MIN) return <>{children}</>
+  if (PLAYER_ROUTES.has(ctx.route)) return <PlayerLayout route={ctx.route}>{children}</PlayerLayout>
   if (ctx.tournamentId)
     return (
       <DeskLayout
@@ -143,35 +153,13 @@ export function WebShell({ children }: { children: ReactNode }) {
         {children}
       </DeskLayout>
     )
-  if (GENERAL.some((g) => g.route === ctx.route))
-    return (
-      <DeskLayout
-        rail={
-          <Rail
-            title="Espace JA"
-            info="Tournois, club et compte"
-            items={GENERAL.map((g) => ({
-              label: g.label,
-              href: g.href,
-              selected: g.route === ctx.route,
-            }))}
-          />
-        }
-      >
-        {children}
-      </DeskLayout>
-    )
+  if (GENERAL.has(ctx.route))
+    return <DeskLayout rail={<ClubMenu route={ctx.route} list={ctx.list} />}>{children}</DeskLayout>
   return <>{children}</>
 }
 
-/** Écrans hors tournoi (accueil, création, import, club, compte) : rail avec la navigation générale. */
-const GENERAL: { label: string; route: string; href: Href }[] = [
-  { label: 'Mes tournois', route: '', href: '/' },
-  { label: 'Nouveau tournoi', route: 'tournoi-nouveau', href: '/tournoi-nouveau' },
-  { label: 'Import MOJA', route: 'import', href: '/import' },
-  { label: 'Club', route: 'club', href: '/club' },
-  { label: 'Mon compte', route: 'compte', href: '/compte' },
-]
+/** Écrans hors tournoi (accueil, création, import, club, compte) : menu noir du club. */
+const GENERAL = new Set(['', 'tournoi-nouveau', 'import', 'club', 'compte', 'espace-club'])
 
 const hhmm = (iso: string) =>
   new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })

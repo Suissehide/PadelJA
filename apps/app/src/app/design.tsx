@@ -23,9 +23,11 @@ import {
   MatchCard,
   MatchLine,
   Meta,
+  NextMatchCard,
   NextTV,
   PaymentRow,
   PoolGrid,
+  ResultRow,
   rules,
   ScorePad,
   SectionTitle,
@@ -37,6 +39,7 @@ import {
   ThemeProvider,
   Title,
   TournamentCard,
+  TournamentHero,
   typeTV,
   useTheme,
 } from '@padelja/design-system'
@@ -453,6 +456,31 @@ function Catalog(p: {
             color={swatch}
           />
         </View>
+        {h('JOUEUR · BANDEAU, PROCHAIN MATCH, PARCOURS')}
+        <View style={styles.bleed}>
+          <TournamentHero
+            kicker="PADEL CLUB DES LUCIOLES · 16-18 OCT."
+            title="Open d'automne"
+            live="En direct · 18/42"
+            tabs={{
+              items: [
+                { key: 'live', label: 'En direct' },
+                { key: 'pools', label: 'Poules' },
+              ],
+              active: 'live',
+              onSelect: () => {},
+            }}
+          />
+        </View>
+        <NextMatchCard
+          kicker="Prochain match · Demi-finale"
+          time="16:40"
+          court="P2"
+          opponent="Contre Roux / Lambert"
+          note="Rendez-vous à la table du JA 15 min avant"
+        />
+        <ResultRow mark="V" win title="Mercier / Noël" meta="Poule A" value="6-3 6-4" />
+        <ResultRow mark="D" title="Roux / Lambert" meta="Quart de finale" value="4-6 2-6" />
         {h('THÈME TV (10 M)')}
         <Text style={{ fontFamily: fonts.display, fontSize: typeTV.paire, color: c.encre }}>
           Roux / Lambert

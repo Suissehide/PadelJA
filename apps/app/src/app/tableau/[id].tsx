@@ -1,5 +1,4 @@
 import {
-  BracketMatch,
   Button,
   Choices,
   colors,
@@ -19,6 +18,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { DeskButton } from '@/components/Desk'
+import { DrawBracket } from '@/components/DrawBracket'
 import { formatScore, ScoreEntry } from '@/components/ScoreEntry'
 import { ShareButton } from '@/components/ShareButton'
 import {
@@ -172,56 +172,25 @@ export default function DrawScreen() {
             />
           ) : null}
         </PageHeader>
-        <ScrollView horizontal>
-          <View style={styles.bracket}>
-            {[...groups].map(([key, matches]) => (
-              <View key={key} style={styles.round}>
-                <Text style={styles.roundTitle}>{key.split('|')[1]}</Text>
-                <View style={styles.roundBody}>
-                  {matches.map((m) => {
-                    const playable = !!m.teamAId && !!m.teamBId
-                    const empty = m.status === 'NOT_PLAYED' ? 'Exempt' : 'À venir'
-                    return (
-                      <View key={m.id}>
-                        <BracketMatch
-                          info={[
-                            m.status === 'IN_PROGRESS' ? '● En jeu' : `Match ${m.order + 1}`,
-                            m.status === 'WALKOVER'
-                              ? (m.walkover ?? 'W.O.')
-                              : m.status === 'READY'
-                                ? 'à jouer'
-                                : '',
-                          ]
-                            .filter(Boolean)
-                            .join(' · ')}
-                          a={{ team: m.teamA ?? empty, score: m.score?.map((x) => x.a).join(' ') }}
-                          b={{ team: m.teamB ?? empty, score: m.score?.map((x) => x.b).join(' ') }}
-                          winner={m.winnerId ? (m.winnerId === m.teamAId ? 'a' : 'b') : null}
-                          onPress={
-                            playable ? () => setOpen(open === m.id ? null : m.id) : undefined
-                          }
-                        />
-                        {open === m.id && playable ? (
-                          <ScoreEntry
-                            tournamentId={tournamentId}
-                            match={m}
-                            format={view?.matchFormat}
-                            teamA={m.teamA ?? ''}
-                            teamB={m.teamB ?? ''}
-                            onSaved={() => {
-                              setOpen(null)
-                              load()
-                            }}
-                          />
-                        ) : null}
-                      </View>
-                    )
-                  })}
-                </View>
-              </View>
-            ))}
-          </View>
-        </ScrollView>
+        <DrawBracket
+          matches={view?.matches ?? []}
+          onPress={(m) => setOpen(open === m.id ? null : m.id)}
+          below={(m) =>
+            open === m.id ? (
+              <ScoreEntry
+                tournamentId={tournamentId}
+                match={m}
+                format={view?.matchFormat}
+                teamA={m.teamA ?? ''}
+                teamB={m.teamB ?? ''}
+                onSaved={() => {
+                  setOpen(null)
+                  load()
+                }}
+              />
+            ) : null
+          }
+        />
         <View style={styles.deskTools}>{tools}</View>
       </ScrollView>
     )
@@ -308,19 +277,6 @@ export default function DrawScreen() {
 }
 
 const styles = StyleSheet.create({
-  bracket: { flexDirection: 'row', minHeight: 640 },
-  round: { width: 400, borderRightWidth: 1.5, borderColor: colors.encre },
-  roundTitle: {
-    fontFamily: fonts.display,
-    fontSize: 32,
-    color: colors.encre,
-    textTransform: 'uppercase',
-    paddingHorizontal: 28,
-    paddingVertical: 10,
-    borderBottomWidth: 1.5,
-    borderColor: colors.encre,
-  },
-  roundBody: { flex: 1, justifyContent: 'space-around', padding: 28, gap: 28 },
   deskTools: {
     padding: 32,
     gap: 12,

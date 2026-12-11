@@ -4,14 +4,20 @@ import {
   ErrorText,
   Field,
   fonts,
+  KeyFigures,
   Kicker,
+  Label,
+  ListRow,
+  Meta,
+  ResultRow,
   rules,
   Status,
   Title,
+  TournamentCard,
 } from '@padelja/design-system'
 import type { PublicTournament, Tournament } from '@padelja/shared'
 import { STATUS_LABEL, tournamentCodeSchema } from '@padelja/shared'
-import { router } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -24,6 +30,7 @@ import { PENDING_INVITATION, storage } from '@/lib/storage'
 /** Accueil commun iOS, Android et web : code tournoi (public) et, en dev, l'espace arbitre (route protégée). */
 export default function Home() {
   const desktop = useDesktop()
+  const { vue } = useLocalSearchParams<{ vue?: string }>()
   const { data: session } = authClient.useSession()
   const [code, setCode] = useState('')
   const [found, setFound] = useState<PublicTournament | null>(null)
@@ -96,10 +103,16 @@ export default function Home() {
     </>
   )
 
+  if (desktop && vue !== 'liste' && mine?.length)
+    return <Dashboard mine={mine} name={session?.user.name ?? ''} open={openTournament} />
+
   if (desktop)
     return (
       <ScrollView style={styles.page}>
-        <PageHeader kicker="JUGE-ARBITRE · PADEL" title="Mes tournois">
+        <PageHeader
+          kicker="JUGE-ARBITRE · PADEL"
+          title={vue === 'liste' ? 'Tournois' : 'Mes tournois'}
+        >
           {session ? null : (
             <DeskButton label="Se connecter" onPress={() => router.push('/connexion')} />
           )}
@@ -250,6 +263,44 @@ const COLUMNS = [
 ]
 
 const styles = StyleSheet.create({
+  dashMain: { padding: 32, gap: 16 },
+  dashHead: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
+  link: {
+    fontFamily: fonts.monoBold,
+    fontSize: 13,
+    color: colors.encre,
+    textDecorationLine: 'underline',
+  },
+  hero: { backgroundColor: colors.piste, padding: 24, gap: 8 },
+  heroKicker: { fontFamily: fonts.monoBold, fontSize: 12, color: colors.blanc },
+  heroTitle: {
+    fontFamily: fonts.display,
+    fontSize: 64,
+    lineHeight: 66,
+    color: colors.blanc,
+    textTransform: 'uppercase',
+  },
+  heroRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    gap: 16,
+  },
+  heroMeta: { fontFamily: fonts.monoBold, fontSize: 13, color: colors.blanc, flex: 1 },
+  heroButton: {
+    backgroundColor: colors.blanc,
+    height: 52,
+    paddingHorizontal: 20,
+    justifyContent: 'center',
+  },
+  heroButtonLabel: {
+    fontFamily: fonts.display,
+    fontSize: 22,
+    color: colors.encre,
+    textTransform: 'uppercase',
+  },
+  todo: { flexDirection: 'column', alignItems: 'flex-start', gap: 4 },
+  grow: { flex: 1 },
   deskBody: { flexDirection: 'row', padding: 32, gap: 40, alignItems: 'flex-start' },
   deskMain: { flex: 1 },
   deskSide: { width: 300, gap: 12 },
@@ -279,3 +330,129 @@ const styles = StyleSheet.create({
   },
   text: { fontFamily: fonts.mono, fontSize: 15, color: colors.encre, lineHeight: 22 },
 })
+
+const DONE = new Set(['FINISHED', 'EXPORTED'])
+const dayOf = (iso: string) => new Date(`${iso}T12:00:00`)
+const TODO: Partial<Record<Tournament['status'], string>> = {
+  DRAFT: 'Ouvrir les inscriptions',
+  REGISTRATION_OPEN: 'Suivre les inscriptions',
+  REGISTRATION_CLOSED: 'Lancer le tirage et le planning',
+  IN_PROGRESS: 'Suivre le Jour J',
+  FINISHED: 'Exporter les résultats vers MOJA',
+}
+
+/** Accueil bureau du JA connecté (maquette Web 00 Accueil) : tournoi en cours, à venir, passés, à faire. */
+function Dashboard({
+  mine,
+  name,
+  open,
+}: {
+  mine: Tournament[]
+  name: string
+  open: (id: string) => void
+}) {
+  const live = mine.find((t) => t.status === 'IN_PROGRESS')
+  const upcoming = mine
+    .filter((t) => !DONE.has(t.status) && t !== live)
+    .sort((a, b) => a.startsOn.localeCompare(b.startsOn))
+  const past = mine
+    .filter((t) => DONE.has(t.status))
+    .sort((a, b) => b.startsOn.localeCompare(a.startsOn))
+  const todo = mine.filter((t) => TODO[t.status]).slice(0, 6)
+  const today = new Date().toLocaleDateString('fr-FR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  })
+  return (
+    <View style={styles.page}>
+      <PageHeader
+        kicker={`${name ? `BONJOUR ${name.split(' ')[0]?.toUpperCase()} · ` : ''}${today.toUpperCase()}`}
+        title="Tournois"
+      >
+        <KeyFigures
+          items={[
+            { label: 'Saison', value: mine.length },
+            { label: 'À venir', value: upcoming.length },
+            { label: 'Passés', value: past.length },
+          ]}
+        />
+      </PageHeader>
+      <View style={desk.columns}>
+        <ScrollView style={desk.main} contentContainerStyle={styles.dashMain}>
+          {live ? (
+            <View style={styles.hero}>
+              <Text style={styles.heroKicker}>● EN COURS · AUJOURD'HUI</Text>
+              <Text style={styles.heroTitle}>{live.name}</Text>
+              <View style={styles.heroRow}>
+                <Text style={styles.heroMeta}>
+                  {live.startsOn === live.endsOn
+                    ? dayOf(live.startsOn).toLocaleDateString('fr-FR')
+                    : `Du ${dayOf(live.startsOn).toLocaleDateString('fr-FR')} au ${dayOf(live.endsOn).toLocaleDateString('fr-FR')}`}{' '}
+                  · code {live.code}
+                </Text>
+                <Pressable
+                  accessibilityRole="link"
+                  onPress={() => open(live.id)}
+                  style={styles.heroButton}
+                >
+                  <Text style={styles.heroButtonLabel}>Ouvrir le tournoi →</Text>
+                </Pressable>
+              </View>
+            </View>
+          ) : null}
+          <View style={styles.dashHead}>
+            <Text style={desk.h2}>À venir</Text>
+            <Pressable accessibilityRole="link" onPress={() => router.push('/?vue=liste')}>
+              <Text style={styles.link}>Voir tous les tournois →</Text>
+            </Pressable>
+          </View>
+          {upcoming.length ? null : <Meta>Aucun tournoi à venir.</Meta>}
+          {upcoming.map((t) => (
+            <TournamentCard
+              key={t.id}
+              day={String(dayOf(t.startsOn).getDate())}
+              month={dayOf(t.startsOn).toLocaleDateString('fr-FR', { month: 'short' })}
+              title={t.name}
+              events={`Code ${t.code}`}
+              places={STATUS_LABEL[t.status]}
+              onPress={() => open(t.id)}
+            />
+          ))}
+          {past.length ? <Text style={desk.h2}>Passés</Text> : null}
+          {past.map((t) => (
+            <Pressable key={t.id} onPress={() => open(t.id)}>
+              <ResultRow
+                mark={dayOf(t.startsOn).toLocaleDateString('fr-FR', {
+                  day: '2-digit',
+                  month: '2-digit',
+                })}
+                title={t.name}
+                value={t.status === 'EXPORTED' ? 'Exporté MOJA ✓' : STATUS_LABEL[t.status]}
+              />
+            </Pressable>
+          ))}
+        </ScrollView>
+        <View style={desk.side}>
+          <Text style={desk.h2}>À faire</Text>
+          {todo.length ? null : <Meta>Rien à faire pour l'instant.</Meta>}
+          {todo.map((t) => (
+            <Pressable key={t.id} accessibilityRole="link" onPress={() => open(t.id)}>
+              <ListRow style={styles.todo}>
+                <Label>{TODO[t.status]}</Label>
+                <Meta>{t.name}</Meta>
+              </ListRow>
+            </Pressable>
+          ))}
+          <View style={styles.grow} />
+          <Button label="Nouveau tournoi" arrow onPress={() => router.push('/tournoi-nouveau')} />
+          <Button
+            label="Importer un export MOJA"
+            variant="contour"
+            onPress={() => router.push('/import')}
+          />
+        </View>
+      </View>
+    </View>
+  )
+}

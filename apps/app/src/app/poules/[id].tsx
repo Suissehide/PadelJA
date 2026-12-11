@@ -30,6 +30,7 @@ import {
 } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { useLive } from '@/lib/live'
+import { crossScore } from '@/lib/pools'
 
 type Pool = PoolsView['pools'][number]
 const DONE = new Set(['FINISHED', 'WALKOVER'])
@@ -378,15 +379,6 @@ const STANDINGS: Column[] = [
   { label: 'Sets', width: 74 },
   { label: 'Jeux', width: 84 },
 ]
-
-/** Score d'une rencontre de poule vu par la paire de la ligne (« 6-4 6-3 »), pour la grille croisée. */
-function crossScore(pool: Pool, row: string, col: string) {
-  const m = pool.matches.find(
-    (x) => (x.teamAId === row && x.teamBId === col) || (x.teamAId === col && x.teamBId === row),
-  )
-  if (!m?.score?.length) return null
-  return m.score.map((s) => (m.teamAId === row ? `${s.a}-${s.b}` : `${s.b}-${s.a}`)).join(' ')
-}
 
 const METHODS: Record<string, string> = {
   serpentine: 'serpentin',

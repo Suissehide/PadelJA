@@ -1,9 +1,24 @@
-import { BottomNav, Button, colors, ErrorText, fonts, Meta } from '@padelja/design-system'
+import {
+  BottomNav,
+  Button,
+  colors,
+  ErrorText,
+  fonts,
+  Kicker,
+  Label,
+  Meta,
+  NextMatchCard,
+  ResultRow,
+  Title,
+} from '@padelja/design-system'
 import type { PublicConvocation } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { desk } from '@/components/Desk'
+import { PublicBand, usePublicLive } from '@/components/PublicBand'
+import { useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { useLive } from '@/lib/live'
 import { subscribedToken, subscribePush, unsubscribePush } from '@/lib/push'
@@ -55,6 +70,91 @@ export default function MaPairePage() {
     setPushInfo(problem ?? 'Tu seras prévenu à l’appel de ton match et si l’horaire change.')
   }
   const n = c?.next
+  const desktop = useDesktop()
+  const { view } = usePublicLive(desktop ? c?.code : undefined)
+  const nextTime =
+    n?.status === 'IN_PROGRESS'
+      ? 'En jeu'
+      : n?.scheduledAt
+        ? new Date(n.scheduledAt).toLocaleTimeString('fr-FR', {
+            ...paris,
+            hour: '2-digit',
+            minute: '2-digit',
+          })
+        : 'À venir'
+
+  if (desktop && c)
+    return (
+      <ScrollView contentContainerStyle={styles.deskPage}>
+        {view ? <PublicBand view={view} tab={null} /> : null}
+        <View style={desk.columns}>
+          <View style={[desk.main, styles.deskMain]}>
+            {error ? <ErrorText>{error}</ErrorText> : null}
+            <Kicker>
+              MA PAIRE · {c.eventLabel} · {c.tournament.toUpperCase()}
+            </Kicker>
+            <Title style={styles.deskTeam}>{c.team}</Title>
+            {n ? (
+              <NextMatchCard
+                kicker={`${n.status === 'IN_PROGRESS' ? '● En jeu' : 'Prochain match'} · ${n.label}`}
+                time={nextTime}
+                court={n.court?.replace(/^piste\s*/i, 'P')}
+                opponent={`Contre ${n.opponent ?? 'adversaire à venir'}`}
+                note={
+                  n.changed
+                    ? 'Horaire modifié depuis ta convocation'
+                    : 'Rendez-vous à la table du JA 15 min avant'
+                }
+              />
+            ) : (
+              <Label>Plus de match à jouer</Label>
+            )}
+            {n ? (
+              <View style={styles.deskActions}>
+                <View style={styles.grow}>
+                  <Button
+                    label={c.response === 'CONFIRMED' ? 'Présence confirmée' : 'Je confirme'}
+                    onPress={() => respond('CONFIRMED')}
+                  />
+                </View>
+                <View style={styles.grow}>
+                  <Button
+                    label={
+                      c.response === 'DECLINED' ? 'Indisponibilité signalée' : 'Je ne peux pas'
+                    }
+                    variant="contour"
+                    onPress={() => respond('DECLINED')}
+                  />
+                </View>
+                <View style={styles.grow}>
+                  <Button
+                    label={pushOn ? 'Ne plus me prévenir' : 'Me prévenir à l’appel'}
+                    variant="contour"
+                    onPress={togglePush}
+                  />
+                </View>
+              </View>
+            ) : null}
+            {pushInfo ? <Meta>{pushInfo}</Meta> : null}
+          </View>
+          <View style={desk.side}>
+            <Text style={desk.h2}>Mon parcours</Text>
+            {c.played.length ? null : <Meta>Pas encore de match joué.</Meta>}
+            {c.played.map((p, i) => (
+              <ResultRow
+                // biome-ignore lint/suspicious/noArrayIndexKey: liste dans l'ordre du jour
+                key={i}
+                mark={p.won ? 'V' : 'D'}
+                win={p.won}
+                title={p.opponent ?? ''}
+                meta={p.label}
+                value={p.score}
+              />
+            ))}
+          </View>
+        </View>
+      </ScrollView>
+    )
 
   return (
     <SafeAreaView style={styles.page}>
@@ -169,6 +269,10 @@ export default function MaPairePage() {
 }
 
 const styles = StyleSheet.create({
+  deskPage: { flexGrow: 1 },
+  deskMain: { padding: 32, gap: 16 },
+  deskTeam: { fontSize: 72, lineHeight: 76 },
+  deskActions: { flexDirection: 'row', gap: 12 },
   answers: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   page: { flex: 1, backgroundColor: colors.papier },
   content: { paddingBottom: 0, maxWidth: 520, width: '100%', alignSelf: 'center' },

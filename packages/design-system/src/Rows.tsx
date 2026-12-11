@@ -99,6 +99,7 @@ const styles = StyleSheet.create({
     minHeight: 100,
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 12,
     paddingHorizontal: 32,
     borderBottomWidth: rules.ligne,
   },

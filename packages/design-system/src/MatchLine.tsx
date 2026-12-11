@@ -35,7 +35,12 @@ export function MatchLine({
     <View style={[styles.row, { borderColor: c.encre }, live && { backgroundColor: c.piste }]}>
       <Text style={[styles.big, styles.time, { color: ink }]}>{time ?? ''}</Text>
       <Text
-        style={[styles.big, styles.court, { color: live ? c.blanc : c.piste }]}
+        style={[
+          styles.big,
+          styles.court,
+          (court?.length ?? 0) > 3 && styles.courtLong,
+          { color: live ? c.blanc : c.piste },
+        ]}
         numberOfLines={1}
       >
         {court ?? ''}
@@ -97,6 +102,7 @@ const styles = StyleSheet.create({
   big: { fontFamily: fonts.display, fontSize: 48, lineHeight: 53 },
   time: { width: 120 },
   court: { width: 90 },
+  courtLong: { fontSize: 20, lineHeight: 24 },
   grow: { flex: 1, minWidth: 0, gap: 4 },
   teams: { fontFamily: fonts.display, fontSize: 26, lineHeight: 34, textTransform: 'uppercase' },
   meta: { fontFamily: fonts.monoMedium, fontSize: 13, textTransform: 'uppercase' },
