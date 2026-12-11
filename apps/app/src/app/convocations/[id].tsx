@@ -4,6 +4,16 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import {
+  type Column,
+  CourtLabel,
+  DeskButton,
+  desk,
+  TableHead,
+  TableRow,
+  Tag,
+} from '@/components/Desk'
+import { PageHeader, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { useLive } from '@/lib/live'
 import { openWhatsApp } from '@/lib/whatsapp'
@@ -37,6 +47,22 @@ const FILTERS = {
   DECLINED: (t: ConvocationTeam) => t.status === 'DECLINED',
   TODO: (t: ConvocationTeam) => t.status === 'TODO' || t.status === 'STALE',
 }
+const TAG = {
+  NONE: 'Sans match',
+  TODO: 'À envoyer',
+  SENT: 'Envoyée',
+  READ: 'Lue',
+  STALE: 'À renvoyer',
+  CONFIRMED: 'Confirmée',
+  DECLINED: 'Refusée',
+} as const
+const CONVOCATION_COLUMNS: Column[] = [
+  { label: 'Paire', flex: 1 },
+  { label: 'Rdv', width: 100 },
+  { label: 'Piste', width: 90 },
+  { label: 'Message', width: 140 },
+  { label: '', width: 150 },
+]
 const time = (iso: string) =>
   new Date(iso).toLocaleString('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit' })
 
@@ -49,6 +75,7 @@ export default function ConvocationsScreen() {
   const [info, setInfo] = useState<string | null>(null)
   const [filter, setFilter] = useState<keyof typeof FILTERS>('ALL')
   const [edit, setEdit] = useState<(Edit & { teamId: string }) | null>(null)
+  const desktop = useDesktop()
 
   async function saveEdit() {
     if (!edit) return
@@ -108,6 +135,178 @@ export default function ConvocationsScreen() {
   const sorted = [...teams]
     .filter(FILTERS[filter])
     .sort((a, b) => (a.match?.scheduledAt ?? 'z').localeCompare(b.match?.scheduledAt ?? 'z'))
+
+  const editForm = edit ? (
+    <View style={styles.edit}>
+      <Choices
+        options={[
+          { value: 'PENDING', label: 'Non confirmée' },
+          { value: 'CONFIRMED', label: 'Confirmée' },
+          { value: 'DECLINED', label: 'Refusée' },
+        ]}
+        value={edit.status}
+        onChange={(status) => setEdit({ ...edit, status })}
+      />
+      <Choices
+        options={[...CHANNELS]}
+        value={edit.channel}
+        onChange={(channel) => setEdit({ ...edit, channel })}
+      />
+      <Field
+        label="Commentaire"
+        value={edit.comment}
+        onChangeText={(comment) => setEdit({ ...edit, comment })}
+      />
+      <Button label="Enregistrer" onPress={saveEdit} />
+    </View>
+  ) : null
+  const startEdit = (t: ConvocationTeam) =>
+    setEdit({
+      teamId: t.teamId,
+      status: t.status === 'CONFIRMED' || t.status === 'DECLINED' ? t.status : 'PENDING',
+      channel: (t.channel === 'PUSH' ? 'EMAIL' : t.channel) ?? 'PHONE',
+      comment: t.comment ?? '',
+    })
+
+  if (desktop) {
+    const next = sorted.find((t) => t.match)?.match
+    return (
+      <View style={styles.page}>
+        <PageHeader
+          kicker={`${teams.filter((t) => t.status === 'CONFIRMED').length} confirmées · ${
+            teams.filter(FILTERS.WAITING).length
+          } sans réponse · ${pending.length} à envoyer${next ? ` · prochain rdv ${time(next.scheduledAt)}` : ''}`}
+          title="Convocations"
+        />
+        <View style={desk.columns}>
+          <ScrollView style={desk.main}>
+            <TableHead columns={CONVOCATION_COLUMNS} />
+            {sorted.map((t) => (
+              <View key={t.teamId}>
+                <TableRow
+                  columns={CONVOCATION_COLUMNS}
+                  onPress={() =>
+                    t.match ? (edit?.teamId === t.teamId ? setEdit(null) : startEdit(t)) : undefined
+                  }
+                >
+                  <View>
+                    <Text style={desk.pair} numberOfLines={1}>
+                      {t.team}
+                    </Text>
+                    <Text style={desk.small}>
+                      {t.eventLabel}
+                      {t.match ? ` · ${t.match.label}` : ''}
+                      {t.comment ? ` · ${t.comment}` : ''}
+                    </Text>
+                  </View>
+                  <Text style={desk.score}>
+                    {t.match
+                      ? new Date(t.match.scheduledAt).toLocaleTimeString('fr-FR', {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })
+                      : '—'}
+                  </Text>
+                  {t.match?.court ? (
+                    <CourtLabel name={t.match.court} />
+                  ) : (
+                    <Text style={desk.small}>—</Text>
+                  )}
+                  <Tag
+                    label={TAG[t.status]}
+                    tone={
+                      t.status === 'TODO' || t.status === 'STALE' || t.status === 'DECLINED'
+                        ? 'late'
+                        : t.status === 'READ' || t.status === 'CONFIRMED'
+                          ? 'piste'
+                          : 'ok'
+                    }
+                  />
+                  {t.match ? (
+                    <DeskButton
+                      label="WhatsApp"
+                      tone="contour"
+                      onPress={() => send([t.teamId], 'WHATSAPP')}
+                    />
+                  ) : (
+                    <View />
+                  )}
+                </TableRow>
+                {edit?.teamId === t.teamId ? <View style={styles.deskEdit}>{editForm}</View> : null}
+              </View>
+            ))}
+          </ScrollView>
+          <View style={[desk.side, styles.sideBox]}>
+            <ScrollView contentContainerStyle={[styles.sideContent, { padding: 28 }]}>
+              <Text style={desk.h2}>Filtrer</Text>
+              <Choices
+                options={[
+                  { value: 'ALL', label: 'Toutes' },
+                  { value: 'WAITING', label: 'Sans réponse' },
+                  { value: 'CONFIRMED', label: 'Confirmées' },
+                  { value: 'DECLINED', label: 'Refusées' },
+                  { value: 'TODO', label: 'À convoquer' },
+                ]}
+                value={filter}
+                onChange={setFilter}
+              />
+              {declined.map((t) => (
+                <View key={`refus-${t.teamId}`} style={styles.alert}>
+                  <Text style={[styles.error, styles.grow]}>
+                    {t.team} ne peut pas jouer {t.match ? time(t.match.scheduledAt) : ''}
+                    {t.comment ? ` · ${t.comment}` : ''}
+                  </Text>
+                  <DeskButton
+                    label="Reprogrammer"
+                    tone="contour"
+                    onPress={() => router.push({ pathname: '/planning/[id]', params: { id } })}
+                  />
+                </View>
+              ))}
+              {sms ? (
+                <Text style={desk.body}>
+                  SMS : {sms.credits} crédit{sms.credits > 1 ? 's' : ''} · {sms.sent} envoyé
+                  {sms.sent > 1 ? 's' : ''} ({sms.delivered} reçu{sms.delivered > 1 ? 's' : ''}
+                  {sms.failed ? `, ${sms.failed} en échec` : ''})
+                </Text>
+              ) : null}
+              {sms ? (
+                <Text style={[desk.label, styles.link]} onPress={toggleCalls}>
+                  Appel SMS au lancement : {sms.matchCalls ? 'oui' : 'non'}
+                </Text>
+              ) : null}
+              {error ? <Text style={styles.error}>{error}</Text> : null}
+              {info ? <Text style={desk.body}>{info}</Text> : null}
+              <View style={styles.sideActions}>
+                <DeskButton
+                  label={`Envoyer par e-mail (${todo.length}) →`}
+                  tone="piste"
+                  disabled={!todo.length}
+                  onPress={() =>
+                    send(
+                      todo.map((t) => t.teamId),
+                      'EMAIL',
+                    )
+                  }
+                />
+                <DeskButton
+                  label={`Envoyer par SMS (${todoSms.length})`}
+                  tone="contour"
+                  disabled={!todoSms.length || !sms?.credits}
+                  onPress={() =>
+                    send(
+                      todoSms.map((t) => t.teamId),
+                      'SMS',
+                    )
+                  }
+                />
+              </View>
+            </ScrollView>
+          </View>
+        </View>
+      </View>
+    )
+  }
 
   return (
     <SafeAreaView style={styles.page}>
@@ -209,30 +408,7 @@ export default function ConvocationsScreen() {
                 {t.comment ? ` · ${t.comment}` : ''}
                 {t.status === 'TODO' && !t.emails.length ? ' · pas d’e-mail' : ''}
               </Text>
-              {edit?.teamId === t.teamId ? (
-                <View style={styles.edit}>
-                  <Choices
-                    options={[
-                      { value: 'PENDING', label: 'Non confirmée' },
-                      { value: 'CONFIRMED', label: 'Confirmée' },
-                      { value: 'DECLINED', label: 'Refusée' },
-                    ]}
-                    value={edit.status}
-                    onChange={(status) => setEdit({ ...edit, status })}
-                  />
-                  <Choices
-                    options={[...CHANNELS]}
-                    value={edit.channel}
-                    onChange={(channel) => setEdit({ ...edit, channel })}
-                  />
-                  <Field
-                    label="Commentaire"
-                    value={edit.comment}
-                    onChangeText={(comment) => setEdit({ ...edit, comment })}
-                  />
-                  <Button label="Enregistrer" onPress={saveEdit} />
-                </View>
-              ) : null}
+              {edit?.teamId === t.teamId ? editForm : null}
             </View>
             {t.match && edit?.teamId !== t.teamId ? (
               <Button
@@ -264,6 +440,16 @@ export default function ConvocationsScreen() {
 }
 
 const styles = StyleSheet.create({
+  deskEdit: {
+    paddingHorizontal: 32,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderColor: colors.encre,
+  },
+  sideContent: { gap: 16 },
+  sideBox: { padding: 0, overflow: 'hidden' },
+  sideActions: { gap: 10, marginTop: 12 },
+  link: { textDecorationLine: 'underline' },
   alert: {
     flexDirection: 'row',
     gap: 8,

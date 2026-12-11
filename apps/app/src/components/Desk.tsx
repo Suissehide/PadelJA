@@ -104,7 +104,7 @@ export const desk = StyleSheet.create({
   },
 })
 
-type Tone = 'live' | 'called' | 'late' | 'ok' | 'done' | 'plain'
+type Tone = 'live' | 'called' | 'late' | 'ok' | 'done' | 'plain' | 'piste'
 
 /** Étiquette de statut : en jeu (contour blanc), appelé (noir), retard (rouge), à l'heure (contour). */
 export function Tag({ label, tone }: { label: string; tone: Tone }) {
@@ -113,7 +113,9 @@ export function Tag({ label, tone }: { label: string; tone: Tone }) {
       <Text
         style={[
           styles.tagText,
-          tone === 'live' || tone === 'called' || tone === 'late' ? styles.tagOn : null,
+          tone === 'live' || tone === 'called' || tone === 'late' || tone === 'piste'
+            ? styles.tagOn
+            : null,
           tone === 'done' && styles.tagDone,
         ]}
       >
@@ -199,6 +201,7 @@ const tagStyles = StyleSheet.create({
   ok: { borderColor: colors.encre },
   done: { borderColor: 'transparent', paddingHorizontal: 0 },
   plain: { borderColor: colors.encre },
+  piste: { backgroundColor: colors.piste, borderColor: colors.piste },
 })
 const buttonStyles = StyleSheet.create({
   encre: { backgroundColor: colors.encre, borderColor: colors.encre },
