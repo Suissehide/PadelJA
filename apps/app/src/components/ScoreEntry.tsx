@@ -28,6 +28,16 @@ type Props = {
   onSaved: () => void
 }
 
+const ENDINGS = [
+  { kind: 'WALKOVER', title: 'Forfait', text: 'La paire ne s’est pas présentée avant le match' },
+  { kind: 'RETIREMENT', title: 'Abandon', text: 'Match commencé, score conservé tel quel' },
+  {
+    kind: 'DISQUALIFIED',
+    title: 'Disqualification',
+    text: 'Décision du juge-arbitre, motif au rapport',
+  },
+] as const
+
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', '+ set']
 
 /** Saisie du score final d'un match : une ligne, contrôle FFT côté serveur, correction possible. */
@@ -135,21 +145,43 @@ export function ScoreEntry({ tournamentId, match, teamA, teamB, format, onSaved 
       </Text>
       {live ? (
         <View style={styles.live}>
-          {(['a', 'b'] as const).map((side) => (
-            <Pressable
-              key={side}
-              accessibilityLabel={`Point pour ${side === 'a' ? teamA : teamB}`}
-              disabled={!!live.winner}
-              onPress={() => setPoints([...(points ?? []), side])}
-              style={styles.point}
-            >
-              <Text style={styles.pointTeam} numberOfLines={1}>
-                {side === 'a' ? teamA : teamB}
-              </Text>
-              <Text style={styles.pointSets}>{live.sets.map((x) => x[side]).join('  ')}</Text>
-              <Text style={styles.pointGame}>{live.game[side]}</Text>
-            </Pressable>
-          ))}
+          <View style={styles.board}>
+            {(['a', 'b'] as const).map((side) => (
+              <View key={side} style={[styles.boardRow, side === 'a' && styles.boardRowTop]}>
+                <View style={styles.boardTeam}>
+                  <Text style={styles.boardName} numberOfLines={1}>
+                    {side === 'a' ? teamA : teamB}
+                  </Text>
+                  <Text style={styles.meta}>SETS {live.sets.map((x) => x[side]).join(' · ')}</Text>
+                </View>
+                <Text style={styles.boardGame}>{live.game[side]}</Text>
+              </View>
+            ))}
+          </View>
+          <View style={styles.zones}>
+            {(['a', 'b'] as const).map((side) => (
+              <Pressable
+                key={side}
+                accessibilityLabel={`Point pour ${side === 'a' ? teamA : teamB}`}
+                disabled={!!live.winner}
+                onPress={() => setPoints([...(points ?? []), side])}
+                style={({ pressed }) => [
+                  styles.zone,
+                  side === 'a' && styles.zoneLeft,
+                  pressed && styles.zoneOn,
+                ]}
+              >
+                {({ pressed }) => (
+                  <>
+                    <Text style={[styles.zonePlus, pressed && styles.zoneTextOn]}>+1</Text>
+                    <Text style={[styles.zoneTeam, pressed && styles.zoneTextOn]} numberOfLines={2}>
+                      {side === 'a' ? teamA : teamB}
+                    </Text>
+                  </>
+                )}
+              </Pressable>
+            ))}
+          </View>
           <Text style={styles.meta}>
             {live.winner
               ? 'Match terminé : valide le score'
@@ -159,11 +191,17 @@ export function ScoreEntry({ tournamentId, match, teamA, teamB, format, onSaved 
                   ? 'Super jeu décisif'
                   : 'Touche le côté qui gagne le point'}
           </Text>
-          <Button
-            label="Annuler le dernier point"
-            variant="discret"
-            onPress={() => setPoints((points ?? []).slice(0, -1))}
-          />
+          <View style={styles.bar}>
+            <Pressable
+              onPress={() => setPoints((points ?? []).slice(0, -1))}
+              accessibilityRole="button"
+            >
+              <Text style={styles.barUndo}>ANNULER LE POINT</Text>
+            </Pressable>
+            <Pressable onPress={save} disabled={!live.winner} accessibilityRole="button">
+              <Text style={[styles.barSave, !live.winner && styles.barOff]}>VALIDER →</Text>
+            </Pressable>
+          </View>
           {Platform.OS === 'web' ? (
             <Text style={styles.meta}>
               Bouton Bluetooth : clic = gauche, double-clic = droite, appui long = annuler (ou
@@ -211,11 +249,13 @@ export function ScoreEntry({ tournamentId, match, teamA, teamB, format, onSaved 
       ) : null}
       <View style={styles.inline}>
         <View style={styles.grow}>
-          <Button
-            label={match.score ? 'Corriger' : 'Valider'}
-            onPress={save}
-            disabled={!!check && !check.ok}
-          />
+          {live ? null : (
+            <Button
+              label={match.score ? 'Corriger' : 'Valider'}
+              onPress={save}
+              disabled={!!check && !check.ok}
+            />
+          )}
         </View>
         {code ? (
           <Button
@@ -227,15 +267,30 @@ export function ScoreEntry({ tournamentId, match, teamA, teamB, format, onSaved 
       </View>
       {wo ? (
         <View style={styles.wo}>
-          <Choices
-            options={[
-              { value: 'WALKOVER', label: 'W.O.' },
-              { value: 'RETIREMENT', label: 'Abandon' },
-              { value: 'DISQUALIFIED', label: 'Disqualif.' },
-            ]}
-            value={wo.kind}
-            onChange={(kind) => setWo({ ...wo, kind })}
-          />
+          <Text style={styles.woTitle}>Fin de match anormale</Text>
+          {ENDINGS.map((e) => {
+            const on = wo.kind === e.kind
+            return (
+              <Pressable
+                key={e.kind}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: on }}
+                onPress={() => setWo({ ...wo, kind: e.kind })}
+                style={[styles.ending, on && styles.endingOn]}
+              >
+                <Text style={[styles.endingTitle, on && styles.zoneTextOn]}>{e.title}</Text>
+                <Text style={[styles.meta, on && styles.zoneTextOn]}>{e.text}</Text>
+              </Pressable>
+            )
+          })}
+          <Pressable
+            onPress={() => simple('not-played')}
+            style={styles.ending}
+            accessibilityRole="button"
+          >
+            <Text style={styles.endingTitle}>Match non disputé</Text>
+            <Text style={styles.meta}>Aucun résultat, aucun point attribué</Text>
+          </Pressable>
           <Choices
             options={[
               { value: 'a', label: `Gagnant : ${teamA}` },
@@ -322,31 +377,78 @@ const styles = StyleSheet.create({
   },
   keyText: { fontFamily: fonts.display, fontSize: 36, color: colors.encre },
   keySmall: { fontFamily: fonts.monoBold, fontSize: 16, color: colors.encre },
-  live: { gap: 8 },
-  point: {
-    minHeight: 110,
-    padding: 12,
-    backgroundColor: colors.encre,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  pointTeam: {
-    flex: 1,
-    fontFamily: fonts.monoBold,
-    fontSize: 16,
-    color: colors.papier,
+  live: { gap: 10 },
+  board: { borderWidth: 1.5, borderColor: colors.encre, borderBottomWidth: 4 },
+  boardRow: { flexDirection: 'row', alignItems: 'stretch' },
+  boardRowTop: { borderBottomWidth: 1.5, borderColor: colors.encre },
+  boardTeam: { flex: 1, padding: 12, gap: 4, borderRightWidth: 1.5, borderColor: colors.encre },
+  boardName: {
+    fontFamily: fonts.display,
+    fontSize: 26,
+    lineHeight: 30,
+    color: colors.encre,
     textTransform: 'uppercase',
   },
-  pointSets: { fontFamily: fonts.monoBold, fontSize: 22, color: colors.papier },
-  pointGame: {
+  boardGame: {
     fontFamily: fonts.display,
-    fontSize: 56,
-    color: colors.papier,
-    minWidth: 90,
-    textAlign: 'right',
+    fontSize: 64,
+    lineHeight: 76,
+    color: colors.encre,
+    minWidth: 96,
+    textAlign: 'center',
   },
+  zones: { flexDirection: 'row', minHeight: 240, borderWidth: 1.5, borderColor: colors.encre },
+  zone: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    padding: 12,
+    backgroundColor: colors.papier,
+  },
+  zoneLeft: { borderRightWidth: 1.5, borderColor: colors.encre },
+  zoneOn: { backgroundColor: colors.piste },
+  zonePlus: { fontFamily: fonts.display, fontSize: 72, lineHeight: 80, color: colors.encre },
+  zoneTeam: {
+    fontFamily: fonts.monoBold,
+    fontSize: 12,
+    color: colors.encre,
+    textAlign: 'center',
+    textTransform: 'uppercase',
+  },
+  zoneTextOn: { color: colors.blanc },
+  bar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: colors.encre,
+    paddingHorizontal: 18,
+    height: 64,
+  },
+  barUndo: { fontFamily: fonts.monoBold, fontSize: 13, color: colors.blanc },
+  barSave: { fontFamily: fonts.display, fontSize: 26, color: colors.blanc },
+  barOff: { opacity: 0.4 },
   meta: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.grisTexte },
   wo: { gap: 8 },
+  woTitle: {
+    fontFamily: fonts.display,
+    fontSize: 28,
+    color: colors.encre,
+    textTransform: 'uppercase',
+  },
+  ending: {
+    borderWidth: 1.5,
+    borderColor: colors.encre,
+    padding: 12,
+    gap: 4,
+    backgroundColor: colors.papier,
+  },
+  endingOn: { backgroundColor: colors.encre },
+  endingTitle: {
+    fontFamily: fonts.display,
+    fontSize: 22,
+    color: colors.encre,
+    textTransform: 'uppercase',
+  },
   error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
 })

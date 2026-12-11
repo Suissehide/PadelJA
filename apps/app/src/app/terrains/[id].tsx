@@ -174,6 +174,43 @@ export default function CourtsScreen() {
             </Text>
           </View>
           {error ? <Text style={[styles.error, styles.mPad]}>{error}</Text> : null}
+          {proposals.map((p) => (
+            <View key={p.matchId} style={styles.pCard}>
+              <Text style={[styles.pBand, p.dispute && styles.pBandAlert]}>
+                {p.dispute
+                  ? 'DÉSACCORD ENTRE LES PAIRES'
+                  : 'À VALIDER · SAISI PAR LES JOUEURS VIA LE QR'}{' '}
+                · {p.label}
+              </Text>
+              {(['a', 'b'] as const).map((side) => {
+                const won = p.score.filter((x) => (side === 'a' ? x.a > x.b : x.b > x.a)).length
+                const lost = p.score.length - won
+                return (
+                  <View key={side} style={[styles.pRow, side === 'a' && styles.pRowTop]}>
+                    <Text style={[styles.pTeam, won < lost && styles.pLoser]} numberOfLines={1}>
+                      {side === 'a' ? p.teamA : p.teamB}
+                    </Text>
+                    {p.score.map((x, i) => (
+                      <Text
+                        // biome-ignore lint/suspicious/noArrayIndexKey: sets sans identité
+                        key={i}
+                        style={[styles.pSet, won < lost && styles.pLoser]}
+                      >
+                        {x[side]}
+                      </Text>
+                    ))}
+                  </View>
+                )
+              })}
+              <Text style={styles.meta}>
+                Saisi par la paire {p.proposedBy === 'A' ? p.teamA : p.teamB}. Rien n’est publié
+                avant ta validation.
+              </Text>
+              {p.dispute ? null : (
+                <Button label="Valider et publier" arrow onPress={() => acceptScore(p)} />
+              )}
+            </View>
+          ))}
           {confirm ? (
             <View style={[styles.confirm, styles.mPad]}>
               <Text style={styles.error}>
@@ -434,6 +471,35 @@ export default function CourtsScreen() {
 }
 
 const styles = StyleSheet.create({
+  pCard: { padding: 20, gap: 10, borderBottomWidth: 4, borderColor: colors.encre },
+  pBand: {
+    fontFamily: fonts.monoBold,
+    fontSize: 12,
+    color: colors.blanc,
+    backgroundColor: colors.piste,
+    padding: 10,
+    marginHorizontal: -20,
+    marginTop: -20,
+  },
+  pBandAlert: { backgroundColor: colors.alerte },
+  pRow: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 8 },
+  pRowTop: { borderBottomWidth: 1.5, borderColor: colors.encre },
+  pTeam: {
+    flex: 1,
+    fontFamily: fonts.display,
+    fontSize: 26,
+    color: colors.encre,
+    textTransform: 'uppercase',
+  },
+  pSet: {
+    fontFamily: fonts.display,
+    fontSize: 44,
+    lineHeight: 48,
+    color: colors.piste,
+    minWidth: 30,
+    textAlign: 'center',
+  },
+  pLoser: { color: colors.grisTexte },
   mHead: {
     flexDirection: 'row',
     alignItems: 'flex-end',
@@ -552,7 +618,13 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
-  title: { fontFamily: fonts.display, fontSize: 48, color: colors.encre },
+  title: {
+    fontFamily: fonts.display,
+    fontSize: 56,
+    lineHeight: 58,
+    textTransform: 'uppercase',
+    color: colors.encre,
+  },
   section: { fontFamily: fonts.display, fontSize: 28, color: colors.encre, marginTop: 8 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   tile: {

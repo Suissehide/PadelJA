@@ -100,7 +100,13 @@ const styles = StyleSheet.create({
   content: { padding: 20, gap: 12, maxWidth: 520, width: '100%' },
   header: { borderBottomWidth: rules.section, borderColor: colors.encre, paddingBottom: 12 },
   kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
-  title: { fontFamily: fonts.display, fontSize: 48, color: colors.encre },
+  title: {
+    fontFamily: fonts.display,
+    fontSize: 56,
+    lineHeight: 58,
+    textTransform: 'uppercase',
+    color: colors.encre,
+  },
   check: { flexDirection: 'row', gap: 12, alignItems: 'flex-start', paddingVertical: 8 },
   box: {
     width: 28,

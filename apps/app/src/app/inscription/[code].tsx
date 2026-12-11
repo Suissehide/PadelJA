@@ -176,19 +176,28 @@ export default function InscriptionPage() {
         {page ? (
           <>
             <Text style={styles.kicker}>
-              {page.tournament.clubName.toUpperCase()} · INSCRIPTION EN LIGNE
+              {page.tournament.name.toUpperCase()} · {page.tournament.clubName.toUpperCase()}
             </Text>
-            <Text style={styles.title}>{page.tournament.name}</Text>
+            <Text style={styles.title}>
+              {done?.status === 'WAITLIST' ? 'En liste d’attente' : 'S’inscrire'}
+            </Text>
           </>
         ) : null}
 
         {done ? (
           <View style={styles.block}>
-            <Text style={styles.big}>
-              {done.status === 'WAITLIST'
-                ? `Liste d'attente, n° ${done.waitlistRank ?? '?'}`
-                : 'Inscription enregistrée'}
-            </Text>
+            {done.status === 'WAITLIST' ? (
+              <View style={styles.rankRow}>
+                <Text style={styles.rank}>{done.waitlistRank ?? '?'}</Text>
+                <Text style={[styles.big, styles.grow]}>
+                  Le tableau est complet. Vous êtes{' '}
+                  {done.waitlistRank === 1 ? '1er' : `${done.waitlistRank ?? '?'}e`} de la liste
+                  d’attente.
+                </Text>
+              </View>
+            ) : (
+              <Text style={styles.bigTitle}>Inscription enregistrée</Text>
+            )}
             <Text style={styles.meta}>
               {done.status === 'WAITLIST'
                 ? 'L’épreuve est complète : tu seras prévenu si une place se libère.'
@@ -244,7 +253,7 @@ export default function InscriptionPage() {
                 style={[styles.event, e.id === eventId && styles.eventOn]}
               >
                 <View style={styles.grow}>
-                  <Text style={[styles.big, e.id === eventId && styles.on]}>{e.label}</Text>
+                  <Text style={[styles.eventName, e.id === eventId && styles.on]}>{e.label}</Text>
                   <Text style={[styles.meta, e.id === eventId && styles.on]}>
                     {!e.open
                       ? 'Inscriptions closes'
@@ -359,7 +368,9 @@ const styles = StyleSheet.create({
   kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
   title: {
     fontFamily: fonts.display,
-    fontSize: 44,
+    fontSize: 56,
+    lineHeight: 58,
+    textTransform: 'uppercase',
     color: colors.encre,
     borderBottomWidth: rules.section,
     borderColor: colors.encre,
@@ -383,10 +394,24 @@ const styles = StyleSheet.create({
     borderColor: colors.encre,
     padding: 12,
   },
-  eventOn: { backgroundColor: colors.encre },
+  eventOn: { backgroundColor: colors.piste, borderColor: colors.piste },
   on: { color: colors.papier },
-  big: { fontFamily: fonts.monoMedium, fontSize: 18, color: colors.encre },
-  spots: { fontFamily: fonts.monoBold, fontSize: 14, color: colors.encre },
+  big: { fontFamily: fonts.monoMedium, fontSize: 16, lineHeight: 22, color: colors.encre },
+  bigTitle: {
+    fontFamily: fonts.display,
+    fontSize: 32,
+    color: colors.encre,
+    textTransform: 'uppercase',
+  },
+  eventName: {
+    fontFamily: fonts.display,
+    fontSize: 30,
+    color: colors.piste,
+    textTransform: 'uppercase',
+  },
+  rankRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  rank: { fontFamily: fonts.display, fontSize: 120, lineHeight: 124, color: colors.piste },
+  spots: { fontFamily: fonts.display, fontSize: 22, color: colors.encre, textAlign: 'right' },
   meta: { fontFamily: fonts.mono, fontSize: 13, color: colors.grisTexte },
   consent: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
   box: { fontFamily: fonts.monoBold, fontSize: 20, color: colors.encre },

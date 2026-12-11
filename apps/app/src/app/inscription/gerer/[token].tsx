@@ -206,7 +206,9 @@ const styles = StyleSheet.create({
   kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
   title: {
     fontFamily: fonts.display,
-    fontSize: 44,
+    fontSize: 56,
+    lineHeight: 58,
+    textTransform: 'uppercase',
     color: colors.encre,
     borderBottomWidth: rules.section,
     borderColor: colors.encre,

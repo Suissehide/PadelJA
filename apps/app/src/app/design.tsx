@@ -157,7 +157,7 @@ const styles = StyleSheet.create({
   content: { padding: 20, gap: 12, maxWidth: 720, width: '100%' },
   header: { borderBottomWidth: rules.section, paddingBottom: 12, gap: 6 },
   kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, paddingTop: 8 },
-  title: { fontFamily: fonts.display, fontSize: 48 },
+  title: { fontFamily: fonts.display, fontSize: 56, lineHeight: 58, textTransform: 'uppercase' },
   inline: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   swatch: { width: 150, gap: 4 },

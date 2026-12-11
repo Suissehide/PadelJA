@@ -126,7 +126,13 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
     marginBottom: 12,
   },
-  title: { fontFamily: fonts.display, fontSize: 48, color: colors.encre },
+  title: {
+    fontFamily: fonts.display,
+    fontSize: 56,
+    lineHeight: 58,
+    textTransform: 'uppercase',
+    color: colors.encre,
+  },
   label: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
   or: { textAlign: 'center', marginVertical: 4 },
   card: {

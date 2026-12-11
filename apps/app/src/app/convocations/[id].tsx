@@ -468,7 +468,13 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
-  title: { fontFamily: fonts.display, fontSize: 48, color: colors.encre },
+  title: {
+    fontFamily: fonts.display,
+    fontSize: 56,
+    lineHeight: 58,
+    textTransform: 'uppercase',
+    color: colors.encre,
+  },
   grow: { flex: 1, gap: 2 },
   smsRow: { flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
   row: {
