@@ -16,8 +16,6 @@ const STATUS: Record<string, string> = {
   PENDING_VALIDATION: 'En attente de validation',
   WITHDRAWN: 'Retirée',
 }
-const date = (d: string) =>
-  new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
 const time = (d: string) =>
   new Date(d).toLocaleString('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit' })
 
@@ -76,15 +74,57 @@ export default function MyTournamentsScreen() {
               />
             </View>
           ) : null}
+          {(() => {
+            const next = d?.tournaments
+              .filter((t) => t.upcoming)
+              .flatMap((t) =>
+                t.matches.filter((m) => m.scheduledAt && m.won === null).map((m) => ({ t, m })),
+              )
+              .sort((a, b) => (a.m.scheduledAt ?? '').localeCompare(b.m.scheduledAt ?? ''))[0]
+            if (!next?.m.scheduledAt) return null
+            const at = new Date(next.m.scheduledAt)
+            return (
+              <View style={styles.hero}>
+                <Text style={styles.heroKicker}>
+                  CONVOCATION ·{' '}
+                  {at
+                    .toLocaleDateString('fr-FR', {
+                      weekday: 'long',
+                      day: 'numeric',
+                      month: 'short',
+                    })
+                    .toUpperCase()}
+                </Text>
+                <Text style={styles.heroTime}>
+                  {at.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+                  {next.m.court ? ` · ${next.m.court}` : ''}
+                </Text>
+                <Text style={styles.heroInfo}>
+                  {next.t.name} · contre {next.m.opponent || 'adversaire à venir'}
+                </Text>
+              </View>
+            )
+          })()}
           {d?.tournaments.map((t) => (
             <View key={`${t.code}${t.event}`} style={[styles.card, !t.upcoming && styles.past]}>
-              <Text style={styles.meta}>
-                {date(t.startsOn)} · {t.club} · {STATUS[t.status] ?? t.status}
-              </Text>
-              <Text style={styles.name}>{t.name}</Text>
-              <Text style={styles.label}>
-                {t.event} · {t.pair}
-              </Text>
+              <View style={styles.cardTop}>
+                <View style={styles.dateBlock}>
+                  <Text style={styles.dateDay}>{new Date(t.startsOn).getDate()}</Text>
+                  <Text style={styles.dateMonth}>
+                    {new Date(t.startsOn)
+                      .toLocaleDateString('fr-FR', { month: 'short' })
+                      .toUpperCase()}
+                  </Text>
+                </View>
+                <View style={styles.cardText}>
+                  <Text style={styles.name}>{t.name}</Text>
+                  <Text style={styles.meta}>{t.club}</Text>
+                  <Text style={styles.label}>
+                    {t.event} · {t.pair} ·{' '}
+                    <Text style={styles.status}>{STATUS[t.status] ?? t.status}</Text>
+                  </Text>
+                </View>
+              </View>
               {t.matches.map((m, i) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: matchs dans l'ordre
                 <Text key={i} style={[styles.meta, m.won === true && styles.win]}>
@@ -139,9 +179,44 @@ const styles = StyleSheet.create({
     color: colors.encre,
   },
   inline: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  card: { borderWidth: rules.ligne, borderColor: colors.encre, padding: 12, gap: 4 },
+  card: {
+    borderWidth: 1.5,
+    borderColor: colors.encre,
+    padding: 12,
+    gap: 6,
+    backgroundColor: colors.blanc,
+  },
+  cardTop: { flexDirection: 'row', gap: 12 },
+  cardText: { flex: 1, gap: 2 },
+  dateBlock: {
+    width: 64,
+    height: 64,
+    backgroundColor: colors.encre,
+    alignItems: 'center',
+    justifyContent: 'center',
+    margin: -12,
+    marginRight: 0,
+  },
+  dateDay: { fontFamily: fonts.display, fontSize: 30, lineHeight: 32, color: colors.blanc },
+  dateMonth: { fontFamily: fonts.monoBold, fontSize: 10, color: colors.blanc },
+  status: { color: colors.piste },
+  hero: { backgroundColor: colors.piste, padding: 16, gap: 4 },
+  heroKicker: { fontFamily: fonts.monoBold, fontSize: 12, color: colors.blanc },
+  heroTime: {
+    fontFamily: fonts.display,
+    fontSize: 40,
+    lineHeight: 44,
+    color: colors.blanc,
+    textTransform: 'uppercase',
+  },
+  heroInfo: { fontFamily: fonts.monoMedium, fontSize: 12, color: colors.blanc },
   past: { opacity: 0.7 },
-  name: { fontFamily: fonts.display, fontSize: 24, color: colors.encre },
+  name: {
+    fontFamily: fonts.display,
+    fontSize: 24,
+    color: colors.encre,
+    textTransform: 'uppercase',
+  },
   label: { fontFamily: fonts.monoMedium, fontSize: 14, color: colors.encre },
   meta: { fontFamily: fonts.mono, fontSize: 13, color: colors.grisTexte },
   win: { color: colors.encre, fontFamily: fonts.monoMedium },

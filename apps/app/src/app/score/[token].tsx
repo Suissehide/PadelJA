@@ -1,9 +1,9 @@
-import { Button, Choices, colors, Field, fonts, rules } from '@padelja/design-system'
+import { Button, Choices, colors, fonts, rules } from '@padelja/design-system'
 import { isMatchFormat, validateScore } from '@padelja/fft-rules'
 import type { MatchScore, playerScoreViewSchema } from '@padelja/shared'
 import { useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import type { z } from 'zod'
 import { api, errorMessage } from '@/lib/api'
@@ -67,7 +67,7 @@ export default function PlayerScorePage() {
             <Text style={styles.kicker}>
               {m.tournament.toUpperCase()} · {m.eventLabel} · {m.label}
             </Text>
-            <Text style={styles.title}>Score</Text>
+            <Text style={styles.title}>Ton score</Text>
             <Text style={styles.big}>A · {m.teamA}</Text>
             <Text style={styles.big}>B · {m.teamB}</Text>
             {finished ? (
@@ -97,29 +97,39 @@ export default function PlayerScorePage() {
                     <Text style={styles.meta}>
                       {toConfirm ? 'Ou saisissez le vrai score :' : 'Jeux par set :'}
                     </Text>
-                    {sets.map((s, i) => (
-                      // biome-ignore lint/suspicious/noArrayIndexKey: sets dans l'ordre
-                      <View key={i} style={styles.inline}>
-                        <Text style={styles.meta}>Set {i + 1}</Text>
-                        <View style={styles.grow}>
-                          <Field
-                            label="Paire A"
-                            value={s.a}
-                            keyboardType="number-pad"
-                            onChangeText={(v) =>
-                              setSets(sets.map((x, j) => (j === i ? { ...x, a: v } : x)))
-                            }
-                          />
-                        </View>
-                        <View style={styles.grow}>
-                          <Field
-                            label="Paire B"
-                            value={s.b}
-                            keyboardType="number-pad"
-                            onChangeText={(v) =>
-                              setSets(sets.map((x, j) => (j === i ? { ...x, b: v } : x)))
-                            }
-                          />
+                    {(['a', 'b'] as const).map((k) => (
+                      <View key={k} style={styles.teamBlock}>
+                        <Text style={styles.teamName}>{k === 'a' ? m.teamA : m.teamB}</Text>
+                        <View style={styles.steppers}>
+                          {sets.map((x, i) => {
+                            const v = Number(x[k] || 0)
+                            const set = (n: number) =>
+                              setSets(
+                                sets.map((y, j) =>
+                                  j === i ? { ...y, [k]: String(Math.max(0, Math.min(99, n))) } : y,
+                                ),
+                              )
+                            return (
+                              // biome-ignore lint/suspicious/noArrayIndexKey: sets dans l'ordre
+                              <View key={i} style={styles.stepper}>
+                                <Pressable
+                                  accessibilityLabel={`Set ${i + 1} moins`}
+                                  onPress={() => set(v - 1)}
+                                  style={styles.stepBtn}
+                                >
+                                  <Text style={styles.stepSign}>−</Text>
+                                </Pressable>
+                                <Text style={styles.stepValue}>{x[k] === '' ? '·' : v}</Text>
+                                <Pressable
+                                  accessibilityLabel={`Set ${i + 1} plus`}
+                                  onPress={() => set(v + 1)}
+                                  style={styles.stepBtn}
+                                >
+                                  <Text style={styles.stepSign}>+</Text>
+                                </Pressable>
+                              </View>
+                            )
+                          })}
                         </View>
                       </View>
                     ))}
@@ -149,6 +159,30 @@ export default function PlayerScorePage() {
 }
 
 const styles = StyleSheet.create({
+  teamBlock: { gap: 8, borderTopWidth: 1.5, borderColor: colors.encre, paddingTop: 12 },
+  teamName: {
+    fontFamily: fonts.display,
+    fontSize: 28,
+    color: colors.encre,
+    textTransform: 'uppercase',
+  },
+  steppers: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  stepper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1.5,
+    borderColor: colors.encre,
+    backgroundColor: colors.blanc,
+  },
+  stepBtn: { width: 40, height: 52, alignItems: 'center', justifyContent: 'center' },
+  stepSign: { fontFamily: fonts.monoBold, fontSize: 22, color: colors.encre },
+  stepValue: {
+    fontFamily: fonts.display,
+    fontSize: 32,
+    color: colors.encre,
+    minWidth: 36,
+    textAlign: 'center',
+  },
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 24, gap: 12, maxWidth: 520, width: '100%', alignSelf: 'center' },
   kicker: {
