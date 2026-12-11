@@ -5,12 +5,15 @@ import { router } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { DeskButton, desk, TableHead, TableRow, Tag } from '@/components/Desk'
+import { PageHeader, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { authClient } from '@/lib/auth'
 import { PENDING_INVITATION, storage } from '@/lib/storage'
 
 /** Accueil commun iOS, Android et web : code tournoi (public) et, en dev, l'espace arbitre (route protégée). */
 export default function Home() {
+  const desktop = useDesktop()
   const { data: session } = authClient.useSession()
   const [code, setCode] = useState('')
   const [found, setFound] = useState<PublicTournament | null>(null)
@@ -65,6 +68,103 @@ export default function Home() {
     } else setCodeError(errorMessage(error))
   }
 
+  const openTournament = (id: string) => router.push({ pathname: '/tournoi/[id]', params: { id } })
+  const codeForm = (
+    <>
+      <Text style={styles.label}>CODE DU TOURNOI</Text>
+      <TextInput
+        value={code}
+        onChangeText={setCode}
+        onSubmitEditing={search}
+        placeholder="K7M2QP"
+        autoCapitalize="characters"
+        autoCorrect={false}
+        style={styles.input}
+        accessibilityLabel="Code du tournoi"
+      />
+      {codeError && <Text style={styles.error}>{codeError}</Text>}
+      <Button label="Voir le tournoi" arrow onPress={search} />
+    </>
+  )
+
+  if (desktop)
+    return (
+      <ScrollView style={styles.page}>
+        <PageHeader kicker="JUGE-ARBITRE · PADEL" title="Mes tournois">
+          <DeskButton
+            label="Nouveau tournoi"
+            tone="piste"
+            onPress={() => router.push('/tournoi-nouveau')}
+          />
+          <DeskButton label="Import MOJA" tone="contour" onPress={() => router.push('/import')} />
+          {session ? (
+            <DeskButton label="Mon club" tone="contour" onPress={() => router.push('/club')} />
+          ) : (
+            <DeskButton label="Se connecter" onPress={() => router.push('/connexion')} />
+          )}
+        </PageHeader>
+        <View style={styles.deskBody}>
+          <View style={styles.deskMain}>
+            <TableHead columns={COLUMNS} />
+            {mine?.map((t) => (
+              <TableRow
+                key={t.id}
+                columns={COLUMNS}
+                live={t.status === 'IN_PROGRESS'}
+                onPress={() => openTournament(t.id)}
+              >
+                <Tag
+                  label={STATUS_LABEL[t.status]}
+                  tone={
+                    t.status === 'IN_PROGRESS' ? 'live' : t.status === 'FINISHED' ? 'done' : 'plain'
+                  }
+                />
+                <Text
+                  style={[desk.pair, t.status === 'IN_PROGRESS' && desk.onLive]}
+                  numberOfLines={1}
+                >
+                  {t.name}
+                </Text>
+                <Text style={[desk.data, t.status === 'IN_PROGRESS' && desk.onLive]}>
+                  {new Date(`${t.startsOn}T12:00:00`).toLocaleDateString('fr-FR', {
+                    weekday: 'short',
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric',
+                  })}
+                </Text>
+                <Text style={[desk.data, t.status === 'IN_PROGRESS' && desk.onLive]}>{t.code}</Text>
+              </TableRow>
+            ))}
+            {mine && mine.length === 0 ? (
+              <Text style={styles.text}>Aucun tournoi pour l'instant.</Text>
+            ) : null}
+            {mine ? null : <Text style={styles.text}>{mineError ?? 'Chargement…'}</Text>}
+          </View>
+          <View style={styles.deskSide}>
+            {codeForm}
+            {session ? (
+              <>
+                <Text style={[styles.label, styles.section]}>MON COMPTE</Text>
+                <Button
+                  label={session.user.name || session.user.email}
+                  variant="contour"
+                  onPress={() => router.push('/compte')}
+                />
+                {platformAdmin ? (
+                  <Button
+                    label="Back-office plateforme"
+                    variant="discret"
+                    onPress={() => router.push('/plateforme')}
+                  />
+                ) : null}
+              </>
+            ) : null}
+          </View>
+        </View>
+      </ScrollView>
+    )
+
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
@@ -73,19 +173,7 @@ export default function Home() {
           <Text style={styles.title}>PADEL JA</Text>
         </View>
 
-        <Text style={styles.label}>CODE DU TOURNOI</Text>
-        <TextInput
-          value={code}
-          onChangeText={setCode}
-          onSubmitEditing={search}
-          placeholder="K7M2QP"
-          autoCapitalize="characters"
-          autoCorrect={false}
-          style={styles.input}
-          accessibilityLabel="Code du tournoi"
-        />
-        {codeError && <Text style={styles.error}>{codeError}</Text>}
-        <Button label="Voir le tournoi" arrow onPress={search} />
+        {codeForm}
         {found && (
           <View style={styles.card}>
             <Text style={styles.cardTitle}>{found.name}</Text>
@@ -122,7 +210,7 @@ export default function Home() {
               <Pressable
                 key={t.id}
                 accessibilityRole="link"
-                onPress={() => router.push({ pathname: '/tournoi/[id]', params: { id: t.id } })}
+                onPress={() => openTournament(t.id)}
                 style={styles.card}
               >
                 <Status
@@ -153,7 +241,17 @@ export default function Home() {
   )
 }
 
+const COLUMNS = [
+  { label: 'Statut', width: 220 },
+  { label: 'Tournoi', flex: 1 },
+  { label: 'Date', width: 220 },
+  { label: 'Code', width: 100 },
+]
+
 const styles = StyleSheet.create({
+  deskBody: { flexDirection: 'row', padding: 32, gap: 40, alignItems: 'flex-start' },
+  deskMain: { flex: 1 },
+  deskSide: { width: 340, gap: 12 },
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, maxWidth: 520, width: '100%' },
   header: {
