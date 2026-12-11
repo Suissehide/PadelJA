@@ -1,11 +1,13 @@
 import {
   Button,
   Choices,
+  ClubLogo,
   clubPalette,
   colors,
   contrastRatio,
   Field,
   fonts,
+  Swatches,
 } from '@padelja/design-system'
 import type { MyClub } from '@padelja/shared'
 import { useState } from 'react'
@@ -41,8 +43,14 @@ export function BrandSettings({ club }: { club: MyClub }) {
   return (
     <View style={styles.box}>
       <Text style={styles.h2}>MARQUE BLANCHE (CLUB PRO)</Text>
+      <View style={styles.row}>
+        <ClubLogo name={club.name} image={logoUrl || null} color={valid ? used : null} size={64} />
+        <View style={styles.grow}>
+          <Swatches label="Couleur du club" value={color || null} onChange={setColor} />
+        </View>
+      </View>
       <Field
-        label="Couleur du club (#RRGGBB)"
+        label="Ou une autre couleur (#RRGGBB)"
         value={color}
         onChangeText={setColor}
         autoCapitalize="none"
@@ -97,5 +105,6 @@ const styles = StyleSheet.create({
   h2: { fontFamily: fonts.monoBold, fontSize: 13, letterSpacing: 0.7, color: colors.encre },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   swatch: { width: 32, height: 32 },
+  grow: { flex: 1 },
   note: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.grisTexte, flex: 1 },
 })

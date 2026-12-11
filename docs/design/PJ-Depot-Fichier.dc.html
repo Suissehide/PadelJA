@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><link href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet"></helmet>
+<div style="display:flex;flex-direction:column;gap:8px;color:#111">
+  <span style="font:600 12px/1 'IBM Plex Mono',monospace;color:#555;text-transform:uppercase">{{ label }}</span>
+  <sc-if value="{{ vide }}" hint-placeholder-val="{{ false }}"><label style="box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;height:96px;border:2px dashed #111;background:#fff;cursor:pointer"><span style="font:400 20px/1 'Anton',sans-serif">DÉPOSER UN FICHIER</span><span style="font:500 12px/1 'IBM Plex Mono',monospace;color:#555">{{ aide }}</span><input type="file" style="position:absolute;width:1px;height:1px;opacity:0"></label></sc-if>
+  <sc-if value="{{ charge }}" hint-placeholder-val="{{ true }}"><div style="box-sizing:border-box;display:flex;align-items:center;gap:14px;height:96px;padding:0 16px;border:1.5px solid #111;background:#fff">
+    <dc-import name="PJ-Logo-Club" sigle="{{ sigle }}" image="{{ image }}" couleur="{{ couleur }}" taille="{{ 64 }}" hint-size="64px,64px"></dc-import>
+    <div style="display:flex;flex-direction:column;gap:6px;flex:1;min-width:0"><span style="font:600 14px/1.2 'IBM Plex Mono',monospace">{{ fichier }}</span><span style="font:500 12px/1 'IBM Plex Mono',monospace;color:#555">{{ aide }}</span></div>
+    <button type="button" style="border:none;background:transparent;font:600 12px/1 'IBM Plex Mono',monospace;text-decoration:underline;cursor:pointer">Remplacer</button>
+  </div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;: {&quot;width&quot;: 420, &quot;height&quot;: 124}, &quot;label&quot;: {&quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;Logo du club&quot;, &quot;tsType&quot;: &quot;string&quot;}, &quot;etat&quot;: {&quot;editor&quot;: &quot;enum&quot;, &quot;options&quot;: [&quot;vide&quot;, &quot;charge&quot;], &quot;default&quot;: &quot;charge&quot;, &quot;tsType&quot;: &quot;&#x27;vide&#x27;|&#x27;charge&#x27;&quot;}, &quot;fichier&quot;: {&quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;logo-lucioles.svg&quot;, &quot;tsType&quot;: &quot;string&quot;}, &quot;aide&quot;: {&quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;SVG ou PNG transparent · 512 px minimum&quot;, &quot;tsType&quot;: &quot;string&quot;}, &quot;sigle&quot;: {&quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;PCL&quot;, &quot;tsType&quot;: &quot;string&quot;}, &quot;couleur&quot;: {&quot;editor&quot;: &quot;color&quot;, &quot;default&quot;: &quot;oklch(0.42 0.11 160)&quot;, &quot;options&quot;: [&quot;oklch(0.5 0.14 245)&quot;, &quot;oklch(0.42 0.11 160)&quot;, &quot;oklch(0.48 0.17 25)&quot;, &quot;#111111&quot;], &quot;tsType&quot;: &quot;string&quot;}, &quot;image&quot;: {&quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;&quot;, &quot;tsType&quot;: &quot;string&quot;}}">
+class Component extends DCLogic {
+  renderVals() {
+    const p = this.props; const e = p.etat ?? 'charge';
+    return { image: p.image ?? '', label: p.label ?? 'Logo du club', fichier: p.fichier ?? 'logo-lucioles.svg', aide: p.aide ?? 'SVG ou PNG transparent · 512 px minimum', sigle: p.sigle ?? 'PCL', couleur: p.couleur ?? 'oklch(0.42 0.11 160)', vide: e === 'vide', charge: e === 'charge' };
+  }
+}
+</script>
+</body>
+</html>

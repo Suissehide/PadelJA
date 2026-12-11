@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><link href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet"></helmet>
+<label style="display:flex;flex-direction:column;gap:8px;width:100%">
+  <span style="font:600 12px/1 'IBM Plex Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:#111">{{ label }}</span>
+  <input value="{{ val }}" onChange="{{ onChange }}" placeholder="{{ placeholder }}" style="box-sizing:border-box;width:100%;height:52px;padding:0 14px;border:1.5px solid #111;border-radius:0;background:#fff;color:#111;font:500 16px/1 'IBM Plex Mono',monospace;outline:none" style-focus="box-shadow:0 0 0 3px oklch(0.5 0.14 245)">
+  <sc-if value="{{ hasHint }}" hint-placeholder-val="{{ false }}"><span style="font:400 12px/1.4 'IBM Plex Mono',monospace;color:#555">{{ hint }}</span></sc-if>
+</label>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:320,&quot;height&quot;:110},&quot;label&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Licence joueur 1&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;value&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;placeholder&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;N° de licence FFT&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;hint&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+class Component extends DCLogic {
+  state = { v: null };
+  renderVals() {
+    return {
+      label: this.props.label ?? 'Licence joueur 1',
+      placeholder: this.props.placeholder ?? '',
+      hint: this.props.hint ?? '',
+      hasHint: !!this.props.hint,
+      val: this.state.v ?? this.props.value ?? '',
+      onChange: e => this.setState({ v: e.target.value })
+    };
+  }
+}
+</script>
+</body>
+</html>

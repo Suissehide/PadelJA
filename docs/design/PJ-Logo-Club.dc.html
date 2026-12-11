@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><link href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet"></helmet>
+<sc-if value="{{ aImage }}" hint-placeholder-val="{{ false }}"><img src="{{ image }}" alt="Logo {{ nom }}" style="display:block;width:{{ px }};height:{{ px }};object-fit:contain"></sc-if>
+<sc-if value="{{ sansImageClair }}" hint-placeholder-val="{{ true }}"><div role="img" aria-label="Logo {{ nom }}" style="box-sizing:border-box;width:{{ px }};height:{{ px }};border-radius:{{ rayon }};background:{{ couleur }};color:#fff;display:flex;align-items:center;justify-content:center;font:400 {{ fs }}/1 'Anton',sans-serif;letter-spacing:.02em">{{ sigle }}</div></sc-if>
+<sc-if value="{{ sansImageInverse }}" hint-placeholder-val="{{ false }}"><div role="img" aria-label="Logo {{ nom }}" style="box-sizing:border-box;width:{{ px }};height:{{ px }};border-radius:{{ rayon }};border:3px solid #fff;color:#fff;display:flex;align-items:center;justify-content:center;font:400 {{ fs }}/1 'Anton',sans-serif;letter-spacing:.02em">{{ sigle }}</div></sc-if>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;: {&quot;width&quot;: 56, &quot;height&quot;: 56}, &quot;sigle&quot;: {&quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;PCL&quot;, &quot;tsType&quot;: &quot;string&quot;}, &quot;nom&quot;: {&quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;Padel Club des Lucioles&quot;, &quot;tsType&quot;: &quot;string&quot;}, &quot;couleur&quot;: {&quot;editor&quot;: &quot;color&quot;, &quot;default&quot;: &quot;oklch(0.42 0.11 160)&quot;, &quot;options&quot;: [&quot;oklch(0.5 0.14 245)&quot;, &quot;oklch(0.42 0.11 160)&quot;, &quot;oklch(0.48 0.17 25)&quot;, &quot;#111111&quot;], &quot;tsType&quot;: &quot;string&quot;}, &quot;forme&quot;: {&quot;editor&quot;: &quot;enum&quot;, &quot;options&quot;: [&quot;carre&quot;, &quot;rond&quot;], &quot;default&quot;: &quot;carre&quot;, &quot;tsType&quot;: &quot;&#x27;carre&#x27;|&#x27;rond&#x27;&quot;}, &quot;taille&quot;: {&quot;editor&quot;: &quot;int&quot;, &quot;default&quot;: 56, &quot;min&quot;: 24, &quot;max&quot;: 160, &quot;tsType&quot;: &quot;number&quot;}, &quot;inverse&quot;: {&quot;editor&quot;: &quot;boolean&quot;, &quot;default&quot;: false, &quot;tsType&quot;: &quot;boolean&quot;}, &quot;image&quot;: {&quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;&quot;, &quot;tsType&quot;: &quot;string&quot;}}">
+class Component extends DCLogic {
+  renderVals() {
+    const p = this.props; const t = p.taille ?? 56; const inv = !!p.inverse; const img = p.image ?? '';
+    return { sigle: p.sigle ?? 'PCL', nom: p.nom ?? 'Padel Club des Lucioles', couleur: p.couleur ?? 'oklch(0.42 0.11 160)', image: img,
+      px: t + 'px', fs: Math.round(t * 0.42) + 'px', rayon: (p.forme ?? 'carre') === 'rond' ? '50%' : '0',
+      aImage: !!img, sansImageClair: !img && !inv, sansImageInverse: !img && inv };
+  }
+}
+</script>
+</body>
+</html>

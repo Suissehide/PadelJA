@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><link href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet"></helmet>
+<div style="display:flex;gap:4px">
+  <sc-for list="{{ list }}" as="o" hint-placeholder-count="4">
+    <sc-if value="{{ o.on }}" hint-placeholder-val="{{ false }}"><span onClick="{{ o.pick }}" style="box-sizing:border-box;min-width:52px;height:52px;padding:0 14px;background:#111;color:#fff;display:flex;align-items:center;justify-content:center;font:400 24px/1 'Anton',sans-serif;text-transform:uppercase;white-space:nowrap;cursor:pointer">{{ o.label }}</span></sc-if>
+    <sc-if value="{{ o.off }}" hint-placeholder-val="{{ true }}"><span onClick="{{ o.pick }}" style="box-sizing:border-box;min-width:52px;height:52px;padding:0 14px;border:2px solid #111;color:#111;display:flex;align-items:center;justify-content:center;font:400 24px/1 'Anton',sans-serif;text-transform:uppercase;white-space:nowrap;cursor:pointer" style-hover="background:#fff">{{ o.label }}</span></sc-if>
+  </sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:260,&quot;height&quot;:52},&quot;items&quot;:{&quot;editor&quot;:null,&quot;default&quot;:[&quot;A&quot;,&quot;B&quot;,&quot;C&quot;,&quot;D&quot;],&quot;tsType&quot;:&quot;string[]&quot;},&quot;active&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;A&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;onChange&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;(label: string) =&gt; void&quot;}}">
+class Component extends DCLogic {
+  state = { sel: null };
+  renderVals() {
+    const items = this.props.items ?? ['A','B','C','D'];
+    const active = this.state.sel ?? this.props.active ?? items[0];
+    return { list: items.map(label => ({ label, on: label === active, off: label !== active, pick: () => { this.setState({ sel: label }); this.props.onChange && this.props.onChange(label); } })) };
+  }
+}
+</script>
+</body>
+</html>

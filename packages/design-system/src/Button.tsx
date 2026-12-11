@@ -23,25 +23,36 @@ export function Button({ label, onPress, variant = 'noir', arrow, disabled }: Pr
       accessibilityRole="button"
       onPress={onPress}
       disabled={disabled}
-      style={({ pressed }) => [
-        styles.base,
-        styles[variant],
-        fill && { backgroundColor: fill },
-        variant === 'contour' && { borderColor: c.encre },
-        pressed && variant === 'noir' && { opacity: 0.85 },
-        pressed && variant === 'bleu' && { backgroundColor: c.pisteHover },
-        disabled && { opacity: 0.4 },
-      ]}
+      // hovered : react-native-web uniquement (absent des types RN)
+      style={(state) => {
+        const { pressed, hovered } = state as typeof state & { hovered?: boolean }
+        return [
+          styles.base,
+          styles[variant],
+          fill && { backgroundColor: fill },
+          variant === 'contour' && { borderColor: c.encre },
+          (pressed || hovered) && variant === 'noir' && { backgroundColor: '#333333' },
+          (pressed || hovered) && variant === 'bleu' && { backgroundColor: c.pisteHover },
+          (pressed || hovered) && variant === 'contour' && { backgroundColor: c.encre },
+          disabled && { opacity: 0.4 },
+        ]
+      }}
     >
-      <Text
-        style={[
-          styles.label,
-          variant === 'discret' ? styles.labelDiscret : null,
-          { color: fill ? c.papier : c.encre },
-        ]}
-      >
-        {arrow ? `${label}  →` : label}
-      </Text>
+      {(state) => {
+        const { hovered } = state as typeof state & { hovered?: boolean }
+        const inverted = variant === 'contour' && (hovered || state.pressed)
+        return (
+          <Text
+            style={[
+              styles.label,
+              variant === 'discret' ? styles.labelDiscret : null,
+              { color: fill || inverted ? c.papier : c.encre },
+            ]}
+          >
+            {arrow ? `${label}  →` : label}
+          </Text>
+        )
+      }}
     </Pressable>
   )
 }

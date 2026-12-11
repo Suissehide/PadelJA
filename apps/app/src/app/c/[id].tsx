@@ -1,6 +1,6 @@
-import { Button, colors, fonts } from '@padelja/design-system'
+import { BottomNav, Button, colors, fonts } from '@padelja/design-system'
 import type { PublicConvocation } from '@padelja/shared'
-import { Link, useLocalSearchParams } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -155,18 +155,14 @@ export default function MaPairePage() {
               ) : null}
               {pushInfo ? <Text style={styles.meta}>{pushInfo}</Text> : null}
             </View>
-            <View style={styles.tabs}>
-              <Text style={[styles.tab, styles.tabOn]}>MA PAIRE</Text>
-              <Link href={{ pathname: '/t/[code]', params: { code: c.code } }} style={styles.tab}>
-                ORDRE DE JEU
-              </Link>
-              <Link
-                href={{ pathname: '/t/[code]', params: { code: c.code } }}
-                style={[styles.tab, styles.tabLast]}
-              >
-                TABLEAUX
-              </Link>
-            </View>
+            <BottomNav
+              items={['Ma paire', 'Ordre de jeu', 'Tableaux']}
+              active="Ma paire"
+              onSelect={(label) =>
+                label !== 'Ma paire' &&
+                router.push({ pathname: '/t/[code]', params: { code: c.code } })
+              }
+            />
           </>
         ) : null}
       </ScrollView>
@@ -238,18 +234,5 @@ const styles = StyleSheet.create({
   resultLost: { color: colors.grisTexte },
   opp: { fontFamily: fonts.display, fontSize: 20, color: colors.encre, textTransform: 'uppercase' },
   score: { fontFamily: fonts.monoBold, fontSize: 14, color: colors.encre },
-  tabs: { flexDirection: 'row', borderTopWidth: 1.5, borderColor: colors.encre, marginTop: 12 },
-  tab: {
-    flex: 1,
-    textAlign: 'center',
-    paddingVertical: 16,
-    fontFamily: fonts.monoBold,
-    fontSize: 12,
-    color: colors.encre,
-    borderRightWidth: 1.5,
-    borderColor: colors.encre,
-  },
-  tabLast: { borderRightWidth: 0 },
-  tabOn: { backgroundColor: colors.encre, color: colors.blanc },
   error: { fontFamily: fonts.monoMedium, fontSize: 14, color: colors.alerte },
 })

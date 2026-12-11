@@ -17,10 +17,10 @@ const LABELS: Record<MatchStatus, string> = {
 export function Status({ status, label }: { status: MatchStatus; label?: string }) {
   const c = useTheme()
   const look: Record<MatchStatus, [object, string]> = {
-    direct: [{ backgroundColor: c.piste }, c.papier],
+    direct: [{ backgroundColor: c.piste, borderWidth: 1.5, borderColor: c.blanc }, c.blanc],
     appele: [{ backgroundColor: c.encre }, c.papier],
     attente: [{ borderWidth: 1.5, borderColor: c.encre }, c.encre],
-    retard: [{ backgroundColor: c.alerte }, c.papier],
+    retard: [{ backgroundColor: c.alerte }, c.blanc],
     termine: [{ paddingHorizontal: 2 }, c.grisTexte],
     forfait: [{ borderWidth: 1.5, borderColor: c.alerte }, c.alerte],
   }

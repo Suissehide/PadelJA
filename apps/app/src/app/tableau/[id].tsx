@@ -1,10 +1,10 @@
-import { Button, Choices, colors, fonts, rules } from '@padelja/design-system'
+import { BracketMatch, Button, Choices, colors, fonts, rules } from '@padelja/design-system'
 import type { DrawMatch, DrawView } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { DeskButton, desk } from '@/components/Desk'
+import { DeskButton } from '@/components/Desk'
 import { formatScore, ScoreEntry } from '@/components/ScoreEntry'
 import { ShareButton } from '@/components/ShareButton'
 import {
@@ -166,40 +166,27 @@ export default function DrawScreen() {
                 <View style={styles.roundBody}>
                   {matches.map((m) => {
                     const playable = !!m.teamAId && !!m.teamBId
-                    const team = (label: string | null, teamId: string | null) => (
-                      <Text
-                        style={[
-                          styles.cardTeam,
-                          !teamId && styles.cardTeamEmpty,
-                          !!m.winnerId && m.winnerId === teamId && styles.cardWinner,
-                        ]}
-                        numberOfLines={1}
-                      >
-                        {label ?? (m.status === 'NOT_PLAYED' ? 'Exempt' : 'À venir')}
-                      </Text>
-                    )
+                    const empty = m.status === 'NOT_PLAYED' ? 'Exempt' : 'À venir'
                     return (
                       <View key={m.id}>
-                        <Pressable
-                          accessibilityRole="button"
-                          disabled={!playable}
-                          onPress={() => setOpen(open === m.id ? null : m.id)}
-                          style={({ hovered }) => [
-                            styles.card,
-                            hovered && playable && styles.cardHover,
-                          ]}
-                        >
-                          <View style={styles.cardHead}>
-                            <Text style={desk.label}>
-                              {m.status === 'IN_PROGRESS' ? '● En jeu' : `Match ${m.order + 1}`}
-                            </Text>
-                            <Text style={desk.label}>{resultLabel(m)}</Text>
-                          </View>
-                          <View style={styles.cardRow}>{team(m.teamA, m.teamAId)}</View>
-                          <View style={[styles.cardRow, styles.cardRowLast]}>
-                            {team(m.teamB, m.teamBId)}
-                          </View>
-                        </Pressable>
+                        <BracketMatch
+                          info={[
+                            m.status === 'IN_PROGRESS' ? '● En jeu' : `Match ${m.order + 1}`,
+                            m.status === 'WALKOVER'
+                              ? (m.walkover ?? 'W.O.')
+                              : m.status === 'READY'
+                                ? 'à jouer'
+                                : '',
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                          a={{ team: m.teamA ?? empty, score: m.score?.map((x) => x.a).join(' ') }}
+                          b={{ team: m.teamB ?? empty, score: m.score?.map((x) => x.b).join(' ') }}
+                          winner={m.winnerId ? (m.winnerId === m.teamAId ? 'a' : 'b') : null}
+                          onPress={
+                            playable ? () => setOpen(open === m.id ? null : m.id) : undefined
+                          }
+                        />
                         {open === m.id && playable ? (
                           <ScoreEntry
                             tournamentId={tournamentId}
@@ -320,37 +307,6 @@ const styles = StyleSheet.create({
     borderColor: colors.encre,
   },
   roundBody: { flex: 1, justifyContent: 'space-around', padding: 28, gap: 28 },
-  card: { borderWidth: 1.5, borderColor: colors.encre, backgroundColor: colors.blanc },
-  cardHover: { borderColor: colors.piste },
-  cardHead: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderBottomWidth: 1.5,
-    borderColor: colors.encre,
-    backgroundColor: colors.papier,
-  },
-  cardRow: {
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderColor: colors.grisFond,
-  },
-  cardRowLast: { borderBottomWidth: 0 },
-  cardTeam: {
-    fontFamily: fonts.display,
-    fontSize: 24,
-    color: colors.encre,
-    textTransform: 'uppercase',
-  },
-  cardWinner: { color: colors.piste },
-  cardTeamEmpty: {
-    fontFamily: fonts.monoMedium,
-    fontSize: 15,
-    color: colors.grisTexte,
-    textTransform: 'none',
-  },
   deskTools: {
     padding: 32,
     gap: 12,

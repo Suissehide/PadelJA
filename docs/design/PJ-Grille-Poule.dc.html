@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><link href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet"></helmet>
+<div style="box-sizing:border-box;width:100%;border:1.5px solid #111;background:#fff;color:#111">
+  <div style="display:flex;justify-content:space-between;align-items:baseline;padding:10px 14px;border-bottom:4px solid #111"><span style="font:400 26px/1 'Anton',sans-serif;text-transform:uppercase">{{ titre }}</span><span style="font:600 11px/1 'IBM Plex Mono',monospace;color:#555;text-transform:uppercase">{{ info }}</span></div>
+  <sc-for list="{{ rows }}" as="r" hint-placeholder-count="4">
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) repeat(4,56px);border-bottom:1.5px solid #111">
+      <span style="padding:10px 14px;font:400 17px/1.2 'Anton',sans-serif;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.p }}</span>
+      <sc-for list="{{ r.cells }}" as="c" hint-placeholder-count="4">
+        <sc-if value="{{ c.self }}" hint-placeholder-val="{{ false }}"><span style="background:#111;box-shadow:inset 1.5px 0 0 #111"></span></sc-if>
+        <sc-if value="{{ c.win }}" hint-placeholder-val="{{ true }}"><span style="display:flex;align-items:center;justify-content:center;box-shadow:inset 1.5px 0 0 #111;font:600 13px/1 'IBM Plex Mono',monospace;color:oklch(0.45 0.14 245)">{{ c.v }}</span></sc-if>
+        <sc-if value="{{ c.lose }}" hint-placeholder-val="{{ false }}"><span style="display:flex;align-items:center;justify-content:center;box-shadow:inset 1.5px 0 0 #111;font:600 13px/1 'IBM Plex Mono',monospace;color:#555">{{ c.v }}</span></sc-if>
+      </sc-for>
+    </div>
+  </sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;: {&quot;width&quot;: 460, &quot;height&quot;: 230}, &quot;titre&quot;: {&quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;Poule A&quot;, &quot;tsType&quot;: &quot;string&quot;}, &quot;info&quot;: {&quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;P100 M · 2 qualifiés&quot;, &quot;tsType&quot;: &quot;string&quot;}}">
+class Component extends DCLogic {
+  renderVals() {
+    const p = this.props;
+    const R = p.resultats ?? [['', '6-2', '6-4', '7-5'], ['2-6', '', '6-3', '4-6'], ['4-6', '3-6', '', '6-1'], ['5-7', '6-4', '1-6', '']];
+    const N = p.paires ?? ['Leroy / Garcia', 'Mercier / Noël', 'Caron / Dumas', 'Bertin / Roux'];
+    const win = v => { const [a, b] = v.split('-').map(Number); return a > b; };
+    return { titre: p.titre ?? 'Poule A', info: p.info ?? 'P100 M · 2 qualifiés',
+      rows: N.map((n, i) => ({ p: n, cells: R[i].map((v, j) => ({ v, self: i === j, win: i !== j && win(v), lose: i !== j && !win(v) })) })) };
+  }
+}
+</script>
+</body>
+</html>

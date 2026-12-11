@@ -1,4 +1,4 @@
-import { Button, Choices, colors, Field, fonts, rules } from '@padelja/design-system'
+import { Button, Choices, colors, Field, fonts, rules, Steps } from '@padelja/design-system'
 import type { Court, EventInput, MyClub } from '@padelja/shared'
 import { router } from 'expo-router'
 import { useEffect, useState } from 'react'
@@ -134,13 +134,7 @@ export default function NewTournament() {
           <Text style={[styles.title, desktop && deskScreen.title]}>NOUVEAU TOURNOI</Text>
         </View>
         <DeskBody desktop={desktop}>
-          <View style={styles.steps}>
-            {STEPS.map((label, i) => (
-              <Text key={label} style={[styles.step, i === step && styles.stepOn]}>
-                {String(i + 1).padStart(2, '0')} {label.toUpperCase()}
-              </Text>
-            ))}
-          </View>
+          <Steps items={STEPS} active={step} onSelect={(i) => i < step && setStep(i)} />
 
           {step === 0 ? (
             <>
@@ -305,9 +299,6 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     color: colors.encre,
   },
-  steps: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  step: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisClair },
-  stepOn: { color: colors.encre, textDecorationLine: 'underline' },
   section: {
     fontFamily: fonts.monoBold,
     fontSize: 12,

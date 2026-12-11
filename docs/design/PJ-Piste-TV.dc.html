@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><link href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet"></helmet>
+<div style="box-sizing:border-box;width:100%;background:{{ couleur }};color:#fff;display:grid;grid-template-columns:110px minmax(0,1fr);gap:16px;padding:14px 0;border-bottom:1.5px solid #fff;align-items:center">
+  <span style="font:400 88px/1 'Anton',sans-serif">P{{ n }}</span>
+  <div style="display:flex;flex-direction:column;gap:6px;min-width:0">
+    <div style="display:flex;justify-content:space-between;gap:10px"><span style="font:400 26px/1.25 'Anton',sans-serif;text-transform:uppercase">{{ a }}</span><span style="font:400 26px/1.25 'Anton',sans-serif">{{ sa }}</span></div>
+    <div style="display:flex;justify-content:space-between;gap:10px"><span style="font:400 26px/1.25 'Anton',sans-serif;text-transform:uppercase">{{ b }}</span><span style="font:400 26px/1.25 'Anton',sans-serif">{{ sb }}</span></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;: {&quot;width&quot;: 576, &quot;height&quot;: 118}, &quot;n&quot;: {&quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;2&quot;, &quot;tsType&quot;: &quot;string&quot;}, &quot;a&quot;: {&quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;Roux / Lambert&quot;, &quot;tsType&quot;: &quot;string&quot;}, &quot;b&quot;: {&quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;Faure / Girard&quot;, &quot;tsType&quot;: &quot;string&quot;}, &quot;sa&quot;: {&quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;6 3 5&quot;, &quot;tsType&quot;: &quot;string&quot;}, &quot;sb&quot;: {&quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;4 6 4&quot;, &quot;tsType&quot;: &quot;string&quot;}, &quot;couleur&quot;: {&quot;editor&quot;: &quot;color&quot;, &quot;default&quot;: &quot;oklch(0.5 0.14 245)&quot;, &quot;options&quot;: [&quot;oklch(0.5 0.14 245)&quot;, &quot;oklch(0.42 0.11 160)&quot;, &quot;oklch(0.48 0.17 25)&quot;, &quot;#111111&quot;], &quot;tsType&quot;: &quot;string&quot;}}">
+class Component extends DCLogic {
+  renderVals() {
+    const p = this.props;
+    return { couleur: p.couleur ?? 'oklch(0.5 0.14 245)', n: p.n ?? '2', a: p.a ?? 'Roux / Lambert', b: p.b ?? 'Faure / Girard', sa: p.sa ?? '6 3 5', sb: p.sb ?? '4 6 4' };
+  }
+}
+</script>
+</body>
+</html>

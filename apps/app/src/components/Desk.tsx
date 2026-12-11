@@ -1,4 +1,4 @@
-import { colors, fonts } from '@padelja/design-system'
+import { Button, colors, fonts, type MatchStatus, Status } from '@padelja/design-system'
 import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, type TextStyle, View, type ViewStyle } from 'react-native'
 
@@ -105,27 +105,27 @@ export const desk = StyleSheet.create({
 })
 
 type Tone = 'live' | 'called' | 'late' | 'ok' | 'done' | 'plain' | 'piste'
+const TONE_STATUS: Record<Tone, MatchStatus> = {
+  live: 'direct',
+  piste: 'direct',
+  called: 'appele',
+  late: 'retard',
+  ok: 'attente',
+  plain: 'attente',
+  done: 'termine',
+}
 
-/** Étiquette de statut : en jeu (contour blanc), appelé (noir), retard (rouge), à l'heure (contour). */
+/** Étiquette de statut des tableaux bureau : le composant Status (PJ-Statut) du design system. */
 export function Tag({ label, tone }: { label: string; tone: Tone }) {
   return (
-    <View style={[styles.tag, tagStyles[tone]]}>
-      <Text
-        style={[
-          styles.tagText,
-          tone === 'live' || tone === 'called' || tone === 'late' || tone === 'piste'
-            ? styles.tagOn
-            : null,
-          tone === 'done' && styles.tagDone,
-        ]}
-      >
-        {tone === 'live' ? '● ' : ''}
-        {label.toUpperCase()}
-      </Text>
-    </View>
+    <Status
+      status={TONE_STATUS[tone]}
+      label={`${tone === 'live' ? '● ' : ''}${label.toUpperCase()}`}
+    />
   )
 }
 
+/** Bouton des en-têtes bureau : le composant Button (PJ-Bouton) du design system. */
 export function DeskButton({
   label,
   onPress,
@@ -137,23 +137,8 @@ export function DeskButton({
   tone?: 'encre' | 'piste' | 'contour'
   disabled?: boolean
 }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      disabled={disabled}
-      onPress={onPress}
-      style={({ hovered }) => [
-        styles.button,
-        buttonStyles[tone],
-        hovered && !disabled && buttonHover[tone],
-        disabled && styles.disabled,
-      ]}
-    >
-      <Text style={[styles.buttonText, tone !== 'contour' && styles.tagOn]}>
-        {label.toUpperCase()}
-      </Text>
-    </Pressable>
-  )
+  const variant = { encre: 'noir', piste: 'bleu', contour: 'contour' } as const
+  return <Button label={label} variant={variant[tone]} onPress={onPress} disabled={disabled} />
 }
 
 const styles = StyleSheet.create({
@@ -179,39 +164,6 @@ const styles = StyleSheet.create({
   rowLive: { backgroundColor: colors.piste, borderColor: colors.papier },
   rowHover: { backgroundColor: colors.blanc },
   cell: { justifyContent: 'center' },
-  tag: { alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 5, borderWidth: 1.5 },
-  tagText: { fontFamily: fonts.monoBold, fontSize: 12, color: colors.encre },
-  tagOn: { color: colors.blanc },
-  tagDone: { color: colors.grisTexte },
-  button: {
-    height: 52,
-    paddingHorizontal: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 2,
-  },
-  buttonText: { fontFamily: fonts.display, fontSize: 22, color: colors.encre },
-  disabled: { opacity: 0.4 },
-})
-
-const tagStyles = StyleSheet.create({
-  live: { borderColor: colors.blanc },
-  called: { backgroundColor: colors.encre, borderColor: colors.encre },
-  late: { backgroundColor: colors.alerte, borderColor: colors.alerte },
-  ok: { borderColor: colors.encre },
-  done: { borderColor: 'transparent', paddingHorizontal: 0 },
-  plain: { borderColor: colors.encre },
-  piste: { backgroundColor: colors.piste, borderColor: colors.piste },
-})
-const buttonStyles = StyleSheet.create({
-  encre: { backgroundColor: colors.encre, borderColor: colors.encre },
-  piste: { backgroundColor: colors.piste, borderColor: colors.piste },
-  contour: { borderColor: colors.encre },
-})
-const buttonHover = StyleSheet.create({
-  encre: { backgroundColor: colors.piste, borderColor: colors.piste },
-  piste: { backgroundColor: colors.pisteHover, borderColor: colors.pisteHover },
-  contour: { backgroundColor: colors.grisFond },
 })
 
 /** « Piste 3 » → « P3 » ; un nom libre (« Central ») reste entier, en plus petit. */

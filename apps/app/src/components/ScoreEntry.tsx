@@ -1,4 +1,4 @@
-import { Button, Choices, colors, Field, fonts, touch } from '@padelja/design-system'
+import { Button, ChoiceList, Choices, colors, Field, fonts, touch } from '@padelja/design-system'
 import {
   isMatchFormat,
   liveScore,
@@ -268,29 +268,22 @@ export function ScoreEntry({ tournamentId, match, teamA, teamB, format, onSaved 
       {wo ? (
         <View style={styles.wo}>
           <Text style={styles.woTitle}>Fin de match anormale</Text>
-          {ENDINGS.map((e) => {
-            const on = wo.kind === e.kind
-            return (
-              <Pressable
-                key={e.kind}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: on }}
-                onPress={() => setWo({ ...wo, kind: e.kind })}
-                style={[styles.ending, on && styles.endingOn]}
-              >
-                <Text style={[styles.endingTitle, on && styles.zoneTextOn]}>{e.title}</Text>
-                <Text style={[styles.meta, on && styles.zoneTextOn]}>{e.text}</Text>
-              </Pressable>
-            )
-          })}
-          <Pressable
-            onPress={() => simple('not-played')}
-            style={styles.ending}
-            accessibilityRole="button"
-          >
-            <Text style={styles.endingTitle}>Match non disputé</Text>
-            <Text style={styles.meta}>Aucun résultat, aucun point attribué</Text>
-          </Pressable>
+          <ChoiceList
+            options={[
+              ...ENDINGS.map((e) => ({ value: e.kind as string, title: e.title, detail: e.text })),
+              {
+                value: 'not-played',
+                title: 'Match non disputé',
+                detail: 'Aucun résultat, aucun point attribué',
+              },
+            ]}
+            value={wo.kind}
+            onChange={(v) =>
+              v === 'not-played'
+                ? simple('not-played')
+                : setWo({ ...wo, kind: v as (typeof ENDINGS)[number]['kind'] })
+            }
+          />
           <Choices
             options={[
               { value: 'a', label: `Gagnant : ${teamA}` },
@@ -433,20 +426,6 @@ const styles = StyleSheet.create({
   woTitle: {
     fontFamily: fonts.display,
     fontSize: 28,
-    color: colors.encre,
-    textTransform: 'uppercase',
-  },
-  ending: {
-    borderWidth: 1.5,
-    borderColor: colors.encre,
-    padding: 12,
-    gap: 4,
-    backgroundColor: colors.papier,
-  },
-  endingOn: { backgroundColor: colors.encre },
-  endingTitle: {
-    fontFamily: fonts.display,
-    fontSize: 22,
     color: colors.encre,
     textTransform: 'uppercase',
   },

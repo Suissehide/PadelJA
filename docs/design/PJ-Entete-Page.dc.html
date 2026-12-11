@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><link href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet"></helmet>
+<div style="box-sizing:border-box;width:100%;padding:28px 40px 16px;border-bottom:4px solid #111;display:flex;flex-direction:column;gap:10px;color:#111">
+  <span style="font:600 13px/1 'IBM Plex Mono',monospace;color:#555;text-transform:uppercase">{{ surtitre }}</span>
+  <span style="font:400 112px/0.85 'Anton',sans-serif;text-transform:uppercase">{{ titre }}</span>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;: {&quot;width&quot;: 900, &quot;height&quot;: 180}, &quot;surtitre&quot;: {&quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;Samedi 17 octobre · 11:47&quot;, &quot;tsType&quot;: &quot;string&quot;}, &quot;titre&quot;: {&quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;Planning&quot;, &quot;tsType&quot;: &quot;string&quot;}}">
+class Component extends DCLogic {
+  renderVals() {
+    return { surtitre: this.props.surtitre ?? 'Samedi 17 octobre · 11:47', titre: this.props.titre ?? 'Planning' };
+  }
+}
+</script>
+</body>
+</html>

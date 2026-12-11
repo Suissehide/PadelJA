@@ -1,6 +1,6 @@
-import { colors, fonts } from '@padelja/design-system'
+import { Banner } from '@padelja/design-system'
 import { useEffect, useState } from 'react'
-import { AppState, Pressable, StyleSheet, Text, View } from 'react-native'
+import { AppState, View } from 'react-native'
 import { dismissConflicts, flush, type OfflineState, subscribe } from '@/lib/offline'
 
 /** Bandeau « hors ligne / N actions en attente » et saisies refusées à la synchro (montrées au JAP). */
@@ -20,36 +20,26 @@ export function OfflineBanner() {
   }, [])
   if (s.online && !s.pending && !s.conflicts.length) return null
   return (
-    <View style={[styles.bar, s.conflicts.length ? styles.alert : null]}>
+    <View>
       {!s.online || s.pending ? (
-        <Text style={styles.text}>
-          {s.online ? 'Synchronisation' : 'Hors ligne'} · {s.pending} action
-          {s.pending > 1 ? 's' : ''} en attente
-        </Text>
+        <Banner
+          tone={s.online ? 'encre' : 'alerte'}
+          text={`${s.online ? 'Synchronisation' : 'Hors ligne'} · ${s.pending} action${s.pending > 1 ? 's' : ''} en attente`}
+          action="Synchro auto"
+        />
       ) : null}
       {s.conflicts.map((c, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: liste figée jusqu'à la fermeture
-        <Text key={i} style={styles.text}>
-          {c.label} non appliqué : {c.message}
-        </Text>
+        <Banner key={i} tone="alerte" text={`${c.label} non appliqué : ${c.message}`} />
       ))}
       {s.conflicts.length ? (
-        <Pressable onPress={dismissConflicts} accessibilityRole="button">
-          <Text style={styles.link}>Vu, recharger l'écran pour voir l'état actuel</Text>
-        </Pressable>
+        <Banner
+          tone="alerte"
+          text="Vu, recharger l'écran pour voir l'état actuel"
+          action="OK"
+          onPress={dismissConflicts}
+        />
       ) : null}
     </View>
   )
 }
-
-const styles = StyleSheet.create({
-  bar: { backgroundColor: colors.encre, paddingHorizontal: 16, paddingVertical: 10, gap: 4 },
-  alert: { backgroundColor: colors.alerte },
-  text: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.papier },
-  link: {
-    fontFamily: fonts.monoBold,
-    fontSize: 13,
-    color: colors.papier,
-    textDecorationLine: 'underline',
-  },
-})

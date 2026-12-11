@@ -1,13 +1,31 @@
 import {
+  Banner,
+  BottomNav,
+  BracketMatch,
   Button,
+  ChoiceList,
   Choices,
+  ClubLogo,
+  CourtTV,
   Field,
+  FileDrop,
   fonts,
+  HeaderTV,
+  KeyFigures,
+  MatchCard,
   MatchLine,
+  NextTV,
+  PaymentRow,
   PoolGrid,
   rules,
+  ScorePad,
+  SponsorTV,
+  StandingRow,
   Status,
+  Steps,
+  Swatches,
   ThemeProvider,
+  TournamentCard,
   typeTV,
   useTheme,
 } from '@padelja/design-system'
@@ -16,16 +34,20 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 const TEAMS = [
-  { id: 'a', label: 'Roux / Lambert' },
-  { id: 'b', label: 'Faure / Girard' },
-  { id: 'c', label: 'Morel / Petit' },
+  { id: 'a', label: 'Leroy / Garcia' },
+  { id: 'b', label: 'Mercier / Noël' },
+  { id: 'c', label: 'Caron / Dumas' },
+  { id: 'd', label: 'Bertin / Roux' },
 ]
-const RESULTS: Record<string, string> = {
-  'a:b': '6-4 6-3',
-  'b:a': '4-6 3-6',
-  'a:c': '7-5 6-7 10-8',
-  'c:a': '5-7 7-6 8-10',
-}
+const GRID = [
+  ['', '6-2', '6-4', '7-5'],
+  ['2-6', '', '6-3', '4-6'],
+  ['4-6', '3-6', '', '6-1'],
+  ['5-7', '6-4', '1-6', ''],
+]
+const RESULTS: Record<string, string> = Object.fromEntries(
+  TEAMS.flatMap((r, i) => TEAMS.map((col, j) => [`${r.id}:${col.id}`, GRID[i]?.[j] ?? ''])),
+)
 
 /** Catalogue du design system : composants en clair, sombre et aux couleurs d'un club. */
 export default function DesignCatalog() {
@@ -46,6 +68,11 @@ function Catalog(p: {
 }) {
   const c = useTheme()
   const [field, setField] = useState('')
+  const [tab, setTab] = useState('A')
+  const [nav, setNav] = useState('Ma paire')
+  const [choice, setChoice] = useState('ab')
+  const [step, setStep] = useState(0)
+  const [swatch, setSwatch] = useState<string>('#00603a')
   const h = (t: string) => <Text style={[styles.kicker, { color: c.grisTexte }]}>{t}</Text>
   return (
     <SafeAreaView style={[styles.page, { backgroundColor: c.papier }]}>
@@ -82,64 +109,316 @@ function Catalog(p: {
             </View>
           ))}
         </View>
-        {h('BOUTONS')}
-        <Button label="Lancer le match" arrow />
-        <Button label="Appeler" variant="bleu" />
-        <Button label="Contour" variant="contour" />
-        <Button label="Action discrète" variant="discret" />
-        {h('CHAMP')}
-        <Field
-          label="Score par set"
-          placeholder="6-4 4-6 10-8"
-          value={field}
-          onChangeText={setField}
-        />
-        <Field label="Avec erreur" value="6-4 4" error="Set incomplet" />
-        {h('STATUTS')}
+        {h('COMPOSANTS · COMMUNS')}
+        {h('PJ-BOUTON')}
+        <View style={styles.inline}>
+          <Button label="Valider la poule" arrow />
+          <Button label="Appeler sur P3" variant="bleu" />
+          <Button label="Reporter" variant="contour" />
+          <Button label="Imprimer" variant="discret" />
+        </View>
+        {h('PJ-STATUT')}
         <View style={styles.inline}>
           <Status status="direct" />
           <Status status="appele" />
           <Status status="attente" />
-          <Status status="retard" />
-          <Status status="termine" />
+          <Status status="retard" label="+12 MIN" />
           <Status status="forfait" />
+          <Status status="termine" />
         </View>
-        {h('LIGNE DE MATCH')}
-        <MatchLine
-          time="10:20"
-          court="P2"
-          teamA="Roux / Lambert"
-          teamB="Faure / Girard"
-          event="P100 M · Poule C"
-          status="direct"
-          score="6-4 3-2"
+        {h('PJ-ONGLETS')}
+        <Choices
+          options={['A', 'B', 'C', 'D'].map((v) => ({ value: v, label: v }))}
+          value={tab}
+          onChange={setTab}
         />
-        <MatchLine
-          time="10:40"
-          court="P1"
-          teamA="Morel / Petit"
-          teamB="Blanc / Henry"
-          event="P100 M · Demi-finale"
-          status="appele"
+        {h('PJ-CHAMP')}
+        <Field
+          label="Licence joueur 1"
+          placeholder="N° de licence FFT"
+          value={field}
+          onChangeText={setField}
         />
-        <MatchLine
-          time="11:00"
-          court="P3"
-          teamA="Dupont / Moulin"
-          teamB="Garnier / Roy"
-          event="P250 D · Quart"
-          status="retard"
+        <Field
+          label="Licence joueur 2"
+          value="4520 113"
+          hint="Garcia Hugo · 940 pts · licence valide"
         />
-        {h('POULE')}
+        <Field label="Avec erreur" value="6-4 4" error="Set incomplet" />
+        {h('PJ-LIGNE-MATCH')}
+        <View style={styles.bleed}>
+          <MatchLine
+            time="10:20"
+            court="P2"
+            teamA="Roux / Lambert"
+            teamB="Faure / Girard"
+            event="P100 M · Poule C"
+            status="direct"
+            score="6-4 3-6 5-4"
+          />
+          <MatchLine
+            time="11:40"
+            court="P3"
+            teamA="Guerin / Boyer"
+            teamB="Simon / Laurent"
+            event="P100 M · Poule D"
+            status="appele"
+          />
+          <MatchLine
+            time="11:55"
+            court="P4"
+            teamA="Masson / Roche"
+            teamB="Hubert / Lemoine"
+            event="P25 D · Poule B"
+            status="retard"
+            statusLabel="+12 MIN"
+          />
+        </View>
+        {h('PJ-LIGNE-CLASSEMENT')}
+        <View style={styles.bleed}>
+          <StandingRow
+            rank={1}
+            team="Leroy / Garcia"
+            won={2}
+            lost={0}
+            sets="4-0"
+            games="24-11"
+            qualified
+          />
+          <StandingRow rank={3} team="Mercier / Noël" won={1} lost={1} sets="2-2" games="21-17" />
+        </View>
+        {h('PJ-MATCH-MOBILE')}
+        <View style={[styles.phone, { borderColor: c.encre }]}>
+          <MatchCard
+            time="11:40"
+            court="P3"
+            teamA="Guerin / Boyer"
+            teamB="Simon / Laurent"
+            event="P100 M · Poule D"
+            status="appele"
+          />
+          <MatchCard
+            time="11:55"
+            court="P4"
+            teamA="Masson / Roche"
+            teamB="Hubert / Lemoine"
+            event="P25 D · Poule B"
+            status="retard"
+            statusLabel="+12 MIN"
+          />
+        </View>
+        {h('COMPOSANTS · APP')}
+        {h('PJ-NAV-MOBILE')}
+        <View style={styles.phone}>
+          <BottomNav
+            items={['Ma paire', 'Ordre de jeu', 'Tableaux']}
+            active={nav}
+            onSelect={setNav}
+          />
+        </View>
+        {h('PJ-BANDEAU')}
+        <View style={[styles.phone, styles.stack]}>
+          <Banner tone="alerte" text="Hors ligne · 2 saisies en attente" action="Synchro auto" />
+          <Banner tone="info" text="Match appelé sur P3" action="Il y a 2 min" />
+          <Banner tone="encre" text="Tournoi terminé" action="Voir le classement" />
+        </View>
+        {h('PJ-CHOIX')}
+        <View style={styles.phone}>
+          <ChoiceList
+            options={[
+              {
+                value: 'wo',
+                title: 'Forfait',
+                detail: "La paire ne s'est pas présentée avant le match",
+              },
+              { value: 'ab', title: 'Abandon', detail: 'Match commencé, score conservé tel quel' },
+              {
+                value: 'np',
+                title: 'Match non disputé',
+                detail: 'Aucun résultat, aucun point attribué',
+              },
+            ]}
+            value={choice}
+            onChange={setChoice}
+          />
+        </View>
+        {h('COMPOSANTS · WEB')}
+        {h('PJ-CHIFFRES')}
+        <KeyFigures
+          items={[
+            { label: 'Joués', value: '18/42' },
+            { label: 'En jeu', value: '3' },
+            { label: 'Fin est.', value: '19:40' },
+            { label: 'Retards', value: '1' },
+          ]}
+        />
+        {h('PJ-ETAPES')}
+        <Steps
+          items={['Infos et épreuves', 'Pistes et horaires', 'Format', 'Inscriptions']}
+          active={step}
+          onSelect={setStep}
+        />
+        {h('COMPOSANTS · TV')}
+        {h('PJ-PISTE-TV')}
+        <View style={[styles.tv, { backgroundColor: c.piste }]}>
+          <CourtTV
+            court="P2"
+            teamA="Roux / Lambert"
+            teamB="Faure / Girard"
+            scoreA="6 3 5"
+            scoreB="4 6 4"
+          />
+          <CourtTV
+            court="P4"
+            teamA="Leroy / Garcia"
+            teamB="Mercier / Noël"
+            scoreA="2 6 3"
+            scoreB="6 4 1"
+          />
+        </View>
+        {h('PJ-SUIVANT-TV')}
+        <NextTV
+          time="11:40"
+          info="P3 · P100 M · Poule D"
+          teamA="Guerin / Boyer"
+          teamB="Simon / Laurent"
+        />
+        <NextTV
+          time="11:55"
+          info="P4 · P25 D · Poule B"
+          teamA="Masson / Roche"
+          teamB="Hubert / Lemoine"
+        />
+        {h('COMPOSANTS · TABLEAU ET POULE')}
+        {h('PJ-MATCH-TABLEAU')}
+        <View style={styles.inline}>
+          <View style={styles.bracket}>
+            <BracketMatch
+              info="Quart · P1 · 13:00"
+              a={{ seed: 1, team: 'Dupont / Martin', score: '6 6' }}
+              b={{ seed: 8, team: 'Picard / Roger', score: '3 4' }}
+              winner="a"
+            />
+          </View>
+          <View style={styles.bracket}>
+            <BracketMatch
+              info="Demie · P1 · 15:00"
+              a={{ team: 'Vainq. Q1' }}
+              b={{ team: 'Vainq. Q2' }}
+            />
+          </View>
+        </View>
+        {h('PJ-GRILLE-POULE')}
         <PoolGrid
+          title="Poule A"
+          info="P100 M · 2 qualifiés"
           teams={TEAMS}
           result={(a, b) => RESULTS[`${a}:${b}`] ?? null}
-          standings={{
-            a: { points: 4, rank: 1 },
-            b: { points: 3, rank: 2 },
-            c: { points: 1, rank: 3 },
-          }}
         />
+        {h('PJ-CLAVIER-SCORE')}
+        <View style={styles.phone}>
+          <ScorePad
+            target="Jeux · Leroy / Garcia"
+            set={3}
+            onDigit={() => {}}
+            onCancel={() => {}}
+            onNext={() => {}}
+          />
+        </View>
+        {h('COMPOSANTS · INSCRIPTIONS ET JOUEURS')}
+        {h('PJ-LIGNE-PAIEMENT')}
+        <View style={styles.bleed}>
+          <PaymentRow
+            team="Dupont / Martin"
+            event="P100 M"
+            amount="30 €"
+            mode="En ligne"
+            state="paye"
+          />
+          <PaymentRow
+            team="Masson / Roche"
+            event="P25 D"
+            amount="20 €"
+            mode="Sur place"
+            state="du"
+          />
+          <PaymentRow
+            team="Caron / Dumas"
+            event="P100 M"
+            amount="30 €"
+            mode="En ligne"
+            state="rembourse"
+          />
+        </View>
+        {h('PJ-CARTE-TOURNOI')}
+        <View style={styles.inline}>
+          <View style={styles.bracket}>
+            <TournamentCard
+              day="7"
+              month="Nov."
+              title="Tournoi de la Toussaint"
+              club="Padel Club des Lucioles"
+              events="P250 M · P100 X"
+              places="6 places"
+            />
+          </View>
+          <View style={styles.bracket}>
+            <TournamentCard
+              day="17"
+              month="Oct."
+              title="Open d'automne"
+              club="Padel Club des Lucioles"
+              events="P100 M · P25 D"
+              full
+            />
+          </View>
+        </View>
+        {h('COMPOSANTS · TV CLUB PRO')}
+        {h('PJ-SPONSOR-TV')}
+        <SponsorTV name="Brasserie du Rhône" text="-10 % sur présentation du bracelet" />
+        {h('PJ-ENTETE-TV')}
+        <HeaderTV
+          color="#00603a"
+          tournament="Open d'automne"
+          club="Padel Club des Lucioles"
+          info="Canal 2 · 15:42"
+          logo={<ClubLogo name="Padel Club des Lucioles" inverse size={56} />}
+        />
+        {h('PERSONNALISATION · CLUB ET TOURNOI')}
+        {h('PJ-LOGO-CLUB')}
+        <View style={styles.inline}>
+          <ClubLogo name="Les Marées Padel" initials="LMP" color="#ab1f24" size={80} round />
+          <ClubLogo name="Padel Club des Lucioles" color="#00603a" size={80} />
+          <ClubLogo name="Padel JA" initials="PJ" size={32} />
+        </View>
+        {h('PJ-NUANCIER')}
+        <Swatches label="Couleur du tournoi" value={swatch} onChange={setSwatch} />
+        {h('PJ-DEPOT-FICHIER')}
+        <View style={styles.inline}>
+          <View style={styles.bracket}>
+            <FileDrop
+              label="Logo du club"
+              fileName="logo-lucioles.svg"
+              help="SVG ou PNG transparent · 512 px minimum"
+              preview={<ClubLogo name="Padel Club des Lucioles" color="#00603a" size={64} round />}
+              onPick={() => {}}
+            />
+          </View>
+          <View style={styles.bracket}>
+            <FileDrop label="Image de fond" help="JPG 1920 × 1080" onPick={() => {}} />
+          </View>
+        </View>
+        {h('PJ-PISTE-TV · COULEUR DU CLUB')}
+        <View style={[styles.tv, { backgroundColor: swatch }]}>
+          <CourtTV
+            court="P3"
+            teamA="Dupont / Martin"
+            teamB="Faure / Girard"
+            scoreA="6 4"
+            scoreB="3 2"
+            color={swatch}
+          />
+        </View>
         {h('THÈME TV (10 M)')}
         <Text style={{ fontFamily: fonts.display, fontSize: typeTV.paire, color: c.encre }}>
           Roux / Lambert
@@ -154,7 +433,12 @@ function Catalog(p: {
 
 const styles = StyleSheet.create({
   page: { flex: 1 },
-  content: { padding: 20, gap: 12, maxWidth: 720, width: '100%' },
+  content: { padding: 20, gap: 12, maxWidth: 1100, width: '100%' },
+  bleed: { marginHorizontal: -20 },
+  phone: { width: 370, maxWidth: '100%', borderWidth: 1.5 },
+  stack: { gap: 12, borderWidth: 0 },
+  tv: { paddingHorizontal: 32, maxWidth: 640 },
+  bracket: { width: 340, maxWidth: '100%' },
   header: { borderBottomWidth: rules.section, paddingBottom: 12, gap: 6 },
   kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, paddingTop: 8 },
   title: { fontFamily: fonts.display, fontSize: 56, lineHeight: 58, textTransform: 'uppercase' },

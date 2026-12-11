@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><link href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet"></helmet>
+<div style="display:inline-flex;border:1.5px solid #111">
+  <sc-for list="{{ items }}" as="s" hint-placeholder-count="4">
+    <sc-if value="{{ s.on }}" hint-placeholder-val="{{ false }}"><span style="padding:14px 18px;background:#111;color:#fff;font:600 13px/1 'IBM Plex Mono',monospace;text-transform:uppercase;white-space:nowrap" aria-current="step">{{ s.n }} {{ s.l }}</span></sc-if>
+    <sc-if value="{{ s.off }}" hint-placeholder-val="{{ true }}"><span style="padding:14px 18px;font:600 13px/1 'IBM Plex Mono',monospace;color:#555;text-transform:uppercase;white-space:nowrap">{{ s.n }} {{ s.l }}</span></sc-if>
+  </sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;: {&quot;width&quot;: 720, &quot;height&quot;: 44}, &quot;actif&quot;: {&quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;1&quot;, &quot;tsType&quot;: &quot;string&quot;}}">
+class Component extends DCLogic {
+  renderVals() {
+    const L = this.props.items ?? ['Infos et épreuves','Pistes et horaires','Format','Inscriptions'];
+    const a = Number(this.props.actif ?? '1');
+    return { items: L.map((l, i) => ({ n: String(i + 1).padStart(2, '0'), l, on: i + 1 === a, off: i + 1 !== a })) };
+  }
+}
+</script>
+</body>
+</html>

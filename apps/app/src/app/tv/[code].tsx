@@ -1,4 +1,12 @@
-import { colors, fonts } from '@padelja/design-system'
+import {
+  ClubLogo,
+  CourtTV,
+  colors,
+  fonts,
+  HeaderTV,
+  NextTV,
+  SponsorTV,
+} from '@padelja/design-system'
 import type { PublicLive, TV_VIEWS } from '@padelja/shared'
 import { useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
@@ -154,51 +162,14 @@ export default function TvScreen() {
       {view.courts.map((c) => {
         const m = playing.get(c)
         return (
-          <View key={c} style={[styles.courtRow, { paddingBottom: z(14), gap: z(28) }]}>
-            <Text
-              style={[
-                styles.display,
-                {
-                  fontSize: z(short(c).length > 3 ? 30 : 88),
-                  lineHeight: z(short(c).length > 3 ? 36 : 92),
-                  width: z(130),
-                  color: colors.blanc,
-                },
-              ]}
-              numberOfLines={1}
-            >
-              {short(c)}
-            </Text>
-            <View style={styles.grow}>
-              {m ? (
-                <>
-                  <Text
-                    style={[styles.display, { fontSize: z(28), color: colors.blanc }]}
-                    numberOfLines={1}
-                  >
-                    {m.teamA}
-                  </Text>
-                  <Text
-                    style={[styles.display, { fontSize: z(28), color: colors.blanc }]}
-                    numberOfLines={1}
-                  >
-                    {m.teamB}
-                  </Text>
-                </>
-              ) : (
-                <Text
-                  style={[styles.display, { fontSize: z(28), color: colors.blanc, opacity: 0.6 }]}
-                >
-                  LIBRE
-                </Text>
-              )}
-            </View>
-            {m?.startedAt && Date.now() - Date.parse(m.startedAt) < 180 * 60_000 ? (
-              <Text style={[styles.kick, { fontSize: z(14), color: colors.blanc }]}>
-                {Math.max(0, Math.round((Date.now() - Date.parse(m.startedAt)) / 60_000))} MIN
-              </Text>
-            ) : null}
-          </View>
+          <CourtTV
+            key={c}
+            court={short(c)}
+            teamA={m?.teamA}
+            teamB={m?.teamB}
+            color={ink}
+            scale={k}
+          />
         )
       })}
     </View>
@@ -220,28 +191,14 @@ export default function TvScreen() {
         </Text>
       )}
       {next.slice(0, 5).map((m) => (
-        <View key={m.id} style={[styles.nextRow, { paddingVertical: z(14), gap: z(28) }]}>
-          <Text
-            style={[
-              styles.display,
-              styles.ink,
-              { fontSize: z(52), lineHeight: z(56), width: z(118) },
-            ]}
-          >
-            {hour(m.scheduledAt)}
-          </Text>
-          <View style={styles.grow}>
-            <Text style={[styles.kick, { fontSize: z(13), color: colors.piste }]}>
-              {[m.court && short(m.court), m.eventLabel, m.label]
-                .filter(Boolean)
-                .join(' · ')
-                .toUpperCase()}
-            </Text>
-            <Text style={[styles.display, styles.ink, { fontSize: z(26) }]} numberOfLines={1}>
-              {m.teamA} × {m.teamB}
-            </Text>
-          </View>
-        </View>
+        <NextTV
+          key={m.id}
+          time={hour(m.scheduledAt)}
+          info={[m.court && short(m.court), m.eventLabel, m.label].filter(Boolean).join(' · ')}
+          teamA={m.teamA}
+          teamB={m.teamB}
+          scale={k}
+        />
       ))}
     </View>
   )
@@ -249,34 +206,16 @@ export default function TvScreen() {
   return (
     <View style={styles.page}>
       {pro ? (
-        <View
-          style={[
-            styles.proBar,
-            { backgroundColor: ink, paddingHorizontal: z(24), height: z(64), gap: z(16) },
-          ]}
-        >
-          {tv?.logoUrl ? (
-            <Image
-              source={{ uri: tv.logoUrl }}
-              style={{ width: z(48), height: z(48) }}
-              resizeMode="contain"
-            />
-          ) : null}
-          <View style={styles.grow}>
-            <Text
-              style={[styles.display, { fontSize: z(28), color: colors.blanc }]}
-              numberOfLines={1}
-            >
-              {view.tournament.name}
-            </Text>
-            <Text style={[styles.kick, { fontSize: z(10), color: colors.blanc }]}>
-              {view.tournament.clubName.toUpperCase()}
-            </Text>
-          </View>
-          <Text style={[styles.kick, { fontSize: z(13), color: colors.blanc }]}>
-            {(channel?.name ?? '').toUpperCase()} · {nowText}
-          </Text>
-        </View>
+        <HeaderTV
+          color={ink}
+          scale={k}
+          tournament={view.tournament.name}
+          club={view.tournament.clubName}
+          info={`${channel?.name ?? ''} · ${nowText}`}
+          logo={
+            <ClubLogo name={view.tournament.clubName} image={tv?.logoUrl} inverse size={z(56)} />
+          }
+        />
       ) : null}
       <View style={styles.body}>
         {drawLive?.draw?.reveal ? (
@@ -470,15 +409,7 @@ export default function TvScreen() {
         )}
       </View>
       {pro && sponsors.length ? (
-        <View style={[styles.footer, { height: z(40), paddingHorizontal: z(20) }]}>
-          <Text style={[styles.kick, { fontSize: z(10), color: colors.blanc }]}>
-            PARTENAIRE DU TOURNOI
-          </Text>
-          <Text style={[styles.display, { fontSize: z(22), color: colors.blanc }]}>
-            {sponsor?.name}
-          </Text>
-          <Text style={[styles.kick, { fontSize: z(10), color: colors.blanc }]}>PADEL JA</Text>
-        </View>
+        <SponsorTV name={sponsor?.name ?? ''} text="Padel JA" scale={k} />
       ) : (
         <View style={[styles.footer, { height: z(56), paddingHorizontal: z(20) }]}>
           <Text style={[styles.kick, styles.grow, { fontSize: z(14), color: colors.blanc }]}>
@@ -505,18 +436,6 @@ const styles = StyleSheet.create({
   display: { fontFamily: fonts.display, textTransform: 'uppercase' },
   ink: { color: colors.encre, borderColor: colors.encre },
   kick: { fontFamily: fonts.monoBold, color: colors.grisTexte },
-  courtRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderBottomWidth: 1,
-    borderColor: 'rgba(255,255,255,0.7)',
-  },
-  nextRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderBottomWidth: 1.5,
-    borderColor: colors.encre,
-  },
   slot: { borderWidth: 1, borderColor: 'rgba(255,255,255,0.7)' },
   slotOn: { backgroundColor: colors.blanc },
   pools: { flexDirection: 'row', flexWrap: 'wrap' },
@@ -527,7 +446,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderColor: colors.encre,
   },
-  proBar: { flexDirection: 'row', alignItems: 'center' },
   footer: {
     flexDirection: 'row',
     alignItems: 'center',

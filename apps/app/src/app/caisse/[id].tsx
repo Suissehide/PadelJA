@@ -1,10 +1,10 @@
-import { Button, colors, fonts, rules } from '@padelja/design-system'
+import { Button, colors, fonts, PaymentRow, rules } from '@padelja/design-system'
 import { type CashSummary, PAYMENT_METHOD_LABELS } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
-import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { type Column, DeskButton, desk, TableHead, TableRow, Tag } from '@/components/Desk'
+import { type Column, DeskButton, desk, TableHead } from '@/components/Desk'
 import { Stat } from '@/components/LiveBoard'
 import { PageHeader, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
@@ -97,23 +97,22 @@ export default function CashScreen() {
               ]
               return (
                 <View key={p.registrationId}>
-                  <TableRow
-                    columns={CASH_COLUMNS}
+                  <Pressable
                     onPress={() => setOpen(open === p.registrationId ? null : p.registrationId)}
                   >
-                    <View>
-                      <Text style={desk.pair} numberOfLines={1}>
-                        {p.team}
-                      </Text>
-                      <Text style={desk.small}>{p.event}</Text>
-                    </View>
-                    <Text style={desk.score}>{euros(p.dueCents)}</Text>
-                    <Text style={desk.small}>{modes.join(' · ') || '—'}</Text>
-                    <Tag
-                      label={p.remainingCents > 0 ? `Reste ${euros(p.remainingCents)}` : 'Payé'}
-                      tone={p.remainingCents > 0 ? 'late' : 'piste'}
+                    <PaymentRow
+                      team={p.team}
+                      event={p.event}
+                      amount={euros(p.dueCents)}
+                      mode={modes.join(' · ') || '—'}
+                      state={p.remainingCents > 0 ? 'du' : 'paye'}
+                      action={
+                        p.remainingCents > 0 ? (
+                          <Text style={desk.small}>Reste {euros(p.remainingCents)}</Text>
+                        ) : null
+                      }
                     />
-                  </TableRow>
+                  </Pressable>
                   {open === p.registrationId
                     ? p.payments
                         .filter((x) => x.method !== 'ONLINE')
@@ -231,9 +230,9 @@ export default function CashScreen() {
 
 const CASH_COLUMNS: Column[] = [
   { label: 'Paire', flex: 1 },
-  { label: 'Montant', width: 150 },
-  { label: 'Mode', width: 180 },
-  { label: 'Statut', width: 170 },
+  { label: 'Montant', width: 120 },
+  { label: 'Mode', width: 140 },
+  { label: 'Statut', width: 220 },
 ]
 
 const styles = StyleSheet.create({

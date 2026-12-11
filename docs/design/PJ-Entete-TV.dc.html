@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><link href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet"></helmet>
+<div style="box-sizing:border-box;width:100%;height:92px;background:{{ couleur }};color:#fff;display:flex;justify-content:space-between;align-items:center;padding:0 32px;gap:24px">
+  <div style="display:flex;align-items:center;gap:16px;min-width:0">
+    <dc-import name="PJ-Logo-Club" sigle="{{ sigle }}" nom="{{ club }}" image="{{ logo }}" inverse="{{ true }}" taille="{{ 56 }}" hint-size="56px,56px"></dc-import>
+    <div style="display:flex;flex-direction:column;gap:6px;min-width:0"><span style="font:400 36px/1 'Anton',sans-serif;text-transform:uppercase;white-space:nowrap">{{ tournoi }}</span><span style="font:600 13px/1 'IBM Plex Mono',monospace;text-transform:uppercase">{{ club }}</span></div>
+  </div>
+  <span style="font:600 16px/1.3 'IBM Plex Mono',monospace;text-align:right;text-transform:uppercase;white-space:nowrap">{{ info }}</span>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;: {&quot;width&quot;: 1256, &quot;height&quot;: 92}, &quot;couleur&quot;: {&quot;editor&quot;: &quot;color&quot;, &quot;default&quot;: &quot;oklch(0.42 0.11 160)&quot;, &quot;options&quot;: [&quot;oklch(0.5 0.14 245)&quot;, &quot;oklch(0.42 0.11 160)&quot;, &quot;oklch(0.48 0.17 25)&quot;, &quot;#111111&quot;], &quot;tsType&quot;: &quot;string&quot;}, &quot;sigle&quot;: {&quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;PCL&quot;, &quot;tsType&quot;: &quot;string&quot;}, &quot;logo&quot;: {&quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;&quot;, &quot;tsType&quot;: &quot;string&quot;}, &quot;tournoi&quot;: {&quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;Open d&#x27;automne&quot;, &quot;tsType&quot;: &quot;string&quot;}, &quot;club&quot;: {&quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;Padel Club des Lucioles&quot;, &quot;tsType&quot;: &quot;string&quot;}, &quot;info&quot;: {&quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;Canal 2 · Pistes 3 et 4 · 15:42&quot;, &quot;tsType&quot;: &quot;string&quot;}}">
+class Component extends DCLogic {
+  renderVals() {
+    const p = this.props;
+    return { couleur: p.couleur ?? 'oklch(0.42 0.11 160)', sigle: p.sigle ?? 'PCL', logo: p.logo ?? '', tournoi: p.tournoi ?? "Open d'automne", club: p.club ?? 'Padel Club des Lucioles', info: p.info ?? 'Canal 2 · Pistes 3 et 4 · 15:42' };
+  }
+}
+</script>
+</body>
+</html>

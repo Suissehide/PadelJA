@@ -3,49 +3,55 @@ import { useTheme } from './theme'
 import { fonts, rules } from './tokens'
 
 type Props = {
+  title: string
+  /** Ex. « P100 M · 2 qualifiés ». */
+  info?: string
   teams: { id: string; label: string }[]
-  /** Score vu par la paire de la ligne, ex. « 6-4 6-3 ». */
+  /** Score vu par la paire de la ligne, ex. « 6-4 ». */
   result: (rowId: string, colId: string) => string | null
-  standings?: Record<string, { points: number; rank: number }>
 }
 
-/** Grille de poule : résultats croisés, points et rang. */
-export function PoolGrid({ teams, result, standings }: Props) {
+const won = (v: string) => {
+  const [a, b] = v.split(/[-\s]/).map(Number)
+  return (a ?? 0) > (b ?? 0)
+}
+
+/** Grille de poule PJ-Grille-Poule : résultats croisés, diagonale noire, victoires en bleu. */
+export function PoolGrid({ title, info, teams, result }: Props) {
   const c = useTheme()
-  const cell = [styles.cell, { borderColor: c.encre }]
   return (
-    <View style={[styles.grid, { borderColor: c.encre }]}>
-      <View style={styles.row}>
-        <Text style={[cell, styles.name, styles.head, { color: c.grisTexte }]}>PAIRE</Text>
-        {teams.map((t, i) => (
-          <Text key={t.id} style={[cell, styles.head, { color: c.grisTexte }]}>
-            {i + 1}
-          </Text>
-        ))}
-        {standings ? <Text style={[cell, styles.head, { color: c.grisTexte }]}>PTS</Text> : null}
+    <View style={[styles.grid, { borderColor: c.encre, backgroundColor: c.blanc }]}>
+      <View style={[styles.head, { borderColor: c.encre }]}>
+        <Text style={[styles.title, { color: c.encre }]}>{title}</Text>
+        {info ? <Text style={[styles.info, { color: c.grisTexte }]}>{info}</Text> : null}
       </View>
-      {teams.map((row, i) => (
-        <View key={row.id} style={styles.row}>
-          <Text style={[cell, styles.name, { color: c.encre }]} numberOfLines={1}>
-            {i + 1}. {row.label}
+      {teams.map((row) => (
+        <View key={row.id} style={[styles.row, { borderColor: c.encre }]}>
+          <Text style={[styles.name, { color: c.encre }]} numberOfLines={1}>
+            {row.label}
           </Text>
-          {teams.map((col) => (
-            <Text
-              key={col.id}
-              style={[
-                cell,
-                { color: c.encre },
-                row.id === col.id && { backgroundColor: c.grisFond },
-              ]}
-            >
-              {row.id === col.id ? '' : (result(row.id, col.id) ?? '')}
-            </Text>
-          ))}
-          {standings ? (
-            <Text style={[cell, styles.points, { color: c.encre }]}>
-              {standings[row.id]?.points ?? ''}
-            </Text>
-          ) : null}
+          {teams.map((col) => {
+            if (row.id === col.id)
+              return (
+                <View
+                  key={col.id}
+                  style={[styles.cell, { borderColor: c.encre, backgroundColor: c.encre }]}
+                />
+              )
+            const v = result(row.id, col.id) ?? ''
+            return (
+              <Text
+                key={col.id}
+                style={[
+                  styles.cell,
+                  styles.score,
+                  { borderColor: c.encre, color: v && won(v) ? c.pisteHover : c.grisTexte },
+                ]}
+              >
+                {v}
+              </Text>
+            )
+          })}
         </View>
       ))}
     </View>
@@ -53,19 +59,32 @@ export function PoolGrid({ teams, result, standings }: Props) {
 }
 
 const styles = StyleSheet.create({
-  grid: { borderTopWidth: rules.section },
-  row: { flexDirection: 'row' },
-  cell: {
-    flex: 1,
-    minHeight: 40,
-    paddingHorizontal: 4,
-    paddingVertical: 8,
-    borderBottomWidth: rules.ligne,
-    fontFamily: fonts.mono,
-    fontSize: 12,
-    textAlign: 'center',
+  grid: { borderWidth: rules.ligne },
+  head: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderBottomWidth: rules.section,
   },
-  name: { flex: 3, textAlign: 'left', fontFamily: fonts.monoMedium, textTransform: 'uppercase' },
-  head: { fontFamily: fonts.monoBold, fontSize: 11 },
-  points: { fontFamily: fonts.display, fontSize: 18 },
+  title: { fontFamily: fonts.display, fontSize: 26, textTransform: 'uppercase' },
+  info: { fontFamily: fonts.monoBold, fontSize: 11, textTransform: 'uppercase' },
+  row: { flexDirection: 'row', borderBottomWidth: rules.ligne },
+  name: {
+    flex: 1,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    fontFamily: fonts.display,
+    fontSize: 17,
+    textTransform: 'uppercase',
+  },
+  cell: { width: 56, borderLeftWidth: rules.ligne },
+  score: {
+    fontFamily: fonts.monoBold,
+    fontSize: 13,
+    textAlign: 'center',
+    textAlignVertical: 'center',
+    paddingTop: 12,
+  },
 })

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><link href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet"></helmet>
+<div style="box-sizing:border-box;width:100%;background:#fff;border:1.5px solid #111;color:#111">
+  <div style="padding:6px 10px;border-bottom:1.5px solid #111;font:600 11px/1 'IBM Plex Mono',monospace;color:#555;text-transform:uppercase">{{ info }}</div>
+  <sc-if value="{{ winA }}" hint-placeholder-val="{{ true }}"><div style="display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 10px 8px 6px;border-left:4px solid oklch(0.5 0.14 245)"><span style="font:600 11px/1 'IBM Plex Mono',monospace;color:#555">{{ ta }}</span><span style="font:400 18px/1.2 'Anton',sans-serif;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ a }}</span><span style="font:600 14px/1 'IBM Plex Mono',monospace">{{ sa }}</span></div></sc-if>
+  <sc-if value="{{ notA }}" hint-placeholder-val="{{ false }}"><div style="display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 10px 8px 10px;color:#555"><span style="font:600 11px/1 'IBM Plex Mono',monospace">{{ ta }}</span><span style="font:400 18px/1.2 'Anton',sans-serif;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ a }}</span><span style="font:600 14px/1 'IBM Plex Mono',monospace">{{ sa }}</span></div></sc-if>
+  <div style="height:1.5px;background:#111"></div>
+  <sc-if value="{{ winB }}" hint-placeholder-val="{{ false }}"><div style="display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 10px 8px 6px;border-left:4px solid oklch(0.5 0.14 245)"><span style="font:600 11px/1 'IBM Plex Mono',monospace;color:#555">{{ tb }}</span><span style="font:400 18px/1.2 'Anton',sans-serif;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ b }}</span><span style="font:600 14px/1 'IBM Plex Mono',monospace">{{ sb }}</span></div></sc-if>
+  <sc-if value="{{ notB }}" hint-placeholder-val="{{ true }}"><div style="display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 10px 8px 10px;color:#555"><span style="font:600 11px/1 'IBM Plex Mono',monospace">{{ tb }}</span><span style="font:400 18px/1.2 'Anton',sans-serif;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ b }}</span><span style="font:600 14px/1 'IBM Plex Mono',monospace">{{ sb }}</span></div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;: {&quot;width&quot;: 280, &quot;height&quot;: 96}, &quot;info&quot;: {&quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;Quart · P1 · 13:00&quot;, &quot;tsType&quot;: &quot;string&quot;}, &quot;ta&quot;: {&quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;1&quot;, &quot;tsType&quot;: &quot;string&quot;}, &quot;a&quot;: {&quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;Dupont / Martin&quot;, &quot;tsType&quot;: &quot;string&quot;}, &quot;sa&quot;: {&quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;6 6&quot;, &quot;tsType&quot;: &quot;string&quot;}, &quot;tb&quot;: {&quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;8&quot;, &quot;tsType&quot;: &quot;string&quot;}, &quot;b&quot;: {&quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;Picard / Roger&quot;, &quot;tsType&quot;: &quot;string&quot;}, &quot;sb&quot;: {&quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;3 4&quot;, &quot;tsType&quot;: &quot;string&quot;}, &quot;gagnant&quot;: {&quot;editor&quot;: &quot;enum&quot;, &quot;options&quot;: [&quot;a&quot;, &quot;b&quot;, &quot;aucun&quot;], &quot;default&quot;: &quot;a&quot;, &quot;tsType&quot;: &quot;&#x27;a&#x27;|&#x27;b&#x27;|&#x27;aucun&#x27;&quot;}}">
+class Component extends DCLogic {
+  renderVals() {
+    const p = this.props; const g = p.gagnant ?? 'a';
+    return { info: p.info ?? 'Quart · P1 · 13:00', ta: p.ta ?? '1', a: p.a ?? 'Dupont / Martin', sa: p.sa ?? '6 6', tb: p.tb ?? '8', b: p.b ?? 'Picard / Roger', sb: p.sb ?? '3 4', winA: g === 'a', notA: g !== 'a', winB: g === 'b', notB: g !== 'b' };
+  }
+}
+</script>
+</body>
+</html>

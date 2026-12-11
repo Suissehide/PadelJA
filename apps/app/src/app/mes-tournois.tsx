@@ -1,4 +1,4 @@
-import { Button, colors, fonts, rules } from '@padelja/design-system'
+import { Button, colors, fonts, rules, TournamentCard } from '@padelja/design-system'
 import type { MyTournaments } from '@padelja/shared'
 import { router } from 'expo-router'
 import { useEffect, useState } from 'react'
@@ -106,25 +106,15 @@ export default function MyTournamentsScreen() {
             )
           })()}
           {d?.tournaments.map((t) => (
-            <View key={`${t.code}${t.event}`} style={[styles.card, !t.upcoming && styles.past]}>
-              <View style={styles.cardTop}>
-                <View style={styles.dateBlock}>
-                  <Text style={styles.dateDay}>{new Date(t.startsOn).getDate()}</Text>
-                  <Text style={styles.dateMonth}>
-                    {new Date(t.startsOn)
-                      .toLocaleDateString('fr-FR', { month: 'short' })
-                      .toUpperCase()}
-                  </Text>
-                </View>
-                <View style={styles.cardText}>
-                  <Text style={styles.name}>{t.name}</Text>
-                  <Text style={styles.meta}>{t.club}</Text>
-                  <Text style={styles.label}>
-                    {t.event} · {t.pair} ·{' '}
-                    <Text style={styles.status}>{STATUS[t.status] ?? t.status}</Text>
-                  </Text>
-                </View>
-              </View>
+            <View key={`${t.code}${t.event}`} style={[styles.item, !t.upcoming && styles.past]}>
+              <TournamentCard
+                day={String(new Date(t.startsOn).getDate())}
+                month={new Date(t.startsOn).toLocaleDateString('fr-FR', { month: 'short' })}
+                title={t.name}
+                club={t.club}
+                events={`${t.event} · ${t.pair}`}
+                places={STATUS[t.status] ?? t.status}
+              />
               {t.matches.map((m, i) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: matchs dans l'ordre
                 <Text key={i} style={[styles.meta, m.won === true && styles.win]}>
@@ -179,27 +169,7 @@ const styles = StyleSheet.create({
     color: colors.encre,
   },
   inline: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  card: {
-    borderWidth: 1.5,
-    borderColor: colors.encre,
-    padding: 12,
-    gap: 6,
-    backgroundColor: colors.blanc,
-  },
-  cardTop: { flexDirection: 'row', gap: 12 },
-  cardText: { flex: 1, gap: 2 },
-  dateBlock: {
-    width: 64,
-    height: 64,
-    backgroundColor: colors.encre,
-    alignItems: 'center',
-    justifyContent: 'center',
-    margin: -12,
-    marginRight: 0,
-  },
-  dateDay: { fontFamily: fonts.display, fontSize: 30, lineHeight: 32, color: colors.blanc },
-  dateMonth: { fontFamily: fonts.monoBold, fontSize: 10, color: colors.blanc },
-  status: { color: colors.piste },
+  item: { gap: 8 },
   hero: { backgroundColor: colors.piste, padding: 16, gap: 4 },
   heroKicker: { fontFamily: fonts.monoBold, fontSize: 12, color: colors.blanc },
   heroTime: {

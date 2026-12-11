@@ -1,10 +1,18 @@
-import { Button, Choices, colors, fonts, rules } from '@padelja/design-system'
+import {
+  Button,
+  Choices,
+  colors,
+  fonts,
+  PoolGrid,
+  rules,
+  StandingRow,
+} from '@padelja/design-system'
 import type { PoolsView } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { type Column, DeskButton, desk, TableHead, TableRow } from '@/components/Desk'
+import { type Column, DeskButton, desk, TableHead } from '@/components/Desk'
 import { ScoreEntry } from '@/components/ScoreEntry'
 import { ShareButton } from '@/components/ShareButton'
 import {
@@ -137,25 +145,11 @@ export default function PoolsScreen() {
             />
           ) : null}
           {view && view.pools.length > 1 ? (
-            <View style={styles.letters}>
-              {view.pools.map((p) => {
-                const on = p.name === pool?.name
-                return (
-                  <Pressable
-                    key={p.name}
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected: on }}
-                    onPress={() => setPoolName(p.name)}
-                    style={({ hovered }) => [
-                      styles.letter,
-                      on ? styles.letterOn : hovered && styles.letterHover,
-                    ]}
-                  >
-                    <Text style={[styles.letterText, on && styles.letterTextOn]}>{p.name}</Text>
-                  </Pressable>
-                )
-              })}
-            </View>
+            <Choices
+              options={view.pools.map((p) => ({ value: p.name, label: p.name }))}
+              value={pool?.name ?? null}
+              onChange={setPoolName}
+            />
           ) : null}
         </PageHeader>
         <View style={desk.columns}>
@@ -164,40 +158,32 @@ export default function PoolsScreen() {
               <>
                 <TableHead columns={STANDINGS} />
                 {pool.standings.map((st, i) => {
-                  const live = i < 2 && st.played > 0
                   const t = reg.get(st.teamId) ?? ''
                   return (
-                    <TableRow
-                      key={st.teamId}
-                      columns={STANDINGS}
-                      live={live}
-                      onPress={() => pick(t)}
-                    >
-                      <Text style={[desk.bigPiste, styles.rankBig, live && desk.onLive]}>
-                        {st.rank}
-                      </Text>
-                      <Text
-                        style={[
-                          desk.pair,
-                          styles.pairBig,
-                          live && desk.onLive,
-                          picked === t && styles.pickedText,
-                        ]}
-                      >
-                        {name.get(st.teamId)}
-                        {st.drawn ? ' · tiré au sort' : ''}
-                      </Text>
-                      <Text style={[desk.score, live && desk.onLive]}>{st.won}</Text>
-                      <Text style={[desk.score, live && desk.onLive]}>{st.played - st.won}</Text>
-                      <Text style={[desk.data, live && desk.onLive]}>
-                        {st.setDiff > 0 ? `+${st.setDiff}` : st.setDiff}
-                      </Text>
-                      <Text style={[desk.data, live && desk.onLive]}>
-                        {st.gameDiff > 0 ? `+${st.gameDiff}` : st.gameDiff}
-                      </Text>
-                    </TableRow>
+                    <Pressable key={st.teamId} onPress={() => pick(t)} accessibilityRole="button">
+                      <StandingRow
+                        rank={st.rank}
+                        team={`${picked === t ? '↔ ' : ''}${name.get(st.teamId) ?? ''}${st.drawn ? ' · tiré au sort' : ''}`}
+                        won={st.won}
+                        lost={st.played - st.won}
+                        sets={st.setDiff > 0 ? `+${st.setDiff}` : String(st.setDiff)}
+                        games={st.gameDiff > 0 ? `+${st.gameDiff}` : String(st.gameDiff)}
+                        qualified={i < 2 && st.played > 0}
+                      />
+                    </Pressable>
                   )
                 })}
+                <View style={styles.gridWrap}>
+                  <PoolGrid
+                    title={`Poule ${pool.name}`}
+                    info="Résultats croisés"
+                    teams={pool.standings.map((st) => ({
+                      id: st.teamId,
+                      label: name.get(st.teamId) ?? '',
+                    }))}
+                    result={(r, c) => crossScore(pool, r, c)}
+                  />
+                </View>
                 <Text style={[desk.body, styles.note]}>
                   Départage : victoires, puis différence de sets, puis différence de jeux. Le
                   classement se met à jour à chaque score validé. Touche une paire puis une autre
@@ -379,13 +365,22 @@ export default function PoolsScreen() {
 }
 
 const STANDINGS: Column[] = [
-  { label: 'Rang', width: 72 },
+  { label: 'Rang', width: 80 },
   { label: 'Paire', flex: 1 },
-  { label: 'V', width: 56 },
-  { label: 'D', width: 56 },
-  { label: 'Sets', width: 80 },
-  { label: 'Jeux', width: 80 },
+  { label: 'V', width: 48 },
+  { label: 'D', width: 48 },
+  { label: 'Sets', width: 74 },
+  { label: 'Jeux', width: 84 },
 ]
+
+/** Score d'une rencontre de poule vu par la paire de la ligne (« 6-4 6-3 »), pour la grille croisée. */
+function crossScore(pool: Pool, row: string, col: string) {
+  const m = pool.matches.find(
+    (x) => (x.teamAId === row && x.teamBId === col) || (x.teamAId === col && x.teamBId === row),
+  )
+  if (!m?.score?.length) return null
+  return m.score.map((s) => (m.teamAId === row ? `${s.a}-${s.b}` : `${s.b}-${s.a}`)).join(' ')
+}
 
 const METHODS: Record<string, string> = {
   serpentine: 'serpentin',
@@ -395,22 +390,7 @@ const METHODS: Record<string, string> = {
 }
 
 const styles = StyleSheet.create({
-  letters: { flexDirection: 'row', gap: 4 },
-  letter: {
-    width: 52,
-    height: 52,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: colors.encre,
-  },
-  letterOn: { backgroundColor: colors.encre },
-  letterHover: { backgroundColor: colors.grisFond },
-  letterText: { fontFamily: fonts.display, fontSize: 26, color: colors.encre },
-  letterTextOn: { color: colors.blanc },
-  rankBig: { fontSize: 80, lineHeight: 84 },
-  pairBig: { fontSize: 36, lineHeight: 40 },
-  pickedText: { textDecorationLine: 'underline' },
+  gridWrap: { padding: 32 },
   note: { paddingHorizontal: 32, paddingVertical: 20 },
   deskControls: { padding: 32, gap: 12, borderTopWidth: 1.5, borderColor: colors.encre },
   side: { width: 420, borderLeftWidth: 1.5, borderColor: colors.encre },
