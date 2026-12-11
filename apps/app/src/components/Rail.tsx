@@ -65,8 +65,8 @@ export function Rail({
         )}
       </View>
       <ScrollView style={styles.nav} contentContainerStyle={styles.navContent}>
-        {groups.map((g) => (
-          <View key={g.label}>
+        {groups.map((g, i) => (
+          <View key={g.label} style={i > 0 && styles.groupSep}>
             <Text style={styles.group}>{g.label}</Text>
             {g.items.map((item) => (
               <HoverLink
@@ -171,6 +171,11 @@ const styles = StyleSheet.create({
   info: { fontFamily: fonts.monoMedium, fontSize: 12, lineHeight: 17, color: '#333333' },
   nav: { flex: 1, minHeight: 0 },
   navContent: { paddingVertical: 6 },
+  groupSep: {
+    marginTop: 6,
+    borderTopWidth: 1.5,
+    borderTopColor: 'rgba(255,255,255,0.35)',
+  },
   group: {
     paddingTop: 12,
     paddingBottom: 6,
