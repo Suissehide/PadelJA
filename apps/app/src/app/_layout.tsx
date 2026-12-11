@@ -11,6 +11,7 @@ import { Stack } from 'expo-router'
 import { useEffect } from 'react'
 import { ImpersonationBanner } from '@/components/ImpersonationBanner'
 import { OfflineBanner } from '@/components/OfflineBanner'
+import { WebShell } from '@/components/WebShell'
 import { api } from '@/lib/api'
 import { Sentry } from '@/lib/sentry'
 import { useHotUpdates } from '@/lib/updates'
@@ -41,9 +42,11 @@ function RootLayout() {
     <ThemeProvider mode="clair">
       <ImpersonationBanner />
       <OfflineBanner />
-      <Stack
-        screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.papier } }}
-      />
+      <WebShell>
+        <Stack
+          screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.papier } }}
+        />
+      </WebShell>
     </ThemeProvider>
   )
 }

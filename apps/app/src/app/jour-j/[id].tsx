@@ -1,9 +1,14 @@
 import { Button, colors, fonts, rules } from '@padelja/design-system'
 import { type Dashboard, dashboard } from '@padelja/scheduler'
+import type { pendingScoresSchema, ScheduleView } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import type { z } from 'zod'
+import { LiveBoard } from '@/components/LiveBoard'
+import { operationId } from '@/components/ScoreEntry'
+import { useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { useLive } from '@/lib/live'
 
@@ -16,18 +21,35 @@ export default function DayScreen() {
   const [d, setD] = useState<Dashboard | null>(null)
   const [limit, setLimit] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const desktop = useDesktop()
+  const [view, setView] = useState<ScheduleView | null>(null)
+  const [pending, setPending] = useState<z.infer<typeof pendingScoresSchema>>([])
+  const [present, setPresent] = useState<Set<string>>(new Set())
 
   const load = useCallback(async () => {
-    const res = await api.GET('/tournaments/{tournamentId}/schedule', {
-      params: { path: { tournamentId: id } },
-    })
+    const path = { params: { path: { tournamentId: id } } }
+    const [res, p, c] = await Promise.all([
+      api.GET('/tournaments/{tournamentId}/schedule', path),
+      desktop ? api.GET('/tournaments/{tournamentId}/score-proposals', path) : null,
+      desktop ? api.GET('/tournaments/{tournamentId}/convocations', path) : null,
+    ])
     if (!res.data) return setError(errorMessage(res.error))
+    setView(res.data)
+    setPending(p?.data ?? [])
+    const today = new Date().toDateString()
+    setPresent(
+      new Set(
+        (c?.data?.teams ?? [])
+          .filter((t) => t.checkedInAt && new Date(t.checkedInAt).toDateString() === today)
+          .map((t) => t.teamId),
+      ),
+    )
     const [h, m] = res.data.dayEndsAt.split(':').map(Number)
     const end = new Date()
     end.setHours(h ?? 23, m ?? 0, 0, 0)
     setLimit(res.data.dayEndsAt)
     setD(dashboard(res.data.matches, res.data.courts.length, new Date(), end))
-  }, [id])
+  }, [id, desktop])
   useEffect(() => {
     load()
     // Fin estimée : l'horloge avance même sans score
@@ -36,7 +58,33 @@ export default function DayScreen() {
   }, [load])
   useLive(id, 'ja', load)
 
+  /** Score saisi par les joueurs : validé tel quel par le JAP. */
+  async function accept(p: z.infer<typeof pendingScoresSchema>[number]) {
+    const res = await api.PUT('/tournaments/{tournamentId}/matches/{matchId}/score', {
+      params: { path: { tournamentId: id, matchId: p.matchId } },
+      body: {
+        at: new Date().toISOString(),
+        score: p.score,
+        version: p.version,
+        operationId: operationId(),
+      },
+    })
+    setError(res.data ? null : errorMessage(res.error))
+    load()
+  }
+
   const finished = !!d && d.total > 0 && d.done === d.total
+  if (desktop && d && view)
+    return (
+      <LiveBoard
+        tournamentId={id}
+        view={view}
+        d={d}
+        pending={pending}
+        present={present}
+        onAccept={accept}
+      />
+    )
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>

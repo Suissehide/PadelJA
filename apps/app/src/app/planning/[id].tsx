@@ -15,7 +15,17 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { CourtClosures } from '@/components/CourtClosures'
+import {
+  type Column,
+  CourtLabel,
+  DeskButton,
+  desk,
+  TableHead,
+  TableRow,
+  Tag,
+} from '@/components/Desk'
 import { ShareButton } from '@/components/ShareButton'
+import { PageHeader, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { useLive } from '@/lib/live'
 import { printHtml } from '@/lib/print'
@@ -25,6 +35,12 @@ type Placement = { courtId: string; start: number; locked: boolean }
 const STEP = 15
 const ROW = 22
 const EVENT_COLORS = ['#0068ad', '#ae3200', '#1a4d2e', '#6b3fa0', '#7a5c00', '#00606b']
+const COLUMNS: Column[] = [
+  { label: 'Heure', width: 136 },
+  { label: 'Piste', width: 120 },
+  { label: 'Paires', flex: 1 },
+  { label: 'Statut', width: 150 },
+]
 const DONE = new Set(['FINISHED', 'WALKOVER', 'NOT_PLAYED', 'IN_PROGRESS', 'CALLED'])
 
 const toMin = (hhmm: string) => {
@@ -46,6 +62,7 @@ export default function PlanningScreen() {
   const [dayIndex, setDayIndex] = useState(0)
   const [target, setTarget] = useState({ courtId: '', time: '' })
   const [error, setError] = useState<string | null>(null)
+  const desktop = useDesktop()
   const [saved, setSaved] = useState(false)
   /** Pistes fermées pendant la journée (pluie, panne d'éclairage). */
   const [closed, setClosed] = useState<{ courtId: string; from: number; to: number }[]>([])
@@ -347,6 +364,301 @@ export default function PlanningScreen() {
     )
   }
 
+  const tools = (
+    <>
+      <View style={styles.inline}>
+        <View style={styles.grow}>
+          <Button label="Calculer le planning" onPress={compute} />
+        </View>
+        <View style={styles.grow}>
+          <Button
+            label={saved ? 'Enregistré' : 'Enregistrer'}
+            variant="bleu"
+            onPress={() => save()}
+          />
+        </View>
+      </View>
+      <View style={styles.panel}>
+        <Text style={styles.label}>En direct</Text>
+        <ShareButton tournamentId={id} kind="schedule" label="Partager l’ordre de jeu" />
+        {view.durations
+          .filter((d) => d.realMin !== null)
+          .map((d) => (
+            <Text key={d.format} style={styles.durations}>
+              {d.format} : {d.realMin} min réelles en moyenne ({d.samples} match
+              {d.samples > 1 ? 's' : ''}) pour {d.defaultMin} prévues
+              {d.applied ? ' · utilisée pour la suite du planning' : ''}
+            </Text>
+          ))}
+        <Button
+          label="Durées réelles et heures des matchs"
+          variant="discret"
+          onPress={() => router.push({ pathname: '/durees/[id]', params: { id } })}
+        />
+        <Button
+          label="Balles : boîtes ouvertes et coût"
+          variant="discret"
+          onPress={() => router.push({ pathname: '/balles/[id]', params: { id } })}
+        />
+        <Button
+          label="Photos des matchs"
+          variant="discret"
+          onPress={() => router.push({ pathname: '/photos/[id]', params: { id } })}
+        />
+        <Button
+          label="Replanifier depuis maintenant"
+          variant="contour"
+          onPress={() => previewReplan('Retard')}
+        />
+        <Choices
+          options={view.courts.map((c) => ({ value: c.id, label: c.name }))}
+          value={closure.courtId || null}
+          onChange={(courtId) => setClosure({ ...closure, courtId })}
+        />
+        <View style={styles.inline}>
+          <View style={styles.grow}>
+            <Field
+              label="Fermer la piste (min)"
+              keyboardType="number-pad"
+              value={closure.minutes}
+              onChangeText={(minutes) => setClosure({ ...closure, minutes })}
+            />
+          </View>
+          <View style={styles.grow}>
+            <Button label="Fermer et replanifier" variant="contour" onPress={closeCourt} />
+          </View>
+        </View>
+        {preview ? (
+          <View style={styles.preview}>
+            <Text style={styles.label}>
+              {preview.reason} : {preview.moves.length} match{preview.moves.length > 1 ? 's' : ''}{' '}
+              déplacé
+              {preview.moves.length > 1 ? 's' : ''}, {preview.teams.length} paire
+              {preview.teams.length > 1 ? 's' : ''} à re-convoquer
+            </Text>
+            {preview.moves.map((mv) => {
+              const m = byMatch.get(mv.matchId)
+              const court = (cid?: string) => view.courts.find((c) => c.id === cid)?.name ?? '—'
+              return (
+                <Text key={mv.matchId} style={styles.meta}>
+                  {m?.eventLabel} · {m?.label} :{' '}
+                  {mv.from ? `${clock(mv.from.start % 1440)} ${court(mv.from.courtId)}` : '—'} →{' '}
+                  {mv.to ? `${clock(mv.to.start % 1440)} ${court(mv.to.courtId)}` : 'sans créneau'}
+                </Text>
+              )
+            })}
+            {preview.violations.length ? (
+              <Text style={styles.error}>
+                {preview.violations.length} match(s) sans créneau après recalcul
+              </Text>
+            ) : null}
+            <View style={styles.inline}>
+              <View style={styles.grow}>
+                <Button label="Valider, enregistrer et re-convoquer" onPress={applyPreview} />
+              </View>
+              <View style={styles.grow}>
+                <Button label="Annuler" variant="contour" onPress={() => setPreview(null)} />
+              </View>
+            </View>
+          </View>
+        ) : null}
+      </View>
+      <CourtClosures tournamentId={id} view={view} days={dates} onSaved={(v) => setView(v)} />
+      <Button
+        label="Programmation horaire du jour (PDF)"
+        variant="contour"
+        onPress={() => printHtml(timetableHtml(view, plan, dayIndex, dates[dayIndex] ?? ''))}
+      />
+      {input.days.length > 1 ? (
+        <Choices
+          options={input.days.map((_, i) => ({ value: String(i), label: `Jour ${i + 1}` }))}
+          value={String(dayIndex)}
+          onChange={(v) => setDayIndex(Number(v))}
+        />
+      ) : null}
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {alerts.length ? (
+        <Text style={styles.error}>
+          {alerts.length} alerte{alerts.length > 1 ? 's' : ''} :{' '}
+          {[...new Set(alerts.map((a) => a.message))].slice(0, 3).join(' · ')}
+        </Text>
+      ) : null}
+
+      {sel ? (
+        <View style={styles.panel}>
+          <Text style={styles.label}>
+            {sel.eventLabel} · {sel.label} : {sel.teamA ?? '?'} × {sel.teamB ?? '?'}
+          </Text>
+          {(() => {
+            const at = plan.get(sel.id)?.start
+            const d = new Date(`${view.startsOn}T12:00:00Z`)
+            d.setUTCDate(d.getUTCDate() + (at === undefined ? dayIndex : Math.floor(at / 1440)))
+            const date = d.toISOString().slice(0, 10)
+            const av = view.availability ?? {}
+            const common = commonSlots(
+              (sel.teamAId && av[sel.teamAId]) || null,
+              (sel.teamBId && av[sel.teamBId]) || null,
+              date,
+            )
+            return common ? (
+              <Text style={styles.label}>
+                Créneaux communs le {date} : {common.length ? common.join(', ') : 'aucun'}
+              </Text>
+            ) : null
+          })()}
+          {(alertsBy.get(sel.id) ?? []).map((a) => (
+            <Text key={a} style={styles.error}>
+              {a}
+            </Text>
+          ))}
+          <Choices
+            options={view.courts.map((c) => ({ value: c.id, label: c.name }))}
+            value={target.courtId || plan.get(sel.id)?.courtId || null}
+            onChange={(courtId) => setTarget({ ...target, courtId })}
+          />
+          <View style={styles.inline}>
+            <View style={styles.grow}>
+              <Field
+                label="Heure"
+                placeholder="14:30"
+                value={target.time}
+                onChangeText={(time) => setTarget({ ...target, time })}
+              />
+            </View>
+            <View style={styles.grow}>
+              <Button
+                label="Déplacer"
+                variant="contour"
+                onPress={() => {
+                  const courtId = target.courtId || plan.get(sel.id)?.courtId
+                  if (courtId && /^\d{1,2}:\d{2}$/.test(target.time))
+                    moveTo(courtId, day.from - (day.from % 1440) + toMin(target.time))
+                }}
+              />
+            </View>
+          </View>
+          {plan.has(sel.id) ? (
+            <Button
+              label={plan.get(sel.id)?.locked ? 'Déverrouiller' : 'Verrouiller ce créneau'}
+              variant="discret"
+              onPress={() => toggleLock(sel.id)}
+            />
+          ) : null}
+          {wide ? (
+            <Text style={styles.meta}>Ou touche une case de la grille pour l’y déplacer.</Text>
+          ) : null}
+        </View>
+      ) : null}
+
+      {wide ? (
+        <ScrollView horizontal>
+          <View style={styles.grid}>
+            <View style={styles.hours}>
+              <Text style={styles.courtName}> </Text>
+              {rows.map((t) => (
+                <Text key={t} style={styles.hour}>
+                  {t % 60 === 0 ? clock(t % 1440) : ''}
+                </Text>
+              ))}
+            </View>
+            {view.courts.map((c) => (
+              <View key={c.id} style={styles.column}>
+                <Text style={styles.courtName}>
+                  {c.name}
+                  {c.central ? ' ★' : ''}
+                </Text>
+                <View>
+                  {rows.map((t) => (
+                    <Pressable
+                      key={t}
+                      accessibilityLabel={`${c.name} ${clock(t % 1440)}`}
+                      onPress={() => moveTo(c.id, t)}
+                      style={[styles.cell, t % 60 === 0 && styles.cellHour]}
+                    />
+                  ))}
+                  {dayMatches.filter(([, p]) => p.courtId === c.id).map(([mid]) => block(mid))}
+                </View>
+              </View>
+            ))}
+          </View>
+        </ScrollView>
+      ) : (
+        dayMatches.map(([mid]) => (
+          <View key={mid} style={styles.listRow}>
+            <Text style={styles.courtName}>
+              {view.courts.find((c) => c.id === plan.get(mid)?.courtId)?.name}
+            </Text>
+            <View style={styles.grow}>{block(mid)}</View>
+          </View>
+        ))
+      )}
+      {view.matches.some((m) => !plan.has(m.id) && !DONE.has(m.status)) ? (
+        <Text style={styles.meta}>
+          {view.matches.filter((m) => !plan.has(m.id) && !DONE.has(m.status)).length} match(s) sans
+          créneau.
+        </Text>
+      ) : null}
+    </>
+  )
+
+  const status = (m: ScheduleView['matches'][number], start: number) => {
+    if (m.status === 'IN_PROGRESS') return <Tag label="En jeu" tone="live" />
+    if (m.status === 'CALLED') return <Tag label="Appelé" tone="called" />
+    if (m.status === 'FINISHED' || m.status === 'WALKOVER' || m.status === 'NOT_PLAYED')
+      return <Tag label={m.status === 'FINISHED' ? 'Terminé' : 'Forfait'} tone="done" />
+    const late = m.scheduledAt && Date.parse(m.scheduledAt) < Date.now()
+    const sameDay = new Date().toDateString() === new Date(view.startsOn).toDateString()
+    return late && sameDay ? (
+      <Tag label="En retard" tone="late" />
+    ) : (
+      <Tag label={clock(start % 1440)} tone="ok" />
+    )
+  }
+
+  if (desktop)
+    return (
+      <ScrollView style={styles.page}>
+        <PageHeader
+          kicker={`${view.courts.length} pistes · fin estimée ${end([...plan.keys()])}${
+            answers.waiting ? ` · ${answers.waiting} convocations sans réponse` : ''
+          }`}
+          title="Planning"
+        >
+          <DeskButton
+            label="Appeler le suivant →"
+            tone="piste"
+            onPress={() => router.push({ pathname: '/terrains/[id]', params: { id } })}
+          />
+        </PageHeader>
+        <TableHead columns={COLUMNS} />
+        {dayMatches.map(([mid, p]) => {
+          const m = byMatch.get(mid)
+          if (!m) return null
+          const live = m.status === 'IN_PROGRESS'
+          const court = view.courts.find((c) => c.id === p.courtId)?.name ?? '—'
+          return (
+            <TableRow key={mid} columns={COLUMNS} live={live} onPress={() => setSelected(mid)}>
+              <Text style={[desk.big, live && desk.onLive]}>{clock(p.start % 1440)}</Text>
+              <CourtLabel name={court} live={live} />
+              <View>
+                <Text style={[desk.pair, live && desk.onLive]} numberOfLines={1}>
+                  {m.teamA ?? 'À définir'} × {m.teamB ?? 'À définir'}
+                </Text>
+                <Text style={[desk.small, live && desk.onLive]}>
+                  {m.eventLabel} · {m.label}
+                </Text>
+              </View>
+              {status(m, p.start)}
+            </TableRow>
+          )
+        })}
+        <View style={styles.deskTools}>
+          <Text style={desk.h2}>Modifier le planning</Text>
+          {tools}
+        </View>
+      </ScrollView>
+    )
+
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
@@ -374,240 +686,7 @@ export default function PlanningScreen() {
             </Text>
           ) : null}
         </View>
-        <View style={styles.inline}>
-          <View style={styles.grow}>
-            <Button label="Calculer le planning" onPress={compute} />
-          </View>
-          <View style={styles.grow}>
-            <Button
-              label={saved ? 'Enregistré' : 'Enregistrer'}
-              variant="bleu"
-              onPress={() => save()}
-            />
-          </View>
-        </View>
-        <View style={styles.panel}>
-          <Text style={styles.label}>En direct</Text>
-          <ShareButton tournamentId={id} kind="schedule" label="Partager l’ordre de jeu" />
-          {view.durations
-            .filter((d) => d.realMin !== null)
-            .map((d) => (
-              <Text key={d.format} style={styles.durations}>
-                {d.format} : {d.realMin} min réelles en moyenne ({d.samples} match
-                {d.samples > 1 ? 's' : ''}) pour {d.defaultMin} prévues
-                {d.applied ? ' · utilisée pour la suite du planning' : ''}
-              </Text>
-            ))}
-          <Button
-            label="Durées réelles et heures des matchs"
-            variant="discret"
-            onPress={() => router.push({ pathname: '/durees/[id]', params: { id } })}
-          />
-          <Button
-            label="Balles : boîtes ouvertes et coût"
-            variant="discret"
-            onPress={() => router.push({ pathname: '/balles/[id]', params: { id } })}
-          />
-          <Button
-            label="Photos des matchs"
-            variant="discret"
-            onPress={() => router.push({ pathname: '/photos/[id]', params: { id } })}
-          />
-          <Button
-            label="Replanifier depuis maintenant"
-            variant="contour"
-            onPress={() => previewReplan('Retard')}
-          />
-          <Choices
-            options={view.courts.map((c) => ({ value: c.id, label: c.name }))}
-            value={closure.courtId || null}
-            onChange={(courtId) => setClosure({ ...closure, courtId })}
-          />
-          <View style={styles.inline}>
-            <View style={styles.grow}>
-              <Field
-                label="Fermer la piste (min)"
-                keyboardType="number-pad"
-                value={closure.minutes}
-                onChangeText={(minutes) => setClosure({ ...closure, minutes })}
-              />
-            </View>
-            <View style={styles.grow}>
-              <Button label="Fermer et replanifier" variant="contour" onPress={closeCourt} />
-            </View>
-          </View>
-          {preview ? (
-            <View style={styles.preview}>
-              <Text style={styles.label}>
-                {preview.reason} : {preview.moves.length} match{preview.moves.length > 1 ? 's' : ''}{' '}
-                déplacé
-                {preview.moves.length > 1 ? 's' : ''}, {preview.teams.length} paire
-                {preview.teams.length > 1 ? 's' : ''} à re-convoquer
-              </Text>
-              {preview.moves.map((mv) => {
-                const m = byMatch.get(mv.matchId)
-                const court = (cid?: string) => view.courts.find((c) => c.id === cid)?.name ?? '—'
-                return (
-                  <Text key={mv.matchId} style={styles.meta}>
-                    {m?.eventLabel} · {m?.label} :{' '}
-                    {mv.from ? `${clock(mv.from.start % 1440)} ${court(mv.from.courtId)}` : '—'} →{' '}
-                    {mv.to
-                      ? `${clock(mv.to.start % 1440)} ${court(mv.to.courtId)}`
-                      : 'sans créneau'}
-                  </Text>
-                )
-              })}
-              {preview.violations.length ? (
-                <Text style={styles.error}>
-                  {preview.violations.length} match(s) sans créneau après recalcul
-                </Text>
-              ) : null}
-              <View style={styles.inline}>
-                <View style={styles.grow}>
-                  <Button label="Valider, enregistrer et re-convoquer" onPress={applyPreview} />
-                </View>
-                <View style={styles.grow}>
-                  <Button label="Annuler" variant="contour" onPress={() => setPreview(null)} />
-                </View>
-              </View>
-            </View>
-          ) : null}
-        </View>
-        <CourtClosures tournamentId={id} view={view} days={dates} onSaved={(v) => setView(v)} />
-        <Button
-          label="Programmation horaire du jour (PDF)"
-          variant="contour"
-          onPress={() => printHtml(timetableHtml(view, plan, dayIndex, dates[dayIndex] ?? ''))}
-        />
-        {input.days.length > 1 ? (
-          <Choices
-            options={input.days.map((_, i) => ({ value: String(i), label: `Jour ${i + 1}` }))}
-            value={String(dayIndex)}
-            onChange={(v) => setDayIndex(Number(v))}
-          />
-        ) : null}
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-        {alerts.length ? (
-          <Text style={styles.error}>
-            {alerts.length} alerte{alerts.length > 1 ? 's' : ''} :{' '}
-            {[...new Set(alerts.map((a) => a.message))].slice(0, 3).join(' · ')}
-          </Text>
-        ) : null}
-
-        {sel ? (
-          <View style={styles.panel}>
-            <Text style={styles.label}>
-              {sel.eventLabel} · {sel.label} : {sel.teamA ?? '?'} × {sel.teamB ?? '?'}
-            </Text>
-            {(() => {
-              const at = plan.get(sel.id)?.start
-              const d = new Date(`${view.startsOn}T12:00:00Z`)
-              d.setUTCDate(d.getUTCDate() + (at === undefined ? dayIndex : Math.floor(at / 1440)))
-              const date = d.toISOString().slice(0, 10)
-              const av = view.availability ?? {}
-              const common = commonSlots(
-                (sel.teamAId && av[sel.teamAId]) || null,
-                (sel.teamBId && av[sel.teamBId]) || null,
-                date,
-              )
-              return common ? (
-                <Text style={styles.label}>
-                  Créneaux communs le {date} : {common.length ? common.join(', ') : 'aucun'}
-                </Text>
-              ) : null
-            })()}
-            {(alertsBy.get(sel.id) ?? []).map((a) => (
-              <Text key={a} style={styles.error}>
-                {a}
-              </Text>
-            ))}
-            <Choices
-              options={view.courts.map((c) => ({ value: c.id, label: c.name }))}
-              value={target.courtId || plan.get(sel.id)?.courtId || null}
-              onChange={(courtId) => setTarget({ ...target, courtId })}
-            />
-            <View style={styles.inline}>
-              <View style={styles.grow}>
-                <Field
-                  label="Heure"
-                  placeholder="14:30"
-                  value={target.time}
-                  onChangeText={(time) => setTarget({ ...target, time })}
-                />
-              </View>
-              <View style={styles.grow}>
-                <Button
-                  label="Déplacer"
-                  variant="contour"
-                  onPress={() => {
-                    const courtId = target.courtId || plan.get(sel.id)?.courtId
-                    if (courtId && /^\d{1,2}:\d{2}$/.test(target.time))
-                      moveTo(courtId, day.from - (day.from % 1440) + toMin(target.time))
-                  }}
-                />
-              </View>
-            </View>
-            {plan.has(sel.id) ? (
-              <Button
-                label={plan.get(sel.id)?.locked ? 'Déverrouiller' : 'Verrouiller ce créneau'}
-                variant="discret"
-                onPress={() => toggleLock(sel.id)}
-              />
-            ) : null}
-            {wide ? (
-              <Text style={styles.meta}>Ou touche une case de la grille pour l’y déplacer.</Text>
-            ) : null}
-          </View>
-        ) : null}
-
-        {wide ? (
-          <ScrollView horizontal>
-            <View style={styles.grid}>
-              <View style={styles.hours}>
-                <Text style={styles.courtName}> </Text>
-                {rows.map((t) => (
-                  <Text key={t} style={styles.hour}>
-                    {t % 60 === 0 ? clock(t % 1440) : ''}
-                  </Text>
-                ))}
-              </View>
-              {view.courts.map((c) => (
-                <View key={c.id} style={styles.column}>
-                  <Text style={styles.courtName}>
-                    {c.name}
-                    {c.central ? ' ★' : ''}
-                  </Text>
-                  <View>
-                    {rows.map((t) => (
-                      <Pressable
-                        key={t}
-                        accessibilityLabel={`${c.name} ${clock(t % 1440)}`}
-                        onPress={() => moveTo(c.id, t)}
-                        style={[styles.cell, t % 60 === 0 && styles.cellHour]}
-                      />
-                    ))}
-                    {dayMatches.filter(([, p]) => p.courtId === c.id).map(([mid]) => block(mid))}
-                  </View>
-                </View>
-              ))}
-            </View>
-          </ScrollView>
-        ) : (
-          dayMatches.map(([mid]) => (
-            <View key={mid} style={styles.listRow}>
-              <Text style={styles.courtName}>
-                {view.courts.find((c) => c.id === plan.get(mid)?.courtId)?.name}
-              </Text>
-              <View style={styles.grow}>{block(mid)}</View>
-            </View>
-          ))
-        )}
-        {view.matches.some((m) => !plan.has(m.id) && !DONE.has(m.status)) ? (
-          <Text style={styles.meta}>
-            {view.matches.filter((m) => !plan.has(m.id) && !DONE.has(m.status)).length} match(s)
-            sans créneau.
-          </Text>
-        ) : null}
+        {tools}
       </ScrollView>
     </SafeAreaView>
   )
@@ -617,6 +696,7 @@ const styles = StyleSheet.create({
   durations: { fontFamily: fonts.mono, fontSize: 13, color: colors.grisTexte },
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, width: '100%' },
+  deskTools: { padding: 32, gap: 12 },
   header: {
     borderBottomWidth: rules.section,
     borderColor: colors.encre,
