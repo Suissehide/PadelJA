@@ -310,6 +310,10 @@ export const clubPlayerSchema = z.object({
   licence: z.string(),
   lastName: z.string(),
   firstName: z.string(),
+  sex: z.enum(['M', 'F']),
   birthYear: z.number().int().nullable(),
   ranking: z.number().int().nullable(),
+  email: z.string().nullable(),
+  phone: z.string().nullable(),
 })
+export type ClubPlayer = z.infer<typeof clubPlayerSchema>

@@ -7,6 +7,7 @@ import {
   fonts,
   Header,
   Kicker,
+  Label,
   ListRow,
   Meta,
   rules,
@@ -16,6 +17,7 @@ import {
 import { womanInMenRanking } from '@padelja/fft-rules'
 import type {
   AvailabilitySlots,
+  ClubPlayer,
   EventRegistrations,
   ManualStatus,
   RegistrationDetail,
@@ -113,19 +115,84 @@ const toInput = (p: PlayerForm) => ({
   phone: p.phone.trim() || null,
 })
 
+/** Joueurs du carnet du club dont le nom, le prénom ou la licence contient la recherche. */
+function searchBook(book: ClubPlayer[], query: string) {
+  const q = query
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+  if (q.length < 2) return []
+  const norm = (x: string) =>
+    x
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+  return book
+    .filter((p) =>
+      q.split(/\s+/).every((w) => norm(`${p.lastName} ${p.firstName} ${p.licence}`).includes(w)),
+    )
+    .slice(0, 5)
+}
+
 function PlayerFields({
   title,
   value,
   onChange,
+  book,
 }: {
   title: string
   value: PlayerForm
   onChange: (p: PlayerForm) => void
+  book: ClubPlayer[]
 }) {
   const set = (k: keyof PlayerForm) => (v: string) => onChange({ ...value, [k]: v })
+  const [query, setQuery] = useState('')
+  const found = searchBook(book, query)
   return (
     <View style={styles.playerForm}>
       <Meta>{title}</Meta>
+      {book.length ? (
+        <>
+          <Field
+            label="Carnet du club (nom ou licence)"
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Ex. Mercier ou 1234567"
+            autoCorrect={false}
+          />
+          {found.map((p) => (
+            <Pressable
+              key={p.licence}
+              accessibilityRole="button"
+              onPress={() => {
+                onChange({
+                  licence: p.licence,
+                  lastName: p.lastName,
+                  firstName: p.firstName,
+                  ranking: p.ranking ? String(p.ranking) : '',
+                  email: p.email ?? '',
+                  phone: p.phone ?? '',
+                  sex: p.sex,
+                })
+                setQuery('')
+              }}
+              style={styles.bookRow}
+            >
+              <Label style={styles.grow}>
+                {p.lastName.toUpperCase()} {p.firstName}
+              </Label>
+              <Meta>
+                {p.licence}
+                {p.ranking ? ` · ${p.ranking}e` : ' · NC'}
+              </Meta>
+            </Pressable>
+          ))}
+          {query.trim().length >= 2 && !found.length ? (
+            <Meta>Personne dans le carnet : saisis le joueur ci-dessous.</Meta>
+          ) : null}
+        </>
+      ) : null}
       <View style={styles.inline}>
         <View style={styles.grow}>
           <Field
@@ -192,6 +259,7 @@ export default function EventScreen() {
   const [edit, setEdit] = useState<PlayerForm[]>([])
   const [status, setStatus] = useState<ManualStatus>('CONFIRMED')
   const [pair, setPair] = useState<PlayerForm[]>([empty('M'), empty('M')])
+  const [book, setBook] = useState<ClubPlayer[]>([])
   const [error, setError] = useState<string | null>(null)
   const [nc, setNc] = useState({ men: '', women: '' })
   const [swap, setSwap] = useState({ with: '', reason: '' })
@@ -220,6 +288,14 @@ export default function EventScreen() {
   useEffect(() => {
     load()
   }, [load])
+  // Carnet du club : joueurs déjà inscrits dans ses tournois, pour remplir une paire en deux clics
+  const clubId = tournament?.clubId
+  useEffect(() => {
+    if (clubId)
+      api
+        .GET('/clubs/{clubId}/players', { params: { path: { clubId } } })
+        .then(({ data }) => setBook(data ?? []))
+  }, [clubId])
 
   useEffect(() => {
     if (!event) return
@@ -489,6 +565,7 @@ export default function EventScreen() {
         <View key={`${r.id}-${i === 0 ? 'a' : 'b'}`}>
           <PlayerFields
             title={`JOUEUR ${i + 1} (une autre licence = changement de partenaire)`}
+            book={book}
             value={p}
             onChange={(v) => setEdit(edit.map((x, j) => (j === i ? v : x)))}
           />
@@ -735,6 +812,7 @@ export default function EventScreen() {
         <PlayerFields
           key={i === 0 ? 'a' : 'b'}
           title={`JOUEUR ${i + 1}`}
+          book={book}
           value={p}
           onChange={(v) => setPair(pair.map((x, j) => (j === i ? v : x)))}
         />
@@ -922,6 +1000,16 @@ const PAIR_COLUMNS: Column[] = [
 ]
 
 const styles = StyleSheet.create({
+  bookRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 44,
+    paddingHorizontal: 12,
+    borderWidth: 1.5,
+    borderColor: colors.encre,
+    backgroundColor: colors.blanc,
+  },
   deskPanel: {
     paddingHorizontal: 32,
     paddingVertical: 16,

@@ -15695,6 +15695,13 @@
                       "firstName": {
                         "type": "string"
                       },
+                      "sex": {
+                        "type": "string",
+                        "enum": [
+                          "M",
+                          "F"
+                        ]
+                      },
                       "birthYear": {
                         "nullable": true,
                         "type": "integer",
@@ -15706,14 +15713,25 @@
                         "type": "integer",
                         "minimum": -9007199254740991,
                         "maximum": 9007199254740991
+                      },
+                      "email": {
+                        "nullable": true,
+                        "type": "string"
+                      },
+                      "phone": {
+                        "nullable": true,
+                        "type": "string"
                       }
                     },
                     "required": [
                       "licence",
                       "lastName",
                       "firstName",
+                      "sex",
                       "birthYear",
-                      "ranking"
+                      "ranking",
+                      "email",
+                      "phone"
                     ]
                   }
                 }

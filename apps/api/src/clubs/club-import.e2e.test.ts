@@ -39,13 +39,11 @@ describe.skipIf(!hasDatabase)('Import générique du club (base du seed)', () =>
         dpaAcceptedAt: new Date(),
         memberships: { create: { userId: 'jap-demo', role: 'JAP' } },
         players: {
-          create: {
-            licence: '7500001',
-            firstName: 'Léa',
-            lastName: 'MARTIN',
-            sex: 'F',
-            birthYear: 1995,
-          },
+          create: [
+            { licence: '7500001', firstName: 'Léa', lastName: 'MARTIN', sex: 'F', birthYear: 1995 },
+            // Anonymisé par la purge RGPD : absent du carnet
+            { licence: 'anon-x', firstName: 'Joueur', lastName: 'anonymisé', sex: 'M' },
+          ],
         },
       },
     })
@@ -69,7 +67,16 @@ describe.skipIf(!hasDatabase)('Import générique du club (base du seed)', () =>
     expect((await call('GET', `/clubs/${CLUB}/import-templates`)).body).toEqual([template])
     expect((await call('PUT', `/clubs/${CLUB}/import-templates`, [{ id: 'x' }])).status).toBe(400)
     expect((await call('GET', `/clubs/${CLUB}/players`)).body).toEqual([
-      { licence: '7500001', lastName: 'MARTIN', firstName: 'Léa', birthYear: 1995, ranking: null },
+      {
+        licence: '7500001',
+        lastName: 'MARTIN',
+        firstName: 'Léa',
+        sex: 'F',
+        birthYear: 1995,
+        ranking: null,
+        email: null,
+        phone: null,
+      },
     ])
     expect((await call('GET', '/clubs/club-demo/players')).status).toBe(200) // jap-demo est membre de club-demo
   })

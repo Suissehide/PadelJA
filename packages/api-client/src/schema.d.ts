@@ -7133,8 +7133,12 @@ export interface operations {
                         licence: string;
                         lastName: string;
                         firstName: string;
+                        /** @enum {string} */
+                        sex: "M" | "F";
                         birthYear: number | null;
                         ranking: number | null;
+                        email: string | null;
+                        phone: string | null;
                     }[];
                 };
             };

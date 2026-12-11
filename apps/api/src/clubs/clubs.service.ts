@@ -171,8 +171,18 @@ export class ClubsService {
 
   players(clubId: string) {
     return this.prisma.player.findMany({
-      where: { clubId },
-      select: { licence: true, lastName: true, firstName: true, birthYear: true, ranking: true },
+      // Les joueurs anonymisés par la purge RGPD (licence « anon-… ») sortent du carnet
+      where: { clubId, NOT: { licence: { startsWith: 'anon-' } } },
+      select: {
+        licence: true,
+        lastName: true,
+        firstName: true,
+        sex: true,
+        birthYear: true,
+        ranking: true,
+        email: true,
+        phone: true,
+      },
       orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
     })
   }
