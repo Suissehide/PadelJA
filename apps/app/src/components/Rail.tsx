@@ -133,7 +133,7 @@ export const railText = StyleSheet.create({
 })
 
 const styles = StyleSheet.create({
-  rail: { width: 240, backgroundColor: colors.piste },
+  rail: { width: 240, height: '100%', backgroundColor: colors.piste },
   head: { height: 166, borderBottomWidth: 4, borderBottomColor: colors.encre },
   backWrap: { padding: 12 },
   back: {
@@ -169,7 +169,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   info: { fontFamily: fonts.monoMedium, fontSize: 12, lineHeight: 17, color: '#333333' },
-  nav: { flex: 1 },
+  nav: { flex: 1, minHeight: 0 },
   navContent: { paddingVertical: 6 },
   group: {
     paddingTop: 12,

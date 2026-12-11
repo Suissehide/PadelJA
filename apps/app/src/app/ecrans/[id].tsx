@@ -17,6 +17,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { SponsorAudience } from '@/components/SponsorAudience'
+import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 
 type View_ = (typeof TV_VIEWS)[number]
@@ -26,6 +27,7 @@ type Sponsor = TvConfig['sponsors'][number]
 /** Écrans TV du club (PJA-71, Club Pro) : jusqu'à 8 canaux, chacun avec ses vues, et les sponsors en rotation. */
 export default function ScreensScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
+  const desktop = useDesktop()
   const [pro, setPro] = useState<boolean | null>(null)
   const [channels, setChannels] = useState<Channel[]>([])
   const [sponsors, setSponsors] = useState<(Omit<Sponsor, 'seconds'> & { seconds: string })[]>([])
@@ -71,169 +73,178 @@ export default function ScreensScreen() {
 
   return (
     <SafeAreaView style={styles.page}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <Header>
-          <Kicker>CLUB PRO · {channels.length} / 8 CANAUX</Kicker>
-          <Title>Écrans TV</Title>
+      <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
+        <Header style={desktop && deskScreen.header}>
+          <Kicker style={desktop && deskScreen.kicker}>
+            CLUB PRO · {channels.length} / 8 CANAUX
+          </Kicker>
+          <Title style={desktop && deskScreen.title}>Écrans TV</Title>
         </Header>
-        {error ? <ErrorText>{error}</ErrorText> : null}
-        {pro === false ? (
-          <Meta>
-            Plusieurs écrans, sponsors et couleurs du club sont réservés à l'abonnement Club Pro. En
-            offre de base, chaque tournoi garde son écran /tv/CODE (pistes, à suivre, classements).
-          </Meta>
-        ) : null}
-        {pro ? (
-          <>
+        <DeskBody desktop={desktop}>
+          {error ? <ErrorText>{error}</ErrorText> : null}
+          {pro === false ? (
             <Meta>
-              Sur chaque TV, ouvrez /tv/CODE?canal=identifiant (CODE = code du tournoi du jour). Le
-              logo et la couleur du club s'affichent en haut de l'écran.
+              Plusieurs écrans, sponsors et couleurs du club sont réservés à l'abonnement Club Pro.
+              En offre de base, chaque tournoi garde son écran /tv/CODE (pistes, à suivre,
+              classements).
             </Meta>
-            <H2>CANAUX</H2>
-            {channels.map((c, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: identifiant modifiable sur place
-              <View key={i} style={styles.card}>
-                <View style={styles.inline}>
+          ) : null}
+          {pro ? (
+            <>
+              <Meta>
+                Sur chaque TV, ouvrez /tv/CODE?canal=identifiant (CODE = code du tournoi du jour).
+                Le logo et la couleur du club s'affichent en haut de l'écran.
+              </Meta>
+              <H2>CANAUX</H2>
+              {channels.map((c, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: identifiant modifiable sur place
+                <View key={i} style={styles.card}>
+                  <View style={styles.inline}>
+                    <View style={styles.grow}>
+                      <Field
+                        label="Nom"
+                        value={c.name}
+                        onChangeText={(v) => setChannel(i, { name: v })}
+                      />
+                    </View>
+                    <View style={styles.grow}>
+                      <Field
+                        label="Identifiant (dans l'URL)"
+                        value={c.id}
+                        autoCapitalize="none"
+                        onChangeText={(v) => setChannel(i, { id: v.toLowerCase() })}
+                      />
+                    </View>
+                    <View style={styles.small}>
+                      <Field
+                        label="Rotation (s)"
+                        value={String(c.rotateSec)}
+                        keyboardType="number-pad"
+                        onChangeText={(v) => setChannel(i, { rotateSec: Number(v) || 0 })}
+                      />
+                    </View>
+                  </View>
+                  <View style={styles.inline}>
+                    {TV_VIEWS.map((v) => (
+                      <Pressable
+                        key={v}
+                        accessibilityRole="checkbox"
+                        accessibilityState={{ checked: c.views.includes(v) }}
+                        onPress={() => toggle(i, v)}
+                        style={[styles.chip, c.views.includes(v) && styles.chipOn]}
+                      >
+                        <Text style={[styles.chipText, c.views.includes(v) && styles.chipTextOn]}>
+                          {TV_VIEW_LABELS[v]}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                  <Button
+                    label="Retirer ce canal"
+                    variant="discret"
+                    onPress={() => setChannels(channels.filter((_, j) => j !== i))}
+                  />
+                </View>
+              ))}
+              {channels.length < 8 ? (
+                <Button
+                  label="+ canal"
+                  variant="contour"
+                  onPress={() =>
+                    setChannels([
+                      ...channels,
+                      {
+                        id: `ecran-${channels.length + 1}`,
+                        name: `Écran ${channels.length + 1}`,
+                        views: ['COURTS', 'NEXT'],
+                        rotateSec: 15,
+                      },
+                    ])
+                  }
+                />
+              ) : null}
+
+              <H2>SPONSORS</H2>
+              {sponsors.map((x, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: lignes éditées sur place
+                <View key={i} style={styles.inline}>
                   <View style={styles.grow}>
                     <Field
                       label="Nom"
-                      value={c.name}
-                      onChangeText={(v) => setChannel(i, { name: v })}
+                      value={x.name}
+                      onChangeText={(v) =>
+                        setSponsors(sponsors.map((y, j) => (j === i ? { ...y, name: v } : y)))
+                      }
                     />
                   </View>
-                  <View style={styles.grow}>
+                  <View style={styles.wide}>
                     <Field
-                      label="Identifiant (dans l'URL)"
-                      value={c.id}
+                      label="Logo (URL https)"
+                      value={x.logoUrl}
                       autoCapitalize="none"
-                      onChangeText={(v) => setChannel(i, { id: v.toLowerCase() })}
+                      onChangeText={(v) =>
+                        setSponsors(sponsors.map((y, j) => (j === i ? { ...y, logoUrl: v } : y)))
+                      }
+                    />
+                  </View>
+                  <View style={styles.wide}>
+                    <Field
+                      label="Site (https, clics comptés)"
+                      value={x.url ?? ''}
+                      autoCapitalize="none"
+                      onChangeText={(v) =>
+                        setSponsors(sponsors.map((y, j) => (j === i ? { ...y, url: v } : y)))
+                      }
                     />
                   </View>
                   <View style={styles.small}>
                     <Field
-                      label="Rotation (s)"
-                      value={String(c.rotateSec)}
+                      label="Durée (s)"
+                      value={x.seconds}
                       keyboardType="number-pad"
-                      onChangeText={(v) => setChannel(i, { rotateSec: Number(v) || 0 })}
+                      onChangeText={(v) =>
+                        setSponsors(sponsors.map((y, j) => (j === i ? { ...y, seconds: v } : y)))
+                      }
                     />
                   </View>
+                  <Button
+                    label="↑"
+                    variant="discret"
+                    onPress={() =>
+                      i > 0 &&
+                      setSponsors([
+                        ...sponsors.slice(0, i - 1),
+                        x,
+                        sponsors[i - 1] as typeof x,
+                        ...sponsors.slice(i + 1),
+                      ])
+                    }
+                  />
+                  <Button
+                    label="Retirer"
+                    variant="discret"
+                    onPress={() => setSponsors(sponsors.filter((_, j) => j !== i))}
+                  />
                 </View>
-                <View style={styles.inline}>
-                  {TV_VIEWS.map((v) => (
-                    <Pressable
-                      key={v}
-                      accessibilityRole="checkbox"
-                      accessibilityState={{ checked: c.views.includes(v) }}
-                      onPress={() => toggle(i, v)}
-                      style={[styles.chip, c.views.includes(v) && styles.chipOn]}
-                    >
-                      <Text style={[styles.chipText, c.views.includes(v) && styles.chipTextOn]}>
-                        {TV_VIEW_LABELS[v]}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
-                <Button
-                  label="Retirer ce canal"
-                  variant="discret"
-                  onPress={() => setChannels(channels.filter((_, j) => j !== i))}
-                />
-              </View>
-            ))}
-            {channels.length < 8 ? (
+              ))}
               <Button
-                label="+ canal"
+                label="+ sponsor"
                 variant="contour"
                 onPress={() =>
-                  setChannels([
-                    ...channels,
-                    {
-                      id: `ecran-${channels.length + 1}`,
-                      name: `Écran ${channels.length + 1}`,
-                      views: ['COURTS', 'NEXT'],
-                      rotateSec: 15,
-                    },
-                  ])
+                  setSponsors([...sponsors, { name: '', logoUrl: 'https://', seconds: '8' }])
                 }
               />
-            ) : null}
-
-            <H2>SPONSORS</H2>
-            {sponsors.map((x, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: lignes éditées sur place
-              <View key={i} style={styles.inline}>
-                <View style={styles.grow}>
-                  <Field
-                    label="Nom"
-                    value={x.name}
-                    onChangeText={(v) =>
-                      setSponsors(sponsors.map((y, j) => (j === i ? { ...y, name: v } : y)))
-                    }
-                  />
-                </View>
-                <View style={styles.wide}>
-                  <Field
-                    label="Logo (URL https)"
-                    value={x.logoUrl}
-                    autoCapitalize="none"
-                    onChangeText={(v) =>
-                      setSponsors(sponsors.map((y, j) => (j === i ? { ...y, logoUrl: v } : y)))
-                    }
-                  />
-                </View>
-                <View style={styles.wide}>
-                  <Field
-                    label="Site (https, clics comptés)"
-                    value={x.url ?? ''}
-                    autoCapitalize="none"
-                    onChangeText={(v) =>
-                      setSponsors(sponsors.map((y, j) => (j === i ? { ...y, url: v } : y)))
-                    }
-                  />
-                </View>
-                <View style={styles.small}>
-                  <Field
-                    label="Durée (s)"
-                    value={x.seconds}
-                    keyboardType="number-pad"
-                    onChangeText={(v) =>
-                      setSponsors(sponsors.map((y, j) => (j === i ? { ...y, seconds: v } : y)))
-                    }
-                  />
-                </View>
-                <Button
-                  label="↑"
-                  variant="discret"
-                  onPress={() =>
-                    i > 0 &&
-                    setSponsors([
-                      ...sponsors.slice(0, i - 1),
-                      x,
-                      sponsors[i - 1] as typeof x,
-                      ...sponsors.slice(i + 1),
-                    ])
-                  }
-                />
-                <Button
-                  label="Retirer"
-                  variant="discret"
-                  onPress={() => setSponsors(sponsors.filter((_, j) => j !== i))}
-                />
-              </View>
-            ))}
-            <Button
-              label="+ sponsor"
-              variant="contour"
-              onPress={() =>
-                setSponsors([...sponsors, { name: '', logoUrl: 'https://', seconds: '8' }])
-              }
-            />
-            <Button label="Enregistrer" onPress={save} />
-            {message ? <Meta>{message}</Meta> : null}
-            <SponsorAudience clubId={id} />
-          </>
-        ) : null}
-        <Button label="Retour au club" variant="discret" onPress={() => router.replace('/club')} />
+              <Button label="Enregistrer" onPress={save} />
+              {message ? <Meta>{message}</Meta> : null}
+              <SponsorAudience clubId={id} />
+            </>
+          ) : null}
+          <Button
+            label="Retour au club"
+            variant="discret"
+            onPress={() => router.replace('/club')}
+          />
+        </DeskBody>
       </ScrollView>
     </SafeAreaView>
   )

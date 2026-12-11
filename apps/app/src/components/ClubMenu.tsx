@@ -2,7 +2,7 @@ import { ClubLogo, colors, fonts } from '@padelja/design-system'
 import type { MyClub } from '@padelja/shared'
 import { type Href, Link, router } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { HoverLink, RAIL_HOVER } from '@/components/Rail'
 import { api } from '@/lib/api'
 import { authClient } from '@/lib/auth'
@@ -62,7 +62,7 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
           </Link>
         ) : null}
       </View>
-      <View style={styles.nav}>
+      <ScrollView style={styles.nav} contentContainerStyle={styles.navContent}>
         {items.map((item) => (
           <HoverLink
             key={item.label}
@@ -86,7 +86,7 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
         >
           <Text style={styles.ctaLabel}>+ Nouveau tournoi</Text>
         </Pressable>
-      </View>
+      </ScrollView>
       <Link href={session ? '/compte' : '/connexion'} asChild>
         <Pressable style={styles.user} accessibilityRole="link">
           <View style={styles.avatar}>
@@ -105,7 +105,7 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
 }
 
 const styles = StyleSheet.create({
-  menu: { width: 240, backgroundColor: colors.piste },
+  menu: { width: 240, height: '100%', backgroundColor: colors.piste },
   head: { height: 166, borderBottomWidth: 4, borderBottomColor: colors.encre },
   logo: {
     fontFamily: fonts.display,
@@ -133,7 +133,8 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   clubInfo: { fontFamily: fonts.monoMedium, fontSize: 12, color: colors.blanc, marginTop: 4 },
-  nav: { flex: 1, paddingVertical: 12 },
+  nav: { flex: 1, minHeight: 0 },
+  navContent: { paddingVertical: 12, paddingBottom: 20 },
   item: { height: 44, justifyContent: 'center', paddingHorizontal: 20 },
   itemOn: { backgroundColor: colors.blanc },
   itemHover: { backgroundColor: RAIL_HOVER },

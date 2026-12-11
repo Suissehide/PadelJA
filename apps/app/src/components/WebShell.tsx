@@ -368,12 +368,14 @@ export function useDesktop() {
 }
 
 const styles = StyleSheet.create({
+  // Même hauteur que la tête des menus (166 px, filet compris) : le filet noir est aligné
   header: {
+    height: 166,
+    overflow: 'hidden',
     flexDirection: 'row',
     alignItems: 'flex-end',
     gap: 24,
-    paddingTop: 28,
-    paddingBottom: 16,
+    paddingBottom: 12,
     paddingHorizontal: 32,
     borderBottomWidth: 4,
     borderBottomColor: colors.encre,
@@ -415,7 +417,13 @@ const styles = StyleSheet.create({
  */
 export const deskScreen = StyleSheet.create({
   content: { padding: 0, gap: 0, maxWidth: '100%', width: '100%' },
-  header: { ...styles.header, flexDirection: 'column', alignItems: 'stretch', gap: 10 },
+  header: {
+    ...styles.header,
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    justifyContent: 'flex-end',
+    gap: 10,
+  },
   kicker: styles.kicker,
   title: styles.title,
   body: { padding: 32, gap: 12, maxWidth: 880, width: '100%' },
