@@ -1,4 +1,16 @@
-import { Button, colors, Field, fonts, rules, touch } from '@padelja/design-system'
+import {
+  Button,
+  colors,
+  ErrorText,
+  Field,
+  fonts,
+  Header,
+  Kicker,
+  Meta,
+  rules,
+  Title,
+  touch,
+} from '@padelja/design-system'
 import { type ConvocationTeam, ON_SITE_METHODS, PAYMENT_METHOD_LABELS } from '@padelja/shared'
 import { useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
@@ -95,21 +107,21 @@ export default function CheckInScreen() {
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
-        <View style={[styles.header, desktop && deskScreen.header]}>
-          <Text style={[styles.kicker, desktop && deskScreen.kicker]}>
+        <Header style={desktop && deskScreen.header}>
+          <Kicker style={desktop && deskScreen.kicker}>
             {next ? `PROCHAIN TOUR ${hhmm(next)} · ` : ''}
             {round.filter(present).length} PRÉSENTES · {round.filter((t) => !present(t)).length}{' '}
             ATTENDUES · {waiting.filter(late).length} EN RETARD
-          </Text>
+          </Kicker>
           <View style={styles.titleRow}>
-            <Text style={[styles.title, desktop && deskScreen.title]}>Pointage</Text>
+            <Title style={desktop && deskScreen.title}>Pointage</Title>
             {round.length ? (
               <Text style={styles.count}>
                 {round.filter(present).length}/{round.length}
               </Text>
             ) : null}
           </View>
-        </View>
+        </Header>
         <DeskBody desktop={desktop}>
           <View style={styles.inline}>
             <View style={styles.grow}>
@@ -129,7 +141,7 @@ export default function CheckInScreen() {
               />
             </View>
           </View>
-          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {error ? <ErrorText>{error}</ErrorText> : null}
           {shown.map((t) => {
             const ok = present(t)
             const isLate = late(t)
@@ -137,10 +149,10 @@ export default function CheckInScreen() {
               <View key={t.teamId} style={[styles.row, isLate && styles.rowLate]}>
                 <View style={styles.top}>
                   <View style={styles.grow}>
-                    <Text style={styles.meta}>
+                    <Meta>
                       {t.match ? `${t.match.court ?? '—'} · ${hhmm(t.match.scheduledAt)} · ` : ''}
                       {t.eventLabel}
-                    </Text>
+                    </Meta>
                     <Text style={styles.label}>{t.team}</Text>
                   </View>
                   <Pressable
@@ -162,9 +174,7 @@ export default function CheckInScreen() {
                 </View>
                 {isLate && t.match ? (
                   <View style={styles.cash}>
-                    <Text style={[styles.error, styles.grow]}>
-                      Absente à l’heure de convocation
-                    </Text>
+                    <ErrorText style={styles.grow}>Absente à l’heure de convocation</ErrorText>
                     <Button
                       label="Relancer"
                       variant="contour"
@@ -180,13 +190,13 @@ export default function CheckInScreen() {
                 ) : null}
                 {t.dueCents > 0 ? (
                   <View style={styles.cash}>
-                    <Text style={styles.error}>
+                    <ErrorText>
                       Reste{' '}
                       {(t.dueCents / 100).toLocaleString('fr-FR', {
                         style: 'currency',
                         currency: 'EUR',
                       })}
-                    </Text>
+                    </ErrorText>
                     {ON_SITE_METHODS.map((m) => (
                       <Button
                         key={m}
@@ -209,20 +219,6 @@ export default function CheckInScreen() {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, maxWidth: 820, width: '100%', alignSelf: 'center' },
-  header: {
-    borderBottomWidth: rules.section,
-    borderColor: colors.encre,
-    paddingBottom: 12,
-    gap: 6,
-  },
-  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 56,
-    lineHeight: 60,
-    color: colors.encre,
-    textTransform: 'uppercase',
-  },
   titleRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
   count: { fontFamily: fonts.display, fontSize: 44, lineHeight: 52, color: colors.piste },
   checks: { flexDirection: 'row', gap: 6 },
@@ -257,6 +253,4 @@ const styles = StyleSheet.create({
     color: colors.encre,
     textTransform: 'uppercase',
   },
-  meta: { fontFamily: fonts.mono, fontSize: 13, color: colors.grisTexte },
-  error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
 })

@@ -1,4 +1,4 @@
-import { BottomNav, Button, colors, fonts } from '@padelja/design-system'
+import { BottomNav, Button, colors, ErrorText, fonts, Meta } from '@padelja/design-system'
 import type { PublicConvocation } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
@@ -59,7 +59,7 @@ export default function MaPairePage() {
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {error ? <ErrorText>{error}</ErrorText> : null}
         {c ? (
           <>
             <View style={styles.head}>
@@ -106,9 +106,7 @@ export default function MaPairePage() {
               </Text>
             ) : null}
             <View style={styles.body}>
-              {n?.changed ? (
-                <Text style={styles.error}>Horaire modifié depuis ta convocation</Text>
-              ) : null}
+              {n?.changed ? <ErrorText>Horaire modifié depuis ta convocation</ErrorText> : null}
               {n ? (
                 <>
                   {c.response ? (
@@ -140,7 +138,7 @@ export default function MaPairePage() {
                     {p.won ? 'V' : 'D'}
                   </Text>
                   <View style={styles.grow}>
-                    <Text style={styles.meta}>{p.label}</Text>
+                    <Meta>{p.label}</Meta>
                     <Text style={styles.opp}>{p.opponent}</Text>
                   </View>
                   <Text style={styles.score}>{p.score}</Text>
@@ -153,7 +151,7 @@ export default function MaPairePage() {
                   onPress={togglePush}
                 />
               ) : null}
-              {pushInfo ? <Text style={styles.meta}>{pushInfo}</Text> : null}
+              {pushInfo ? <Meta>{pushInfo}</Meta> : null}
             </View>
             <BottomNav
               items={['Ma paire', 'Ordre de jeu', 'Tableaux']}
@@ -220,7 +218,6 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   big: { fontFamily: fonts.monoMedium, fontSize: 16, color: colors.encre },
-  meta: { fontFamily: fonts.mono, fontSize: 13, color: colors.grisTexte },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -234,5 +231,4 @@ const styles = StyleSheet.create({
   resultLost: { color: colors.grisTexte },
   opp: { fontFamily: fonts.display, fontSize: 20, color: colors.encre, textTransform: 'uppercase' },
   score: { fontFamily: fonts.monoBold, fontSize: 14, color: colors.encre },
-  error: { fontFamily: fonts.monoMedium, fontSize: 14, color: colors.alerte },
 })

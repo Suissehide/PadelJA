@@ -1,4 +1,17 @@
-import { Button, colors, fonts, rules } from '@padelja/design-system'
+import {
+  Button,
+  Card,
+  colors,
+  ErrorText,
+  fonts,
+  H2,
+  Header,
+  Kicker,
+  Label,
+  Meta,
+  rules,
+  Title,
+} from '@padelja/design-system'
 import { type ClubStats, STATUS_LABEL } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
@@ -81,10 +94,10 @@ export default function ClubSpace() {
   const upcoming = s?.tournaments.filter((t) => t.upcoming).reverse() ?? []
   const past = s?.tournaments.filter((t) => !t.upcoming) ?? []
   const row = (t: ClubStats['tournaments'][number]) => (
-    <View key={t.id} style={styles.card}>
-      <Text style={styles.meta}>
+    <Card key={t.id}>
+      <Meta>
         {date(t.startsOn)} · {STATUS_LABEL[t.status as keyof typeof STATUS_LABEL] ?? t.status}
-      </Text>
+      </Meta>
       <Text
         style={styles.name}
         onPress={() => router.push({ pathname: '/tournoi/[id]', params: { id: t.id } })}
@@ -95,41 +108,39 @@ export default function ClubSpace() {
         <View style={[styles.fill, { flex: Math.min(t.teams, t.capacity) }]} />
         <View style={{ flex: Math.max(t.capacity - t.teams, 0) }} />
       </View>
-      <Text style={styles.meta}>
+      <Meta>
         {t.teams}/{t.capacity} paires ({pct(t.teams, t.capacity)})
         {t.daysToFill !== null ? ` · complet en ${t.daysToFill} j` : ''} · en ligne{' '}
         {euros(t.onlineCents)} · sur place {euros(t.onSiteCents)}
-      </Text>
-      <Text style={styles.meta}>
-        {t.events.map((e) => `${e.label} ${e.teams}/${e.capacity}`).join(' · ')}
-      </Text>
-    </View>
+      </Meta>
+      <Meta>{t.events.map((e) => `${e.label} ${e.teams}/${e.capacity}`).join(' · ')}</Meta>
+    </Card>
   )
 
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
-        <View style={[styles.header, desktop && deskScreen.header]}>
-          <Text style={[styles.kicker, desktop && deskScreen.kicker]}>
+        <Header style={desktop && deskScreen.header}>
+          <Kicker style={desktop && deskScreen.kicker}>
             {s ? `${s.totals.tournaments} TOURNOIS · ${s.totals.teams} PAIRES` : ''}
-          </Text>
-          <Text style={[styles.title, desktop && deskScreen.title]}>Espace club</Text>
-        </View>
+          </Kicker>
+          <Title style={desktop && deskScreen.title}>Espace club</Title>
+        </Header>
         <DeskBody desktop={desktop}>
-          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {error ? <ErrorText>{error}</ErrorText> : null}
           {s ? (
             <>
               <View style={styles.tiles}>
                 <View style={styles.tile}>
-                  <Text style={styles.meta}>REMPLISSAGE MOYEN</Text>
+                  <Meta>REMPLISSAGE MOYEN</Meta>
                   <Text style={styles.big}>{Math.round(s.totals.fill * 100)} %</Text>
                 </View>
                 <View style={styles.tile}>
-                  <Text style={styles.meta}>ENCAISSÉ EN LIGNE</Text>
+                  <Meta>ENCAISSÉ EN LIGNE</Meta>
                   <Text style={styles.big}>{euros(s.totals.onlineCents)}</Text>
                 </View>
                 <View style={styles.tile}>
-                  <Text style={styles.meta}>ENCAISSÉ SUR PLACE</Text>
+                  <Meta>ENCAISSÉ SUR PLACE</Meta>
                   <Text style={styles.big}>{euros(s.totals.onSiteCents)}</Text>
                 </View>
               </View>
@@ -151,35 +162,35 @@ export default function ClubSpace() {
                 />
               </View>
               <MonthlyReportCard clubId={id} />
-              <Text style={styles.h2}>À VENIR ({upcoming.length})</Text>
+              <H2>À VENIR ({upcoming.length})</H2>
               {upcoming.map(row)}
-              <Text style={styles.h2}>REMPLISSAGE PAR CATÉGORIE</Text>
+              <H2>REMPLISSAGE PAR CATÉGORIE</H2>
               {s.categories.map((c) => (
-                <Text key={c.label} style={styles.label}>
+                <Label key={c.label}>
                   {c.label} · {c.tournaments} tournoi{c.tournaments > 1 ? 's' : ''} · {c.teams}/
                   {c.capacity} paires ({pct(c.teams, c.capacity)})
-                </Text>
+                </Label>
               ))}
-              <Text style={styles.h2}>JOUEURS FIDÈLES ({s.players.length})</Text>
+              <H2>JOUEURS FIDÈLES ({s.players.length})</H2>
               {s.players.slice(0, 20).map((p) => (
-                <Text key={p.licence} style={styles.label}>
+                <Label key={p.licence}>
                   {p.name} · {p.tournaments} tournois · {p.categories.join(', ')}
-                </Text>
+                </Label>
               ))}
-              <Text style={styles.h2}>WIDGET ET API (CLUB PRO)</Text>
-              <Text style={styles.meta}>
+              <H2>WIDGET ET API (CLUB PRO)</H2>
+              <Meta>
                 Copier-coller ce code dans une page de votre site (WordPress : bloc « HTML
                 personnalisé »). Options : n = nombre de tournois, couleur = code hexadécimal sans
                 #.
-              </Text>
+              </Meta>
               <Text selectable style={styles.code}>
                 {snippet}
               </Text>
-              <Text style={styles.meta}>
+              <Meta>
                 API en lecture : GET /api/v1/tournaments et /api/v1/tournaments/CODE, en-tête
                 x-api-key. La clé n’est montrée qu’une fois ; en générer une nouvelle révoque
                 l’ancienne.
-              </Text>
+              </Meta>
               {apiKey ? (
                 <Text selectable style={styles.code}>
                   {apiKey}
@@ -188,7 +199,7 @@ export default function ClubSpace() {
               <View style={styles.inline}>
                 <Button label="Générer une clé d’API" variant="contour" onPress={newKey} />
               </View>
-              <Text style={styles.h2}>PASSÉS ({past.length})</Text>
+              <H2>PASSÉS ({past.length})</H2>
               {past.map(row)}
             </>
           ) : null}
@@ -201,37 +212,13 @@ export default function ClubSpace() {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, maxWidth: 900, width: '100%', alignSelf: 'center' },
-  header: {
-    borderBottomWidth: rules.section,
-    borderColor: colors.encre,
-    paddingBottom: 12,
-    gap: 6,
-  },
-  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 56,
-    lineHeight: 58,
-    textTransform: 'uppercase',
-    color: colors.encre,
-  },
-  h2: {
-    fontFamily: fonts.monoBold,
-    fontSize: 13,
-    letterSpacing: 0.7,
-    color: colors.encre,
-    marginTop: 12,
-  },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   tile: { borderWidth: rules.ligne, borderColor: colors.encre, padding: 12, minWidth: 180, gap: 4 },
   big: { fontFamily: fonts.display, fontSize: 32, color: colors.encre },
   inline: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  card: { borderWidth: rules.ligne, borderColor: colors.encre, padding: 12, gap: 6 },
   name: { fontFamily: fonts.display, fontSize: 22, color: colors.encre },
   bar: { flexDirection: 'row', height: 10, borderWidth: 1, borderColor: colors.encre },
   fill: { backgroundColor: colors.encre },
-  label: { fontFamily: fonts.monoMedium, fontSize: 14, color: colors.encre },
-  meta: { fontFamily: fonts.mono, fontSize: 13, color: colors.grisTexte },
   code: {
     fontFamily: fonts.mono,
     fontSize: 12,
@@ -240,5 +227,4 @@ const styles = StyleSheet.create({
     borderColor: colors.encre,
     padding: 8,
   },
-  error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
 })

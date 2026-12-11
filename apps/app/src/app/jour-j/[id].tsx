@@ -1,4 +1,14 @@
-import { Button, colors, fonts, rules } from '@padelja/design-system'
+import {
+  Button,
+  colors,
+  ErrorText,
+  fonts,
+  Header,
+  Kicker,
+  Meta,
+  rules,
+  Title,
+} from '@padelja/design-system'
 import { type Dashboard, dashboard } from '@padelja/scheduler'
 import type { pendingScoresSchema, ScheduleView } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -88,31 +98,31 @@ export default function DayScreen() {
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <Text style={styles.kicker}>
+        <Header>
+          <Kicker>
             {d ? `${d.done} / ${d.total} MATCHS · ${d.lastHour} DANS LA DERNIÈRE HEURE` : ''}
-          </Text>
-          <Text style={styles.title}>{finished ? 'Bilan' : 'Jour J'}</Text>
-        </View>
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+          </Kicker>
+          <Title>{finished ? 'Bilan' : 'Jour J'}</Title>
+        </Header>
+        {error ? <ErrorText>{error}</ErrorText> : null}
         {d ? (
           <>
             <View style={styles.tiles}>
               <View style={[styles.tile, d.late && styles.tileLate]}>
-                <Text style={styles.meta}>{finished ? 'FIN RÉELLE' : 'FIN ESTIMÉE'}</Text>
+                <Meta>{finished ? 'FIN RÉELLE' : 'FIN ESTIMÉE'}</Meta>
                 <Text style={[styles.big, d.late && styles.alert]}>
                   {d.estimatedEnd ? hhmm(d.estimatedEnd) : '—'}
                 </Text>
-                <Text style={styles.meta}>limite {limit}</Text>
+                <Meta>limite {limit}</Meta>
               </View>
               <View style={styles.tile}>
-                <Text style={styles.meta}>RETARD MOYEN</Text>
+                <Meta>RETARD MOYEN</Meta>
                 <Text style={styles.big}>
                   {d.avgDelayMin > 0 ? `+${d.avgDelayMin}` : d.avgDelayMin} min
                 </Text>
               </View>
               <View style={styles.tile}>
-                <Text style={styles.meta}>DURÉE MOYENNE</Text>
+                <Meta>DURÉE MOYENNE</Meta>
                 <Text style={styles.big}>{d.avgDurationMin} min</Text>
               </View>
             </View>
@@ -156,20 +166,6 @@ export default function DayScreen() {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, maxWidth: 820, width: '100%', alignSelf: 'center' },
-  header: {
-    borderBottomWidth: rules.section,
-    borderColor: colors.encre,
-    paddingBottom: 12,
-    gap: 6,
-  },
-  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 56,
-    lineHeight: 58,
-    textTransform: 'uppercase',
-    color: colors.encre,
-  },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   tile: { borderWidth: rules.ligne, borderColor: colors.encre, padding: 12, minWidth: 160, gap: 4 },
   tileLate: { borderColor: colors.alerte, borderWidth: 2 },
@@ -186,6 +182,4 @@ const styles = StyleSheet.create({
     color: colors.encre,
     textTransform: 'uppercase',
   },
-  meta: { fontFamily: fonts.mono, fontSize: 12, color: colors.grisTexte },
-  error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
 })

@@ -1,4 +1,18 @@
-import { Button, Choices, colors, Field, fonts, rules } from '@padelja/design-system'
+import {
+  Button,
+  Choices,
+  colors,
+  ErrorText,
+  Field,
+  fonts,
+  Header,
+  Kicker,
+  ListRow,
+  Meta,
+  rules,
+  SectionTitle,
+  Title,
+} from '@padelja/design-system'
 import { womanInMenRanking } from '@padelja/fft-rules'
 import type {
   AvailabilitySlots,
@@ -111,7 +125,7 @@ function PlayerFields({
   const set = (k: keyof PlayerForm) => (v: string) => onChange({ ...value, [k]: v })
   return (
     <View style={styles.playerForm}>
-      <Text style={styles.meta}>{title}</Text>
+      <Meta>{title}</Meta>
       <View style={styles.inline}>
         <View style={styles.grow}>
           <Field
@@ -430,7 +444,7 @@ export default function EventScreen() {
   if (!list || !event)
     return (
       <SafeAreaView style={styles.page}>
-        <Text style={[styles.meta, styles.content]}>{error ?? 'Chargement…'}</Text>
+        <Meta style={styles.content}>{error ?? 'Chargement…'}</Meta>
       </SafeAreaView>
     )
 
@@ -454,16 +468,16 @@ export default function EventScreen() {
         onChange={(s) => setRegStatus(r.id, s)}
       />
       {r.contactEmail || r.contactPhone ? (
-        <Text style={styles.meta}>
+        <Meta>
           Inscrite en ligne · capitaine {r.contactEmail ?? ''} {r.contactPhone ?? ''}
           {r.availability ? ` · ${r.availability}` : ''}
-        </Text>
+        </Meta>
       ) : null}
       {r.players.map((p, i) => (
         <View key={`${p.id}-name`} style={styles.inline}>
-          <Text style={[styles.meta, styles.grow]}>
+          <Meta style={styles.grow}>
             {p.lastName} {p.firstName} : nom en public
-          </Text>
+          </Meta>
           <Choices
             options={NAME_SHOWN}
             value={p.hideName ? 'hide' : 'show'}
@@ -507,11 +521,11 @@ export default function EventScreen() {
       ) : null}
       {r.payments.map((pay) => (
         <View key={pay.id} style={styles.inline}>
-          <Text style={[styles.meta, styles.grow]}>
+          <Meta style={styles.grow}>
             Payé en ligne {euros(pay.amountCents)}
             {pay.refundedCents ? ` · remboursé ${euros(pay.refundedCents)}` : ''}
             {pay.status === 'DISPUTED' ? ' · LITIGE' : ''}
-          </Text>
+          </Meta>
           {pay.refundedCents < pay.amountCents && pay.status !== 'DISPUTED' ? (
             <>
               <View style={styles.small}>
@@ -529,7 +543,7 @@ export default function EventScreen() {
       ))}
       <Button label="Désister la paire" variant="discret" onPress={() => withdraw(r.id)} />
       {r.forfeited ? (
-        <Text style={styles.meta}>Forfait déclaré : W.O. sur la suite de l’épreuve.</Text>
+        <Meta>Forfait déclaré : W.O. sur la suite de l’épreuve.</Meta>
       ) : (
         <View style={styles.inline}>
           <Button
@@ -548,10 +562,10 @@ export default function EventScreen() {
   )
   const settings = (
     <>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <ErrorText>{error}</ErrorText> : null}
 
       <View style={styles.inline}>
-        <Text style={[styles.section, styles.grow]}>PLACES BLOQUÉES : {list.blockedSpots}</Text>
+        <SectionTitle style={styles.grow}>PLACES BLOQUÉES : {list.blockedSpots}</SectionTitle>
         <Button
           label="−"
           variant="contour"
@@ -561,11 +575,11 @@ export default function EventScreen() {
         <Button label="+" variant="contour" onPress={() => block(1)} />
       </View>
 
-      <Text style={styles.section}>INSCRIPTION EN LIGNE</Text>
-      <Text style={styles.meta}>
+      <SectionTitle>INSCRIPTION EN LIGNE</SectionTitle>
+      <Meta>
         Lien à partager : /inscription/{tournament?.code} · ouvert quand le tournoi est en «
         inscriptions ouvertes ».
-      </Text>
+      </Meta>
       <View style={styles.inline}>
         <View style={styles.grow}>
           <Field
@@ -600,7 +614,7 @@ export default function EventScreen() {
       </View>
 
       <View style={styles.inline}>
-        <Text style={[styles.meta, styles.grow]}>Ordre de la liste d’attente</Text>
+        <Meta style={styles.grow}>Ordre de la liste d’attente</Meta>
         <Choices
           options={WAITLIST_ORDERS}
           value={event?.waitlistOrder ?? 'DATE'}
@@ -615,7 +629,7 @@ export default function EventScreen() {
         />
       </View>
 
-      <Text style={styles.section}>CUT · SÉLECTION AU POIDS</Text>
+      <SectionTitle>CUT · SÉLECTION AU POIDS</SectionTitle>
       <CutSettings
         tournamentId={tournamentId}
         eventId={id}
@@ -625,12 +639,12 @@ export default function EventScreen() {
         onChange={load}
       />
 
-      <Text style={styles.section}>ORDRE D’ENTRÉE ET TÊTES DE SÉRIE</Text>
-      <Text style={styles.meta}>
+      <SectionTitle>ORDRE D’ENTRÉE ET TÊTES DE SÉRIE</SectionTitle>
+      <Meta>
         {list.drawSeed
           ? `Calculé le ${new Date(list.seededAt ?? '').toLocaleString('fr-FR')} · graine ${list.drawSeed} (rejouable)`
           : 'Pas encore calculé. Rangs des non-classés : indiqués par MOJA.'}
-      </Text>
+      </Meta>
       <View style={styles.inline}>
         <View style={styles.grow}>
           <Field
@@ -689,18 +703,16 @@ export default function EventScreen() {
   )
   const pendingBlock = (
     <>
-      {pending.length ? <Text style={styles.section}>À VALIDER</Text> : null}
+      {pending.length ? <SectionTitle>À VALIDER</SectionTitle> : null}
       {pending.map((r) => (
         <View key={`${r.id}-pending`} style={styles.panel}>
           {r.players.map((p) => (
             <Text key={p.id} style={styles.name}>
-              {p.lastName} {p.firstName} <Text style={styles.meta}>· {p.ranking ?? 'NC'}</Text>
+              {p.lastName} {p.firstName} <Meta>· {p.ranking ?? 'NC'}</Meta>
             </Text>
           ))}
           {r.validationReasons.map((reason) => (
-            <Text key={reason} style={styles.meta}>
-              ▲ {reason}
-            </Text>
+            <Meta key={reason}>▲ {reason}</Meta>
           ))}
           <Field
             label="Message au capitaine si refus (facultatif)"
@@ -717,7 +729,7 @@ export default function EventScreen() {
   )
   const addBlock = (
     <>
-      <Text style={styles.section}>AJOUTER UNE PAIRE</Text>
+      <SectionTitle>AJOUTER UNE PAIRE</SectionTitle>
       <Choices options={STATUSES} value={status} onChange={setStatus} />
       {pair.map((p, i) => (
         <PlayerFields
@@ -790,10 +802,10 @@ export default function EventScreen() {
               </View>
             ))}
             {withdrawn.length ? (
-              <Text style={[styles.meta, styles.deskNote]}>
+              <Meta style={styles.deskNote}>
                 Désistées :{' '}
                 {withdrawn.map((r) => r.players.map((p) => p.lastName).join(' / ')).join(', ')}
-              </Text>
+              </Meta>
             ) : null}
             <View style={styles.deskSettings}>
               {settings}
@@ -819,24 +831,24 @@ export default function EventScreen() {
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <Text style={styles.kicker}>{tournament?.name.toUpperCase()}</Text>
-          <Text style={styles.title}>
+        <Header>
+          <Kicker>{tournament?.name.toUpperCase()}</Kicker>
+          <Title>
             {event.category} {GENDER[event.gender]}
-          </Text>
-          <Text style={styles.meta}>
+          </Title>
+          <Meta>
             {count('CONFIRMED')} TITULAIRES · {count('WILDCARD')} WC · {count('QUALIFYING')} QUALIF.
             · {count('WAITLIST')} EN ATTENTE · {list.freeSpots} PLACES LIBRES SUR {list.maxTeams}
-          </Text>
-        </View>
+          </Meta>
+        </Header>
         {settings}
 
         {pendingBlock}
 
-        <Text style={styles.section}>INSCRITS</Text>
+        <SectionTitle>INSCRITS</SectionTitle>
         {list.registrations.some((r) => r.tags.length) ? (
           <View style={styles.inline}>
-            <Text style={styles.meta}>Filtrer par étiquette</Text>
+            <Meta>Filtrer par étiquette</Meta>
             <ColorPicker
               selected={tagFilter}
               onPick={(c) => setTagFilter(tagFilter === c ? null : c)}
@@ -853,18 +865,18 @@ export default function EventScreen() {
                 {r.players.map((p) => (
                   <Text key={p.id} style={styles.name}>
                     {p.lastName} {p.firstName}{' '}
-                    <Text style={styles.meta}>
+                    <Meta>
                       · {p.ranking ?? 'NC'}
                       {event.gender === 'MEN' && p.sex === 'F'
                         ? ` → ${womanInMenRanking(p.ranking) ?? 'NC'} Messieurs (joueuse)`
                         : ''}
-                    </Text>
+                    </Meta>
                   </Text>
                 ))}
               </View>
               <View style={styles.right}>
                 <Text style={styles.weight}>{r.weight ?? '—'}</Text>
-                {r.seed ? <Text style={styles.meta}>n° {r.seed}</Text> : null}
+                {r.seed ? <Meta>n° {r.seed}</Meta> : null}
               </View>
             </Pressable>
             {r.tags.length ? <TagChips tags={r.tags} /> : null}
@@ -872,19 +884,19 @@ export default function EventScreen() {
           </View>
         ))}
         {list.blockedSpots ? (
-          <View style={styles.row}>
+          <ListRow>
             <Text style={styles.tag}>BLOQ.</Text>
-            <Text style={[styles.meta, styles.grow]}>
+            <Meta style={styles.grow}>
               {list.blockedSpots} place{list.blockedSpots > 1 ? 's' : ''} bloquée
               {list.blockedSpots > 1 ? 's' : ''}
-            </Text>
-          </View>
+            </Meta>
+          </ListRow>
         ) : null}
         {withdrawn.length ? (
-          <Text style={styles.meta}>
+          <Meta>
             Désistées :{' '}
             {withdrawn.map((r) => r.players.map((p) => p.lastName).join(' / ')).join(', ')}
-          </Text>
+          </Meta>
         ) : null}
 
         {addBlock}
@@ -929,30 +941,6 @@ const styles = StyleSheet.create({
   deskSideContent: { padding: 28, gap: 12 },
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, maxWidth: 720, width: '100%' },
-  header: {
-    borderBottomWidth: rules.section,
-    borderColor: colors.encre,
-    paddingBottom: 12,
-    gap: 6,
-  },
-  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 56,
-    lineHeight: 58,
-    textTransform: 'uppercase',
-    color: colors.encre,
-  },
-  section: {
-    fontFamily: fonts.monoBold,
-    fontSize: 12,
-    letterSpacing: 0.7,
-    color: colors.grisTexte,
-    marginTop: 8,
-    borderBottomWidth: rules.ligne,
-    borderColor: colors.encre,
-    paddingBottom: 8,
-  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -982,6 +970,4 @@ const styles = StyleSheet.create({
   playerForm: { gap: 8 },
   inline: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
   grow: { flex: 1 },
-  meta: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.grisTexte },
-  error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
 })

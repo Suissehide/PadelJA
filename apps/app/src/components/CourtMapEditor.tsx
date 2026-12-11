@@ -1,4 +1,4 @@
-import { Button, Choices, colors, fonts } from '@padelja/design-system'
+import { Button, Choices, colors, ErrorText, fonts, Meta } from '@padelja/design-system'
 import type { Court } from '@padelja/shared'
 import { useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
@@ -113,11 +113,11 @@ export function CourtMapEditor({
           />
         </View>
       ) : null}
-      <Text style={styles.meta}>
+      <Meta>
         Le plan s'affiche dans la rotation du mode TV dès qu'une piste y est placée. Une piste
         désactivée y apparaît « indisponible ».
-      </Text>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      </Meta>
+      {error ? <ErrorText>{error}</ErrorText> : null}
     </View>
   )
 }
@@ -145,6 +145,4 @@ const styles = StyleSheet.create({
   label: { fontFamily: fonts.monoBold, fontSize: 10, color: colors.encre },
   ink: { color: colors.papier },
   inline: { flexDirection: 'row', gap: 12 },
-  meta: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.grisTexte },
-  error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
 })

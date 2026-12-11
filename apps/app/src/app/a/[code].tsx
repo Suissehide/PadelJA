@@ -1,4 +1,4 @@
-import { colors, fonts, rules } from '@padelja/design-system'
+import { colors, fonts, Kicker, Meta, rules } from '@padelja/design-system'
 import { ANIMATION_FORMAT_LABELS, type Animation } from '@padelja/shared'
 import { useLocalSearchParams } from 'expo-router'
 import Head from 'expo-router/head'
@@ -33,13 +33,13 @@ export default function PublicAnimation() {
           <title>{`${a.name} · classement en direct`}</title>
         </Head>
       ) : null}
-      {error ? <Text style={styles.meta}>{error}</Text> : null}
+      {error ? <Meta>{error}</Meta> : null}
       {a ? (
         <>
-          <Text style={[styles.kicker, big && styles.light]}>
+          <Kicker style={big && styles.light}>
             {ANIMATION_FORMAT_LABELS[a.format].toUpperCase()} ·{' '}
             {a.finished ? 'TERMINÉE' : `ROUND ${a.rounds.length}`}
-          </Text>
+          </Kicker>
           <Text style={[styles.title, { fontSize: 40 * f }, big && styles.light]}>{a.name}</Text>
           <View style={[styles.columns, big && { flexDirection: 'row' }]}>
             <View style={styles.col}>
@@ -76,7 +76,6 @@ const styles = StyleSheet.create({
   dark: { backgroundColor: colors.encre },
   light: { color: colors.papier, borderColor: colors.papier },
   content: { padding: 24, gap: 12, width: '100%', maxWidth: 1400, alignSelf: 'center' },
-  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
   title: {
     fontFamily: fonts.display,
     color: colors.encre,
@@ -87,5 +86,4 @@ const styles = StyleSheet.create({
   col: { flex: 1, gap: 6 },
   h2: { fontFamily: fonts.monoBold, fontSize: 13, letterSpacing: 0.7, color: colors.encre },
   row: { fontFamily: fonts.monoMedium, color: colors.encre },
-  meta: { fontFamily: fonts.mono, fontSize: 13, color: colors.grisTexte },
 })

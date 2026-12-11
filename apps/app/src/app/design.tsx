@@ -3,28 +3,39 @@ import {
   BottomNav,
   BracketMatch,
   Button,
+  Card,
+  Checkbox,
   ChoiceList,
   Choices,
   ClubLogo,
   CourtTV,
+  ErrorText,
   Field,
   FileDrop,
   fonts,
+  H2,
+  Header,
   HeaderTV,
   KeyFigures,
+  Kicker,
+  Label,
+  ListRow,
   MatchCard,
   MatchLine,
+  Meta,
   NextTV,
   PaymentRow,
   PoolGrid,
   rules,
   ScorePad,
+  SectionTitle,
   SponsorTV,
   StandingRow,
   Status,
   Steps,
   Swatches,
   ThemeProvider,
+  Title,
   TournamentCard,
   typeTV,
   useTheme,
@@ -69,6 +80,7 @@ function Catalog(p: {
   const c = useTheme()
   const [field, setField] = useState('')
   const [tab, setTab] = useState('A')
+  const [check, setCheck] = useState(true)
   const [nav, setNav] = useState('Ma paire')
   const [choice, setChoice] = useState('ab')
   const [step, setStep] = useState(0)
@@ -132,6 +144,28 @@ function Catalog(p: {
           value={tab}
           onChange={setTab}
         />
+        {h('TEXTES')}
+        <Header>
+          <Kicker>3 POULES · 12 PAIRES</Kicker>
+          <Title>Titre d'écran</Title>
+        </Header>
+        <H2>INTERTITRE DE BLOC</H2>
+        <SectionTitle>INTERTITRE DE SECTION</SectionTitle>
+        <Label>Texte courant · Leroy / Garcia</Label>
+        <Meta>Texte secondaire · P100 M · 9 h 00</Meta>
+        <ErrorText>Message d'erreur : set incomplet</ErrorText>
+        {h('CASE À COCHER')}
+        <Checkbox checked={check} onChange={setCheck} label="Piste 1" detail="Indoor · éclairée" />
+        <Checkbox checked={!check} onChange={(v) => setCheck(!v)} label="Piste 2" />
+        {h('CARTE ET LIGNE DE LISTE')}
+        <Card>
+          <Label>Carte encadrée</Label>
+          <Meta>Un bloc : une paire, une piste, un tournoi</Meta>
+        </Card>
+        <ListRow>
+          <Label>Ligne de liste</Label>
+          <Meta>filet dessous</Meta>
+        </ListRow>
         {h('PJ-CHAMP')}
         <Field
           label="Licence joueur 1"

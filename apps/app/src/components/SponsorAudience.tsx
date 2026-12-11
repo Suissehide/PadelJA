@@ -1,4 +1,4 @@
-import { Button, colors, Field, fonts, rules } from '@padelja/design-system'
+import { Button, colors, ErrorText, Field, fonts, Meta, rules } from '@padelja/design-system'
 import type { SponsorStats } from '@padelja/shared'
 import { useCallback, useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
@@ -69,9 +69,7 @@ export function SponsorAudience({ clubId }: { clubId: string }) {
           />
         ) : null}
       </View>
-      {stats?.sponsors.length === 0 ? (
-        <Text style={styles.meta}>Aucune donnée sur la période.</Text>
-      ) : null}
+      {stats?.sponsors.length === 0 ? <Meta>Aucune donnée sur la période.</Meta> : null}
       {stats?.sponsors.map((s) => (
         <View key={s.name} style={styles.row}>
           <Text style={[styles.cell, styles.grow]}>{s.name}</Text>
@@ -86,15 +84,15 @@ export function SponsorAudience({ clubId }: { clubId: string }) {
         </View>
       ))}
       {stats?.tournaments.map((t) => (
-        <Text key={t.code} style={styles.meta}>
+        <Meta key={t.code}>
           {t.name} : {t.visitors} visiteurs uniques
-        </Text>
+        </Meta>
       ))}
-      <Text style={styles.meta}>
+      <Meta>
         Sans cookie ni donnée personnelle : pas de bandeau de consentement. Chiffres à jour en
         continu.
-      </Text>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      </Meta>
+      {error ? <ErrorText>{error}</ErrorText> : null}
     </View>
   )
 }
@@ -114,6 +112,4 @@ const styles = StyleSheet.create({
   },
   grow: { flex: 1 },
   cell: { fontFamily: fonts.monoMedium, fontSize: 14, color: colors.encre },
-  meta: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.grisTexte },
-  error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
 })

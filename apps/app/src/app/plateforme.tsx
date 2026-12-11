@@ -1,9 +1,21 @@
-import { Button, colors, Field, fonts, rules as lines } from '@padelja/design-system'
+import {
+  Button,
+  colors,
+  ErrorText,
+  Field,
+  fonts,
+  H2,
+  Kicker,
+  Label,
+  rules as lines,
+  Meta,
+  Title,
+} from '@padelja/design-system'
 import { currentRulesVersion, getRules } from '@padelja/fft-rules'
 import type { PlatformClub } from '@padelja/shared'
 import { router } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { api, errorMessage } from '@/lib/api'
 import { setImpersonation } from '@/lib/impersonation'
@@ -118,11 +130,11 @@ export default function PlatformScreen() {
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.header}>
-          <Text style={styles.kicker}>ÉQUIPE PADEL JA</Text>
-          <Text style={styles.title}>Back-office</Text>
+          <Kicker>ÉQUIPE PADEL JA</Kicker>
+          <Title>Back-office</Title>
         </View>
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-        {info ? <Text style={styles.label}>{info}</Text> : null}
+        {error ? <ErrorText>{error}</ErrorText> : null}
+        {info ? <Label>{info}</Label> : null}
 
         <Field
           label="Rechercher un club ou un compte (nom, ville, e-mail, licence, n° FFT)"
@@ -133,7 +145,7 @@ export default function PlatformScreen() {
         {found ? (
           <View style={styles.cols}>
             <View style={styles.grow}>
-              <Text style={styles.h2}>CLUBS</Text>
+              <H2>CLUBS</H2>
               {found.clubs.map((c) => (
                 <Button
                   key={c.id}
@@ -144,13 +156,13 @@ export default function PlatformScreen() {
               ))}
             </View>
             <View style={styles.grow}>
-              <Text style={styles.h2}>COMPTES</Text>
+              <H2>COMPTES</H2>
               {found.users.map((u) => (
                 <View key={u.id} style={styles.row}>
-                  <Text style={[styles.meta, styles.grow]}>
+                  <Meta style={styles.grow}>
                     {u.name ? `${u.name} · ` : ''}
                     {u.email}
-                  </Text>
+                  </Meta>
                   <Button label="En tant que" variant="contour" onPress={() => impersonate(u.id)} />
                 </View>
               ))}
@@ -161,26 +173,26 @@ export default function PlatformScreen() {
         {club ? (
           <View style={styles.card}>
             <Text style={styles.name}>{club.name}</Text>
-            <Text style={styles.meta}>
+            <Meta>
               {club.city ?? 'ville inconnue'} · créé le {club.createdAt.slice(0, 10)} ·{' '}
               {club.tournaments} tournois
               {club.organization ? ` · réseau ${club.organization}` : ''}
-            </Text>
-            <Text style={styles.meta}>
+            </Meta>
+            <Meta>
               Encaissé en ligne {euros(club.onlineCents)} · commissions{' '}
               {euros(club.commissionCents)}
-            </Text>
+            </Meta>
             <Button
               label={club.pro ? 'Retirer Club Pro' : 'Activer Club Pro'}
               variant="contour"
               onPress={togglePro}
             />
-            <Text style={styles.h2}>MEMBRES</Text>
+            <H2>MEMBRES</H2>
             {club.members.map((m) => (
               <View key={`${m.userId}-${m.role}`} style={styles.row}>
-                <Text style={[styles.meta, styles.grow]}>
+                <Meta style={styles.grow}>
                   {m.role} · {m.name || m.email}
-                </Text>
+                </Meta>
                 <Button
                   label="En tant que"
                   variant="discret"
@@ -191,12 +203,13 @@ export default function PlatformScreen() {
           </View>
         ) : null}
 
-        <Text style={styles.h2}>GABARIT D’IMPORT MOJA</Text>
-        <Text style={styles.meta}>
+        <H2>GABARIT D’IMPORT MOJA</H2>
+        <Meta>
           Même identifiant = nouvelle version. Les clubs l’utilisent au prochain import, sans mise
           en production.
-        </Text>
-        <TextInput
+        </Meta>
+        <Field
+          label="Gabarit (JSON)"
           style={styles.code}
           multiline
           value={template}
@@ -205,7 +218,7 @@ export default function PlatformScreen() {
         />
         <Button label="Enregistrer le gabarit" onPress={saveTemplate} />
 
-        <Text style={styles.h2}>RÉFÉRENTIEL FFT PAR SAISON</Text>
+        <H2>RÉFÉRENTIEL FFT PAR SAISON</H2>
         <Field label="Saison (ex. 2027-2028)" value={version} onChangeText={setVersion} />
         <Field
           label="Activation pour les nouveaux tournois (AAAA-MM-JJ, à 00:00 heure de Paris ; vide = préparée)"
@@ -213,7 +226,8 @@ export default function PlatformScreen() {
           onChangeText={setActivatesOn}
           placeholder="2027-01-01"
         />
-        <TextInput
+        <Field
+          label="Référentiel (JSON)"
           style={[styles.code, styles.tall]}
           multiline
           value={rulesJson}
@@ -222,11 +236,11 @@ export default function PlatformScreen() {
         />
         <Button label="Enregistrer le référentiel" onPress={saveRules} />
 
-        <Text style={styles.h2}>JOURNAL D’AUDIT</Text>
+        <H2>JOURNAL D’AUDIT</H2>
         {audit.map((a) => (
-          <Text key={a.id} style={styles.meta}>
+          <Meta key={a.id}>
             {a.createdAt.slice(0, 16).replace('T', ' ')} · {a.actorId} · {a.action} · {a.target}
-          </Text>
+          </Meta>
         ))}
       </ScrollView>
     </SafeAreaView>
@@ -242,37 +256,11 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
     gap: 6,
   },
-  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 56,
-    lineHeight: 58,
-    textTransform: 'uppercase',
-    color: colors.encre,
-  },
-  h2: {
-    fontFamily: fonts.monoBold,
-    fontSize: 13,
-    letterSpacing: 0.7,
-    color: colors.encre,
-    marginTop: 12,
-  },
   cols: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
   grow: { flex: 1, minWidth: 240 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   card: { borderWidth: lines.ligne, borderColor: colors.encre, padding: 12, gap: 6 },
   name: { fontFamily: fonts.display, fontSize: 24, color: colors.encre },
-  code: {
-    borderWidth: lines.ligne,
-    borderColor: colors.encre,
-    padding: 10,
-    minHeight: 180,
-    fontFamily: fonts.mono,
-    fontSize: 12,
-    color: colors.encre,
-  },
+  code: { minHeight: 180, fontFamily: fonts.mono, fontSize: 12, textAlignVertical: 'top' },
   tall: { minHeight: 320 },
-  label: { fontFamily: fonts.monoMedium, fontSize: 14, color: colors.encre },
-  meta: { fontFamily: fonts.mono, fontSize: 13, color: colors.grisTexte },
-  error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
 })

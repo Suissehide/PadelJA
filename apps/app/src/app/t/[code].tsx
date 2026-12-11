@@ -1,9 +1,9 @@
-import { colors, fonts } from '@padelja/design-system'
+import { BottomNav, colors, fonts, Meta } from '@padelja/design-system'
 import type { MessageKey, PublicLive } from '@padelja/shared'
 import { type Href, Link, useLocalSearchParams } from 'expo-router'
 import Head from 'expo-router/head'
 import { useCallback, useEffect, useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { ClubBrandBar, PoweredBy } from '@/components/ClubBrand'
 import { LanguagePicker } from '@/components/LanguagePicker'
@@ -121,19 +121,14 @@ export default function PublicTournamentScreen() {
         </View>
         {error ? <Text style={styles.error}>{error}</Text> : null}
         <View style={styles.tabs}>
-          {TABS.map((x) => (
-            <Pressable
-              key={x}
-              onPress={() => setTab(x)}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: tab === x }}
-              style={[styles.tab, tab === x && styles.tabOn]}
-            >
-              <Text style={[styles.tabText, tab === x && styles.tabTextOn]}>
-                {tr(`public.tab.${x}`)}
-              </Text>
-            </Pressable>
-          ))}
+          <BottomNav
+            items={TABS.map((x) => tr(`public.tab.${x}`))}
+            active={tr(`public.tab.${tab}`)}
+            onSelect={(label) => {
+              const x = TABS.find((t) => tr(`public.tab.${t}`) === label)
+              if (x) setTab(x)
+            }}
+          />
         </View>
 
         {view && tab !== 'photos' ? (
@@ -167,14 +162,14 @@ export default function PublicTournamentScreen() {
                     {shortCourt(c)}
                   </Text>
                   <View style={styles.grow}>
-                    <Text style={[styles.meta, live && styles.liveText]}>
+                    <Meta style={live && styles.liveText}>
                       {live
                         ? `● ${tr('public.status.inProgress')}`
                         : m
                           ? `${tr('public.next')} · ${hour(m.scheduledAt)}`
                           : tr('public.courtFree')}
                       {m ? ` · ${m.eventLabel} · ${m.label}` : ''}
-                    </Text>
+                    </Meta>
                     {m ? (
                       <>
                         <Text style={styles.team}>{m.teamA ?? tr('public.teamTbd')}</Text>
@@ -202,9 +197,9 @@ export default function PublicTournamentScreen() {
                   ) : null}
                 </View>
                 <View style={styles.grow}>
-                  <Text style={styles.meta}>
+                  <Meta>
                     {m.eventLabel} · {m.label}
-                  </Text>
+                  </Meta>
                   <Text style={styles.team}>{m.teamA ?? tr('public.teamTbd')}</Text>
                   <Text style={styles.team}>× {m.teamB ?? tr('public.teamTbd')}</Text>
                 </View>
@@ -221,7 +216,7 @@ export default function PublicTournamentScreen() {
           ? view?.events.map((e) => (
               <View key={e.id} style={styles.block}>
                 <Text style={styles.section}>{e.label}</Text>
-                {!e.draw ? <Text style={styles.meta}>{tr('public.drawNotPublished')}</Text> : null}
+                {!e.draw ? <Meta>{tr('public.drawNotPublished')}</Meta> : null}
                 {e.draw && view ? (
                   <Link
                     href={{
@@ -236,7 +231,7 @@ export default function PublicTournamentScreen() {
                 {e.draw?.matches.map((m) => (
                   <View key={m.id} style={[styles.row, styles.rowIn]}>
                     <View style={styles.grow}>
-                      <Text style={styles.meta}>{m.label}</Text>
+                      <Meta>{m.label}</Meta>
                       {[
                         [m.teamAId, m.teamA],
                         [m.teamBId, m.teamB],
@@ -285,10 +280,10 @@ export default function PublicTournamentScreen() {
                     {p.matches
                       .filter((m) => m.score || m.walkover)
                       .map((m) => (
-                        <Text key={m.id} style={styles.meta}>
+                        <Meta key={m.id}>
                           {name.get(m.teamAId)} — {name.get(m.teamBId)} :{' '}
                           {m.walkover ? 'W.O.' : score(m.score)}
-                        </Text>
+                        </Meta>
                       ))}
                   </View>
                 )
@@ -296,7 +291,7 @@ export default function PublicTournamentScreen() {
             )
           : null}
         {tab === 'pools' && view && !view.events.some((e) => e.pools) ? (
-          <Text style={styles.meta}>{tr('public.noPools')}</Text>
+          <Meta>{tr('public.noPools')}</Meta>
         ) : null}
         {tab === 'photos' && t ? <PhotoGallery code={t.code} tournamentId={t.id} /> : null}
         {view ? <SponsorStrip code={view.tournament.code} tv={view.tv} /> : null}
@@ -331,15 +326,7 @@ const styles = StyleSheet.create({
     color: colors.blanc,
     textTransform: 'uppercase',
   },
-  tabs: { flexDirection: 'row', marginTop: -12, borderBottomWidth: 1.5, borderColor: colors.encre },
-  tab: {
-    flexGrow: 1,
-    alignItems: 'center',
-    borderRightWidth: 1.5,
-    borderColor: colors.encre,
-    paddingHorizontal: 8,
-    paddingVertical: 14,
-  },
+  tabs: { marginTop: -12 },
   court: {
     flexDirection: 'row',
     gap: 16,
@@ -367,14 +354,6 @@ const styles = StyleSheet.create({
   liveText: { color: colors.piste, fontFamily: fonts.monoBold },
   timeCol: { width: 78 },
   timeCourt: { fontFamily: fonts.display, fontSize: 22, color: colors.piste },
-  tabOn: { backgroundColor: colors.encre },
-  tabText: {
-    fontFamily: fonts.monoBold,
-    fontSize: 13,
-    color: colors.encre,
-    textTransform: 'uppercase',
-  },
-  tabTextOn: { color: colors.papier },
   block: { gap: 4, marginHorizontal: 20 },
   rowIn: { marginHorizontal: 0 },
   share: { marginHorizontal: 20 },

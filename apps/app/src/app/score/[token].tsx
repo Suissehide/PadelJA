@@ -1,4 +1,13 @@
-import { Button, Choices, colors, fonts, rules } from '@padelja/design-system'
+import {
+  Button,
+  Choices,
+  colors,
+  ErrorText,
+  fonts,
+  Meta,
+  rules,
+  Title,
+} from '@padelja/design-system'
 import { isMatchFormat, validateScore } from '@padelja/fft-rules'
 import type { MatchScore, playerScoreViewSchema } from '@padelja/shared'
 import { useLocalSearchParams } from 'expo-router'
@@ -61,20 +70,20 @@ export default function PlayerScorePage() {
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {error ? <ErrorText>{error}</ErrorText> : null}
         {m ? (
           <>
             <Text style={styles.kicker}>
               {m.tournament.toUpperCase()} · {m.eventLabel} · {m.label}
             </Text>
-            <Text style={styles.title}>Ton score</Text>
+            <Title>Ton score</Title>
             <Text style={styles.big}>A · {m.teamA}</Text>
             <Text style={styles.big}>B · {m.teamB}</Text>
             {finished ? (
               <Text style={styles.big}>Match terminé : {show(m.score)}</Text>
             ) : (
               <>
-                <Text style={styles.meta}>Votre paire :</Text>
+                <Meta>Votre paire :</Meta>
                 <Choices<'A' | 'B' | ''>
                   options={[
                     { value: 'A', label: 'Paire A' },
@@ -94,9 +103,7 @@ export default function PlayerScorePage() {
                 ) : null}
                 {side ? (
                   <>
-                    <Text style={styles.meta}>
-                      {toConfirm ? 'Ou saisissez le vrai score :' : 'Jeux par set :'}
-                    </Text>
+                    <Meta>{toConfirm ? 'Ou saisissez le vrai score :' : 'Jeux par set :'}</Meta>
                     {(['a', 'b'] as const).map((k) => (
                       <View key={k} style={styles.teamBlock}>
                         <Text style={styles.teamName}>{k === 'a' ? m.teamA : m.teamB}</Text>
@@ -140,7 +147,7 @@ export default function PlayerScorePage() {
                         onPress={() => setSets([...sets, { a: '', b: '' }])}
                       />
                     ) : null}
-                    {check && !check.ok ? <Text style={styles.error}>{check.error}</Text> : null}
+                    {check && !check.ok ? <ErrorText>{check.error}</ErrorText> : null}
                     <Button
                       label="Envoyer le score"
                       onPress={() => send(score)}
@@ -193,13 +200,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: rules.section,
     borderColor: colors.encre,
     paddingBottom: 8,
-  },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 56,
-    lineHeight: 58,
-    textTransform: 'uppercase',
-    color: colors.encre,
   },
   big: { fontFamily: fonts.monoMedium, fontSize: 16, color: colors.encre },
   inline: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },

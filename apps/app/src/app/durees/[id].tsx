@@ -1,4 +1,16 @@
-import { Button, colors, Field, fonts, rules } from '@padelja/design-system'
+import {
+  Button,
+  Card,
+  colors,
+  ErrorText,
+  Field,
+  fonts,
+  Header,
+  Kicker,
+  Label,
+  Meta,
+  Title,
+} from '@padelja/design-system'
 import type { ScheduleView } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
@@ -62,40 +74,40 @@ export default function DurationsScreen() {
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
-        <View style={[styles.header, desktop && deskScreen.header]}>
-          <Text style={[styles.kicker, desktop && deskScreen.kicker]}>JOUR J</Text>
-          <Text style={[styles.title, desktop && deskScreen.title]}>Durées réelles</Text>
-        </View>
+        <Header style={desktop && deskScreen.header}>
+          <Kicker style={desktop && deskScreen.kicker}>JOUR J</Kicker>
+          <Title style={desktop && deskScreen.title}>Durées réelles</Title>
+        </Header>
         <DeskBody desktop={desktop}>
-          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {error ? <ErrorText>{error}</ErrorText> : null}
           {view?.durations.map((d) => (
-            <View key={d.format} style={styles.card}>
+            <Card key={d.format}>
               <Text style={styles.name}>Format {d.format}</Text>
-              <Text style={styles.meta}>
+              <Meta>
                 Prévu {d.defaultMin} min ·{' '}
                 {d.realMin === null
                   ? 'aucun match terminé'
                   : `réel ${d.realMin} min sur ${d.samples} match${d.samples > 1 ? 's' : ''}`}
-              </Text>
-              <Text style={styles.meta}>
+              </Meta>
+              <Meta>
                 {d.applied
                   ? 'Écart de plus de 10 % : la durée réelle sert à la suite du planning.'
                   : 'Le planning garde la durée prévue (écart sous 10 % ou moins de 3 matchs).'}
-              </Text>
-            </View>
+              </Meta>
+            </Card>
           ))}
           <Text style={styles.section}>MATCHS LANCÉS</Text>
-          {timed.length ? null : <Text style={styles.meta}>Aucun match lancé.</Text>}
+          {timed.length ? null : <Meta>Aucun match lancé.</Meta>}
           {timed.map((m) => {
             const e = edit[m.id]
             return (
-              <View key={m.id} style={styles.card}>
-                <Text style={styles.label}>
+              <Card key={m.id}>
+                <Label>
                   {m.eventLabel} · {m.label}
-                </Text>
-                <Text style={styles.meta} numberOfLines={2}>
+                </Label>
+                <Meta numberOfLines={2}>
                   {m.teamA} — {m.teamB}
-                </Text>
+                </Meta>
                 {e ? (
                   <View style={styles.inline}>
                     <View style={styles.time}>
@@ -121,12 +133,12 @@ export default function DurationsScreen() {
                   </View>
                 ) : (
                   <View style={styles.inline}>
-                    <Text style={styles.label}>
+                    <Label>
                       {hhmm(m.startedAt)} → {m.finishedAt ? hhmm(m.finishedAt) : 'en cours'}
                       {m.startedAt && m.finishedAt
                         ? ` · ${minutes(m.startedAt, m.finishedAt)} min`
                         : ''}
-                    </Text>
+                    </Label>
                     <Button
                       label="Corriger"
                       variant="discret"
@@ -139,7 +151,7 @@ export default function DurationsScreen() {
                     />
                   </View>
                 )}
-              </View>
+              </Card>
             )
           })}
           <Button
@@ -156,20 +168,6 @@ export default function DurationsScreen() {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 10, maxWidth: 720, width: '100%' },
-  header: {
-    borderBottomWidth: rules.section,
-    borderColor: colors.encre,
-    paddingBottom: 12,
-    gap: 6,
-  },
-  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 56,
-    lineHeight: 58,
-    textTransform: 'uppercase',
-    color: colors.encre,
-  },
   section: {
     fontFamily: fonts.monoBold,
     fontSize: 13,
@@ -177,11 +175,7 @@ const styles = StyleSheet.create({
     color: colors.encre,
     marginTop: 12,
   },
-  card: { borderWidth: rules.ligne, borderColor: colors.encre, padding: 12, gap: 4 },
   name: { fontFamily: fonts.display, fontSize: 22, color: colors.encre },
-  label: { fontFamily: fonts.monoMedium, fontSize: 14, color: colors.encre },
-  meta: { fontFamily: fonts.mono, fontSize: 13, color: colors.grisTexte },
   inline: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   time: { width: 110 },
-  error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
 })

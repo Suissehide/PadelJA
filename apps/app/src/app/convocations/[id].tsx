@@ -1,4 +1,16 @@
-import { Button, Choices, colors, Field, fonts, rules } from '@padelja/design-system'
+import {
+  Button,
+  Choices,
+  colors,
+  ErrorText,
+  Field,
+  fonts,
+  Header,
+  Kicker,
+  Meta,
+  rules,
+  Title,
+} from '@padelja/design-system'
 import type { Convocations, ConvocationTeam } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
@@ -252,10 +264,10 @@ export default function ConvocationsScreen() {
               />
               {declined.map((t) => (
                 <View key={`refus-${t.teamId}`} style={styles.alert}>
-                  <Text style={[styles.error, styles.grow]}>
+                  <ErrorText style={styles.grow}>
                     {t.team} ne peut pas jouer {t.match ? time(t.match.scheduledAt) : ''}
                     {t.comment ? ` · ${t.comment}` : ''}
-                  </Text>
+                  </ErrorText>
                   <DeskButton
                     label="Reprogrammer"
                     tone="contour"
@@ -275,7 +287,7 @@ export default function ConvocationsScreen() {
                   Appel SMS au lancement : {sms.matchCalls ? 'oui' : 'non'}
                 </Text>
               ) : null}
-              {error ? <Text style={styles.error}>{error}</Text> : null}
+              {error ? <ErrorText>{error}</ErrorText> : null}
               {info ? <Text style={desk.body}>{info}</Text> : null}
               <View style={styles.sideActions}>
                 <DeskButton
@@ -311,16 +323,16 @@ export default function ConvocationsScreen() {
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <Text style={styles.kicker}>
+        <Header>
+          <Kicker>
             {teams.filter((t) => t.status === 'CONFIRMED').length} CONFIRMÉES ·{' '}
             {teams.filter(FILTERS.WAITING).length} SANS RÉPONSE · {declined.length} REFUSÉES ·{' '}
             {teams.filter((t) => t.status === 'READ').length} LUES ·{' '}
             {teams.filter((t) => t.status === 'SENT').length} ENVOYÉES ·{' '}
             {teams.filter((t) => t.status === 'TODO' || t.status === 'STALE').length} À FAIRE
-          </Text>
-          <Text style={styles.title}>Convocations</Text>
-        </View>
+          </Kicker>
+          <Title>Convocations</Title>
+        </Header>
         <Button
           label={`Convoquer par e-mail (${todo.length} paire${todo.length > 1 ? 's' : ''})`}
           onPress={() =>
@@ -344,12 +356,12 @@ export default function ConvocationsScreen() {
         />
         {sms ? (
           <View style={styles.smsRow}>
-            <Text style={[styles.meta, styles.grow]}>
+            <Meta style={styles.grow}>
               SMS : {sms.credits} crédit{sms.credits > 1 ? 's' : ''} restant
               {sms.credits > 1 ? 's' : ''} · {sms.sent} envoyé{sms.sent > 1 ? 's' : ''} pour ce
               tournoi ({sms.delivered} reçu{sms.delivered > 1 ? 's' : ''}
               {sms.failed ? `, ${sms.failed} en échec` : ''})
-            </Text>
+            </Meta>
             <Button
               label={
                 sms.matchCalls ? 'Appel SMS au lancement : oui' : 'Appel SMS au lancement : non'
@@ -359,14 +371,14 @@ export default function ConvocationsScreen() {
             />
           </View>
         ) : null}
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-        {info ? <Text style={styles.meta}>{info}</Text> : null}
+        {error ? <ErrorText>{error}</ErrorText> : null}
+        {info ? <Meta>{info}</Meta> : null}
         {declined.map((t) => (
           <View key={`refus-${t.teamId}`} style={styles.alert}>
-            <Text style={[styles.error, styles.grow]}>
+            <ErrorText style={styles.grow}>
               {t.team} ne peut pas jouer {t.match ? time(t.match.scheduledAt) : ''}
               {t.comment ? ` · ${t.comment}` : ''}
-            </Text>
+            </ErrorText>
             <Button
               label="Reprogrammer"
               variant="contour"
@@ -392,11 +404,11 @@ export default function ConvocationsScreen() {
                 {t.eventLabel} · {t.team}
               </Text>
               {t.match ? (
-                <Text style={styles.meta}>
+                <Meta>
                   {time(t.match.scheduledAt)} · {t.match.court ?? 'piste à définir'} ·{' '}
                   {t.match.label}
                   {t.match.opponent ? ` contre ${t.match.opponent}` : ''}
-                </Text>
+                </Meta>
               ) : null}
               <Text
                 style={t.status === 'STALE' || t.status === 'TODO' ? styles.error : styles.meta}
@@ -461,20 +473,6 @@ const styles = StyleSheet.create({
   edit: { gap: 8, paddingTop: 8 },
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, maxWidth: 820, width: '100%', alignSelf: 'center' },
-  header: {
-    borderBottomWidth: rules.section,
-    borderColor: colors.encre,
-    paddingBottom: 12,
-    gap: 6,
-  },
-  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 56,
-    lineHeight: 58,
-    textTransform: 'uppercase',
-    color: colors.encre,
-  },
   grow: { flex: 1, gap: 2 },
   smsRow: { flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
   row: {

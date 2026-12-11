@@ -1,4 +1,17 @@
-import { Button, Choices, colors, Field, fonts, rules, touch } from '@padelja/design-system'
+import {
+  Button,
+  Choices,
+  colors,
+  ErrorText,
+  Field,
+  fonts,
+  Header,
+  Kicker,
+  Meta,
+  rules,
+  Title,
+  touch,
+} from '@padelja/design-system'
 import {
   checkSchedule,
   closureIntervals,
@@ -302,7 +315,7 @@ export default function PlanningScreen() {
   if (!view || !input)
     return (
       <SafeAreaView style={styles.page}>
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {error ? <ErrorText>{error}</ErrorText> : null}
       </SafeAreaView>
     )
 
@@ -440,17 +453,17 @@ export default function PlanningScreen() {
               const m = byMatch.get(mv.matchId)
               const court = (cid?: string) => view.courts.find((c) => c.id === cid)?.name ?? '—'
               return (
-                <Text key={mv.matchId} style={styles.meta}>
+                <Meta key={mv.matchId}>
                   {m?.eventLabel} · {m?.label} :{' '}
                   {mv.from ? `${clock(mv.from.start % 1440)} ${court(mv.from.courtId)}` : '—'} →{' '}
                   {mv.to ? `${clock(mv.to.start % 1440)} ${court(mv.to.courtId)}` : 'sans créneau'}
-                </Text>
+                </Meta>
               )
             })}
             {preview.violations.length ? (
-              <Text style={styles.error}>
+              <ErrorText>
                 {preview.violations.length} match(s) sans créneau après recalcul
-              </Text>
+              </ErrorText>
             ) : null}
             <View style={styles.inline}>
               <View style={styles.grow}>
@@ -476,12 +489,12 @@ export default function PlanningScreen() {
           onChange={(v) => setDayIndex(Number(v))}
         />
       ) : null}
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <ErrorText>{error}</ErrorText> : null}
       {alerts.length ? (
-        <Text style={styles.error}>
+        <ErrorText>
           {alerts.length} alerte{alerts.length > 1 ? 's' : ''} :{' '}
           {[...new Set(alerts.map((a) => a.message))].slice(0, 3).join(' · ')}
-        </Text>
+        </ErrorText>
       ) : null}
 
       {sel ? (
@@ -507,9 +520,7 @@ export default function PlanningScreen() {
             ) : null
           })()}
           {(alertsBy.get(sel.id) ?? []).map((a) => (
-            <Text key={a} style={styles.error}>
-              {a}
-            </Text>
+            <ErrorText key={a}>{a}</ErrorText>
           ))}
           <Choices
             options={view.courts.map((c) => ({ value: c.id, label: c.name }))}
@@ -544,9 +555,7 @@ export default function PlanningScreen() {
               onPress={() => toggleLock(sel.id)}
             />
           ) : null}
-          {wide ? (
-            <Text style={styles.meta}>Ou touche une case de la grille pour l’y déplacer.</Text>
-          ) : null}
+          {wide ? <Meta>Ou touche une case de la grille pour l’y déplacer.</Meta> : null}
         </View>
       ) : null}
 
@@ -593,10 +602,10 @@ export default function PlanningScreen() {
         ))
       )}
       {view.matches.some((m) => !plan.has(m.id) && !DONE.has(m.status)) ? (
-        <Text style={styles.meta}>
+        <Meta>
           {view.matches.filter((m) => !plan.has(m.id) && !DONE.has(m.status)).length} match(s) sans
           créneau.
-        </Text>
+        </Meta>
       ) : null}
     </>
   )
@@ -662,8 +671,8 @@ export default function PlanningScreen() {
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <Text style={styles.kicker}>
+        <Header>
+          <Kicker>
             FIN ESTIMÉE {end([...plan.keys()])} ·{' '}
             {events
               .map(
@@ -671,8 +680,8 @@ export default function PlanningScreen() {
                   `${e} ${end(view.matches.filter((m) => m.eventLabel === e).map((m) => m.id))}`,
               )
               .join(' · ')}
-          </Text>
-          <Text style={styles.title}>Planning</Text>
+          </Kicker>
+          <Title>Planning</Title>
           {answers.waiting || answers.declined ? (
             <Text
               style={answers.declined ? styles.error : styles.meta}
@@ -685,7 +694,7 @@ export default function PlanningScreen() {
               →
             </Text>
           ) : null}
-        </View>
+        </Header>
         {tools}
       </ScrollView>
     </SafeAreaView>
@@ -697,20 +706,6 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, width: '100%' },
   deskTools: { padding: 32, gap: 12 },
-  header: {
-    borderBottomWidth: rules.section,
-    borderColor: colors.encre,
-    paddingBottom: 12,
-    gap: 6,
-  },
-  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 56,
-    lineHeight: 58,
-    textTransform: 'uppercase',
-    color: colors.encre,
-  },
   inline: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
   grow: { flex: 1 },
   error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },

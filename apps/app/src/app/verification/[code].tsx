@@ -1,4 +1,4 @@
-import { colors, fonts, rules } from '@padelja/design-system'
+import { colors, fonts, H2, Kicker, Meta, rules, Title } from '@padelja/design-system'
 import { type DrawFormat, generateDraw } from '@padelja/fft-rules'
 import { type DrawProof, drawProofText } from '@padelja/shared'
 import { useLocalSearchParams } from 'expo-router'
@@ -72,14 +72,14 @@ export default function DrawVerification() {
         <title>Vérification du tirage · Padel JA</title>
       </Head>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.kicker}>TIRAGE CERTIFIÉ</Text>
-        <Text style={styles.title}>{proof?.event ?? 'Tirage'}</Text>
+        <Kicker>TIRAGE CERTIFIÉ</Kicker>
+        <Title>{proof?.event ?? 'Tirage'}</Title>
         {proof ? (
           <>
-            <Text style={styles.meta}>
+            <Meta>
               Tiré le {new Date(proof.generatedAt).toLocaleString('fr-FR')} · tableau {proof.format}{' '}
               {proof.size} · graine {proof.drawSeed}
-            </Text>
+            </Meta>
             <Text style={styles.mono} selectable>
               SHA-256 {proof.fingerprint}
             </Text>
@@ -90,24 +90,24 @@ export default function DrawVerification() {
                 </Text>
                 <View style={styles.grow}>
                   <Text style={styles.label}>{c.label}</Text>
-                  <Text style={styles.meta}>{c.detail}</Text>
+                  <Meta>{c.detail}</Meta>
                 </View>
               </View>
             ))}
-            <Text style={styles.h2}>PAIRES DANS L'ORDRE D'ENTRÉE</Text>
+            <H2>PAIRES DANS L'ORDRE D'ENTRÉE</H2>
             {[...proof.pairs]
               .sort((a, b) => a.seed - b.seed)
               .map((p) => (
-                <Text key={p.teamId} style={styles.meta}>
+                <Meta key={p.teamId}>
                   {p.seed}. {p.label}
                   {p.weight ? ` · poids ${p.weight}` : ''}
-                </Text>
+                </Meta>
               ))}
-            <Text style={styles.meta}>
+            <Meta>
               Pour vérifier vous-même : SHA-256 du texte canonique (épreuve, format, taille, graine,
               horodatage, paires) puis tirage rejoué avec la graine, code ouvert dans
               @padelja/fft-rules.
-            </Text>
+            </Meta>
           </>
         ) : null}
         {error ? <Text style={styles.bad}>{error}</Text> : null}
@@ -119,22 +119,6 @@ export default function DrawVerification() {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 10, maxWidth: 760, width: '100%', alignSelf: 'center' },
-  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 56,
-    lineHeight: 58,
-    textTransform: 'uppercase',
-    color: colors.encre,
-  },
-  h2: {
-    fontFamily: fonts.monoBold,
-    fontSize: 13,
-    letterSpacing: 0.7,
-    color: colors.encre,
-    marginTop: 12,
-  },
-  meta: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.grisTexte },
   mono: { fontFamily: fonts.monoMedium, fontSize: 12, color: colors.encre },
   check: {
     flexDirection: 'row',

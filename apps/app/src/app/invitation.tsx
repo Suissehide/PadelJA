@@ -1,4 +1,4 @@
-import { Button, colors, fonts } from '@padelja/design-system'
+import { Button, colors, ErrorText, fonts, Title } from '@padelja/design-system'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
@@ -29,7 +29,7 @@ export default function InvitationScreen() {
 
   return (
     <View style={styles.page}>
-      <Text style={styles.title}>INVITATION</Text>
+      <Title>INVITATION</Title>
       {!token ? (
         <Text style={styles.text}>Lien incomplet : rouvre le lien reçu par e-mail.</Text>
       ) : isPending ? (
@@ -50,7 +50,7 @@ export default function InvitationScreen() {
           <Button label="Se connecter" arrow onPress={connect} />
         </>
       )}
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <ErrorText>{error}</ErrorText> : null}
       <Button label="Accueil" variant="discret" onPress={() => router.replace('/')} />
     </View>
   )
@@ -58,7 +58,5 @@ export default function InvitationScreen() {
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.papier, padding: 20, gap: 16, maxWidth: 520 },
-  title: { fontFamily: fonts.display, fontSize: 64, color: colors.encre },
   text: { fontFamily: fonts.mono, fontSize: 15, color: colors.encre },
-  error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
 })

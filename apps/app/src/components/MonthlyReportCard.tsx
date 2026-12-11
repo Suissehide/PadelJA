@@ -1,4 +1,4 @@
-import { Button, colors, Field, fonts } from '@padelja/design-system'
+import { Button, colors, ErrorText, Field, fonts, Meta } from '@padelja/design-system'
 import { type MonthlyReport, monthlyReportHtml } from '@padelja/shared'
 import { useCallback, useEffect, useState } from 'react'
 import { StyleSheet, Switch, Text, View } from 'react-native'
@@ -65,11 +65,11 @@ export function MonthlyReportCard({ clubId }: { clubId: string }) {
         ) : null}
       </View>
       {c ? (
-        <Text style={styles.meta}>
+        <Meta>
           {report?.empty
             ? 'Rien ce mois-ci : pas de bilan envoyé.'
             : `${c.tournaments} tournois · ${c.teams} paires · remplissage ${Math.round(c.fill * 100)} % · ${c.visitors} visiteurs`}
-        </Text>
+        </Meta>
       ) : null}
       {enabled !== null ? (
         <View style={styles.inline}>
@@ -78,12 +78,10 @@ export function MonthlyReportCard({ clubId }: { clubId: string }) {
             onValueChange={toggle}
             accessibilityLabel="Recevoir le bilan par e-mail"
           />
-          <Text style={styles.meta}>
-            Recevoir le bilan par e-mail le 1er du mois (admins du club)
-          </Text>
+          <Meta>Recevoir le bilan par e-mail le 1er du mois (admins du club)</Meta>
         </View>
       ) : null}
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <ErrorText>{error}</ErrorText> : null}
     </View>
   )
 }
@@ -93,6 +91,4 @@ const styles = StyleSheet.create({
   h2: { fontFamily: fonts.monoBold, fontSize: 13, letterSpacing: 0.7, color: colors.encre },
   inline: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   field: { minWidth: 160 },
-  meta: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.grisTexte },
-  error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
 })

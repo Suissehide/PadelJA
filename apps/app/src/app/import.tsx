@@ -1,4 +1,17 @@
-import { Button, Choices, colors, fonts, rules } from '@padelja/design-system'
+import {
+  Button,
+  Checkbox,
+  Choices,
+  colors,
+  ErrorText,
+  fonts,
+  Header,
+  Kicker,
+  ListRow,
+  Meta,
+  SectionTitle,
+  Title,
+} from '@padelja/design-system'
 import { mojaFileSource, PRISMA_SOURCE } from '@padelja/fft-connectors'
 import { type MojaImport, type Template, UnknownTemplateError } from '@padelja/moja'
 import {
@@ -11,7 +24,7 @@ import {
 import * as DocumentPicker from 'expo-document-picker'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
@@ -261,19 +274,13 @@ export default function ImportScreen() {
     setRejected(rejected.includes(key) ? rejected.filter((k) => k !== key) : [...rejected, key])
 
   const line = (l: { key: string; label: string }, detail: string) => (
-    <Pressable
+    <Checkbox
       key={l.key}
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: !rejected.includes(l.key) }}
-      onPress={() => toggle(l.key)}
-      style={styles.row}
-    >
-      <View style={[styles.box, !rejected.includes(l.key) && styles.boxOn]} />
-      <View style={styles.grow}>
-        <Text style={styles.name}>{l.label}</Text>
-        <Text style={styles.meta}>{detail}</Text>
-      </View>
-    </Pressable>
+      checked={!rejected.includes(l.key)}
+      onChange={() => toggle(l.key)}
+      label={l.label}
+      detail={detail}
+    />
   )
   const total = diff
     ? diff.added.length + diff.changed.length + diff.removed.length - rejected.length
@@ -282,32 +289,28 @@ export default function ImportScreen() {
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
-        <View style={[styles.header, desktop && deskScreen.header]}>
-          <Text style={[styles.kicker, desktop && deskScreen.kicker]}>
+        <Header style={desktop && deskScreen.header}>
+          <Kicker style={desktop && deskScreen.kicker}>
             {tournament?.name.toUpperCase() ?? club?.name.toUpperCase() ?? ' '}
-          </Text>
-          <Text style={[styles.title, desktop && deskScreen.title]}>IMPORT MOJA</Text>
-        </View>
+          </Kicker>
+          <Title style={desktop && deskScreen.title}>IMPORT MOJA</Title>
+        </Header>
         <DeskBody desktop={desktop}>
-          <Text style={styles.meta}>
-            Le fichier est lu sur ton appareil ; seules les paires sont envoyées.
-          </Text>
+          <Meta>Le fichier est lu sur ton appareil ; seules les paires sont envoyées.</Meta>
           <Button
             label={file ? `Changer de fichier (${file.name})` : 'Choisir l’export MOJA'}
             arrow={!file}
             variant={file ? 'contour' : 'noir'}
             onPress={pick}
           />
-          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {error ? <ErrorText>{error}</ErrorText> : null}
 
           {header ? (
             <>
-              <Text style={styles.section}>
-                FORMAT INCONNU : À QUOI CORRESPOND CHAQUE COLONNE ?
-              </Text>
+              <SectionTitle>FORMAT INCONNU : À QUOI CORRESPOND CHAQUE COLONNE ?</SectionTitle>
               {FIELDS.map(([field, label]) => (
                 <View key={field} style={styles.mapRow}>
-                  <Text style={styles.meta}>{label.toUpperCase()}</Text>
+                  <Meta>{label.toUpperCase()}</Meta>
                   <Choices
                     options={header.map((h) => ({ value: h, label: h }))}
                     value={mapping[field] ?? ''}
@@ -321,14 +324,14 @@ export default function ImportScreen() {
 
           {parsed ? (
             <>
-              <Text style={styles.section}>FICHIER</Text>
+              <SectionTitle>FICHIER</SectionTitle>
               <Text style={styles.text}>
                 {parsed.metadata.name ?? file?.name}
                 {parsed.metadata.category ? ` · ${parsed.metadata.category}` : ''}
                 {parsed.metadata.gender ? ` ${GENDER[parsed.metadata.gender]}` : ''}
                 {parsed.metadata.startsOn ? ` · ${parsed.metadata.startsOn}` : ''}
               </Text>
-              <Text style={styles.meta}>
+              <Meta>
                 {parsed.pairs.length} paires ·{' '}
                 {(Object.keys(STATUS_LABEL) as (keyof typeof STATUS_LABEL)[])
                   .map(
@@ -337,7 +340,7 @@ export default function ImportScreen() {
                   )
                   .join(' · ')}{' '}
                 · format {parsed.template}
-              </Text>
+              </Meta>
               {parsed.warnings.map((w) => (
                 <Text key={`${w.code}-${w.row}-${w.message}`} style={styles.warning}>
                   ⚠ {w.message}
@@ -348,7 +351,7 @@ export default function ImportScreen() {
 
           {parsed && !tournament ? (
             <>
-              <Text style={styles.section}>TOURNOI</Text>
+              <SectionTitle>TOURNOI</SectionTitle>
               {candidates.map((t) => (
                 <Button
                   key={t.id}
@@ -368,7 +371,7 @@ export default function ImportScreen() {
 
           {parsed && tournament ? (
             <>
-              <Text style={styles.section}>ÉPREUVE</Text>
+              <SectionTitle>ÉPREUVE</SectionTitle>
               {tournament.events.length ? (
                 <Choices
                   options={tournament.events.map((e) => ({
@@ -395,21 +398,21 @@ export default function ImportScreen() {
 
           {diff ? (
             <>
-              <Text style={styles.section}>
+              <SectionTitle>
                 {diff.added.length} AJOUTS · {diff.removed.length} RETRAITS · {diff.changed.length}{' '}
                 MODIFICATIONS · {diff.conflicts.length} CONFLITS · {diff.unchanged} INCHANGÉES
-              </Text>
+              </SectionTitle>
               {diff.added.map((l) => line(l, `Ajout · ${REGISTRATION_STATUS_LABEL[l.status]}`))}
               {diff.changed.map((l) => line(l, l.changes.join(' · ')))}
               {diff.removed.map((l) => line(l, 'Absente du fichier : sera désistée'))}
               {diff.conflicts.map((c) => (
-                <View key={c.key} style={styles.row}>
+                <ListRow key={c.key}>
                   <Text style={styles.conflict}>!</Text>
                   <View style={styles.grow}>
                     <Text style={styles.name}>{c.label}</Text>
                     <Text style={styles.warning}>{c.reason} : rien n’est écrasé</Text>
                   </View>
-                </View>
+                </ListRow>
               ))}
               <Button
                 label={
@@ -431,41 +434,7 @@ export default function ImportScreen() {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, maxWidth: 720, width: '100%' },
-  header: {
-    borderBottomWidth: rules.section,
-    borderColor: colors.encre,
-    paddingBottom: 12,
-    gap: 6,
-  },
-  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 56,
-    lineHeight: 58,
-    textTransform: 'uppercase',
-    color: colors.encre,
-  },
-  section: {
-    fontFamily: fonts.monoBold,
-    fontSize: 12,
-    letterSpacing: 0.7,
-    color: colors.grisTexte,
-    marginTop: 8,
-    borderBottomWidth: rules.ligne,
-    borderColor: colors.encre,
-    paddingBottom: 8,
-  },
   mapRow: { gap: 6 },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    borderBottomWidth: rules.ligne,
-    borderColor: colors.encre,
-    paddingVertical: 10,
-  },
-  box: { width: 24, height: 24, borderWidth: 2, borderColor: colors.encre },
-  boxOn: { backgroundColor: colors.encre },
   conflict: {
     fontFamily: fonts.display,
     fontSize: 24,
@@ -481,7 +450,5 @@ const styles = StyleSheet.create({
   },
   grow: { flex: 1 },
   text: { fontFamily: fonts.mono, fontSize: 15, color: colors.encre },
-  meta: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.grisTexte },
   warning: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
-  error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
 })

@@ -1,4 +1,4 @@
-import { Button, Field } from '@padelja/design-system'
+import { Button, ErrorText, Field, H2, Header, Kicker, Title } from '@padelja/design-system'
 import type { Circuit } from '@padelja/shared'
 import { useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
@@ -38,24 +38,24 @@ export default function CircuitScreen() {
   if (!c)
     return (
       <SafeAreaView style={styles.page}>
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {error ? <ErrorText>{error}</ErrorText> : null}
       </SafeAreaView>
     )
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <Text style={styles.kicker}>
+        <Header>
+          <Kicker>
             CIRCUIT · {c.scale.join(' / ')} PTS · {c.qualifiers} QUALIFIÉS
-          </Text>
-          <Text style={styles.title}>{c.name}</Text>
-        </View>
+          </Kicker>
+          <Title>{c.name}</Title>
+        </Header>
         <Button
           label="Voir la page publique"
           variant="discret"
           onPress={() => Linking.openURL(`${SITE_URL}/circuit/${c.code}`)}
         />
-        <Text style={styles.h2}>AJOUTER UNE ÉTAPE</Text>
+        <H2>AJOUTER UNE ÉTAPE</H2>
         <Text style={styles.row}>
           Code du tournoi, de votre club ou d'un club partenaire (il figure sur sa page publique).
         </Text>
@@ -70,7 +70,7 @@ export default function CircuitScreen() {
           </View>
         </View>
         <Button label="Ajouter l'étape" onPress={add} disabled={code.trim().length < 4} />
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {error ? <ErrorText>{error}</ErrorText> : null}
         <CircuitStandings c={c} />
         {c.stages.map((s) => (
           <Button

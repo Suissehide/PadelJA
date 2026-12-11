@@ -1,8 +1,23 @@
-import { Button, Choices, colors, Field, fonts, rules, Steps } from '@padelja/design-system'
+import {
+  Button,
+  Checkbox,
+  Choices,
+  colors,
+  ErrorText,
+  Field,
+  fonts,
+  Header,
+  Kicker,
+  ListRow,
+  Meta,
+  SectionTitle,
+  Steps,
+  Title,
+} from '@padelja/design-system'
 import type { Court, EventInput, MyClub } from '@padelja/shared'
 import { router } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
@@ -127,12 +142,10 @@ export default function NewTournament() {
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
-        <View style={[styles.header, desktop && deskScreen.header]}>
-          <Text style={[styles.kicker, desktop && deskScreen.kicker]}>
-            {club?.name.toUpperCase() ?? ' '}
-          </Text>
-          <Text style={[styles.title, desktop && deskScreen.title]}>NOUVEAU TOURNOI</Text>
-        </View>
+        <Header style={desktop && deskScreen.header}>
+          <Kicker style={desktop && deskScreen.kicker}>{club?.name.toUpperCase() ?? ' '}</Kicker>
+          <Title style={desktop && deskScreen.title}>NOUVEAU TOURNOI</Title>
+        </Header>
         <DeskBody desktop={desktop}>
           <Steps items={STEPS} active={step} onSelect={(i) => i < step && setStep(i)} />
 
@@ -172,27 +185,27 @@ export default function NewTournament() {
 
           {step === 1 ? (
             <>
-              <Text style={styles.section}>
+              <SectionTitle>
                 {events.length} ÉPREUVE{events.length > 1 ? 'S' : ''} ·{' '}
                 {events.reduce((n, e) => n + e.maxTeams, 0)} PAIRES MAX
-              </Text>
+              </SectionTitle>
               {events.map((e) => (
-                <View key={e.key} style={styles.row}>
+                <ListRow key={e.key}>
                   <Text style={styles.eventCode}>
                     {e.category} {GENDER_LABEL[e.gender]}
                   </Text>
-                  <Text style={[styles.meta, styles.grow]}>
+                  <Meta style={styles.grow}>
                     Format {e.matchFormat} · {e.maxTeams} paires
                     {e.priceCents ? ` · ${e.priceCents / 100} €` : ''}
-                  </Text>
+                  </Meta>
                   <Button
                     label="Retirer"
                     variant="discret"
                     onPress={() => setEvents(events.filter((x) => x.key !== e.key))}
                   />
-                </View>
+                </ListRow>
               ))}
-              <Text style={styles.section}>AJOUTER UNE ÉPREUVE</Text>
+              <SectionTitle>AJOUTER UNE ÉPREUVE</SectionTitle>
               <Choices
                 options={CATEGORIES.map((c) => ({ value: c, label: c }))}
                 value={draft.category as (typeof CATEGORIES)[number]}
@@ -233,21 +246,17 @@ export default function NewTournament() {
 
           {step === 2 ? (
             <>
-              <Text style={styles.section}>PISTES UTILISÉES</Text>
+              <SectionTitle>PISTES UTILISÉES</SectionTitle>
               {courts.length === 0 ? (
-                <Text style={styles.meta}>Aucune piste : ajoute-les dans « Mon club ».</Text>
+                <Meta>Aucune piste : ajoute-les dans « Mon club ».</Meta>
               ) : null}
               {courts.map((c) => (
-                <Pressable
+                <Checkbox
                   key={c.id}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: courtIds.includes(c.id) }}
-                  onPress={() => toggleCourt(c.id)}
-                  style={styles.row}
-                >
-                  <View style={[styles.box, courtIds.includes(c.id) && styles.boxOn]} />
-                  <Text style={styles.rowTitle}>{c.name}</Text>
-                </Pressable>
+                  checked={courtIds.includes(c.id)}
+                  onChange={() => toggleCourt(c.id)}
+                  label={c.name}
+                />
               ))}
               <View style={styles.inline}>
                 <View style={styles.grow}>
@@ -270,7 +279,7 @@ export default function NewTournament() {
             </>
           ) : null}
 
-          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {error ? <ErrorText>{error}</ErrorText> : null}
           {step < 2 ? (
             <Button label={`Continuer : ${STEPS[step + 1]?.toLowerCase()}`} arrow onPress={next} />
           ) : (
@@ -290,44 +299,7 @@ export default function NewTournament() {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, maxWidth: 620, width: '100%' },
-  header: { borderBottomWidth: rules.section, borderColor: colors.encre, paddingBottom: 12 },
-  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 56,
-    lineHeight: 58,
-    textTransform: 'uppercase',
-    color: colors.encre,
-  },
-  section: {
-    fontFamily: fonts.monoBold,
-    fontSize: 12,
-    letterSpacing: 0.7,
-    color: colors.grisTexte,
-    marginTop: 8,
-    borderBottomWidth: rules.ligne,
-    borderColor: colors.encre,
-    paddingBottom: 8,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    borderBottomWidth: rules.ligne,
-    borderColor: colors.encre,
-    paddingVertical: 10,
-  },
   eventCode: { fontFamily: fonts.display, fontSize: 28, color: colors.piste, minWidth: 96 },
-  rowTitle: {
-    fontFamily: fonts.display,
-    fontSize: 22,
-    color: colors.encre,
-    textTransform: 'uppercase',
-  },
-  box: { width: 24, height: 24, borderWidth: 2, borderColor: colors.encre },
-  boxOn: { backgroundColor: colors.encre },
   inline: { flexDirection: 'row', gap: 12 },
   grow: { flex: 1 },
-  meta: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.grisTexte },
-  error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
 })

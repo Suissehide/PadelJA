@@ -1,4 +1,14 @@
-import { Button, colors, fonts, rules } from '@padelja/design-system'
+import {
+  Button,
+  colors,
+  ErrorText,
+  fonts,
+  Header,
+  Kicker,
+  Meta,
+  rules,
+  Title,
+} from '@padelja/design-system'
 import type { DrawMoveResult } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
@@ -95,17 +105,15 @@ export default function PlacementScreen() {
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
-        <View style={[styles.header, desktop && deskScreen.header]}>
-          <Text style={[styles.kicker, desktop && deskScreen.kicker]}>
-            TABLEAU · PLACEMENT MANUEL
-          </Text>
-          <Text style={[styles.title, desktop && deskScreen.title]}>Placer les paires</Text>
-          <Text style={styles.meta}>
+        <Header style={desktop && deskScreen.header}>
+          <Kicker style={desktop && deskScreen.kicker}>TABLEAU · PLACEMENT MANUEL</Kicker>
+          <Title style={desktop && deskScreen.title}>Placer les paires</Title>
+          <Meta>
             Touche une place puis une autre pour échanger, ou une paire à placer puis une place.
-          </Text>
-        </View>
+          </Meta>
+        </Header>
         <DeskBody desktop={desktop}>
-          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {error ? <ErrorText>{error}</ErrorText> : null}
           {pending ? (
             <Button
               label="Confirmer le déplacement malgré le match lancé"
@@ -189,15 +197,15 @@ export default function PlacementScreen() {
           </View>
 
           <Text style={styles.section}>JOURNAL DES DÉPLACEMENTS</Text>
-          {log.length ? null : <Text style={styles.meta}>Aucun déplacement.</Text>}
+          {log.length ? null : <Meta>Aucun déplacement.</Meta>}
           {log.map((l) => (
-            <Text key={l.id} style={styles.meta}>
+            <Meta key={l.id}>
               {new Date(l.createdAt).toLocaleString('fr-FR', {
                 dateStyle: 'short',
                 timeStyle: 'short',
               })}{' '}
               · {l.userName ?? '—'} · {l.summary}
-            </Text>
+            </Meta>
           ))}
         </DeskBody>
       </ScrollView>
@@ -208,20 +216,6 @@ export default function PlacementScreen() {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 8, maxWidth: 720, width: '100%' },
-  header: {
-    borderBottomWidth: rules.section,
-    borderColor: colors.encre,
-    paddingBottom: 12,
-    gap: 6,
-  },
-  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 56,
-    lineHeight: 58,
-    textTransform: 'uppercase',
-    color: colors.encre,
-  },
   section: {
     fontFamily: fonts.monoBold,
     fontSize: 13,
@@ -246,7 +240,6 @@ const styles = StyleSheet.create({
   name: { fontFamily: fonts.monoMedium, fontSize: 14, color: colors.encre, flexShrink: 1 },
   bye: { color: colors.grisTexte, fontStyle: 'italic' },
   inline: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
-  meta: { fontFamily: fonts.mono, fontSize: 13, color: colors.grisTexte },
   warning: {
     fontFamily: fonts.monoMedium,
     fontSize: 13,
@@ -256,5 +249,4 @@ const styles = StyleSheet.create({
     borderColor: colors.alerte,
     paddingLeft: 8,
   },
-  error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
 })

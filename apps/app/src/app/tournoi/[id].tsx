@@ -1,4 +1,16 @@
-import { Button, colors, Field, fonts, rules, Status } from '@padelja/design-system'
+import {
+  Button,
+  colors,
+  ErrorText,
+  Field,
+  fonts,
+  Header,
+  Kicker,
+  Meta,
+  rules,
+  Status,
+  Title,
+} from '@padelja/design-system'
 import {
   canEditEvents,
   STATUS_LABEL,
@@ -115,7 +127,7 @@ export default function TournamentScreen() {
     return (
       <SafeAreaView style={styles.page}>
         <View style={styles.content}>
-          <Text style={styles.meta}>{error ?? 'Chargement…'}</Text>
+          <Meta>{error ?? 'Chargement…'}</Meta>
         </View>
       </SafeAreaView>
     )
@@ -127,19 +139,19 @@ export default function TournamentScreen() {
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
-        <View style={[styles.header, desktop && deskScreen.header]}>
-          <Text style={[styles.kicker, desktop && deskScreen.kicker]}>
+        <Header style={desktop && deskScreen.header}>
+          <Kicker style={desktop && deskScreen.kicker}>
             {t.startsOn === t.endsOn ? t.startsOn : `${t.startsOn} → ${t.endsOn}`} · CODE {t.code} ·
             RÈGLES {t.rulesVersion}
-          </Text>
-          <Text style={[styles.title, desktop && deskScreen.title]}>{t.name.toUpperCase()}</Text>
-        </View>
+          </Kicker>
+          <Title style={desktop && deskScreen.title}>{t.name.toUpperCase()}</Title>
+        </Header>
         <DeskBody desktop={desktop}>
           <Status
             status={t.status === 'IN_PROGRESS' ? 'direct' : 'appele'}
             label={STATUS_LABEL[t.status].toUpperCase()}
           />
-          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {error ? <ErrorText>{error}</ErrorText> : null}
           {forward.map((s) => (
             <Button key={s} label={STATUS_LABEL[s]} arrow onPress={() => go(s)} />
           ))}
@@ -168,12 +180,12 @@ export default function TournamentScreen() {
               <Text style={styles.eventCode}>
                 {e.category} {GENDER_LABEL[e.gender]}
               </Text>
-              <Text style={[styles.meta, styles.grow]}>
+              <Meta style={styles.grow}>
                 {e.ageGroup === 'SENIOR' ? '' : `${e.ageGroup} · `}Format {e.matchFormat} ·{' '}
                 {e.maxTeams} paires
                 {e.priceCents ? ` · ${e.priceCents / 100} €` : ''}
                 {e.blockedSpots ? ` · ${e.blockedSpots} bloquées` : ''} · paires →
-              </Text>
+              </Meta>
               {canEditEvents(t.status) && t.events.length > 1 ? (
                 <Button label="Retirer" variant="discret" onPress={() => removeEvent(e.id)} />
               ) : null}
@@ -187,7 +199,7 @@ export default function TournamentScreen() {
             />
           ) : null}
           {!canEditEvents(t.status) ? (
-            <Text style={styles.meta}>Tableaux publiés : les épreuves ne se modifient plus.</Text>
+            <Meta>Tableaux publiés : les épreuves ne se modifient plus.</Meta>
           ) : null}
           <Button
             label="Planning des matchs"
@@ -258,9 +270,7 @@ export default function TournamentScreen() {
           ) : null}
 
           <Text style={styles.section}>DUPLIQUER</Text>
-          <Text style={styles.meta}>
-            Mêmes épreuves, pistes et horaires, dates décalées, aucune paire reprise.
-          </Text>
+          <Meta>Mêmes épreuves, pistes et horaires, dates décalées, aucune paire reprise.</Meta>
           <View style={styles.inline}>
             <View style={styles.grow}>
               <Field
@@ -299,20 +309,6 @@ export default function TournamentScreen() {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, maxWidth: 720, width: '100%' },
-  header: {
-    borderBottomWidth: rules.section,
-    borderColor: colors.encre,
-    paddingBottom: 12,
-    gap: 8,
-  },
-  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 56,
-    lineHeight: 58,
-    textTransform: 'uppercase',
-    color: colors.encre,
-  },
   section: {
     fontFamily: fonts.monoBold,
     fontSize: 12,
@@ -343,6 +339,4 @@ const styles = StyleSheet.create({
   },
   logTime: { fontFamily: fonts.monoBold, fontSize: 13, color: colors.encre, width: 100 },
   logText: { flex: 1, fontFamily: fonts.monoMedium, fontSize: 13, color: colors.encre },
-  meta: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.grisTexte },
-  error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
 })

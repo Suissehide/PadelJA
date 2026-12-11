@@ -1,9 +1,19 @@
-import { Button, colors, fonts, rules } from '@padelja/design-system'
+import {
+  Button,
+  Card,
+  colors,
+  ErrorText,
+  fonts,
+  Header,
+  Kicker,
+  Meta,
+  Title,
+} from '@padelja/design-system'
 import { type Review, review } from '@padelja/scheduler'
 import type { ScheduleView } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
@@ -101,22 +111,22 @@ export default function ReviewScreen() {
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
-        <View style={[styles.header, desktop && deskScreen.header]}>
-          <Text style={[styles.kicker, desktop && deskScreen.kicker]}>APRÈS LE TOURNOI</Text>
-          <Text style={[styles.title, desktop && deskScreen.title]}>Bilan</Text>
-          <Text style={styles.meta}>{name}</Text>
-        </View>
+        <Header style={desktop && deskScreen.header}>
+          <Kicker style={desktop && deskScreen.kicker}>APRÈS LE TOURNOI</Kicker>
+          <Title style={desktop && deskScreen.title}>Bilan</Title>
+          <Meta>{name}</Meta>
+        </Header>
         <DeskBody desktop={desktop}>
-          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {error ? <ErrorText>{error}</ErrorText> : null}
           {blocks.map(([h, lines]) => (
-            <View key={h} style={styles.card}>
+            <Card key={h}>
               <Text style={styles.section}>{h.toUpperCase()}</Text>
               {lines.map((l) => (
                 <Text key={l} style={styles.line}>
                   {l}
                 </Text>
               ))}
-            </View>
+            </Card>
           ))}
           {r ? <Button label="Bilan en PDF" onPress={pdf} /> : null}
           <Button
@@ -133,23 +143,6 @@ export default function ReviewScreen() {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 10, maxWidth: 720, width: '100%' },
-  header: {
-    borderBottomWidth: rules.section,
-    borderColor: colors.encre,
-    paddingBottom: 12,
-    gap: 6,
-  },
-  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 56,
-    lineHeight: 58,
-    textTransform: 'uppercase',
-    color: colors.encre,
-  },
-  meta: { fontFamily: fonts.mono, fontSize: 13, color: colors.grisTexte },
-  card: { borderWidth: rules.ligne, borderColor: colors.encre, padding: 12, gap: 4 },
   section: { fontFamily: fonts.monoBold, fontSize: 13, letterSpacing: 0.7, color: colors.encre },
   line: { fontFamily: fonts.mono, fontSize: 14, color: colors.encre },
-  error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
 })

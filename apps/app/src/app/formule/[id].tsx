@@ -1,4 +1,16 @@
-import { Button, Choices, colors, Field, fonts, rules } from '@padelja/design-system'
+import {
+  Button,
+  Choices,
+  colors,
+  ErrorText,
+  Field,
+  fonts,
+  Header,
+  Kicker,
+  Meta,
+  rules,
+  Title,
+} from '@padelja/design-system'
 import { type FormatSuggestion, suggestFormats } from '@padelja/fft-rules'
 import type { TournamentDetail } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -75,15 +87,15 @@ export default function FormatScreen() {
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
-        <View style={[styles.header, desktop && deskScreen.header]}>
-          <Text style={[styles.kicker, desktop && deskScreen.kicker]}>ÉPREUVE · FORMULE</Text>
-          <Text style={[styles.title, desktop && deskScreen.title]}>FORMULE</Text>
-          <Text style={styles.meta}>
+        <Header style={desktop && deskScreen.header}>
+          <Kicker style={desktop && deskScreen.kicker}>ÉPREUVE · FORMULE</Kicker>
+          <Title style={desktop && deskScreen.title}>FORMULE</Title>
+          <Meta>
             {tournament
               ? `Journée ${tournament.dayStartsAt} → ${tournament.dayEndsAt} · format ${event?.matchFormat ?? ''} · durées et repos FFT`
               : (error ?? 'Chargement…')}
-          </Text>
-        </View>
+          </Meta>
+        </Header>
         <DeskBody desktop={desktop}>
           <View style={styles.inline}>
             <View style={styles.grow}>
@@ -111,7 +123,7 @@ export default function FormatScreen() {
             value={sort}
             onChange={setSort}
           />
-          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {error ? <ErrorText>{error}</ErrorText> : null}
           {list.map((f) => {
             const ok = f.fits && f.meetsMinimum
             return (
@@ -123,18 +135,18 @@ export default function FormatScreen() {
               >
                 <View style={styles.grow}>
                   <Text style={styles.name}>{f.label}</Text>
-                  <Text style={styles.meta}>
+                  <Meta>
                     {f.matches} matchs · {f.minMatches} garantis par paire
                     {f.meetsMinimum ? '' : ' · sous le minimum FFT'}
                     {f.fits ? '' : ' · dépasse les horaires'}
                     {event?.drawFormat === f.id ? ' · choisie' : ''}
-                  </Text>
+                  </Meta>
                 </View>
                 <View style={styles.right}>
                   <Text style={[styles.big, !f.fits && styles.alert]}>
                     {clock(start + f.durationMin)}
                   </Text>
-                  <Text style={styles.meta}>{hours(f.durationMin)}</Text>
+                  <Meta>{hours(f.durationMin)}</Meta>
                 </View>
               </Pressable>
             )
@@ -155,20 +167,6 @@ export default function FormatScreen() {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, maxWidth: 720, width: '100%' },
-  header: {
-    borderBottomWidth: rules.section,
-    borderColor: colors.encre,
-    paddingBottom: 12,
-    gap: 6,
-  },
-  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 56,
-    lineHeight: 58,
-    textTransform: 'uppercase',
-    color: colors.encre,
-  },
   inline: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
   grow: { flex: 1 },
   row: {
@@ -190,6 +188,4 @@ const styles = StyleSheet.create({
   right: { alignItems: 'flex-end' },
   big: { fontFamily: fonts.display, fontSize: 28, color: colors.encre },
   alert: { color: colors.alerte },
-  meta: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.grisTexte },
-  error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
 })

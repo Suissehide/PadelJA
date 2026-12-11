@@ -1,4 +1,16 @@
-import { Button, colors, Field, fonts, rules } from '@padelja/design-system'
+import {
+  Button,
+  colors,
+  ErrorText,
+  Field,
+  fonts,
+  H2,
+  Header,
+  Kicker,
+  Meta,
+  rules,
+  Title,
+} from '@padelja/design-system'
 import { TV_VIEW_LABELS, TV_VIEWS, type TvConfig } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
@@ -60,24 +72,24 @@ export default function ScreensScreen() {
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <Text style={styles.kicker}>CLUB PRO · {channels.length} / 8 CANAUX</Text>
-          <Text style={styles.title}>Écrans TV</Text>
-        </View>
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        <Header>
+          <Kicker>CLUB PRO · {channels.length} / 8 CANAUX</Kicker>
+          <Title>Écrans TV</Title>
+        </Header>
+        {error ? <ErrorText>{error}</ErrorText> : null}
         {pro === false ? (
-          <Text style={styles.meta}>
+          <Meta>
             Plusieurs écrans, sponsors et couleurs du club sont réservés à l'abonnement Club Pro. En
             offre de base, chaque tournoi garde son écran /tv/CODE (pistes, à suivre, classements).
-          </Text>
+          </Meta>
         ) : null}
         {pro ? (
           <>
-            <Text style={styles.meta}>
+            <Meta>
               Sur chaque TV, ouvrez /tv/CODE?canal=identifiant (CODE = code du tournoi du jour). Le
               logo et la couleur du club s'affichent en haut de l'écran.
-            </Text>
-            <Text style={styles.h2}>CANAUX</Text>
+            </Meta>
+            <H2>CANAUX</H2>
             {channels.map((c, i) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: identifiant modifiable sur place
               <View key={i} style={styles.card}>
@@ -146,7 +158,7 @@ export default function ScreensScreen() {
               />
             ) : null}
 
-            <Text style={styles.h2}>SPONSORS</Text>
+            <H2>SPONSORS</H2>
             {sponsors.map((x, i) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: lignes éditées sur place
               <View key={i} style={styles.inline}>
@@ -217,7 +229,7 @@ export default function ScreensScreen() {
               }
             />
             <Button label="Enregistrer" onPress={save} />
-            {message ? <Text style={styles.meta}>{message}</Text> : null}
+            {message ? <Meta>{message}</Meta> : null}
             <SponsorAudience clubId={id} />
           </>
         ) : null}
@@ -230,27 +242,6 @@ export default function ScreensScreen() {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, maxWidth: 900, width: '100%', alignSelf: 'center' },
-  header: {
-    borderBottomWidth: rules.section,
-    borderColor: colors.encre,
-    paddingBottom: 12,
-    gap: 6,
-  },
-  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 56,
-    lineHeight: 58,
-    textTransform: 'uppercase',
-    color: colors.encre,
-  },
-  h2: {
-    fontFamily: fonts.monoBold,
-    fontSize: 13,
-    letterSpacing: 0.7,
-    color: colors.encre,
-    marginTop: 12,
-  },
   card: { borderWidth: rules.ligne, borderColor: colors.encre, padding: 12, gap: 8 },
   inline: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: 8 },
   grow: { flex: 1, minWidth: 160 },
@@ -265,6 +256,4 @@ const styles = StyleSheet.create({
   chipOn: { backgroundColor: colors.encre },
   chipText: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.encre },
   chipTextOn: { color: colors.papier },
-  meta: { fontFamily: fonts.mono, fontSize: 13, color: colors.grisTexte },
-  error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
 })

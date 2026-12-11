@@ -1,4 +1,4 @@
-import { Button, colors, fonts, rules } from '@padelja/design-system'
+import { Button, colors, fonts, Header, Kicker, ListRow, Meta, Title } from '@padelja/design-system'
 import type { TournamentRanking } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
@@ -58,20 +58,20 @@ export default function RankingScreen() {
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
-        <View style={[styles.header, desktop && deskScreen.header]}>
-          <Text style={[styles.kicker, desktop && deskScreen.kicker]}>
+        <Header style={desktop && deskScreen.header}>
+          <Kicker style={desktop && deskScreen.kicker}>
             {data?.exportedAt
               ? `EXPORTÉ LE ${new Date(data.exportedAt).toLocaleString('fr-FR')}`
               : 'À RENVOYER À MOJA'}
-          </Text>
-          <Text style={[styles.title, desktop && deskScreen.title]}>Classement</Text>
-        </View>
+          </Kicker>
+          <Title style={desktop && deskScreen.title}>Classement</Title>
+        </Header>
         <DeskBody desktop={desktop}>
           {data?.events.map((e) => (
             <View key={e.eventId} style={styles.section}>
-              <Text style={styles.kicker}>
+              <Kicker>
                 {e.label.toUpperCase()} · {e.pairs} PAIRES
-              </Text>
+              </Kicker>
               {e.problems.map((p) => (
                 <Text key={p} style={styles.problem}>
                   {p}
@@ -87,25 +87,25 @@ export default function RankingScreen() {
                 />
               ) : null}
               {e.rows.map((r) => (
-                <View key={r.teamId} style={styles.row}>
+                <ListRow key={r.teamId}>
                   <Text style={styles.rank}>{rank(r.from, r.to)}</Text>
                   <Text style={styles.name}>{r.players.map((p) => p.lastName).join(' / ')}</Text>
                   <Text style={styles.points}>{r.points} pts</Text>
-                </View>
+                </ListRow>
               ))}
             </View>
           ))}
           {error ? <Text style={styles.problem}>{error}</Text> : null}
-          {done ? <Text style={styles.meta}>Fichier {done} prêt à importer dans MOJA.</Text> : null}
+          {done ? <Meta>Fichier {done} prêt à importer dans MOJA.</Meta> : null}
           <Button
             label={data?.exportedAt ? 'Réexporter pour MOJA' : 'Exporter pour MOJA'}
             onPress={exportFile}
             disabled={blocked}
           />
-          <Text style={styles.meta}>
+          <Meta>
             Tournoi à passer « Terminé » avant l’export. Points par joueur ; rang partagé = rang le
             moins favorable.
-          </Text>
+          </Meta>
         </DeskBody>
       </ScrollView>
     </SafeAreaView>
@@ -115,29 +115,7 @@ export default function RankingScreen() {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, maxWidth: 720, width: '100%' },
-  header: {
-    borderBottomWidth: rules.section,
-    borderColor: colors.encre,
-    paddingBottom: 12,
-    gap: 6,
-  },
-  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 56,
-    lineHeight: 58,
-    textTransform: 'uppercase',
-    color: colors.encre,
-  },
   section: { gap: 4, paddingTop: 8 },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    borderBottomWidth: rules.ligne,
-    borderColor: colors.encre,
-    paddingVertical: 8,
-  },
   rank: { fontFamily: fonts.display, fontSize: 24, color: colors.encre, width: 56 },
   name: {
     flex: 1,
@@ -148,5 +126,4 @@ const styles = StyleSheet.create({
   },
   points: { fontFamily: fonts.monoBold, fontSize: 14, color: colors.encre },
   problem: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
-  meta: { fontFamily: fonts.mono, fontSize: 12, color: colors.grisTexte },
 })

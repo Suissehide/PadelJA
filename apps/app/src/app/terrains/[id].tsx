@@ -1,4 +1,15 @@
-import { Button, colors, Field, fonts, rules } from '@padelja/design-system'
+import {
+  Button,
+  colors,
+  ErrorText,
+  Field,
+  fonts,
+  Header,
+  Kicker,
+  Meta,
+  rules,
+  Title,
+} from '@padelja/design-system'
 import { launchQueue, type QueueItem } from '@padelja/scheduler'
 import type { pendingScoresSchema, ScheduleView } from '@padelja/shared'
 import { useLocalSearchParams } from 'expo-router'
@@ -102,7 +113,7 @@ export default function CourtsScreen() {
   if (!view)
     return (
       <SafeAreaView style={styles.page}>
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {error ? <ErrorText>{error}</ErrorText> : null}
         {proposals.map((p) => (
           <View key={p.matchId} style={styles.proposal}>
             <Text style={[styles.proposalText, p.dispute && styles.error]}>
@@ -173,7 +184,7 @@ export default function CourtsScreen() {
               {queue.length} en attente
             </Text>
           </View>
-          {error ? <Text style={[styles.error, styles.mPad]}>{error}</Text> : null}
+          {error ? <ErrorText style={styles.mPad}>{error}</ErrorText> : null}
           {proposals.map((p) => (
             <View key={p.matchId} style={styles.pCard}>
               <Text style={[styles.pBand, p.dispute && styles.pBandAlert]}>
@@ -202,10 +213,10 @@ export default function CourtsScreen() {
                   </View>
                 )
               })}
-              <Text style={styles.meta}>
+              <Meta>
                 Saisi par la paire {p.proposedBy === 'A' ? p.teamA : p.teamB}. Rien n’est publié
                 avant ta validation.
-              </Text>
+              </Meta>
               {p.dispute ? null : (
                 <Button label="Valider et publier" arrow onPress={() => acceptScore(p)} />
               )}
@@ -213,9 +224,7 @@ export default function CourtsScreen() {
           ))}
           {confirm ? (
             <View style={[styles.confirm, styles.mPad]}>
-              <Text style={styles.error}>
-                Repos FFT insuffisant : {confirm.reasons.join(' · ')}
-              </Text>
+              <ErrorText>Repos FFT insuffisant : {confirm.reasons.join(' · ')}</ErrorText>
               <Button
                 label="Lancer malgré le repos"
                 variant="contour"
@@ -249,11 +258,11 @@ export default function CourtsScreen() {
                   <Text style={styles.mKicker}>Sur la piste</Text>
                   <Text style={styles.mCourt}>{short}</Text>
                 </View>
-                <Text style={styles.meta}>
+                <Meta>
                   {[m.teamAId, m.teamBId].filter((t) => t && present.has(t)).length * 2} joueurs
                   pointés présents
                   {q?.reasons.length ? ` · ${q.reasons.join(' · ')}` : ''}.
-                </Text>
+                </Meta>
               </View>
               <View style={styles.mActions}>
                 <Button
@@ -298,9 +307,9 @@ export default function CourtsScreen() {
                   ) : null}
                 </View>
                 <View style={styles.grow}>
-                  <Text style={styles.meta}>
+                  <Meta>
                     {nm.eventLabel} · {nm.label}
-                  </Text>
+                  </Meta>
                   <Text style={styles.mRowTeams}>{nm.teamA ?? '?'}</Text>
                   <Text style={styles.mRowTeams}>× {nm.teamB ?? '?'}</Text>
                   <Text style={[styles.mTag, (wait || !x.ready) && styles.mTagAlert]}>
@@ -322,13 +331,13 @@ export default function CourtsScreen() {
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
-        <View style={[styles.header, desktop && deskScreen.header]}>
-          <Text style={[styles.kicker, desktop && deskScreen.kicker]}>
+        <Header style={desktop && deskScreen.header}>
+          <Kicker style={desktop && deskScreen.kicker}>
             {live.size} EN COURS · {free.length} LIBRE{free.length > 1 ? 'S' : ''} · {ready.length}{' '}
             PRÊT{ready.length > 1 ? 'S' : ''}
-          </Text>
-          <Text style={[styles.title, desktop && deskScreen.title]}>Terrains</Text>
-        </View>
+          </Kicker>
+          <Title style={desktop && deskScreen.title}>Terrains</Title>
+        </Header>
         <DeskBody desktop={desktop}>
           {desktop ? null : (
             <Button
@@ -345,12 +354,12 @@ export default function CourtsScreen() {
               keyboardType="number-pad"
             />
           </View>
-          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {error ? <ErrorText>{error}</ErrorText> : null}
           {confirm ? (
             <View style={styles.confirm}>
-              <Text style={styles.error}>
+              <ErrorText>
                 Repos FFT insuffisant ({confirm.reasons.join(' · ')}) : {title(confirm.matchId)}
-              </Text>
+              </ErrorText>
               <View style={styles.inline}>
                 <Button
                   label="Lancer malgré le repos"
@@ -391,9 +400,9 @@ export default function CourtsScreen() {
                   </Text>
                   {m ? (
                     <>
-                      <Text style={[styles.meta, styles.onDark]} numberOfLines={2}>
+                      <Meta style={styles.onDark} numberOfLines={2}>
                         {title(m.id)}
-                      </Text>
+                      </Meta>
                       <Text style={[styles.big, styles.onDark]}>
                         {(() => {
                           const d = Math.round(nowMin - (minutes(m.startedAt) ?? nowMin))
@@ -409,9 +418,7 @@ export default function CourtsScreen() {
                       <Text style={styles.big}>Libre</Text>
                       {next ? (
                         <>
-                          <Text style={styles.meta} numberOfLines={2}>
-                            {title(next)}
-                          </Text>
+                          <Meta numberOfLines={2}>{title(next)}</Meta>
                           <Button
                             label="Lancer"
                             onPress={() =>
@@ -424,7 +431,7 @@ export default function CourtsScreen() {
                           />
                         </>
                       ) : (
-                        <Text style={styles.meta}>Aucun match prêt</Text>
+                        <Meta>Aucun match prêt</Meta>
                       )}
                     </>
                   )}
@@ -445,12 +452,12 @@ export default function CourtsScreen() {
               </Text>
               <View style={styles.grow}>
                 <Text style={styles.label}>{title(q.id)}</Text>
-                <Text style={styles.meta}>
+                <Meta>
                   {byId.get(q.id)?.scheduledAt
                     ? `Prévu ${new Date(byId.get(q.id)?.scheduledAt ?? '').toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`
                     : 'Non programmé'}
                   {q.reasons.length ? ` · ${q.reasons.join(' · ')}` : ''}
-                </Text>
+                </Meta>
                 {q.waitingMin !== null ? (
                   <Text
                     style={q.waitingMin > Number(maxWait || Infinity) ? styles.error : styles.meta}
@@ -611,20 +618,6 @@ const styles = StyleSheet.create({
   proposalText: { flex: 1, fontFamily: fonts.monoMedium, fontSize: 13, color: colors.encre },
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, width: '100%' },
-  header: {
-    borderBottomWidth: rules.section,
-    borderColor: colors.encre,
-    paddingBottom: 12,
-    gap: 6,
-  },
-  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 56,
-    lineHeight: 58,
-    textTransform: 'uppercase',
-    color: colors.encre,
-  },
   section: { fontFamily: fonts.display, fontSize: 28, color: colors.encre, marginTop: 8 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   tile: {

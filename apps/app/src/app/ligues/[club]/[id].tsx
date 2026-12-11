@@ -1,4 +1,17 @@
-import { Button, colors, Field, fonts, rules } from '@padelja/design-system'
+import {
+  Button,
+  Card,
+  colors,
+  ErrorText,
+  Field,
+  fonts,
+  H2,
+  Header,
+  Kicker,
+  Label,
+  Meta,
+  Title,
+} from '@padelja/design-system'
 import { LEAGUE_SCORING_LABELS, type League } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
@@ -59,26 +72,26 @@ export default function LeagueAdmin() {
   if (!l)
     return (
       <SafeAreaView style={styles.page}>
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {error ? <ErrorText>{error}</ErrorText> : null}
       </SafeAreaView>
     )
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <Text style={styles.kicker}>
+        <Header>
+          <Kicker>
             {l.level ? `${l.level.toUpperCase()} · ` : ''}
             {l.teams.length} ÉQUIPES · {l.weeks} SEMAINES · CODE {l.code}
-          </Text>
-          <Text style={styles.title}>{l.name}</Text>
-        </View>
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+          </Kicker>
+          <Title>{l.name}</Title>
+        </Header>
+        {error ? <ErrorText>{error}</ErrorText> : null}
         <Button
           label="Page publique de la ligue"
           variant="contour"
           onPress={() => router.push({ pathname: '/ligue/[code]', params: { code: l.code } })}
         />
-        <Text style={styles.meta}>
+        <Meta>
           {LEAGUE_SCORING_LABELS[l.scoring]} ·{' '}
           {l.endRule.kind === 'MANUAL'
             ? 'fin de saison manuelle'
@@ -87,28 +100,28 @@ export default function LeagueAdmin() {
               : `fin à ${l.endRule.value} matchs joués`}
           {l.breaks.length ? ` · trêves ${l.breaks.join(', ')}` : ''} · non homologuée (pas d'export
           MOJA)
-        </Text>
+        </Meta>
         <Button
           label={l.closed ? 'Rouvrir la saison' : 'Clore la saison'}
           variant="discret"
           onPress={() => setClosed(!l.closed)}
         />
-        {l.closed ? <Text style={styles.label}>SAISON TERMINÉE</Text> : null}
-        <Text style={styles.h2}>CLASSEMENT</Text>
+        {l.closed ? <Label>SAISON TERMINÉE</Label> : null}
+        <H2>CLASSEMENT</H2>
         {l.standings.map((s, i) => (
-          <Text key={s.id} style={styles.label}>
+          <Label key={s.id}>
             {i + 1}. {s.name} · {s.points} pts · {s.wins} V {s.losses} D · sets{' '}
             {s.setDiff >= 0 ? '+' : ''}
             {s.setDiff} · jeux {s.gameDiff >= 0 ? '+' : ''}
             {s.gameDiff}
             {l.teams.find((t) => t.id === s.id)?.withdrawn ? ' · RETIRÉE' : ''}
-          </Text>
+          </Label>
         ))}
-        <Text style={styles.h2}>RETRAIT D'UNE ÉQUIPE</Text>
-        <Text style={styles.meta}>
+        <H2>RETRAIT D'UNE ÉQUIPE</H2>
+        <Meta>
           Avant la moitié de ses matchs, ses résultats sont annulés ; ensuite, ses matchs restants
           sont perdus par forfait.
-        </Text>
+        </Meta>
         <View style={styles.inline}>
           {l.teams
             .filter((t) => !t.withdrawn)
@@ -121,30 +134,30 @@ export default function LeagueAdmin() {
               />
             ))}
         </View>
-        <Text style={styles.h2}>LIENS DE SAISIE DES RÉSULTATS (UN PAR ÉQUIPE)</Text>
-        <Text style={styles.meta}>
+        <H2>LIENS DE SAISIE DES RÉSULTATS (UN PAR ÉQUIPE)</H2>
+        <Meta>
           Chaque équipe saisit ses résultats avec son lien ; l’adversaire confirme en saisissant le
           même score. Les équipes avec e-mail reçoivent un rappel la veille de chaque journée.
-        </Text>
+        </Meta>
         {l.links.map((k) => (
           <Text key={k.id} selectable style={styles.code}>
             {name(k.id)} : {k.url}
           </Text>
         ))}
-        <Text style={styles.h2}>CALENDRIER</Text>
+        <H2>CALENDRIER</H2>
         {l.matches.map((m) => (
-          <View key={m.id} style={styles.card}>
-            <Text style={styles.meta}>
+          <Card key={m.id}>
+            <Meta>
               JOURNÉE {m.week} · {m.date}
-            </Text>
-            <Text style={styles.label}>
+            </Meta>
+            <Label>
               {name(m.a)} contre {name(m.b)}
               {m.sets ? ` · ${formatSets(m.sets)}` : ''}
               {m.forfeit ? ` · forfait ${name(m.forfeit)}` : ''}
               {m.proposal
                 ? ` · proposé par ${name(m.proposal.by)} : ${formatSets(m.proposal.sets)}`
                 : ''}
-            </Text>
+            </Label>
             <View style={styles.inline}>
               <View style={styles.score}>
                 <Field
@@ -185,7 +198,7 @@ export default function LeagueAdmin() {
                 onPress={() => postpone(m.id, edit[`d-${m.id}`] ?? '')}
               />
             </View>
-          </View>
+          </Card>
         ))}
       </ScrollView>
     </SafeAreaView>
@@ -195,32 +208,7 @@ export default function LeagueAdmin() {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, maxWidth: 820, width: '100%', alignSelf: 'center' },
-  header: {
-    borderBottomWidth: rules.section,
-    borderColor: colors.encre,
-    paddingBottom: 12,
-    gap: 6,
-  },
-  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 56,
-    lineHeight: 58,
-    textTransform: 'uppercase',
-    color: colors.encre,
-  },
-  h2: {
-    fontFamily: fonts.monoBold,
-    fontSize: 13,
-    letterSpacing: 0.7,
-    color: colors.encre,
-    marginTop: 12,
-  },
-  card: { borderWidth: rules.ligne, borderColor: colors.encre, padding: 12, gap: 6 },
   inline: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'flex-end' },
   score: { width: 200 },
-  label: { fontFamily: fonts.monoMedium, fontSize: 14, color: colors.encre },
   code: { fontFamily: fonts.mono, fontSize: 12, color: colors.encre },
-  meta: { fontFamily: fonts.mono, fontSize: 13, color: colors.grisTexte },
-  error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
 })

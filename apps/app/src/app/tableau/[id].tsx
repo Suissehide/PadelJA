@@ -1,4 +1,18 @@
-import { BracketMatch, Button, Choices, colors, fonts, rules } from '@padelja/design-system'
+import {
+  BracketMatch,
+  Button,
+  Choices,
+  colors,
+  ErrorText,
+  fonts,
+  Header,
+  Kicker,
+  ListRow,
+  Meta,
+  rules,
+  SectionTitle,
+  Title,
+} from '@padelja/design-system'
 import type { DrawMatch, DrawView } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
@@ -83,23 +97,23 @@ export default function DrawScreen() {
     <>
       {view?.places.length ? (
         <>
-          <Text style={styles.section}>RANGS FIXÉS</Text>
+          <SectionTitle>RANGS FIXÉS</SectionTitle>
           {view.places.map((p) => (
-            <View key={p.teamId} style={styles.row}>
+            <ListRow key={p.teamId}>
               <Text style={styles.big}>{p.place}</Text>
               <Text style={[styles.name, styles.grow]}>{p.label}</Text>
-            </View>
+            </ListRow>
           ))}
         </>
       ) : null}
 
-      <Text style={styles.section}>{view ? 'RÉGÉNÉRER' : 'GÉNÉRER'}</Text>
+      <SectionTitle>{view ? 'RÉGÉNÉRER' : 'GÉNÉRER'}</SectionTitle>
       <Choices options={FORMATS} value={format} onChange={setFormat} />
-      <Text style={styles.meta}>
+      <Meta>
         Têtes de série et exempts placés selon l’ordre d’entrée. Impossible dès qu’un match est
         joué.
-      </Text>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      </Meta>
+      {error ? <ErrorText>{error}</ErrorText> : null}
       <Button
         label={view ? 'Régénérer le tableau' : 'Générer le tableau'}
         arrow
@@ -216,21 +230,21 @@ export default function DrawScreen() {
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <Text style={styles.kicker}>ÉPREUVE · TABLEAU</Text>
-          <Text style={styles.title}>TABLEAU</Text>
-          <Text style={styles.meta}>
+        <Header>
+          <Kicker>ÉPREUVE · TABLEAU</Kicker>
+          <Title>TABLEAU</Title>
+          <Meta>
             {view
               ? `${view.format} de ${view.size} · graine ${view.seed}`
               : 'Pas encore généré. Calcule d’abord l’ordre d’entrée dans l’épreuve.'}
-          </Text>
-        </View>
+          </Meta>
+        </Header>
 
         {[...groups].map(([key, matches]) => (
           <View key={key}>
-            <Text style={styles.section}>
+            <SectionTitle>
               TOUR {key.split('|')[0]} · {key.split('|')[1]?.toUpperCase()}
-            </Text>
+            </SectionTitle>
             {matches.map((m) => {
               const playable = !!m.teamAId && !!m.teamBId
               return (
@@ -316,30 +330,6 @@ const styles = StyleSheet.create({
   },
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, maxWidth: 720, width: '100%' },
-  header: {
-    borderBottomWidth: rules.section,
-    borderColor: colors.encre,
-    paddingBottom: 12,
-    gap: 6,
-  },
-  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 56,
-    lineHeight: 58,
-    textTransform: 'uppercase',
-    color: colors.encre,
-  },
-  section: {
-    fontFamily: fonts.monoBold,
-    fontSize: 12,
-    letterSpacing: 0.7,
-    color: colors.grisTexte,
-    marginTop: 8,
-    borderBottomWidth: rules.ligne,
-    borderColor: colors.encre,
-    paddingBottom: 8,
-  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -358,6 +348,4 @@ const styles = StyleSheet.create({
   winner: { fontFamily: fonts.monoBold, color: colors.piste },
   score: { fontFamily: fonts.display, fontSize: 20, color: colors.encre },
   big: { fontFamily: fonts.display, fontSize: 22, color: colors.encre, width: 36 },
-  meta: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.grisTexte },
-  error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
 })

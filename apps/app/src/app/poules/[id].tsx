@@ -2,10 +2,16 @@ import {
   Button,
   Choices,
   colors,
+  ErrorText,
   fonts,
+  Header,
+  Kicker,
+  Meta,
   PoolGrid,
   rules,
+  SectionTitle,
   StandingRow,
+  Title,
 } from '@padelja/design-system'
 import type { PoolsView } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -88,7 +94,7 @@ export default function PoolsScreen() {
 
   const controls = (
     <>
-      <Text style={styles.section}>{view ? 'RÉGÉNÉRER' : 'GÉNÉRER'}</Text>
+      <SectionTitle>{view ? 'RÉGÉNÉRER' : 'GÉNÉRER'}</SectionTitle>
       <Choices
         options={[
           { value: 'serpentine', label: 'Serpentin' },
@@ -98,11 +104,11 @@ export default function PoolsScreen() {
         value={method}
         onChange={setMethod}
       />
-      <Text style={styles.meta}>
+      <Meta>
         Poules de 4 et de 3, une tête de série par poule. Placement manuel : touche une paire puis
         une autre pour les échanger. Impossible dès qu’un match de poule est joué.
-      </Text>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      </Meta>
+      {error ? <ErrorText>{error}</ErrorText> : null}
       <Button
         label={view ? 'Régénérer les poules' : 'Générer les poules'}
         arrow
@@ -250,22 +256,22 @@ export default function PoolsScreen() {
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <Text style={styles.kicker}>ÉPREUVE · POULES</Text>
-          <Text style={styles.title}>POULES</Text>
-          <Text style={styles.meta}>
+        <Header>
+          <Kicker>ÉPREUVE · POULES</Kicker>
+          <Title>POULES</Title>
+          <Meta>
             {view
               ? `${view.pools.length} poules · ${METHODS[view.method] ?? view.method} · graine ${view.seed}`
               : 'Pas encore générées. Calcule d’abord l’ordre d’entrée dans l’épreuve.'}
-          </Text>
-        </View>
+          </Meta>
+        </Header>
 
         {view?.pools.map((pool) => {
           const name = new Map(pool.teams.map((t) => [t.teamId, t.label]))
           const reg = new Map(pool.teams.map((t) => [t.teamId, t.registrationId]))
           return (
             <View key={pool.name} style={styles.pool}>
-              <Text style={styles.section}>POULE {pool.name}</Text>
+              <SectionTitle>POULE {pool.name}</SectionTitle>
               <View style={styles.headRow}>
                 <Text style={[styles.th, styles.rank]}>#</Text>
                 <Text style={[styles.th, styles.grow]}>PAIRE</Text>
@@ -416,31 +422,7 @@ const styles = StyleSheet.create({
   picked: { backgroundColor: colors.grisFond },
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, maxWidth: 720, width: '100%' },
-  header: {
-    borderBottomWidth: rules.section,
-    borderColor: colors.encre,
-    paddingBottom: 12,
-    gap: 6,
-  },
-  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 56,
-    lineHeight: 58,
-    textTransform: 'uppercase',
-    color: colors.encre,
-  },
   pool: { gap: 0 },
-  section: {
-    fontFamily: fonts.monoBold,
-    fontSize: 12,
-    letterSpacing: 0.7,
-    color: colors.grisTexte,
-    marginTop: 8,
-    borderBottomWidth: rules.ligne,
-    borderColor: colors.encre,
-    paddingBottom: 8,
-  },
   sub: {
     fontFamily: fonts.monoBold,
     fontSize: 11,
@@ -477,6 +459,4 @@ const styles = StyleSheet.create({
   },
   winner: { fontFamily: fonts.monoBold, color: colors.piste },
   cell: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.encre },
-  meta: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.grisTexte },
-  error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
 })

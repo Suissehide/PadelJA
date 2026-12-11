@@ -1,9 +1,19 @@
-import { Button, colors, fonts, rules, Status } from '@padelja/design-system'
+import {
+  Button,
+  colors,
+  ErrorText,
+  Field,
+  fonts,
+  Kicker,
+  rules,
+  Status,
+  Title,
+} from '@padelja/design-system'
 import type { PublicTournament, Tournament } from '@padelja/shared'
 import { STATUS_LABEL, tournamentCodeSchema } from '@padelja/shared'
 import { router } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { DeskButton, desk, TableHead, TableRow, Tag } from '@/components/Desk'
 import { PageHeader, useDesktop } from '@/components/WebShell'
@@ -71,8 +81,8 @@ export default function Home() {
   const openTournament = (id: string) => router.push({ pathname: '/tournoi/[id]', params: { id } })
   const codeForm = (
     <>
-      <Text style={styles.label}>CODE DU TOURNOI</Text>
-      <TextInput
+      <Field
+        label="Code du tournoi"
         value={code}
         onChangeText={setCode}
         onSubmitEditing={search}
@@ -80,9 +90,8 @@ export default function Home() {
         autoCapitalize="characters"
         autoCorrect={false}
         style={styles.input}
-        accessibilityLabel="Code du tournoi"
       />
-      {codeError && <Text style={styles.error}>{codeError}</Text>}
+      {codeError && <ErrorText>{codeError}</ErrorText>}
       <Button label="Voir le tournoi" arrow onPress={search} />
     </>
   )
@@ -161,8 +170,8 @@ export default function Home() {
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.header}>
-          <Text style={styles.kicker}>JUGE-ARBITRE · PADEL</Text>
-          <Text style={styles.title}>PADEL JA</Text>
+          <Kicker>JUGE-ARBITRE · PADEL</Kicker>
+          <Title>PADEL JA</Title>
         </View>
 
         {codeForm}
@@ -252,22 +261,9 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
     marginBottom: 12,
   },
-  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
-  title: { fontFamily: fonts.display, fontSize: 64, color: colors.encre },
   label: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.encre },
   section: { marginTop: 24 },
-  input: {
-    height: 52,
-    borderWidth: 2,
-    borderColor: colors.encre,
-    backgroundColor: colors.blanc,
-    paddingHorizontal: 16,
-    fontFamily: fonts.display,
-    fontSize: 26,
-    letterSpacing: 4,
-    color: colors.encre,
-  },
-  error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
+  input: { fontFamily: fonts.display, fontSize: 26, letterSpacing: 4 },
   card: {
     borderWidth: rules.ligne,
     borderColor: colors.encre,

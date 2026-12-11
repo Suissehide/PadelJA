@@ -1,4 +1,15 @@
-import { Button, Choices, colors, Field, fonts, rules } from '@padelja/design-system'
+import {
+  Button,
+  Checkbox,
+  Choices,
+  colors,
+  ErrorText,
+  Field,
+  fonts,
+  Kicker,
+  Meta,
+  rules,
+} from '@padelja/design-system'
 import type { AvailabilitySlots, RegistrationPage } from '@padelja/shared'
 import { Link, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -54,7 +65,7 @@ function PlayerFields({
   const set = (k: keyof Player) => (v: string) => onChange({ ...value, [k]: v })
   return (
     <View style={styles.block}>
-      <Text style={styles.kicker}>JOUEUR {n}</Text>
+      <Kicker>JOUEUR {n}</Kicker>
       <Field
         label="Licence FFT"
         value={value.licence}
@@ -175,9 +186,9 @@ export default function InscriptionPage() {
         <ClubBrandBar brand={page?.brand} />
         {page ? (
           <>
-            <Text style={styles.kicker}>
+            <Kicker>
               {page.tournament.name.toUpperCase()} · {page.tournament.clubName.toUpperCase()}
-            </Text>
+            </Kicker>
             <Text style={styles.title}>
               {done?.status === 'WAITLIST' ? 'En liste d’attente' : 'S’inscrire'}
             </Text>
@@ -198,14 +209,14 @@ export default function InscriptionPage() {
             ) : (
               <Text style={styles.bigTitle}>Inscription enregistrée</Text>
             )}
-            <Text style={styles.meta}>
+            <Meta>
               {done.status === 'WAITLIST'
                 ? 'L’épreuve est complète : tu seras prévenu si une place se libère.'
                 : done.paymentDue
                   ? 'Ta place est réservée : règle l’inscription pour la garder.'
                   : 'Un e-mail de confirmation part au capitaine.'}{' '}
               Garde ce lien pour modifier ton contact ou te désister :
-            </Text>
+            </Meta>
             {done.paymentDue ? (
               <Button
                 label="Payer l’inscription →"
@@ -230,9 +241,7 @@ export default function InscriptionPage() {
           </View>
         ) : page ? (
           <>
-            {page.tournament.refundPolicy ? (
-              <Text style={styles.meta}>{page.tournament.refundPolicy}</Text>
-            ) : null}
+            {page.tournament.refundPolicy ? <Meta>{page.tournament.refundPolicy}</Meta> : null}
             <Text style={styles.section}>ÉPREUVE</Text>
             {page.events.map((e) => (
               <Pressable
@@ -254,7 +263,7 @@ export default function InscriptionPage() {
               >
                 <View style={styles.grow}>
                   <Text style={[styles.eventName, e.id === eventId && styles.on]}>{e.label}</Text>
-                  <Text style={[styles.meta, e.id === eventId && styles.on]}>
+                  <Meta style={e.id === eventId && styles.on}>
                     {!e.open
                       ? 'Inscriptions closes'
                       : e.closesAt
@@ -262,7 +271,7 @@ export default function InscriptionPage() {
                         : 'Inscriptions ouvertes'}
                     {e.priceCents ? ` · ${euros(e.priceCents)}` : ''}
                     {e.cutAt ? ` · cut le ${day(e.cutAt)}, paires retenues au poids` : ''}
-                  </Text>
+                  </Meta>
                 </View>
                 <Text style={[styles.spots, e.id === eventId && styles.on]}>
                   {e.freeSpots
@@ -286,7 +295,7 @@ export default function InscriptionPage() {
                   />
                 ))}
                 <View style={styles.block}>
-                  <Text style={styles.kicker}>CAPITAINE</Text>
+                  <Kicker>CAPITAINE</Kicker>
                   <Field
                     label="E-mail"
                     value={email}
@@ -322,22 +331,16 @@ export default function InscriptionPage() {
                     nativeID="website"
                   />
                 ) : null}
-                <Pressable
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: consent }}
-                  onPress={() => setConsent(!consent)}
-                  style={styles.consent}
-                >
-                  <Text style={styles.box}>{consent ? '■' : '□'}</Text>
-                  <Text style={[styles.meta, styles.grow]}>
+                <Checkbox checked={consent} onChange={setConsent}>
+                  <Meta>
                     Vos données servent uniquement à organiser ce tournoi (inscription, tableaux,
                     convocations, classement transmis à la FFT) et sont anonymisées 24 mois après
                     (les résultats restent, sans nom). Sur les pages publiques, le nom des moins de
                     15 ans est réduit à « Prénom N. » ; chacun peut demander au juge-arbitre de
                     masquer son nom.
-                  </Text>
-                </Pressable>
-                {error ? <Text style={styles.error}>{error}</Text> : null}
+                  </Meta>
+                </Checkbox>
+                {error ? <ErrorText>{error}</ErrorText> : null}
                 <Button
                   label={
                     sending
@@ -354,7 +357,7 @@ export default function InscriptionPage() {
             ) : null}
           </>
         ) : error ? (
-          <Text style={styles.error}>{error}</Text>
+          <ErrorText>{error}</ErrorText>
         ) : null}
         <PoweredBy brand={page?.brand} />
       </ScrollView>
@@ -365,7 +368,6 @@ export default function InscriptionPage() {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 24, gap: 14, maxWidth: 560, width: '100%', alignSelf: 'center' },
-  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
   title: {
     fontFamily: fonts.display,
     fontSize: 56,
@@ -412,9 +414,6 @@ const styles = StyleSheet.create({
   rankRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   rank: { fontFamily: fonts.display, fontSize: 120, lineHeight: 124, color: colors.piste },
   spots: { fontFamily: fonts.display, fontSize: 22, color: colors.encre, textAlign: 'right' },
-  meta: { fontFamily: fonts.mono, fontSize: 13, color: colors.grisTexte },
-  consent: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
-  box: { fontFamily: fonts.monoBold, fontSize: 20, color: colors.encre },
   trap: { position: 'absolute', left: -10_000, width: 1, height: 1, opacity: 0 },
   link: {
     fontFamily: fonts.monoBold,
@@ -422,5 +421,4 @@ const styles = StyleSheet.create({
     color: colors.encre,
     textDecorationLine: 'underline',
   },
-  error: { fontFamily: fonts.monoMedium, fontSize: 14, color: colors.alerte },
 })

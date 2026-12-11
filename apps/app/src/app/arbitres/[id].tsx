@@ -1,4 +1,15 @@
-import { Button, colors, Field, fonts, rules } from '@padelja/design-system'
+import {
+  Button,
+  colors,
+  ErrorText,
+  Field,
+  fonts,
+  Header,
+  Kicker,
+  Meta,
+  rules,
+  Title,
+} from '@padelja/design-system'
 import type { RefereesView } from '@padelja/shared'
 import { useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
@@ -44,22 +55,22 @@ export default function ArbitresScreen() {
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
-        <View style={[styles.header, desktop && deskScreen.header]}>
-          <Text style={[styles.kicker, desktop && deskScreen.kicker]}>
+        <Header style={desktop && deskScreen.header}>
+          <Kicker style={desktop && deskScreen.kicker}>
             {view.referees.length} ARBITRE{view.referees.length > 1 ? 'S' : ''} ·{' '}
             {view.invitations.length} INVITATION{view.invitations.length > 1 ? 'S' : ''} EN ATTENTE
-          </Text>
-          <Text style={[styles.title, desktop && deskScreen.title]}>Arbitres</Text>
-        </View>
+          </Kicker>
+          <Title style={desktop && deskScreen.title}>Arbitres</Title>
+        </Header>
         <DeskBody desktop={desktop}>
           {view.referees.map((r) => (
             <View key={r.userId} style={styles.row}>
               <View style={styles.grow}>
                 <Text style={styles.label}>{r.name}</Text>
-                <Text style={styles.meta}>
+                <Meta>
                   {r.role === 'JAP' ? 'Juge-arbitre principal' : 'Adjoint : lancements et scores'} ·{' '}
                   {r.email}
-                </Text>
+                </Meta>
               </View>
               {r.role === 'ASSISTANT' ? (
                 <Button
@@ -80,7 +91,7 @@ export default function ArbitresScreen() {
             <View key={i.id} style={styles.row}>
               <View style={styles.grow}>
                 <Text style={styles.label}>{i.email}</Text>
-                <Text style={styles.meta}>Invitation envoyée, en attente</Text>
+                <Meta>Invitation envoyée, en attente</Meta>
               </View>
               <Button
                 label="Annuler"
@@ -109,11 +120,11 @@ export default function ArbitresScreen() {
             onPress={invite}
             disabled={!email.includes('@')}
           />
-          {error ? <Text style={styles.error}>{error}</Text> : null}
-          <Text style={styles.meta}>
+          {error ? <ErrorText>{error}</ErrorText> : null}
+          <Meta>
             L'adjoint reçoit un lien par e-mail et se connecte avec cette adresse. Le journal du
             tournoi trace chaque lancement et chaque score.
-          </Text>
+          </Meta>
         </DeskBody>
       </ScrollView>
     </SafeAreaView>
@@ -123,20 +134,6 @@ export default function ArbitresScreen() {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, maxWidth: 820, width: '100%', alignSelf: 'center' },
-  header: {
-    borderBottomWidth: rules.section,
-    borderColor: colors.encre,
-    paddingBottom: 12,
-    gap: 6,
-  },
-  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 56,
-    lineHeight: 58,
-    textTransform: 'uppercase',
-    color: colors.encre,
-  },
   grow: { flex: 1, gap: 2 },
   row: {
     flexDirection: 'row',
@@ -152,6 +149,4 @@ const styles = StyleSheet.create({
     color: colors.encre,
     textTransform: 'uppercase',
   },
-  meta: { fontFamily: fonts.mono, fontSize: 13, color: colors.grisTexte },
-  error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
 })

@@ -1,4 +1,14 @@
-import { Button, colors, Field, fonts, rules } from '@padelja/design-system'
+import {
+  Button,
+  colors,
+  ErrorText,
+  Field,
+  fonts,
+  H2,
+  Header,
+  Kicker,
+  Title,
+} from '@padelja/design-system'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -46,10 +56,10 @@ export default function CircuitsScreen() {
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <Text style={styles.kicker}>PLUSIEURS CLUBS · CUMUL DES POINTS</Text>
-          <Text style={styles.title}>Circuits</Text>
-        </View>
+        <Header>
+          <Kicker>PLUSIEURS CLUBS · CUMUL DES POINTS</Kicker>
+          <Title>Circuits</Title>
+        </Header>
         {list.map((c) => (
           <Text
             key={c.id}
@@ -61,7 +71,7 @@ export default function CircuitsScreen() {
             {c.name} · {c.stages} étape(s) →
           </Text>
         ))}
-        <Text style={styles.h2}>NOUVEAU CIRCUIT</Text>
+        <H2>NOUVEAU CIRCUIT</H2>
         <Field label="Nom" value={name} onChangeText={setName} />
         <Field label="Points par place (1re, 2e, 3e…)" value={scale} onChangeText={setScale} />
         <View style={styles.inline}>
@@ -82,7 +92,7 @@ export default function CircuitsScreen() {
             />
           </View>
         </View>
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {error ? <ErrorText>{error}</ErrorText> : null}
         <Button label="Créer le circuit" onPress={create} />
       </ScrollView>
     </SafeAreaView>
@@ -92,29 +102,7 @@ export default function CircuitsScreen() {
 export const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, maxWidth: 720, width: '100%', alignSelf: 'center' },
-  header: {
-    borderBottomWidth: rules.section,
-    borderColor: colors.encre,
-    paddingBottom: 12,
-    gap: 6,
-  },
-  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 56,
-    lineHeight: 58,
-    textTransform: 'uppercase',
-    color: colors.encre,
-  },
-  h2: {
-    fontFamily: fonts.monoBold,
-    fontSize: 13,
-    letterSpacing: 0.7,
-    color: colors.encre,
-    marginTop: 12,
-  },
   row: { fontFamily: fonts.monoMedium, fontSize: 14, color: colors.encre, paddingVertical: 6 },
   inline: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   grow: { flex: 1, minWidth: 140 },
-  error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
 })

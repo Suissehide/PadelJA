@@ -1,4 +1,4 @@
-import { Button, colors, Field, fonts } from '@padelja/design-system'
+import { Button, colors, ErrorText, Field, fonts, Meta } from '@padelja/design-system'
 import { defaultCutDays } from '@padelja/fft-rules'
 import type { CutPreview, EventRegistrations } from '@padelja/shared'
 import { useCallback, useEffect, useState } from 'react'
@@ -82,14 +82,14 @@ export function CutSettings({
 
   return (
     <View style={styles.box}>
-      <Text style={styles.meta}>
+      <Meta>
         {cut?.cutDoneAt
           ? `Cut exécuté le ${new Date(cut.cutDoneAt).toLocaleString('fr-FR')}.`
           : cut?.cutAt
             ? 'Le cut s’exécutera seul à cette date. Le reporter : changer la date ; l’annuler : la vider.'
             : 'Pas de cut : les paires entrent dans l’ordre d’arrivée.'}
         {days ? ` Défaut FFT en ${category} : J-${days}.` : ''}
-      </Text>
+      </Meta>
       <View style={styles.inline}>
         <View style={styles.grow}>
           <Field
@@ -114,13 +114,13 @@ export function CutSettings({
             {cut.retained.length} retenues, {cut.waitlist.length} en attente
           </Text>
           {cut.waitlist.map((id, i) => (
-            <Text key={id} style={styles.meta}>
+            <Meta key={id}>
               Attente {i + 1} · {name(id)}
-            </Text>
+            </Meta>
           ))}
         </>
       ) : null}
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <ErrorText>{error}</ErrorText> : null}
     </View>
   )
 }
@@ -129,7 +129,5 @@ const styles = StyleSheet.create({
   box: { gap: 10 },
   inline: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap' },
   grow: { flex: 1, minWidth: 200 },
-  meta: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.grisTexte },
   label: { fontFamily: fonts.monoBold, fontSize: 13, color: colors.encre },
-  error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
 })

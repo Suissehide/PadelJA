@@ -1,8 +1,20 @@
-import { Button, colors, Field, fonts, rules } from '@padelja/design-system'
+import {
+  Button,
+  Card,
+  colors,
+  ErrorText,
+  Field,
+  H2,
+  Header,
+  Kicker,
+  Label,
+  Meta,
+  Title,
+} from '@padelja/design-system'
 import { ANIMATION_FORMAT_LABELS, type Animation } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { api, errorMessage } from '@/lib/api'
 
@@ -66,20 +78,20 @@ export default function AnimationScreen() {
   if (!a)
     return (
       <SafeAreaView style={styles.page}>
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {error ? <ErrorText>{error}</ErrorText> : null}
       </SafeAreaView>
     )
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <Text style={styles.kicker}>
+        <Header>
+          <Kicker>
             {ANIMATION_FORMAT_LABELS[a.format].toUpperCase()} · {a.units.length}{' '}
             {a.teams ? 'ÉQUIPES' : 'JOUEURS'} · {a.courts} PISTES · CODE {a.code}
-          </Text>
-          <Text style={styles.title}>{a.name}</Text>
-        </View>
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+          </Kicker>
+          <Title>{a.name}</Title>
+        </Header>
+        {error ? <ErrorText>{error}</ErrorText> : null}
         <View style={styles.inline}>
           {a.finished ? null : (
             <Button
@@ -98,15 +110,15 @@ export default function AnimationScreen() {
         </View>
         {round ? (
           <>
-            <Text style={styles.h2}>
+            <H2>
               ROUND {roundIndex + 1} {timer ? `· ${timer}` : ''}
-            </Text>
+            </H2>
             {round.matches.map((m) => (
-              <View key={m.court} style={styles.card}>
-                <Text style={styles.meta}>PISTE {m.court}</Text>
-                <Text style={styles.label}>
+              <Card key={m.court}>
+                <Meta>PISTE {m.court}</Meta>
+                <Label>
                   {m.a.map(name).join(' + ')} contre {m.b.map(name).join(' + ')}
-                </Text>
+                </Label>
                 <View style={styles.inline}>
                   <View style={styles.score}>
                     <Field
@@ -136,18 +148,16 @@ export default function AnimationScreen() {
                   </View>
                   <Button label="Valider" variant="contour" onPress={() => save(m.court)} />
                 </View>
-              </View>
+              </Card>
             ))}
-            {round.bye.length ? (
-              <Text style={styles.meta}>Au repos : {round.bye.map(name).join(', ')}</Text>
-            ) : null}
+            {round.bye.length ? <Meta>Au repos : {round.bye.map(name).join(', ')}</Meta> : null}
           </>
         ) : null}
-        <Text style={styles.h2}>CLASSEMENT</Text>
+        <H2>CLASSEMENT</H2>
         {a.standings.map((s, i) => (
-          <Text key={s.id} style={styles.label}>
+          <Label key={s.id}>
             {i + 1}. {s.name} · {s.points} pts · {s.wins} V / {s.played} J
-          </Text>
+          </Label>
         ))}
       </ScrollView>
     </SafeAreaView>
@@ -157,31 +167,6 @@ export default function AnimationScreen() {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, maxWidth: 720, width: '100%', alignSelf: 'center' },
-  header: {
-    borderBottomWidth: rules.section,
-    borderColor: colors.encre,
-    paddingBottom: 12,
-    gap: 6,
-  },
-  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 56,
-    lineHeight: 58,
-    textTransform: 'uppercase',
-    color: colors.encre,
-  },
-  h2: {
-    fontFamily: fonts.monoBold,
-    fontSize: 13,
-    letterSpacing: 0.7,
-    color: colors.encre,
-    marginTop: 12,
-  },
-  card: { borderWidth: rules.ligne, borderColor: colors.encre, padding: 12, gap: 6 },
   inline: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'flex-end' },
   score: { width: 110 },
-  label: { fontFamily: fonts.monoMedium, fontSize: 14, color: colors.encre },
-  meta: { fontFamily: fonts.mono, fontSize: 13, color: colors.grisTexte },
-  error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
 })

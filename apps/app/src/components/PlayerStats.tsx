@@ -1,4 +1,4 @@
-import { Choices, colors, fonts, rules } from '@padelja/design-system'
+import { Choices, colors, fonts, Meta, rules } from '@padelja/design-system'
 import type { MyStats } from '@padelja/shared'
 import { useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
@@ -39,9 +39,9 @@ export function PlayerStats() {
               ],
             ].map(([label, big, small]) => (
               <View key={label} style={styles.tile}>
-                <Text style={styles.meta}>{label}</Text>
+                <Meta>{label}</Meta>
                 <Text style={styles.big}>{big}</Text>
-                <Text style={styles.meta}>{small}</Text>
+                <Meta>{small}</Meta>
               </View>
             ))}
           </View>
@@ -75,9 +75,7 @@ export function PlayerStats() {
           ) : null}
         </>
       ) : (
-        <Text style={styles.meta}>
-          Vos statistiques apparaîtront après votre premier match terminé.
-        </Text>
+        <Meta>Vos statistiques apparaîtront après votre premier match terminé.</Meta>
       )}
       {placed.length ? (
         <>
@@ -90,9 +88,7 @@ export function PlayerStats() {
           ))}
         </>
       ) : null}
-      <Text style={styles.meta}>
-        Visibles de vous seul, calculées sur les matchs joués dans Padel JA.
-      </Text>
+      <Meta>Visibles de vous seul, calculées sur les matchs joués dans Padel JA.</Meta>
     </View>
   )
 }
@@ -111,5 +107,4 @@ const styles = StyleSheet.create({
   tile: { borderWidth: rules.ligne, borderColor: colors.encre, padding: 10, minWidth: 120, gap: 2 },
   big: { fontFamily: fonts.display, fontSize: 28, color: colors.encre },
   line: { fontFamily: fonts.monoMedium, fontSize: 14, color: colors.encre },
-  meta: { fontFamily: fonts.monoMedium, fontSize: 12, color: colors.grisTexte },
 })

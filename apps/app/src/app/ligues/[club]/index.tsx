@@ -1,4 +1,15 @@
-import { Button, Choices, colors, Field, fonts, rules } from '@padelja/design-system'
+import {
+  Button,
+  Choices,
+  colors,
+  ErrorText,
+  Field,
+  fonts,
+  H2,
+  Header,
+  Kicker,
+  Title,
+} from '@padelja/design-system'
 import { LEAGUE_SCORING_LABELS, LEAGUE_SCORINGS } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
@@ -66,10 +77,10 @@ export default function LeaguesScreen() {
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <Text style={styles.kicker}>UNE JOURNÉE PAR SEMAINE · SANS MOJA</Text>
-          <Text style={styles.title}>Ligues</Text>
-        </View>
+        <Header>
+          <Kicker>UNE JOURNÉE PAR SEMAINE · SANS MOJA</Kicker>
+          <Title>Ligues</Title>
+        </Header>
         {list.map((l) => (
           <Text
             key={l.id}
@@ -81,7 +92,7 @@ export default function LeaguesScreen() {
             {l.startsOn} · {l.name} {l.level ? `· ${l.level}` : ''} →
           </Text>
         ))}
-        <Text style={styles.h2}>NOUVELLE LIGUE</Text>
+        <H2>NOUVELLE LIGUE</H2>
         <Field label="Nom" value={name} onChangeText={setName} />
         <View style={styles.inline}>
           <View style={styles.grow}>
@@ -158,7 +169,7 @@ export default function LeaguesScreen() {
           style={styles.area}
           placeholder={'Léa / Max ; lea@mail.fr\nInès / Tom'}
         />
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {error ? <ErrorText>{error}</ErrorText> : null}
         <Button label="Créer la ligue et son calendrier" onPress={create} />
       </ScrollView>
     </SafeAreaView>
@@ -168,31 +179,9 @@ export default function LeaguesScreen() {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, maxWidth: 720, width: '100%', alignSelf: 'center' },
-  header: {
-    borderBottomWidth: rules.section,
-    borderColor: colors.encre,
-    paddingBottom: 12,
-    gap: 6,
-  },
-  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 56,
-    lineHeight: 58,
-    textTransform: 'uppercase',
-    color: colors.encre,
-  },
-  h2: {
-    fontFamily: fonts.monoBold,
-    fontSize: 13,
-    letterSpacing: 0.7,
-    color: colors.encre,
-    marginTop: 12,
-  },
   row: { fontFamily: fonts.monoMedium, fontSize: 14, color: colors.encre, paddingVertical: 6 },
   inline: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   grow: { flex: 1, minWidth: 140 },
   area: { minHeight: 160, textAlignVertical: 'top' },
   meta: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
-  error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
 })

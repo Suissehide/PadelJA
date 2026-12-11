@@ -1,4 +1,13 @@
-import { Button, colors, Field, fonts, rules } from '@padelja/design-system'
+import {
+  Button,
+  colors,
+  ErrorText,
+  Field,
+  fonts,
+  Kicker,
+  Meta,
+  rules,
+} from '@padelja/design-system'
 import type { AvailabilitySlots, ManagedRegistration } from '@padelja/shared'
 import { Link, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
@@ -87,16 +96,16 @@ export default function GererInscription() {
       <ScrollView contentContainerStyle={styles.content}>
         {r ? (
           <>
-            <Text style={styles.kicker}>
+            <Kicker>
               {r.tournament.toUpperCase()} · {r.eventLabel}
-            </Text>
+            </Kicker>
             <Text style={styles.title}>
               {STATUS[r.status] ?? r.status}
               {r.status === 'WAITLIST' && r.waitlistRank ? ` n° ${r.waitlistRank}` : ''}
             </Text>
             {r.players.map((p) => (
               <Text key={p.licence} style={styles.big}>
-                {p.lastName} {p.firstName} <Text style={styles.meta}>· {p.licence}</Text>
+                {p.lastName} {p.firstName} <Meta>· {p.licence}</Meta>
               </Text>
             ))}
             {message ? <Text style={styles.ok}>{message}</Text> : null}
@@ -136,7 +145,7 @@ export default function GererInscription() {
             {r.canChange ? (
               <>
                 <View style={styles.block}>
-                  <Text style={styles.kicker}>CONTACT DU CAPITAINE</Text>
+                  <Kicker>CONTACT DU CAPITAINE</Kicker>
                   <Field
                     label="E-mail"
                     value={form.email}
@@ -166,10 +175,10 @@ export default function GererInscription() {
                 <View style={styles.block}>
                   {confirm ? (
                     <>
-                      <Text style={styles.meta}>
+                      <Meta>
                         La paire quitte l’épreuve et sa place passe à la liste d’attente. Pour
                         revenir, il faudra se réinscrire.
-                      </Text>
+                      </Meta>
                       <Button label="Confirmer le désistement" onPress={withdraw} />
                       <Button label="Annuler" variant="discret" onPress={() => setConfirm(false)} />
                     </>
@@ -183,17 +192,17 @@ export default function GererInscription() {
                 </View>
               </>
             ) : r.status !== 'WITHDRAWN' ? (
-              <Text style={styles.meta}>
+              <Meta>
                 Les tableaux sont publiés : pour tout changement, contacte le juge-arbitre.
-              </Text>
+              </Meta>
             ) : null}
-            {error ? <Text style={styles.error}>{error}</Text> : null}
+            {error ? <ErrorText>{error}</ErrorText> : null}
             <Link href={{ pathname: '/t/[code]', params: { code: r.code } }} style={styles.link}>
               Page du tournoi
             </Link>
           </>
         ) : error ? (
-          <Text style={styles.error}>{error}</Text>
+          <ErrorText>{error}</ErrorText>
         ) : null}
       </ScrollView>
     </SafeAreaView>
@@ -203,7 +212,6 @@ export default function GererInscription() {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 24, gap: 12, maxWidth: 560, width: '100%', alignSelf: 'center' },
-  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
   title: {
     fontFamily: fonts.display,
     fontSize: 56,
@@ -216,7 +224,6 @@ const styles = StyleSheet.create({
   },
   block: { gap: 10, borderTopWidth: rules.ligne, borderColor: colors.encre, paddingTop: 12 },
   big: { fontFamily: fonts.monoMedium, fontSize: 18, color: colors.encre },
-  meta: { fontFamily: fonts.mono, fontSize: 13, color: colors.grisTexte },
   ok: { fontFamily: fonts.monoBold, fontSize: 14, color: colors.encre },
   link: {
     fontFamily: fonts.monoBold,
@@ -224,5 +231,4 @@ const styles = StyleSheet.create({
     color: colors.encre,
     textDecorationLine: 'underline',
   },
-  error: { fontFamily: fonts.monoMedium, fontSize: 14, color: colors.alerte },
 })

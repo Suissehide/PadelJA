@@ -1,4 +1,4 @@
-import { Button, colors, Field, fonts, rules } from '@padelja/design-system'
+import { Button, colors, Field, fonts, rules, Title } from '@padelja/design-system'
 import { router } from 'expo-router'
 import { useState } from 'react'
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
@@ -64,7 +64,7 @@ export default function Connexion() {
         keyboardShouldPersistTaps="handled"
       >
         <View style={wide && styles.header}>
-          <Text style={styles.title}>{wide ? 'CONNEXION' : 'SE CONNECTER'}</Text>
+          <Title>{wide ? 'CONNEXION' : 'SE CONNECTER'}</Title>
         </View>
         {wide ? null : <Text style={styles.text}>Sans mot de passe : on t'envoie un lien.</Text>}
 
@@ -170,13 +170,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: rules.section,
     borderColor: colors.encre,
     paddingBottom: 12,
-  },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 56,
-    lineHeight: 58,
-    textTransform: 'uppercase',
-    color: colors.encre,
   },
   label: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
   orRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginVertical: 4 },

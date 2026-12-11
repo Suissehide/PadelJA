@@ -1,4 +1,13 @@
-import { Button, Choices, colors, Field, fonts, rules } from '@padelja/design-system'
+import {
+  Button,
+  Choices,
+  colors,
+  Field,
+  fonts,
+  Header,
+  Kicker,
+  Title,
+} from '@padelja/design-system'
 import type { Photo } from '@padelja/shared'
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator'
 import * as ImagePicker from 'expo-image-picker'
@@ -69,12 +78,10 @@ export default function PhotosScreen() {
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
-        <View style={[styles.header, desktop && deskScreen.header]}>
-          <Text style={[styles.kicker, desktop && deskScreen.kicker]}>
-            PAGE PUBLIQUE · RETRAIT SUR DEMANDE
-          </Text>
-          <Text style={[styles.title, desktop && deskScreen.title]}>Photos</Text>
-        </View>
+        <Header style={desktop && deskScreen.header}>
+          <Kicker style={desktop && deskScreen.kicker}>PAGE PUBLIQUE · RETRAIT SUR DEMANDE</Kicker>
+          <Title style={desktop && deskScreen.title}>Photos</Title>
+        </Header>
         <DeskBody desktop={desktop}>
           <Field label="Légende (facultatif)" value={caption} onChangeText={setCaption} />
           <Text style={styles.note}>
@@ -150,20 +157,6 @@ export default function PhotosScreen() {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, maxWidth: 720, width: '100%', alignSelf: 'center' },
-  header: {
-    borderBottomWidth: rules.section,
-    borderColor: colors.encre,
-    paddingBottom: 12,
-    gap: 6,
-  },
-  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 56,
-    lineHeight: 58,
-    textTransform: 'uppercase',
-    color: colors.encre,
-  },
   note: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.grisTexte },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   card: { gap: 6, borderTopWidth: 1, borderColor: colors.encre, paddingTop: 10 },

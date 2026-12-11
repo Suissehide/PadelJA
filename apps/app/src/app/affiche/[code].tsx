@@ -1,7 +1,7 @@
-import { Button, Choices, colors, fonts, rules } from '@padelja/design-system'
+import { Button, Choices, colors, Header, Kicker, Meta, rules, Title } from '@padelja/design-system'
 import { useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
-import { Image, Platform, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
+import { Image, Platform, ScrollView, Share, StyleSheet } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { API_URL } from '@/lib/auth'
 
@@ -40,10 +40,10 @@ export default function PosterScreen() {
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <Text style={styles.kicker}>INSTAGRAM · WHATSAPP · IMPRESSION</Text>
-          <Text style={styles.title}>Affiche du tournoi</Text>
-        </View>
+        <Header>
+          <Kicker>INSTAGRAM · WHATSAPP · IMPRESSION</Kicker>
+          <Title>Affiche du tournoi</Title>
+        </Header>
         <Choices<Format>
           options={[
             { value: 'square', label: 'Carré' },
@@ -67,15 +67,15 @@ export default function PosterScreen() {
           resizeMode="contain"
           onError={() => setMessage('Affiche disponible une fois le tournoi publié.')}
         />
-        {message ? <Text style={styles.meta}>{message}</Text> : null}
+        {message ? <Meta>{message}</Meta> : null}
         <Button
           label={format === 'a4' ? 'Télécharger pour imprimer' : 'Partager l’image'}
           onPress={share}
         />
-        <Text style={styles.meta}>
+        <Meta>
           Nom, dates, épreuves et prix suivent le tournoi : modifie-le, l'affiche suit. Le QR mène à
           l'inscription en ligne.
-        </Text>
+        </Meta>
       </ScrollView>
     </SafeAreaView>
   )
@@ -84,20 +84,5 @@ export default function PosterScreen() {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, maxWidth: 560, width: '100%', alignSelf: 'center' },
-  header: {
-    borderBottomWidth: rules.section,
-    borderColor: colors.encre,
-    paddingBottom: 12,
-    gap: 6,
-  },
-  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 56,
-    lineHeight: 58,
-    textTransform: 'uppercase',
-    color: colors.encre,
-  },
   preview: { width: '100%', borderWidth: rules.ligne, borderColor: colors.encre },
-  meta: { fontFamily: fonts.mono, fontSize: 13, color: colors.grisTexte },
 })

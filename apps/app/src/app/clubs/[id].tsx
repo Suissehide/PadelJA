@@ -1,4 +1,15 @@
-import { Button, colors, fonts, rules } from '@padelja/design-system'
+import {
+  Button,
+  Card,
+  colors,
+  ErrorText,
+  fonts,
+  H2,
+  Header,
+  Kicker,
+  Meta,
+  Title,
+} from '@padelja/design-system'
 import type { PublicClub } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import Head from 'expo-router/head'
@@ -40,27 +51,23 @@ export default function PublicClubPage() {
         </Head>
       ) : null}
       <ScrollView contentContainerStyle={styles.content}>
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {error ? <ErrorText>{error}</ErrorText> : null}
         {c ? (
           <>
-            <View style={[styles.header, c.color ? { borderColor: c.color } : null]}>
+            <Header style={c.color ? { borderColor: c.color } : null}>
               {c.logoUrl ? (
                 <Image source={{ uri: c.logoUrl }} style={styles.logo} resizeMode="contain" />
               ) : null}
-              <Text style={styles.kicker}>
-                {[c.city, c.address].filter(Boolean).join(' · ').toUpperCase()}
-              </Text>
-              <Text style={styles.title}>{c.name}</Text>
-            </View>
-            <Text style={styles.h2}>TOURNOIS À VENIR</Text>
-            {upcoming.length ? null : (
-              <Text style={styles.meta}>Pas de tournoi annoncé pour le moment.</Text>
-            )}
+              <Kicker>{[c.city, c.address].filter(Boolean).join(' · ').toUpperCase()}</Kicker>
+              <Title>{c.name}</Title>
+            </Header>
+            <H2>TOURNOIS À VENIR</H2>
+            {upcoming.length ? null : <Meta>Pas de tournoi annoncé pour le moment.</Meta>}
             {upcoming.map((t) => (
-              <View key={t.code} style={styles.card}>
-                <Text style={styles.meta}>
+              <Card key={t.code}>
+                <Meta>
                   {date(t.startsOn)} · {t.events.join(', ')}
-                </Text>
+                </Meta>
                 <Text style={styles.name}>{t.name}</Text>
                 <View style={styles.inline}>
                   {t.registrationOpen ? (
@@ -77,9 +84,9 @@ export default function PublicClubPage() {
                     onPress={() => router.push({ pathname: '/t/[code]', params: { code: t.code } })}
                   />
                 </View>
-              </View>
+              </Card>
             ))}
-            {past.length ? <Text style={styles.h2}>DÉJÀ JOUÉS</Text> : null}
+            {past.length ? <H2>DÉJÀ JOUÉS</H2> : null}
             {past.map((t) => (
               <Text
                 key={t.code}
@@ -99,32 +106,8 @@ export default function PublicClubPage() {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, maxWidth: 720, width: '100%', alignSelf: 'center' },
-  header: {
-    borderBottomWidth: rules.section,
-    borderColor: colors.encre,
-    paddingBottom: 12,
-    gap: 6,
-  },
   logo: { width: 96, height: 64 },
-  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 56,
-    lineHeight: 58,
-    textTransform: 'uppercase',
-    color: colors.encre,
-  },
-  h2: {
-    fontFamily: fonts.monoBold,
-    fontSize: 13,
-    letterSpacing: 0.7,
-    color: colors.encre,
-    marginTop: 12,
-  },
-  card: { borderWidth: rules.ligne, borderColor: colors.encre, padding: 12, gap: 6 },
   name: { fontFamily: fonts.display, fontSize: 24, color: colors.encre },
   inline: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   past: { fontFamily: fonts.monoMedium, fontSize: 14, color: colors.encre, paddingVertical: 4 },
-  meta: { fontFamily: fonts.mono, fontSize: 13, color: colors.grisTexte },
-  error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
 })

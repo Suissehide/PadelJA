@@ -1,4 +1,18 @@
-import { Button, Choices, colors, Field, fonts, rules, Status } from '@padelja/design-system'
+import {
+  Button,
+  Choices,
+  colors,
+  ErrorText,
+  Field,
+  fonts,
+  Header,
+  Kicker,
+  ListRow,
+  Meta,
+  rules,
+  Status,
+  Title,
+} from '@padelja/design-system'
 import type { ClubPayments, ClubRole, Court, Invitation, Member, MyClub } from '@padelja/shared'
 import { router } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
@@ -131,7 +145,7 @@ export default function ClubScreen() {
     return (
       <SafeAreaView style={styles.page}>
         <View style={styles.content}>
-          <Text style={styles.title}>CLUB</Text>
+          <Title>CLUB</Title>
           <Text style={styles.text}>
             Tu n'es membre d'aucun club. Crée le tien, ou demande une invitation à son
             administrateur.
@@ -149,14 +163,14 @@ export default function ClubScreen() {
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
-        <View style={[styles.header, desktop && deskScreen.header]}>
-          <Text style={[styles.kicker, desktop && deskScreen.kicker]}>
+        <Header style={desktop && deskScreen.header}>
+          <Kicker style={desktop && deskScreen.kicker}>
             {club
               ? `${club.name.toUpperCase()} · ${courts.length} PISTES · ${members.length} MEMBRES`
               : ' '}
-          </Text>
-          <Text style={[styles.title, desktop && deskScreen.title]}>CLUB</Text>
-        </View>
+          </Kicker>
+          <Title style={desktop && deskScreen.title}>CLUB</Title>
+        </Header>
         <DeskBody desktop={desktop}>
           {clubs && clubs.length > 1 ? (
             <Choices
@@ -165,18 +179,18 @@ export default function ClubScreen() {
               onChange={choose}
             />
           ) : null}
-          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {error ? <ErrorText>{error}</ErrorText> : null}
           {club && (club.address || club.city || club.openingHours) ? (
-            <Text style={styles.meta}>
+            <Meta>
               {[club.address, club.city].filter(Boolean).join(', ')}
               {club.openingHours ? `\n${club.openingHours}` : ''}
-            </Text>
+            </Meta>
           ) : null}
 
           {payments ? (
             <>
               <Text style={styles.section}>PAIEMENT EN LIGNE</Text>
-              <Text style={styles.meta}>
+              <Meta>
                 {!payments.available
                   ? 'Paiement en ligne pas encore ouvert sur Padel JA.'
                   : payments.chargesEnabled
@@ -184,7 +198,7 @@ export default function ClubScreen() {
                     : payments.connected
                       ? 'Compte Stripe à compléter avant de recevoir des paiements.'
                       : 'Connecte le compte Stripe du club pour encaisser les inscriptions en ligne.'}
-              </Text>
+              </Meta>
               {isAdmin && payments.available ? (
                 <>
                   {!payments.chargesEnabled ? (
@@ -199,10 +213,10 @@ export default function ClubScreen() {
                       }}
                     />
                   ) : null}
-                  <Text style={styles.meta}>
+                  <Meta>
                     Frais de service Padel JA :{' '}
                     {(payments.feeCents / 100).toFixed(2).replace('.', ',')} € par paire
-                  </Text>
+                  </Meta>
                   <Choices
                     options={[
                       { value: 'player', label: 'Payés par le joueur' },
@@ -252,10 +266,10 @@ export default function ClubScreen() {
                 </>
               ) : null}
               {payments.disputes.map((d) => (
-                <Text key={d.paymentId} style={styles.meta}>
+                <Meta key={d.paymentId}>
                   ▲ Litige ouvert · {d.tournament} · {(d.amountCents / 100).toFixed(2)} € · à
                   traiter dans le tableau de bord Stripe
-                </Text>
+                </Meta>
               ))}
             </>
           ) : null}
@@ -308,11 +322,11 @@ export default function ClubScreen() {
           ) : null}
           <Text style={styles.section}>PISTES</Text>
           {courts.map((c) => (
-            <View key={c.id} style={styles.row}>
+            <ListRow key={c.id}>
               <Text style={styles.courtNumber}>P{c.position + 1}</Text>
               <View style={styles.rowText}>
                 <Text style={styles.rowTitle}>{c.name}</Text>
-                <Text style={styles.meta}>{courtDetail(c)}</Text>
+                <Meta>{courtDetail(c)}</Meta>
               </View>
               {canEdit ? (
                 <Button
@@ -326,7 +340,7 @@ export default function ClubScreen() {
                   label={c.active ? 'DISPONIBLE' : 'INDISPONIBLE'}
                 />
               )}
-            </View>
+            </ListRow>
           ))}
           {canEdit ? (
             <View style={styles.inline}>
@@ -345,26 +359,26 @@ export default function ClubScreen() {
 
           <Text style={styles.section}>ÉQUIPE ET RÔLES</Text>
           {members.map((m) => (
-            <View key={`${m.userId}-${m.role}`} style={styles.row}>
+            <ListRow key={`${m.userId}-${m.role}`}>
               <View style={styles.rowText}>
                 <Text style={styles.rowTitle}>{m.name || m.email}</Text>
-                <Text style={styles.meta}>{m.email}</Text>
+                <Meta>{m.email}</Meta>
               </View>
               <Status status="appele" label={ROLE_LABEL[m.role]} />
-            </View>
+            </ListRow>
           ))}
           {invitations.map((i) => (
-            <View key={i.id} style={styles.row}>
+            <ListRow key={i.id}>
               <View style={styles.rowText}>
                 <Text style={styles.rowTitle}>{i.email}</Text>
-                <Text style={styles.meta}>
+                <Meta>
                   Invité comme {ROLE_LABEL[i.role].toLowerCase()} · expire le{' '}
                   {new Date(i.expiresAt).toLocaleDateString('fr-FR')}
-                </Text>
+                </Meta>
               </View>
               <Status status="forfait" label="INVITATION ENVOYÉE" />
               <Button label="Révoquer" variant="discret" onPress={() => revoke(i.id)} />
-            </View>
+            </ListRow>
           ))}
 
           {canEdit ? (
@@ -381,10 +395,10 @@ export default function ClubScreen() {
               <Choices options={roleOptions} value={role} onChange={setRole} />
               <Button label={`Inviter ${ROLE_LABEL[role].toLowerCase()}`} onPress={invite} />
               {message ? <Text style={styles.text}>{message}</Text> : null}
-              <Text style={styles.meta}>
+              <Meta>
                 Un adjoint saisit les scores et appelle les matchs. Il ne modifie ni les pistes, ni
                 les tableaux, ni les inscriptions.
-              </Text>
+              </Meta>
             </>
           ) : null}
 
@@ -403,9 +417,6 @@ export default function ClubScreen() {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, maxWidth: 720, width: '100%' },
-  header: { borderBottomWidth: rules.section, borderColor: colors.encre, paddingBottom: 12 },
-  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
-  title: { fontFamily: fonts.display, fontSize: 64, color: colors.encre },
   section: {
     fontFamily: fonts.monoBold,
     fontSize: 12,
@@ -415,14 +426,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: rules.ligne,
     borderColor: colors.encre,
     paddingBottom: 8,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    borderBottomWidth: rules.ligne,
-    borderColor: colors.encre,
-    paddingVertical: 10,
   },
   courtNumber: { fontFamily: fonts.display, fontSize: 40, color: colors.piste, width: 64 },
   rowText: { flex: 1, gap: 4 },
@@ -435,6 +438,4 @@ const styles = StyleSheet.create({
   inline: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
   grow: { flex: 1 },
   text: { fontFamily: fonts.mono, fontSize: 15, color: colors.encre },
-  meta: { fontFamily: fonts.monoMedium, fontSize: 12, color: colors.grisTexte },
-  error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
 })

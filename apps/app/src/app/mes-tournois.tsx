@@ -1,4 +1,14 @@
-import { Button, colors, fonts, rules, TournamentCard } from '@padelja/design-system'
+import {
+  Button,
+  colors,
+  ErrorText,
+  fonts,
+  Header,
+  Kicker,
+  Meta,
+  Title,
+  TournamentCard,
+} from '@padelja/design-system'
 import type { MyTournaments } from '@padelja/shared'
 import { router } from 'expo-router'
 import { useEffect, useState } from 'react'
@@ -36,25 +46,25 @@ export default function MyTournamentsScreen() {
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
-        <View style={[styles.header, desktop && deskScreen.header]}>
-          <Text style={[styles.kicker, desktop && deskScreen.kicker]}>
+        <Header style={desktop && deskScreen.header}>
+          <Kicker style={desktop && deskScreen.kicker}>
             {d
               ? `${d.stats.tournaments} TOURNOI${d.stats.tournaments > 1 ? 'S' : ''} · ${d.stats.played} MATCHS · ${d.stats.won} VICTOIRE${d.stats.won > 1 ? 'S' : ''}`
               : ''}
-          </Text>
-          <Text style={[styles.title, desktop && deskScreen.title]}>Mes tournois</Text>
-        </View>
+          </Kicker>
+          <Title style={desktop && deskScreen.title}>Mes tournois</Title>
+        </Header>
         <DeskBody desktop={desktop}>
-          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {error ? <ErrorText>{error}</ErrorText> : null}
           {d && !d.tournaments.length ? (
-            <Text style={styles.meta}>
+            <Meta>
               Aucune inscription avec l'e-mail de ce compte. Inscrivez-vous avec la même adresse
               pour retrouver vos tournois ici.
-            </Text>
+            </Meta>
           ) : null}
           {d ? <PlayerStats /> : null}
           {d?.stats.categories.length ? (
-            <Text style={styles.meta}>Catégories jouées : {d.stats.categories.join(', ')}</Text>
+            <Meta>Catégories jouées : {d.stats.categories.join(', ')}</Meta>
           ) : null}
           {d ? (
             <View style={styles.inline}>
@@ -117,12 +127,12 @@ export default function MyTournamentsScreen() {
               />
               {t.matches.map((m, i) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: matchs dans l'ordre
-                <Text key={i} style={[styles.meta, m.won === true && styles.win]}>
+                <Meta key={i} style={m.won === true && styles.win}>
                   {m.scheduledAt ? `${time(m.scheduledAt)} · ` : ''}
                   {m.court ? `${m.court} · ` : ''}contre {m.opponent || '?'}
                   {m.score ? ` · ${m.score}` : ''}
                   {m.won === null ? '' : m.won ? ' · gagné' : ' · perdu'}
-                </Text>
+                </Meta>
               ))}
               <View style={styles.inline}>
                 {t.upcoming && t.convocationId ? (
@@ -154,20 +164,6 @@ export default function MyTournamentsScreen() {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, maxWidth: 720, width: '100%', alignSelf: 'center' },
-  header: {
-    borderBottomWidth: rules.section,
-    borderColor: colors.encre,
-    paddingBottom: 12,
-    gap: 6,
-  },
-  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 56,
-    lineHeight: 58,
-    textTransform: 'uppercase',
-    color: colors.encre,
-  },
   inline: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   item: { gap: 8 },
   hero: { backgroundColor: colors.piste, padding: 16, gap: 4 },
@@ -187,8 +183,5 @@ const styles = StyleSheet.create({
     color: colors.encre,
     textTransform: 'uppercase',
   },
-  label: { fontFamily: fonts.monoMedium, fontSize: 14, color: colors.encre },
-  meta: { fontFamily: fonts.mono, fontSize: 13, color: colors.grisTexte },
   win: { color: colors.encre, fontFamily: fonts.monoMedium },
-  error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
 })

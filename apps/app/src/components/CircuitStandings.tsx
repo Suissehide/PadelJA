@@ -1,4 +1,4 @@
-import { colors, fonts } from '@padelja/design-system'
+import { colors, fonts, H2 } from '@padelja/design-system'
 import type { Circuit } from '@padelja/shared'
 import { StyleSheet, Text, View } from 'react-native'
 
@@ -6,7 +6,7 @@ import { StyleSheet, Text, View } from 'react-native'
 export function CircuitStandings({ c }: { c: Circuit }) {
   return (
     <View style={styles.box}>
-      <Text style={styles.h2}>ÉTAPES</Text>
+      <H2>ÉTAPES</H2>
       {c.stages.length ? (
         c.stages.map((s, i) => (
           <Text key={s.tournamentId} style={styles.row}>
@@ -22,7 +22,7 @@ export function CircuitStandings({ c }: { c: Circuit }) {
       )}
       {c.standings.map((g) => (
         <View key={g.label} style={styles.box}>
-          <Text style={styles.h2}>CLASSEMENT {g.label.toUpperCase()}</Text>
+          <H2>CLASSEMENT {g.label.toUpperCase()}</H2>
           {g.rows.map((r) => (
             <Text key={`${r.rank}-${r.name}`} style={[styles.row, r.qualified && styles.qualified]}>
               {r.rank}. {r.name} · {r.points} pts · {r.stages} étape(s)
@@ -37,13 +37,6 @@ export function CircuitStandings({ c }: { c: Circuit }) {
 
 const styles = StyleSheet.create({
   box: { gap: 6 },
-  h2: {
-    fontFamily: fonts.monoBold,
-    fontSize: 13,
-    letterSpacing: 0.7,
-    color: colors.encre,
-    marginTop: 12,
-  },
   row: { fontFamily: fonts.monoMedium, fontSize: 14, color: colors.encre },
   qualified: { fontFamily: fonts.monoBold, color: colors.piste },
   muted: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.grisTexte },

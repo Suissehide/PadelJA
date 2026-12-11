@@ -1,4 +1,4 @@
-import { Button, Choices, colors, Field, fonts } from '@padelja/design-system'
+import { Button, Choices, colors, ErrorText, Field, fonts } from '@padelja/design-system'
 import type { CourtClosure, ScheduleView } from '@padelja/shared'
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
@@ -103,7 +103,7 @@ export function CourtClosures({
           onChange={(all) => setForm({ ...form, all })}
         />
       ) : null}
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <ErrorText>{error}</ErrorText> : null}
       <Button label="Ajouter l’indisponibilité" variant="contour" onPress={add} />
     </View>
   )
@@ -115,5 +115,4 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   grow: { flex: 1 },
   label: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.encre },
-  error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
 })

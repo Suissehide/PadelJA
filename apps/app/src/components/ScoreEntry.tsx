@@ -1,4 +1,14 @@
-import { Button, ChoiceList, Choices, colors, Field, fonts, touch } from '@padelja/design-system'
+import {
+  Button,
+  ChoiceList,
+  Choices,
+  colors,
+  ErrorText,
+  Field,
+  fonts,
+  Meta,
+  touch,
+} from '@padelja/design-system'
 import {
   isMatchFormat,
   liveScore,
@@ -140,9 +150,9 @@ export function ScoreEntry({ tournamentId, match, teamA, teamB, format, onSaved 
 
   return (
     <View style={styles.panel}>
-      <Text style={styles.meta}>
+      <Meta>
         {teamA} (gauche) contre {teamB} (droite)
-      </Text>
+      </Meta>
       {live ? (
         <View style={styles.live}>
           <View style={styles.board}>
@@ -152,7 +162,7 @@ export function ScoreEntry({ tournamentId, match, teamA, teamB, format, onSaved 
                   <Text style={styles.boardName} numberOfLines={1}>
                     {side === 'a' ? teamA : teamB}
                   </Text>
-                  <Text style={styles.meta}>SETS {live.sets.map((x) => x[side]).join(' · ')}</Text>
+                  <Meta>SETS {live.sets.map((x) => x[side]).join(' · ')}</Meta>
                 </View>
                 <Text style={styles.boardGame}>{live.game[side]}</Text>
               </View>
@@ -182,7 +192,7 @@ export function ScoreEntry({ tournamentId, match, teamA, teamB, format, onSaved 
               </Pressable>
             ))}
           </View>
-          <Text style={styles.meta}>
+          <Meta>
             {live.winner
               ? 'Match terminé : valide le score'
               : live.mode === 'tieBreak'
@@ -190,7 +200,7 @@ export function ScoreEntry({ tournamentId, match, teamA, teamB, format, onSaved 
                 : live.mode === 'superTieBreak'
                   ? 'Super jeu décisif'
                   : 'Touche le côté qui gagne le point'}
-          </Text>
+          </Meta>
           <View style={styles.bar}>
             <Pressable
               onPress={() => setPoints((points ?? []).slice(0, -1))}
@@ -203,10 +213,10 @@ export function ScoreEntry({ tournamentId, match, teamA, teamB, format, onSaved 
             </Pressable>
           </View>
           {Platform.OS === 'web' ? (
-            <Text style={styles.meta}>
+            <Meta>
               Bouton Bluetooth : clic = gauche, double-clic = droite, appui long = annuler (ou
               flèches gauche, droite et retour).
-            </Text>
+            </Meta>
           ) : null}
         </View>
       ) : (
@@ -244,9 +254,7 @@ export function ScoreEntry({ tournamentId, match, teamA, teamB, format, onSaved 
           </View>
         </>
       )}
-      {check && !check.ok && (live?.winner || !live) ? (
-        <Text style={styles.meta}>{check.error}</Text>
-      ) : null}
+      {check && !check.ok && (live?.winner || !live) ? <Meta>{check.error}</Meta> : null}
       <View style={styles.inline}>
         <View style={styles.grow}>
           {live ? null : (
@@ -305,7 +313,7 @@ export function ScoreEntry({ tournamentId, match, teamA, teamB, format, onSaved 
             value={wo.reason}
             onChangeText={(reason) => setWo({ ...wo, reason })}
           />
-          <Text style={styles.meta}>Abandon : le score partiel saisi au-dessus est conservé.</Text>
+          <Meta>Abandon : le score partiel saisi au-dessus est conservé.</Meta>
           <Button label="Enregistrer" onPress={walkover} />
         </View>
       ) : null}
@@ -322,7 +330,7 @@ export function ScoreEntry({ tournamentId, match, teamA, teamB, format, onSaved 
           <Button label="Annuler le résultat" variant="discret" onPress={() => simple('reset')} />
         ) : null}
       </View>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <ErrorText>{error}</ErrorText> : null}
     </View>
   )
 }
@@ -421,7 +429,6 @@ const styles = StyleSheet.create({
   barUndo: { fontFamily: fonts.monoBold, fontSize: 13, color: colors.blanc },
   barSave: { fontFamily: fonts.display, fontSize: 26, color: colors.blanc },
   barOff: { opacity: 0.4 },
-  meta: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.grisTexte },
   wo: { gap: 8 },
   woTitle: {
     fontFamily: fonts.display,
@@ -429,5 +436,4 @@ const styles = StyleSheet.create({
     color: colors.encre,
     textTransform: 'uppercase',
   },
-  error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
 })

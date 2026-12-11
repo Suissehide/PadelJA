@@ -1,4 +1,16 @@
-import { Button, Choices, colors, Field, fonts, rules } from '@padelja/design-system'
+import {
+  Button,
+  Choices,
+  colors,
+  ErrorText,
+  Field,
+  fonts,
+  H2,
+  Header,
+  Kicker,
+  Meta,
+  Title,
+} from '@padelja/design-system'
 import { type JaReport, jaExpensesHtml, jaReportHtml } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
@@ -84,16 +96,16 @@ export default function ReportScreen() {
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
-        <View style={[styles.header, desktop && deskScreen.header]}>
-          <Text style={[styles.kicker, desktop && deskScreen.kicker]}>
+        <Header style={desktop && deskScreen.header}>
+          <Kicker style={desktop && deskScreen.kicker}>
             {r ? `${r.club.toUpperCase()} · ${r.dates} · JA ${r.referee}` : ''}
-          </Text>
-          <Text style={[styles.title, desktop && deskScreen.title]}>Rapport du JA</Text>
-        </View>
+          </Kicker>
+          <Title style={desktop && deskScreen.title}>Rapport du JA</Title>
+        </Header>
         <DeskBody desktop={desktop}>
-          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {error ? <ErrorText>{error}</ErrorText> : null}
 
-          <Text style={styles.h2}>INCIDENTS ET LITIGES</Text>
+          <H2>INCIDENTS ET LITIGES</H2>
           <Choices<'INCIDENT' | 'DISPUTE'>
             options={[
               { value: 'INCIDENT', label: 'Incident' },
@@ -115,15 +127,15 @@ export default function ReportScreen() {
             </View>
           ))}
 
-          <Text style={styles.h2}>FORFAITS ({r?.forfeits.length ?? 0})</Text>
+          <H2>FORFAITS ({r?.forfeits.length ?? 0})</H2>
           {r?.forfeits.map((f) => (
-            <Text key={`${f.event}${f.team}`} style={[styles.meta, !f.justified && styles.error]}>
+            <Meta key={`${f.event}${f.team}`} style={!f.justified && styles.error}>
               {f.event} · {f.team} · {f.justified ? 'justifié' : 'non justifié'}
               {f.reason ? ` · ${f.reason}` : ''}
-            </Text>
+            </Meta>
           ))}
 
-          <Text style={styles.h2}>NOTE DE FRAIS</Text>
+          <H2>NOTE DE FRAIS</H2>
           {lines.map((l, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: lignes éditées sur place
             <View key={i} style={styles.inline}>
@@ -156,7 +168,7 @@ export default function ReportScreen() {
           <Text style={styles.big}>Total {total.toFixed(2).replace('.', ',')} €</Text>
           <Button label="Enregistrer la note de frais" variant="contour" onPress={saveExpenses} />
 
-          <Text style={styles.h2}>PDF</Text>
+          <H2>PDF</H2>
           <Button label="Rapport du JA (PDF)" onPress={() => r && printHtml(jaReportHtml(r))} />
           <Button
             label="Note de frais (PDF)"
@@ -179,32 +191,10 @@ export default function ReportScreen() {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, maxWidth: 820, width: '100%', alignSelf: 'center' },
-  header: {
-    borderBottomWidth: rules.section,
-    borderColor: colors.encre,
-    paddingBottom: 12,
-    gap: 6,
-  },
-  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 56,
-    lineHeight: 58,
-    textTransform: 'uppercase',
-    color: colors.encre,
-  },
-  h2: {
-    fontFamily: fonts.monoBold,
-    fontSize: 13,
-    letterSpacing: 0.7,
-    color: colors.encre,
-    marginTop: 12,
-  },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   inline: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   grow: { flex: 1, fontFamily: fonts.mono, fontSize: 13, color: colors.encre },
   wide: { flex: 2 },
   big: { fontFamily: fonts.monoMedium, fontSize: 16, color: colors.encre },
-  meta: { fontFamily: fonts.mono, fontSize: 13, color: colors.grisTexte },
   error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
 })

@@ -1,4 +1,16 @@
-import { Button, colors, Field, fonts, rules } from '@padelja/design-system'
+import {
+  Button,
+  Card,
+  colors,
+  Field,
+  fonts,
+  H2,
+  Header,
+  Kicker,
+  Label,
+  Meta,
+  Title,
+} from '@padelja/design-system'
 import { LEAGUE_SCORING_LABELS, type PublicLeague } from '@padelja/shared'
 import { useLocalSearchParams } from 'expo-router'
 import Head from 'expo-router/head'
@@ -50,40 +62,40 @@ export default function PublicLeaguePage() {
       ) : null}
       {l ? (
         <>
-          <View style={styles.header}>
-            <Text style={styles.kicker}>
+          <Header>
+            <Kicker>
               {l.club.toUpperCase()}
               {l.level ? ` · ${l.level.toUpperCase()}` : ''} · {l.weeks} SEMAINES
-            </Text>
-            <Text style={styles.title}>{l.name}</Text>
-          </View>
+            </Kicker>
+            <Title>{l.name}</Title>
+          </Header>
           {message ? <Text style={styles.message}>{message}</Text> : null}
           {l.me ? (
             <>
-              <Text style={styles.h2}>MES MATCHS · {name(l.me).toUpperCase()}</Text>
+              <H2>MES MATCHS · {name(l.me).toUpperCase()}</H2>
               {mine.map((m) => {
                 const pending = m.proposal && m.proposal.by !== l.me
                 const value = draft[m.id] ?? (m.proposal ? formatSets(m.proposal.sets) : '')
                 return (
-                  <View key={m.id} style={styles.card}>
-                    <Text style={styles.meta}>
+                  <Card key={m.id}>
+                    <Meta>
                       JOURNÉE {m.week} · {m.date}
-                    </Text>
-                    <Text style={styles.label}>
+                    </Meta>
+                    <Label>
                       {name(m.a)} contre {name(m.b)}
-                    </Text>
+                    </Label>
                     {m.sets || m.forfeit ? (
-                      <Text style={styles.label}>
+                      <Label>
                         {m.forfeit ? `Forfait ${name(m.forfeit)}` : formatSets(m.sets)} · validé
-                      </Text>
+                      </Label>
                     ) : (
                       <>
                         {m.proposal ? (
-                          <Text style={styles.meta}>
+                          <Meta>
                             {pending
                               ? `${name(m.proposal.by)} propose ${formatSets(m.proposal.sets)} : confirme ou corrige.`
                               : `Tu as proposé ${formatSets(m.proposal.sets)}, en attente de l’adversaire.`}
-                          </Text>
+                          </Meta>
                         ) : null}
                         <View style={styles.inline}>
                           <View style={styles.score}>
@@ -101,34 +113,34 @@ export default function PublicLeaguePage() {
                         </View>
                       </>
                     )}
-                  </View>
+                  </Card>
                 )
               })}
             </>
           ) : null}
-          <Text style={styles.h2}>CLASSEMENT</Text>
+          <H2>CLASSEMENT</H2>
           {l.standings.map((s, i) => (
-            <Text key={s.id} style={[styles.label, s.id === l.me && styles.me]}>
+            <Label key={s.id} style={s.id === l.me && styles.me}>
               {i + 1}. {s.name} · {s.points} pts · {s.wins} V {s.losses} D · jeux{' '}
               {s.gameDiff >= 0 ? '+' : ''}
               {s.gameDiff}
               {l.teams.find((t) => t.id === s.id)?.withdrawn ? ' · retirée' : ''}
-            </Text>
+            </Label>
           ))}
-          <Text style={styles.meta}>
+          <Meta>
             {LEAGUE_SCORING_LABELS[l.scoring]} ; départage : confrontation directe, sets, jeux, jeux
             gagnés.{l.closed ? ' Saison terminée.' : ''}
-          </Text>
-          <Text style={styles.h2}>CALENDRIER ET RÉSULTATS</Text>
+          </Meta>
+          <H2>CALENDRIER ET RÉSULTATS</H2>
           {weeks.map((w) => (
             <View key={w} style={styles.week}>
-              <Text style={styles.meta}>
+              <Meta>
                 JOURNÉE {w} · {l.matches.find((m) => m.week === w)?.date}
-              </Text>
+              </Meta>
               {l.matches
                 .filter((m) => m.week === w)
                 .map((m) => (
-                  <Text key={m.id} style={styles.label}>
+                  <Label key={m.id}>
                     {name(m.a)}{' '}
                     {m.sets
                       ? formatSets(m.sets)
@@ -136,7 +148,7 @@ export default function PublicLeaguePage() {
                         ? `forfait ${name(m.forfeit)}`
                         : 'contre'}{' '}
                     {name(m.b)}
-                  </Text>
+                  </Label>
                 ))}
             </View>
           ))}
@@ -151,33 +163,9 @@ export default function PublicLeaguePage() {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, maxWidth: 720, width: '100%', alignSelf: 'center' },
-  header: {
-    borderBottomWidth: rules.section,
-    borderColor: colors.encre,
-    paddingBottom: 12,
-    gap: 6,
-  },
-  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 56,
-    lineHeight: 58,
-    textTransform: 'uppercase',
-    color: colors.encre,
-  },
-  h2: {
-    fontFamily: fonts.monoBold,
-    fontSize: 13,
-    letterSpacing: 0.7,
-    color: colors.encre,
-    marginTop: 12,
-  },
-  card: { borderWidth: rules.ligne, borderColor: colors.encre, padding: 12, gap: 6 },
   week: { gap: 4 },
   inline: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'flex-end' },
   score: { width: 220 },
-  label: { fontFamily: fonts.monoMedium, fontSize: 14, color: colors.encre },
   me: { textDecorationLine: 'underline' },
-  meta: { fontFamily: fonts.mono, fontSize: 13, color: colors.grisTexte },
   message: { fontFamily: fonts.monoBold, fontSize: 14, color: colors.encre },
 })

@@ -1,7 +1,7 @@
-import { Button, Choices, colors, fonts, rules } from '@padelja/design-system'
+import { Button, Choices, colors, Header, Kicker, Meta, rules, Title } from '@padelja/design-system'
 import { useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
-import { Image, Platform, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
+import { Image, Platform, ScrollView, Share, StyleSheet } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { API_URL } from '@/lib/auth'
 
@@ -33,10 +33,10 @@ export default function PodiumScreen() {
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <Text style={styles.kicker}>INSTAGRAM · WHATSAPP · FACEBOOK</Text>
-          <Text style={styles.title}>Podium à partager</Text>
-        </View>
+        <Header>
+          <Kicker>INSTAGRAM · WHATSAPP · FACEBOOK</Kicker>
+          <Title>Podium à partager</Title>
+        </Header>
         <Choices
           options={[
             { value: 'square', label: 'Carré 1080 × 1080' },
@@ -51,11 +51,9 @@ export default function PodiumScreen() {
           resizeMode="contain"
           onError={() => setMessage('Le podium sera disponible à la fin de l’épreuve.')}
         />
-        {message ? <Text style={styles.meta}>{message}</Text> : null}
+        {message ? <Meta>{message}</Meta> : null}
         <Button label="Partager l’image" onPress={share} />
-        <Text style={styles.meta}>
-          Noms des moins de 15 ans réduits et joueurs opposés à l’affichage masqués.
-        </Text>
+        <Meta>Noms des moins de 15 ans réduits et joueurs opposés à l’affichage masqués.</Meta>
       </ScrollView>
     </SafeAreaView>
   )
@@ -64,20 +62,5 @@ export default function PodiumScreen() {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, maxWidth: 560, width: '100%', alignSelf: 'center' },
-  header: {
-    borderBottomWidth: rules.section,
-    borderColor: colors.encre,
-    paddingBottom: 12,
-    gap: 6,
-  },
-  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 56,
-    lineHeight: 58,
-    textTransform: 'uppercase',
-    color: colors.encre,
-  },
   preview: { width: '100%', borderWidth: rules.ligne, borderColor: colors.encre },
-  meta: { fontFamily: fonts.mono, fontSize: 13, color: colors.grisTexte },
 })

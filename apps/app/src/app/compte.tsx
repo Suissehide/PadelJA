@@ -1,4 +1,16 @@
-import { Button, Choices, colors, Field, fonts, rules } from '@padelja/design-system'
+import {
+  Button,
+  Choices,
+  colors,
+  ErrorText,
+  Field,
+  fonts,
+  Header,
+  Kicker,
+  ListRow,
+  rules,
+  Title,
+} from '@padelja/design-system'
 import type { JapLevel, Me } from '@padelja/shared'
 import { router } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
@@ -94,12 +106,12 @@ export default function Compte() {
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
-        <View style={[styles.header, desktop && deskScreen.header]}>
-          <Text style={[styles.kicker, desktop && deskScreen.kicker]}>{me?.email ?? ' '}</Text>
-          <Text style={[styles.title, desktop && deskScreen.title]}>MON COMPTE</Text>
-        </View>
+        <Header style={desktop && deskScreen.header}>
+          <Kicker style={desktop && deskScreen.kicker}>{me?.email ?? ' '}</Kicker>
+          <Title style={desktop && deskScreen.title}>MON COMPTE</Title>
+        </Header>
         <DeskBody desktop={desktop}>
-          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {error ? <ErrorText>{error}</ErrorText> : null}
 
           <Text style={styles.section}>PROFIL JA</Text>
           <Field label="Nom" value={name} onChangeText={setName} />
@@ -121,7 +133,7 @@ export default function Compte() {
 
           <Text style={styles.section}>APPAREILS CONNECTÉS</Text>
           {sessions.map((s) => (
-            <View key={s.id} style={styles.row}>
+            <ListRow key={s.id}>
               <View style={styles.rowText}>
                 <Text style={styles.text} numberOfLines={1}>
                   {s.userAgent || 'Appareil inconnu'}
@@ -135,7 +147,7 @@ export default function Compte() {
               {s.token !== current?.session.token ? (
                 <Button label="Déconnecter" variant="discret" onPress={() => revoke(s.token)} />
               ) : null}
-            </View>
+            </ListRow>
           ))}
 
           <Text style={styles.section}>MES DONNÉES</Text>
@@ -157,9 +169,6 @@ export default function Compte() {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, maxWidth: 520, width: '100%' },
-  header: { borderBottomWidth: rules.section, borderColor: colors.encre, paddingBottom: 12 },
-  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
-  title: { fontFamily: fonts.display, fontSize: 64, color: colors.encre },
   section: {
     fontFamily: fonts.display,
     fontSize: 26,
@@ -170,16 +179,7 @@ const styles = StyleSheet.create({
     paddingBottom: 6,
   },
   label: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.encre },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    borderBottomWidth: rules.ligne,
-    borderColor: colors.encre,
-    paddingVertical: 8,
-  },
   rowText: { flex: 1, gap: 2 },
   text: { fontFamily: fonts.mono, fontSize: 15, color: colors.encre },
   meta: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
-  error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
 })

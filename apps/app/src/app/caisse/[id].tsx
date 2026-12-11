@@ -1,4 +1,15 @@
-import { Button, colors, fonts, PaymentRow, rules } from '@padelja/design-system'
+import {
+  Button,
+  colors,
+  ErrorText,
+  fonts,
+  Header,
+  Kicker,
+  Meta,
+  PaymentRow,
+  rules,
+  Title,
+} from '@padelja/design-system'
 import { type CashSummary, PAYMENT_METHOD_LABELS } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
@@ -118,13 +129,13 @@ export default function CashScreen() {
                         .filter((x) => x.method !== 'ONLINE')
                         .map((x) => (
                           <View key={x.id} style={styles.deskPayment}>
-                            <Text style={[styles.meta, styles.grow]}>
+                            <Meta style={styles.grow}>
                               {PAYMENT_METHOD_LABELS[x.method]} {euros(x.amountCents)} ·{' '}
                               {new Date(x.at).toLocaleTimeString('fr-FR', {
                                 hour: '2-digit',
                                 minute: '2-digit',
                               })}
-                            </Text>
+                            </Meta>
                             <DeskButton
                               label="Corriger"
                               tone="contour"
@@ -137,9 +148,7 @@ export default function CashScreen() {
               )
             })}
             {data && !data.pairs.length ? (
-              <Text style={[styles.meta, styles.deskPayment]}>
-                Aucune épreuve payante dans ce tournoi.
-              </Text>
+              <Meta style={styles.deskPayment}>Aucune épreuve payante dans ce tournoi.</Meta>
             ) : null}
           </ScrollView>
           <View style={desk.side}>
@@ -150,7 +159,7 @@ export default function CashScreen() {
                 <Text style={desk.data}>{euros(t[m] ?? 0)}</Text>
               </View>
             ))}
-            {error ? <Text style={styles.error}>{error}</Text> : null}
+            {error ? <ErrorText>{error}</ErrorText> : null}
             <View style={styles.grow} />
             <DeskButton label="Exporter en CSV" tone="encre" onPress={exportCsv} />
             {Platform.OS === 'web' ? (
@@ -165,18 +174,18 @@ export default function CashScreen() {
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <Text style={styles.kicker}>
+        <Header>
+          <Kicker>
             RESTE DÛ {euros(data?.totals.remaining ?? 0)} · SUR PLACE{' '}
             {euros(data?.totals.onSite ?? 0)}
-          </Text>
-          <Text style={styles.title}>Caisse</Text>
-        </View>
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+          </Kicker>
+          <Title>Caisse</Title>
+        </Header>
+        {error ? <ErrorText>{error}</ErrorText> : null}
         <View style={styles.totals}>
           {MODES.map((m) => (
             <View key={m} style={styles.total}>
-              <Text style={styles.meta}>{PAYMENT_METHOD_LABELS[m]?.toUpperCase()}</Text>
+              <Meta>{PAYMENT_METHOD_LABELS[m]?.toUpperCase()}</Meta>
               <Text style={styles.amount}>{euros(data?.totals[m] ?? 0)}</Text>
             </View>
           ))}
@@ -186,10 +195,10 @@ export default function CashScreen() {
             <View style={styles.inline}>
               <View style={styles.grow}>
                 <Text style={styles.label}>{p.team}</Text>
-                <Text style={styles.meta}>
+                <Meta>
                   {p.event} · dû {euros(p.dueCents)} · en ligne {euros(p.onlineCents)} · sur place{' '}
                   {euros(p.onSiteCents)}
-                </Text>
+                </Meta>
               </View>
               <Text style={[styles.amount, p.remainingCents > 0 && styles.error]}>
                 {p.remainingCents > 0 ? `RESTE ${euros(p.remainingCents)}` : 'RÉGLÉ'}
@@ -199,21 +208,19 @@ export default function CashScreen() {
               .filter((x) => x.method !== 'ONLINE')
               .map((x) => (
                 <View key={x.id} style={styles.inline}>
-                  <Text style={[styles.meta, styles.grow]}>
+                  <Meta style={styles.grow}>
                     {PAYMENT_METHOD_LABELS[x.method]} {euros(x.amountCents)} ·{' '}
                     {new Date(x.at).toLocaleTimeString('fr-FR', {
                       hour: '2-digit',
                       minute: '2-digit',
                     })}
-                  </Text>
+                  </Meta>
                   <Button label="Corriger" variant="discret" onPress={() => cancel(x.id)} />
                 </View>
               ))}
           </View>
         ))}
-        {data && !data.pairs.length ? (
-          <Text style={styles.meta}>Aucune épreuve payante dans ce tournoi.</Text>
-        ) : null}
+        {data && !data.pairs.length ? <Meta>Aucune épreuve payante dans ce tournoi.</Meta> : null}
         <Button label="Exporter en CSV" variant="contour" onPress={exportCsv} />
         {Platform.OS === 'web' ? (
           <Button label="Imprimer (PDF)" variant="contour" onPress={() => window.print()} />
@@ -255,20 +262,6 @@ const styles = StyleSheet.create({
   },
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, maxWidth: 820, width: '100%', alignSelf: 'center' },
-  header: {
-    borderBottomWidth: rules.section,
-    borderColor: colors.encre,
-    paddingBottom: 12,
-    gap: 6,
-  },
-  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 56,
-    lineHeight: 58,
-    textTransform: 'uppercase',
-    color: colors.encre,
-  },
   totals: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   total: {
     borderWidth: rules.ligne,
@@ -287,6 +280,5 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   amount: { fontFamily: fonts.monoBold, fontSize: 15, color: colors.encre },
-  meta: { fontFamily: fonts.mono, fontSize: 13, color: colors.grisTexte },
   error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
 })

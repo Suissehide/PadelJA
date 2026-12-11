@@ -1,4 +1,4 @@
-import { colors, Field, fonts } from '@padelja/design-system'
+import { colors, Field, fonts, Meta } from '@padelja/design-system'
 import { formatSlots, parseSlots } from '@padelja/scheduler'
 import type { AvailabilitySlots } from '@padelja/shared'
 import { useState } from 'react'
@@ -41,10 +41,10 @@ export function AvailabilityEditor({
   return (
     <View style={styles.box}>
       <Text style={styles.h}>CRÉNEAUX DISPONIBLES, SEMAINE TYPE</Text>
-      <Text style={styles.meta}>
+      <Meta>
         Ex. « 18h-20h, 21h-22h30 ». Jour vide : indisponible ce jour-là. Tout vide : pas de
         contrainte.
-      </Text>
+      </Meta>
       <View style={styles.grid}>
         {DAYS.map((d, i) => (
           <View key={d} style={styles.cell}>
@@ -78,7 +78,6 @@ export function AvailabilityEditor({
 const styles = StyleSheet.create({
   box: { gap: 8 },
   h: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.encre },
-  meta: { fontFamily: fonts.monoMedium, fontSize: 12, color: colors.grisTexte },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   cell: { minWidth: 150, flexGrow: 1, flexBasis: 150 },
 })
