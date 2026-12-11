@@ -1220,6 +1220,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthController_check[0]"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -1227,7 +1243,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["HealthController_check"];
+        get: operations["HealthController_check[1]"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6897,7 +6913,40 @@ export interface operations {
             };
         };
     };
-    HealthController_check: {
+    "HealthController_check[0]": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "ok" | "degraded";
+                        /** @enum {string} */
+                        database: "up";
+                        jobs: {
+                            /** @enum {string} */
+                            status: "up";
+                            ready: number;
+                            failed: number;
+                        } | {
+                            /** @enum {string} */
+                            status: "down";
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "HealthController_check[1]": {
         parameters: {
             query?: never;
             header?: never;

@@ -18,17 +18,18 @@ const healthSchema = z.object({
 /**
  * Sonde de disponibilité (conteneur, Uptime Kuma) : 503 si la base ne répond pas.
  * File de tâches en panne : `degraded` (200), pour alerter sans faire redémarrer le conteneur.
+ * Servie sur /health et sur la racine /.
  */
 @ApiTags('health')
 @Public()
-@Controller('health')
+@Controller()
 export class HealthController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly jobs: JobsService,
   ) {}
 
-  @Get()
+  @Get(['', 'health'])
   @ZodResponse(healthSchema)
   async check() {
     try {

@@ -14970,9 +14970,90 @@
         ]
       }
     },
+    "/": {
+      "get": {
+        "operationId": "HealthController_check[0]",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok",
+                        "degraded"
+                      ]
+                    },
+                    "database": {
+                      "type": "string",
+                      "enum": [
+                        "up"
+                      ]
+                    },
+                    "jobs": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "up"
+                              ]
+                            },
+                            "ready": {
+                              "type": "number"
+                            },
+                            "failed": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "status",
+                            "ready",
+                            "failed"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "down"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "status"
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "database",
+                    "jobs"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "health"
+        ]
+      }
+    },
     "/health": {
       "get": {
-        "operationId": "HealthController_check",
+        "operationId": "HealthController_check[1]",
         "parameters": [],
         "responses": {
           "200": {
