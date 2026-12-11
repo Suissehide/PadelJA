@@ -140,11 +140,62 @@ function useContext(): { route: string; tournamentId?: string; eventId?: string 
 export function WebShell({ children }: { children: ReactNode }) {
   const { width } = useWindowDimensions()
   const ctx = useContext()
-  if (Platform.OS !== 'web' || width < DESKTOP_MIN || !ctx.tournamentId) return <>{children}</>
+  if (Platform.OS !== 'web' || width < DESKTOP_MIN) return <>{children}</>
+  if (!ctx.tournamentId && GENERAL.some((g) => g.route === ctx.route))
+    return (
+      <View style={styles.shell}>
+        <HomeRail route={ctx.route} />
+        <View style={styles.main}>{children}</View>
+      </View>
+    )
+  if (!ctx.tournamentId) return <>{children}</>
   return (
     <View style={styles.shell}>
       <Rail route={ctx.route} tournamentId={ctx.tournamentId} eventId={ctx.eventId} />
       <View style={styles.main}>{children}</View>
+    </View>
+  )
+}
+
+/** Écrans hors tournoi (accueil, création, import, club, compte) : rail avec la navigation générale. */
+const GENERAL: { label: string; route: string; href: Href }[] = [
+  { label: 'Mes tournois', route: '', href: '/' },
+  { label: 'Nouveau tournoi', route: 'tournoi-nouveau', href: '/tournoi-nouveau' },
+  { label: 'Import MOJA', route: 'import', href: '/import' },
+  { label: 'Club', route: 'club', href: '/club' },
+  { label: 'Mon compte', route: 'compte', href: '/compte' },
+]
+
+function HomeRail({ route }: { route: string }) {
+  return (
+    <View style={styles.rail}>
+      <View style={styles.brand}>
+        <Text style={styles.logo}>PADEL JA</Text>
+        <Text style={styles.version}>V1</Text>
+      </View>
+      <View style={styles.tournament}>
+        <Text style={styles.tournamentName}>Espace JA</Text>
+        <Text style={styles.tournamentInfo}>Tournois, club et compte</Text>
+      </View>
+      <ScrollView style={styles.nav} contentContainerStyle={styles.navContent}>
+        {GENERAL.map((item, i) => {
+          const on = route === item.route
+          return (
+            <HoverLink
+              key={item.label}
+              href={item.href}
+              role="link"
+              selected={on}
+              style={(hovered) => [styles.item, on ? styles.itemOn : hovered && styles.itemHover]}
+            >
+              <Text style={[styles.itemNo, on && styles.itemTextOn]}>
+                {String(i + 1).padStart(2, '0')}
+              </Text>
+              <Text style={[styles.itemLabel, on && styles.itemTextOn]}>{item.label}</Text>
+            </HoverLink>
+          )
+        })}
+      </ScrollView>
     </View>
   )
 }

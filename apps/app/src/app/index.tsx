@@ -91,15 +91,7 @@ export default function Home() {
     return (
       <ScrollView style={styles.page}>
         <PageHeader kicker="JUGE-ARBITRE · PADEL" title="Mes tournois">
-          <DeskButton
-            label="Nouveau tournoi"
-            tone="piste"
-            onPress={() => router.push('/tournoi-nouveau')}
-          />
-          <DeskButton label="Import MOJA" tone="contour" onPress={() => router.push('/import')} />
-          {session ? (
-            <DeskButton label="Mon club" tone="contour" onPress={() => router.push('/club')} />
-          ) : (
+          {session ? null : (
             <DeskButton label="Se connecter" onPress={() => router.push('/connexion')} />
           )}
         </PageHeader>
@@ -242,16 +234,16 @@ export default function Home() {
 }
 
 const COLUMNS = [
-  { label: 'Statut', width: 220 },
+  { label: 'Statut', width: 190 },
   { label: 'Tournoi', flex: 1 },
-  { label: 'Date', width: 220 },
-  { label: 'Code', width: 100 },
+  { label: 'Date', width: 170 },
+  { label: 'Code', width: 90 },
 ]
 
 const styles = StyleSheet.create({
   deskBody: { flexDirection: 'row', padding: 32, gap: 40, alignItems: 'flex-start' },
   deskMain: { flex: 1 },
-  deskSide: { width: 340, gap: 12 },
+  deskSide: { width: 300, gap: 12 },
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, maxWidth: 520, width: '100%' },
   header: {
