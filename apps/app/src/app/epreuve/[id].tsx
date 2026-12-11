@@ -14,12 +14,21 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { AvailabilityEditor } from '@/components/AvailabilityEditor'
 import { CutSettings } from '@/components/CutSettings'
 import {
+  type Column,
+  DeskButton,
+  Tag as DeskTag,
+  desk,
+  TableHead,
+  TableRow,
+} from '@/components/Desk'
+import {
   ColorPicker,
   type Tag,
   TagChips,
   type TagColor,
   TagEditor,
 } from '@/components/RegistrationTags'
+import { EventSwitch, PageHeader, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 
 type Sex = 'M' | 'F'
@@ -178,6 +187,7 @@ export default function EventScreen() {
   const [refusal, setRefusal] = useState('')
   const [refundAmount, setRefundAmount] = useState('')
   const [cancelling, setCancelling] = useState(false)
+  const desktop = useDesktop()
   const path = { tournamentId, eventId: id }
   const event = tournament?.events.find((e) => e.id === id)
 
@@ -434,6 +444,378 @@ export default function EventScreen() {
   const withdrawn = list.registrations.filter((r) => r.status === 'WITHDRAWN')
   const count = (s: string) => active.filter((r) => r.status === s).length
 
+  const panel = (r: RegistrationDetail) => (
+    <View style={styles.panel}>
+      <TagEditor tags={r.tags} onChange={(tags) => setTags(r.id, tags)} />
+      <AvailabilityEditor value={r.availabilitySlots} onChange={(v) => setSlots(r.id, v)} />
+      <Choices
+        options={STATUSES}
+        value={r.status as ManualStatus}
+        onChange={(s) => setRegStatus(r.id, s)}
+      />
+      {r.contactEmail || r.contactPhone ? (
+        <Text style={styles.meta}>
+          Inscrite en ligne · capitaine {r.contactEmail ?? ''} {r.contactPhone ?? ''}
+          {r.availability ? ` · ${r.availability}` : ''}
+        </Text>
+      ) : null}
+      {r.players.map((p, i) => (
+        <View key={`${p.id}-name`} style={styles.inline}>
+          <Text style={[styles.meta, styles.grow]}>
+            {p.lastName} {p.firstName} : nom en public
+          </Text>
+          <Choices
+            options={NAME_SHOWN}
+            value={p.hideName ? 'hide' : 'show'}
+            onChange={(v) => setHideName(r.id, i === 0 ? 1 : 2, v === 'hide')}
+          />
+        </View>
+      ))}
+      {edit.map((p, i) => (
+        <View key={`${r.id}-${i === 0 ? 'a' : 'b'}`}>
+          <PlayerFields
+            title={`JOUEUR ${i + 1} (une autre licence = changement de partenaire)`}
+            value={p}
+            onChange={(v) => setEdit(edit.map((x, j) => (j === i ? v : x)))}
+          />
+          <Button
+            label={`Enregistrer le joueur ${i + 1}`}
+            variant="contour"
+            onPress={() => savePlayer(r.id, i === 0 ? 1 : 2)}
+          />
+        </View>
+      ))}
+      {r.seed ? (
+        <View style={styles.inline}>
+          <View style={styles.small}>
+            <Field
+              label="Échanger avec le n°"
+              value={swap.with}
+              onChangeText={(v) => setSwap({ ...swap, with: v })}
+              keyboardType="number-pad"
+            />
+          </View>
+          <View style={styles.grow}>
+            <Field
+              label="Motif"
+              value={swap.reason}
+              onChangeText={(v) => setSwap({ ...swap, reason: v })}
+            />
+          </View>
+          <Button label="Échanger" variant="contour" onPress={() => swapWith(r)} />
+        </View>
+      ) : null}
+      {r.payments.map((pay) => (
+        <View key={pay.id} style={styles.inline}>
+          <Text style={[styles.meta, styles.grow]}>
+            Payé en ligne {euros(pay.amountCents)}
+            {pay.refundedCents ? ` · remboursé ${euros(pay.refundedCents)}` : ''}
+            {pay.status === 'DISPUTED' ? ' · LITIGE' : ''}
+          </Text>
+          {pay.refundedCents < pay.amountCents && pay.status !== 'DISPUTED' ? (
+            <>
+              <View style={styles.small}>
+                <Field
+                  label="Montant (vide = tout)"
+                  value={refundAmount}
+                  onChangeText={setRefundAmount}
+                  keyboardType="decimal-pad"
+                />
+              </View>
+              <Button label="Rembourser" variant="contour" onPress={() => refund(pay.id)} />
+            </>
+          ) : null}
+        </View>
+      ))}
+      <Button label="Désister la paire" variant="discret" onPress={() => withdraw(r.id)} />
+      {r.forfeited ? (
+        <Text style={styles.meta}>Forfait déclaré : W.O. sur la suite de l’épreuve.</Text>
+      ) : (
+        <View style={styles.inline}>
+          <Button
+            label="Forfait justifié"
+            variant="discret"
+            onPress={() => forfeit(r.teamId, true)}
+          />
+          <Button
+            label="Forfait non justifié"
+            variant="discret"
+            onPress={() => forfeit(r.teamId, false)}
+          />
+        </View>
+      )}
+    </View>
+  )
+  const settings = (
+    <>
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+
+      <View style={styles.inline}>
+        <Text style={[styles.section, styles.grow]}>PLACES BLOQUÉES : {list.blockedSpots}</Text>
+        <Button
+          label="−"
+          variant="contour"
+          onPress={() => block(-1)}
+          disabled={!list.blockedSpots}
+        />
+        <Button label="+" variant="contour" onPress={() => block(1)} />
+      </View>
+
+      <Text style={styles.section}>INSCRIPTION EN LIGNE</Text>
+      <Text style={styles.meta}>
+        Lien à partager : /inscription/{tournament?.code} · ouvert quand le tournoi est en «
+        inscriptions ouvertes ».
+      </Text>
+      <View style={styles.inline}>
+        <View style={styles.grow}>
+          <Field
+            label="Date limite (vide = jusqu’à la clôture)"
+            value={deadline}
+            onChangeText={setDeadline}
+            placeholder="2027-03-01 23:59"
+          />
+        </View>
+      </View>
+      <View style={styles.inline}>
+        <View style={styles.grow}>
+          <Field
+            label="Poids minimum de paire (plus forte = à valider)"
+            value={minWeight}
+            onChangeText={setMinWeight}
+            keyboardType="number-pad"
+            placeholder="Aucun"
+          />
+        </View>
+      </View>
+      <View style={styles.inline}>
+        <View style={styles.grow}>
+          <Field
+            label="Délai pour confirmer une place libérée, en heures (0 = directe)"
+            value={offerHours}
+            onChangeText={setOfferHours}
+            keyboardType="number-pad"
+          />
+        </View>
+        <Button label="Enregistrer" variant="contour" onPress={saveDeadline} />
+      </View>
+
+      <View style={styles.inline}>
+        <Text style={[styles.meta, styles.grow]}>Ordre de la liste d’attente</Text>
+        <Choices
+          options={WAITLIST_ORDERS}
+          value={event?.waitlistOrder ?? 'DATE'}
+          onChange={async (waitlistOrder) => {
+            const { error: failure } = await api.PATCH(
+              '/tournaments/{tournamentId}/events/{eventId}',
+              { params: { path }, body: { waitlistOrder } },
+            )
+            setError(failure ? errorMessage(failure) : null)
+            load()
+          }}
+        />
+      </View>
+
+      <Text style={styles.section}>CUT · SÉLECTION AU POIDS</Text>
+      <CutSettings
+        tournamentId={tournamentId}
+        eventId={id}
+        category={event.category}
+        startsOn={tournament?.startsOn ?? ''}
+        list={list}
+        onChange={load}
+      />
+
+      <Text style={styles.section}>ORDRE D’ENTRÉE ET TÊTES DE SÉRIE</Text>
+      <Text style={styles.meta}>
+        {list.drawSeed
+          ? `Calculé le ${new Date(list.seededAt ?? '').toLocaleString('fr-FR')} · graine ${list.drawSeed} (rejouable)`
+          : 'Pas encore calculé. Rangs des non-classés : indiqués par MOJA.'}
+      </Text>
+      <View style={styles.inline}>
+        <View style={styles.grow}>
+          <Field
+            label="Rang NC Messieurs"
+            value={nc.men}
+            onChangeText={(v) => setNc({ ...nc, men: v })}
+            keyboardType="number-pad"
+            placeholder="13026"
+          />
+        </View>
+        <View style={styles.grow}>
+          <Field
+            label="Rang NC Dames"
+            value={nc.women}
+            onChangeText={(v) => setNc({ ...nc, women: v })}
+            keyboardType="number-pad"
+            placeholder="4501"
+          />
+        </View>
+        <Button label="Calculer" variant="contour" onPress={seed} disabled={!nc.men} />
+      </View>
+
+      <View style={styles.inline}>
+        <View style={styles.grow}>
+          <Button
+            label={event.drawFormat ? `Formule : ${event.drawFormat}` : 'Choisir la formule'}
+            variant="contour"
+            onPress={() => router.push({ pathname: '/formule/[id]', params: { id, tournamentId } })}
+          />
+        </View>
+        <View style={styles.grow}>
+          <Button
+            label="Tableau"
+            variant="contour"
+            onPress={() => router.push({ pathname: '/tableau/[id]', params: { id, tournamentId } })}
+          />
+        </View>
+        <View style={styles.grow}>
+          <Button
+            label="Poules"
+            variant="contour"
+            onPress={() => router.push({ pathname: '/poules/[id]', params: { id, tournamentId } })}
+          />
+        </View>
+        <View style={styles.grow}>
+          <Button
+            label="Imprimer"
+            variant="contour"
+            onPress={() =>
+              router.push({ pathname: '/impression/[id]', params: { id, tournamentId } })
+            }
+          />
+        </View>
+      </View>
+    </>
+  )
+  const pendingBlock = (
+    <>
+      {pending.length ? <Text style={styles.section}>À VALIDER</Text> : null}
+      {pending.map((r) => (
+        <View key={`${r.id}-pending`} style={styles.panel}>
+          {r.players.map((p) => (
+            <Text key={p.id} style={styles.name}>
+              {p.lastName} {p.firstName} <Text style={styles.meta}>· {p.ranking ?? 'NC'}</Text>
+            </Text>
+          ))}
+          {r.validationReasons.map((reason) => (
+            <Text key={reason} style={styles.meta}>
+              ▲ {reason}
+            </Text>
+          ))}
+          <Field
+            label="Message au capitaine si refus (facultatif)"
+            value={refusal}
+            onChangeText={setRefusal}
+          />
+          <View style={styles.inline}>
+            <Button label="Valider" onPress={() => decide(r.id, true)} />
+            <Button label="Refuser" variant="contour" onPress={() => decide(r.id, false)} />
+          </View>
+        </View>
+      ))}
+    </>
+  )
+  const addBlock = (
+    <>
+      <Text style={styles.section}>AJOUTER UNE PAIRE</Text>
+      <Choices options={STATUSES} value={status} onChange={setStatus} />
+      {pair.map((p, i) => (
+        <PlayerFields
+          key={i === 0 ? 'a' : 'b'}
+          title={`JOUEUR ${i + 1}`}
+          value={p}
+          onChange={(v) => setPair(pair.map((x, j) => (j === i ? v : x)))}
+        />
+      ))}
+      <Button label="Ajouter la paire" arrow onPress={add} />
+    </>
+  )
+  const tailBlock = (
+    <>
+      {Platform.OS === 'web' ? (
+        <Button label="Imprimer la liste" variant="contour" onPress={() => window.print()} />
+      ) : null}
+      {cancelling ? (
+        <View style={styles.inline}>
+          <Button label="Confirmer l’annulation et rembourser" onPress={cancelEvent} />
+          <Button label="Garder l’épreuve" variant="discret" onPress={() => setCancelling(false)} />
+        </View>
+      ) : (
+        <Button label="Annuler l’épreuve" variant="discret" onPress={() => setCancelling(true)} />
+      )}
+    </>
+  )
+
+  if (desktop)
+    return (
+      <View style={styles.page}>
+        <PageHeader
+          kicker={`${event.category} ${GENDER[event.gender]} · ${active.length} inscrites · ${list.freeSpots} places libres sur ${list.maxTeams}`}
+          title="Paires"
+        >
+          {tournament ? (
+            <EventSwitch
+              events={tournament.events}
+              current={id}
+              href={(e) => ({ pathname: '/epreuve/[id]', params: { id: e, tournamentId } })}
+            />
+          ) : null}
+        </PageHeader>
+        <View style={desk.columns}>
+          <ScrollView style={desk.main}>
+            {pendingBlock}
+            <TableHead columns={PAIR_COLUMNS} />
+            {active.map((r) => (
+              <View key={r.id}>
+                <TableRow columns={PAIR_COLUMNS} onPress={() => toggle(r)}>
+                  <Text style={desk.bigPiste}>
+                    {r.seed ? String(r.seed).padStart(2, '0') : '—'}
+                  </Text>
+                  <View>
+                    <Text style={desk.pair} numberOfLines={1}>
+                      {r.players.map((p) => p.lastName).join(' / ')}
+                    </Text>
+                    {r.tags.length ? <TagChips tags={r.tags} /> : null}
+                  </View>
+                  <Text style={desk.data}>{r.weight ?? '—'}</Text>
+                  <Text style={desk.small} numberOfLines={1}>
+                    {r.players.map((p) => p.licence).join(' · ')}
+                  </Text>
+                  <DeskTag
+                    label={r.forfeited ? 'Forfait' : tag(r)}
+                    tone={r.forfeited ? 'late' : r.status === 'WAITLIST' ? 'ok' : 'piste'}
+                  />
+                </TableRow>
+                {open === r.id ? <View style={styles.deskPanel}>{panel(r)}</View> : null}
+              </View>
+            ))}
+            {withdrawn.length ? (
+              <Text style={[styles.meta, styles.deskNote]}>
+                Désistées :{' '}
+                {withdrawn.map((r) => r.players.map((p) => p.lastName).join(' / ')).join(', ')}
+              </Text>
+            ) : null}
+            <View style={styles.deskSettings}>
+              {settings}
+              {tailBlock}
+            </View>
+          </ScrollView>
+          <View style={[desk.side, styles.deskSide]}>
+            <ScrollView contentContainerStyle={styles.deskSideContent}>
+              {addBlock}
+              {Platform.OS === 'web' ? (
+                <DeskButton
+                  label="Imprimer la liste"
+                  tone="contour"
+                  onPress={() => window.print()}
+                />
+              ) : null}
+            </ScrollView>
+          </View>
+        </View>
+      </View>
+    )
+
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
@@ -447,174 +829,9 @@ export default function EventScreen() {
             · {count('WAITLIST')} EN ATTENTE · {list.freeSpots} PLACES LIBRES SUR {list.maxTeams}
           </Text>
         </View>
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {settings}
 
-        <View style={styles.inline}>
-          <Text style={[styles.section, styles.grow]}>PLACES BLOQUÉES : {list.blockedSpots}</Text>
-          <Button
-            label="−"
-            variant="contour"
-            onPress={() => block(-1)}
-            disabled={!list.blockedSpots}
-          />
-          <Button label="+" variant="contour" onPress={() => block(1)} />
-        </View>
-
-        <Text style={styles.section}>INSCRIPTION EN LIGNE</Text>
-        <Text style={styles.meta}>
-          Lien à partager : /inscription/{tournament?.code} · ouvert quand le tournoi est en «
-          inscriptions ouvertes ».
-        </Text>
-        <View style={styles.inline}>
-          <View style={styles.grow}>
-            <Field
-              label="Date limite (vide = jusqu’à la clôture)"
-              value={deadline}
-              onChangeText={setDeadline}
-              placeholder="2027-03-01 23:59"
-            />
-          </View>
-        </View>
-        <View style={styles.inline}>
-          <View style={styles.grow}>
-            <Field
-              label="Poids minimum de paire (plus forte = à valider)"
-              value={minWeight}
-              onChangeText={setMinWeight}
-              keyboardType="number-pad"
-              placeholder="Aucun"
-            />
-          </View>
-        </View>
-        <View style={styles.inline}>
-          <View style={styles.grow}>
-            <Field
-              label="Délai pour confirmer une place libérée, en heures (0 = directe)"
-              value={offerHours}
-              onChangeText={setOfferHours}
-              keyboardType="number-pad"
-            />
-          </View>
-          <Button label="Enregistrer" variant="contour" onPress={saveDeadline} />
-        </View>
-
-        <View style={styles.inline}>
-          <Text style={[styles.meta, styles.grow]}>Ordre de la liste d’attente</Text>
-          <Choices
-            options={WAITLIST_ORDERS}
-            value={event?.waitlistOrder ?? 'DATE'}
-            onChange={async (waitlistOrder) => {
-              const { error: failure } = await api.PATCH(
-                '/tournaments/{tournamentId}/events/{eventId}',
-                { params: { path }, body: { waitlistOrder } },
-              )
-              setError(failure ? errorMessage(failure) : null)
-              load()
-            }}
-          />
-        </View>
-
-        <Text style={styles.section}>CUT · SÉLECTION AU POIDS</Text>
-        <CutSettings
-          tournamentId={tournamentId}
-          eventId={id}
-          category={event.category}
-          startsOn={tournament?.startsOn ?? ''}
-          list={list}
-          onChange={load}
-        />
-
-        <Text style={styles.section}>ORDRE D’ENTRÉE ET TÊTES DE SÉRIE</Text>
-        <Text style={styles.meta}>
-          {list.drawSeed
-            ? `Calculé le ${new Date(list.seededAt ?? '').toLocaleString('fr-FR')} · graine ${list.drawSeed} (rejouable)`
-            : 'Pas encore calculé. Rangs des non-classés : indiqués par MOJA.'}
-        </Text>
-        <View style={styles.inline}>
-          <View style={styles.grow}>
-            <Field
-              label="Rang NC Messieurs"
-              value={nc.men}
-              onChangeText={(v) => setNc({ ...nc, men: v })}
-              keyboardType="number-pad"
-              placeholder="13026"
-            />
-          </View>
-          <View style={styles.grow}>
-            <Field
-              label="Rang NC Dames"
-              value={nc.women}
-              onChangeText={(v) => setNc({ ...nc, women: v })}
-              keyboardType="number-pad"
-              placeholder="4501"
-            />
-          </View>
-          <Button label="Calculer" variant="contour" onPress={seed} disabled={!nc.men} />
-        </View>
-
-        <View style={styles.inline}>
-          <View style={styles.grow}>
-            <Button
-              label={event.drawFormat ? `Formule : ${event.drawFormat}` : 'Choisir la formule'}
-              variant="contour"
-              onPress={() =>
-                router.push({ pathname: '/formule/[id]', params: { id, tournamentId } })
-              }
-            />
-          </View>
-          <View style={styles.grow}>
-            <Button
-              label="Tableau"
-              variant="contour"
-              onPress={() =>
-                router.push({ pathname: '/tableau/[id]', params: { id, tournamentId } })
-              }
-            />
-          </View>
-          <View style={styles.grow}>
-            <Button
-              label="Poules"
-              variant="contour"
-              onPress={() =>
-                router.push({ pathname: '/poules/[id]', params: { id, tournamentId } })
-              }
-            />
-          </View>
-          <View style={styles.grow}>
-            <Button
-              label="Imprimer"
-              variant="contour"
-              onPress={() =>
-                router.push({ pathname: '/impression/[id]', params: { id, tournamentId } })
-              }
-            />
-          </View>
-        </View>
-
-        {pending.length ? <Text style={styles.section}>À VALIDER</Text> : null}
-        {pending.map((r) => (
-          <View key={`${r.id}-pending`} style={styles.panel}>
-            {r.players.map((p) => (
-              <Text key={p.id} style={styles.name}>
-                {p.lastName} {p.firstName} <Text style={styles.meta}>· {p.ranking ?? 'NC'}</Text>
-              </Text>
-            ))}
-            {r.validationReasons.map((reason) => (
-              <Text key={reason} style={styles.meta}>
-                ▲ {reason}
-              </Text>
-            ))}
-            <Field
-              label="Message au capitaine si refus (facultatif)"
-              value={refusal}
-              onChangeText={setRefusal}
-            />
-            <View style={styles.inline}>
-              <Button label="Valider" onPress={() => decide(r.id, true)} />
-              <Button label="Refuser" variant="contour" onPress={() => decide(r.id, false)} />
-            </View>
-          </View>
-        ))}
+        {pendingBlock}
 
         <Text style={styles.section}>INSCRITS</Text>
         {list.registrations.some((r) => r.tags.length) ? (
@@ -651,119 +868,7 @@ export default function EventScreen() {
               </View>
             </Pressable>
             {r.tags.length ? <TagChips tags={r.tags} /> : null}
-            {open === r.id ? (
-              <View style={styles.panel}>
-                <TagEditor tags={r.tags} onChange={(tags) => setTags(r.id, tags)} />
-                <AvailabilityEditor
-                  value={r.availabilitySlots}
-                  onChange={(v) => setSlots(r.id, v)}
-                />
-                <Choices
-                  options={STATUSES}
-                  value={r.status as ManualStatus}
-                  onChange={(s) => setRegStatus(r.id, s)}
-                />
-                {r.contactEmail || r.contactPhone ? (
-                  <Text style={styles.meta}>
-                    Inscrite en ligne · capitaine {r.contactEmail ?? ''} {r.contactPhone ?? ''}
-                    {r.availability ? ` · ${r.availability}` : ''}
-                  </Text>
-                ) : null}
-                {r.players.map((p, i) => (
-                  <View key={`${p.id}-name`} style={styles.inline}>
-                    <Text style={[styles.meta, styles.grow]}>
-                      {p.lastName} {p.firstName} : nom en public
-                    </Text>
-                    <Choices
-                      options={NAME_SHOWN}
-                      value={p.hideName ? 'hide' : 'show'}
-                      onChange={(v) => setHideName(r.id, i === 0 ? 1 : 2, v === 'hide')}
-                    />
-                  </View>
-                ))}
-                {edit.map((p, i) => (
-                  <View key={`${r.id}-${i === 0 ? 'a' : 'b'}`}>
-                    <PlayerFields
-                      title={`JOUEUR ${i + 1} (une autre licence = changement de partenaire)`}
-                      value={p}
-                      onChange={(v) => setEdit(edit.map((x, j) => (j === i ? v : x)))}
-                    />
-                    <Button
-                      label={`Enregistrer le joueur ${i + 1}`}
-                      variant="contour"
-                      onPress={() => savePlayer(r.id, i === 0 ? 1 : 2)}
-                    />
-                  </View>
-                ))}
-                {r.seed ? (
-                  <View style={styles.inline}>
-                    <View style={styles.small}>
-                      <Field
-                        label="Échanger avec le n°"
-                        value={swap.with}
-                        onChangeText={(v) => setSwap({ ...swap, with: v })}
-                        keyboardType="number-pad"
-                      />
-                    </View>
-                    <View style={styles.grow}>
-                      <Field
-                        label="Motif"
-                        value={swap.reason}
-                        onChangeText={(v) => setSwap({ ...swap, reason: v })}
-                      />
-                    </View>
-                    <Button label="Échanger" variant="contour" onPress={() => swapWith(r)} />
-                  </View>
-                ) : null}
-                {r.payments.map((pay) => (
-                  <View key={pay.id} style={styles.inline}>
-                    <Text style={[styles.meta, styles.grow]}>
-                      Payé en ligne {euros(pay.amountCents)}
-                      {pay.refundedCents ? ` · remboursé ${euros(pay.refundedCents)}` : ''}
-                      {pay.status === 'DISPUTED' ? ' · LITIGE' : ''}
-                    </Text>
-                    {pay.refundedCents < pay.amountCents && pay.status !== 'DISPUTED' ? (
-                      <>
-                        <View style={styles.small}>
-                          <Field
-                            label="Montant (vide = tout)"
-                            value={refundAmount}
-                            onChangeText={setRefundAmount}
-                            keyboardType="decimal-pad"
-                          />
-                        </View>
-                        <Button
-                          label="Rembourser"
-                          variant="contour"
-                          onPress={() => refund(pay.id)}
-                        />
-                      </>
-                    ) : null}
-                  </View>
-                ))}
-                <Button
-                  label="Désister la paire"
-                  variant="discret"
-                  onPress={() => withdraw(r.id)}
-                />
-                {r.forfeited ? (
-                  <Text style={styles.meta}>Forfait déclaré : W.O. sur la suite de l’épreuve.</Text>
-                ) : (
-                  <View style={styles.inline}>
-                    <Button
-                      label="Forfait justifié"
-                      variant="discret"
-                      onPress={() => forfeit(r.teamId, true)}
-                    />
-                    <Button
-                      label="Forfait non justifié"
-                      variant="discret"
-                      onPress={() => forfeit(r.teamId, false)}
-                    />
-                  </View>
-                )}
-              </View>
-            ) : null}
+            {open === r.id ? panel(r) : null}
           </View>
         ))}
         {list.blockedSpots ? (
@@ -782,32 +887,8 @@ export default function EventScreen() {
           </Text>
         ) : null}
 
-        <Text style={styles.section}>AJOUTER UNE PAIRE</Text>
-        <Choices options={STATUSES} value={status} onChange={setStatus} />
-        {pair.map((p, i) => (
-          <PlayerFields
-            key={i === 0 ? 'a' : 'b'}
-            title={`JOUEUR ${i + 1}`}
-            value={p}
-            onChange={(v) => setPair(pair.map((x, j) => (j === i ? v : x)))}
-          />
-        ))}
-        <Button label="Ajouter la paire" arrow onPress={add} />
-        {Platform.OS === 'web' ? (
-          <Button label="Imprimer la liste" variant="contour" onPress={() => window.print()} />
-        ) : null}
-        {cancelling ? (
-          <View style={styles.inline}>
-            <Button label="Confirmer l’annulation et rembourser" onPress={cancelEvent} />
-            <Button
-              label="Garder l’épreuve"
-              variant="discret"
-              onPress={() => setCancelling(false)}
-            />
-          </View>
-        ) : (
-          <Button label="Annuler l’épreuve" variant="discret" onPress={() => setCancelling(true)} />
-        )}
+        {addBlock}
+        {tailBlock}
         <Button
           label="Retour au tournoi"
           variant="discret"
@@ -820,7 +901,32 @@ export default function EventScreen() {
   )
 }
 
+const PAIR_COLUMNS: Column[] = [
+  { label: 'N°', width: 72 },
+  { label: 'Paire', flex: 1 },
+  { label: 'Poids', width: 80 },
+  { label: 'Licences', width: 170 },
+  { label: 'Statut', width: 130 },
+]
+
 const styles = StyleSheet.create({
+  deskPanel: {
+    paddingHorizontal: 32,
+    paddingVertical: 16,
+    gap: 12,
+    borderBottomWidth: 1,
+    borderColor: colors.encre,
+  },
+  deskNote: { paddingHorizontal: 32, paddingVertical: 12 },
+  deskSettings: {
+    padding: 32,
+    gap: 12,
+    maxWidth: 820,
+    borderTopWidth: 1.5,
+    borderColor: colors.encre,
+  },
+  deskSide: { padding: 0 },
+  deskSideContent: { padding: 28, gap: 12 },
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, maxWidth: 720, width: '100%' },
   header: {

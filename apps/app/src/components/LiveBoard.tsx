@@ -131,7 +131,7 @@ export function LiveBoard({
 const courtName = (view: ScheduleView, m: Match) =>
   view.courts.find((c) => c.id === m.courtId)?.name ?? 'Piste ?'
 
-function Stat({
+export function Stat({
   label,
   value,
   alert,
@@ -306,7 +306,12 @@ function Action({
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.papier },
-  stats: { flexDirection: 'row', borderWidth: 1.5, borderColor: colors.encre },
+  stats: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    borderWidth: 1.5,
+    borderColor: colors.encre,
+  },
   stat: {
     paddingVertical: 14,
     paddingHorizontal: 18,
