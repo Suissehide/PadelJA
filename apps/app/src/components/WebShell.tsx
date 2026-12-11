@@ -174,7 +174,10 @@ function Rail({
       api.GET('/tournaments/{tournamentId}', { params: { path: { tournamentId } } }),
       api.GET('/tournaments/{tournamentId}/schedule', { params: { path: { tournamentId } } }),
     ])
-    if (detail.data) setT(detail.data)
+    if (detail.data) {
+      details.set(tournamentId, detail.data)
+      setT(detail.data)
+    }
     if (schedule.data) {
       const [h, m] = schedule.data.dayEndsAt.split(':').map(Number)
       const end = new Date()
@@ -327,6 +330,24 @@ function HoverLink({
       </Pressable>
     </Link>
   )
+}
+
+const details = new Map<string, TournamentDetail>()
+
+/** Fiche du tournoi (nom, épreuves) partagée par le rail et les en-têtes, gardée en mémoire. */
+export function useTournamentDetail(tournamentId: string | undefined) {
+  const [t, setT] = useState(tournamentId ? details.get(tournamentId) : undefined)
+  useEffect(() => {
+    if (!tournamentId) return
+    api
+      .GET('/tournaments/{tournamentId}', { params: { path: { tournamentId } } })
+      .then(({ data }) => {
+        if (!data) return
+        details.set(tournamentId, data)
+        setT(data)
+      })
+  }, [tournamentId])
+  return t
 }
 
 /** Mise en page bureau active pour l'écran ? (même règle que le rail) */

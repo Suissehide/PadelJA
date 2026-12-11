@@ -4,8 +4,16 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { DeskButton, desk } from '@/components/Desk'
 import { formatScore, ScoreEntry } from '@/components/ScoreEntry'
 import { ShareButton } from '@/components/ShareButton'
+import {
+  EventSwitch,
+  eventShortLabel,
+  PageHeader,
+  useDesktop,
+  useTournamentDetail,
+} from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { confirm } from '@/lib/confirm'
 import { useLive } from '@/lib/live'
@@ -31,6 +39,8 @@ export default function DrawScreen() {
   const [format, setFormat] = useState<Format>('TMC')
   const [open, setOpen] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const desktop = useDesktop()
+  const tournament = useTournamentDetail(desktop ? tournamentId : undefined)
 
   const load = useCallback(async () => {
     const res = await api.GET('/tournaments/{tournamentId}/events/{eventId}/draw', {
@@ -67,6 +77,153 @@ export default function DrawScreen() {
   for (const m of view?.matches ?? []) {
     const key = `${m.round}|${m.label}`
     groups.set(key, [...(groups.get(key) ?? []), m])
+  }
+
+  const tools = (
+    <>
+      {view?.places.length ? (
+        <>
+          <Text style={styles.section}>RANGS FIXÉS</Text>
+          {view.places.map((p) => (
+            <View key={p.teamId} style={styles.row}>
+              <Text style={styles.big}>{p.place}</Text>
+              <Text style={[styles.name, styles.grow]}>{p.label}</Text>
+            </View>
+          ))}
+        </>
+      ) : null}
+
+      <Text style={styles.section}>{view ? 'RÉGÉNÉRER' : 'GÉNÉRER'}</Text>
+      <Choices options={FORMATS} value={format} onChange={setFormat} />
+      <Text style={styles.meta}>
+        Têtes de série et exempts placés selon l’ordre d’entrée. Impossible dès qu’un match est
+        joué.
+      </Text>
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+      <Button
+        label={view ? 'Régénérer le tableau' : 'Générer le tableau'}
+        arrow
+        onPress={generate}
+      />
+      {view ? (
+        <Button
+          label="Placement manuel des paires"
+          variant="contour"
+          onPress={() => router.push({ pathname: '/placement/[id]', params: { id, tournamentId } })}
+        />
+      ) : null}
+      {view ? (
+        <ShareButton
+          tournamentId={tournamentId}
+          kind="draw"
+          eventId={id}
+          label="Partager le tableau"
+        />
+      ) : null}
+      {view ? (
+        <Button
+          label="Tirage au sort en direct"
+          variant="contour"
+          onPress={() => router.push({ pathname: '/tirage/[id]', params: { id, tournamentId } })}
+        />
+      ) : null}
+    </>
+  )
+
+  if (desktop) {
+    const event = tournament?.events.find((e) => e.id === id)
+    return (
+      <ScrollView style={styles.page}>
+        <PageHeader
+          kicker={[
+            event ? eventShortLabel(event) : 'Épreuve',
+            view ? `${view.format} de ${view.size}` : 'à générer',
+          ].join(' · ')}
+          title="Tableau"
+        >
+          {tournament ? (
+            <EventSwitch
+              events={tournament.events}
+              current={id}
+              href={(e) => ({ pathname: '/tableau/[id]', params: { id: e, tournamentId } })}
+            />
+          ) : null}
+          {view ? (
+            <DeskButton
+              label="Imprimer"
+              tone="contour"
+              onPress={() =>
+                router.push({ pathname: '/impression/[id]', params: { id, tournamentId } })
+              }
+            />
+          ) : null}
+        </PageHeader>
+        <ScrollView horizontal>
+          <View style={styles.bracket}>
+            {[...groups].map(([key, matches]) => (
+              <View key={key} style={styles.round}>
+                <Text style={styles.roundTitle}>{key.split('|')[1]}</Text>
+                <View style={styles.roundBody}>
+                  {matches.map((m) => {
+                    const playable = !!m.teamAId && !!m.teamBId
+                    const team = (label: string | null, teamId: string | null) => (
+                      <Text
+                        style={[
+                          styles.cardTeam,
+                          !teamId && styles.cardTeamEmpty,
+                          !!m.winnerId && m.winnerId === teamId && styles.cardWinner,
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {label ?? (m.status === 'NOT_PLAYED' ? 'Exempt' : 'À venir')}
+                      </Text>
+                    )
+                    return (
+                      <View key={m.id}>
+                        <Pressable
+                          accessibilityRole="button"
+                          disabled={!playable}
+                          onPress={() => setOpen(open === m.id ? null : m.id)}
+                          style={({ hovered }) => [
+                            styles.card,
+                            hovered && playable && styles.cardHover,
+                          ]}
+                        >
+                          <View style={styles.cardHead}>
+                            <Text style={desk.label}>
+                              {m.status === 'IN_PROGRESS' ? '● En jeu' : `Match ${m.order + 1}`}
+                            </Text>
+                            <Text style={desk.label}>{resultLabel(m)}</Text>
+                          </View>
+                          <View style={styles.cardRow}>{team(m.teamA, m.teamAId)}</View>
+                          <View style={[styles.cardRow, styles.cardRowLast]}>
+                            {team(m.teamB, m.teamBId)}
+                          </View>
+                        </Pressable>
+                        {open === m.id && playable ? (
+                          <ScoreEntry
+                            tournamentId={tournamentId}
+                            match={m}
+                            format={view?.matchFormat}
+                            teamA={m.teamA ?? ''}
+                            teamB={m.teamB ?? ''}
+                            onSaved={() => {
+                              setOpen(null)
+                              load()
+                            }}
+                          />
+                        ) : null}
+                      </View>
+                    )
+                  })}
+                </View>
+              </View>
+            ))}
+          </View>
+        </ScrollView>
+        <View style={styles.deskTools}>{tools}</View>
+      </ScrollView>
+    )
   }
 
   return (
@@ -136,54 +293,7 @@ export default function DrawScreen() {
           </View>
         ))}
 
-        {view?.places.length ? (
-          <>
-            <Text style={styles.section}>RANGS FIXÉS</Text>
-            {view.places.map((p) => (
-              <View key={p.teamId} style={styles.row}>
-                <Text style={styles.big}>{p.place}</Text>
-                <Text style={[styles.name, styles.grow]}>{p.label}</Text>
-              </View>
-            ))}
-          </>
-        ) : null}
-
-        <Text style={styles.section}>{view ? 'RÉGÉNÉRER' : 'GÉNÉRER'}</Text>
-        <Choices options={FORMATS} value={format} onChange={setFormat} />
-        <Text style={styles.meta}>
-          Têtes de série et exempts placés selon l’ordre d’entrée. Impossible dès qu’un match est
-          joué.
-        </Text>
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-        <Button
-          label={view ? 'Régénérer le tableau' : 'Générer le tableau'}
-          arrow
-          onPress={generate}
-        />
-        {view ? (
-          <Button
-            label="Placement manuel des paires"
-            variant="contour"
-            onPress={() =>
-              router.push({ pathname: '/placement/[id]', params: { id, tournamentId } })
-            }
-          />
-        ) : null}
-        {view ? (
-          <ShareButton
-            tournamentId={tournamentId}
-            kind="draw"
-            eventId={id}
-            label="Partager le tableau"
-          />
-        ) : null}
-        {view ? (
-          <Button
-            label="Tirage au sort en direct"
-            variant="contour"
-            onPress={() => router.push({ pathname: '/tirage/[id]', params: { id, tournamentId } })}
-          />
-        ) : null}
+        {tools}
         <Button
           label="Retour à l’épreuve"
           variant="discret"
@@ -197,6 +307,57 @@ export default function DrawScreen() {
 }
 
 const styles = StyleSheet.create({
+  bracket: { flexDirection: 'row', minHeight: 640 },
+  round: { width: 400, borderRightWidth: 1.5, borderColor: colors.encre },
+  roundTitle: {
+    fontFamily: fonts.display,
+    fontSize: 32,
+    color: colors.encre,
+    textTransform: 'uppercase',
+    paddingHorizontal: 28,
+    paddingVertical: 10,
+    borderBottomWidth: 1.5,
+    borderColor: colors.encre,
+  },
+  roundBody: { flex: 1, justifyContent: 'space-around', padding: 28, gap: 28 },
+  card: { borderWidth: 1.5, borderColor: colors.encre, backgroundColor: colors.blanc },
+  cardHover: { borderColor: colors.piste },
+  cardHead: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderBottomWidth: 1.5,
+    borderColor: colors.encre,
+    backgroundColor: colors.papier,
+  },
+  cardRow: {
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderColor: colors.grisFond,
+  },
+  cardRowLast: { borderBottomWidth: 0 },
+  cardTeam: {
+    fontFamily: fonts.display,
+    fontSize: 24,
+    color: colors.encre,
+    textTransform: 'uppercase',
+  },
+  cardWinner: { color: colors.piste },
+  cardTeamEmpty: {
+    fontFamily: fonts.monoMedium,
+    fontSize: 15,
+    color: colors.grisTexte,
+    textTransform: 'none',
+  },
+  deskTools: {
+    padding: 32,
+    gap: 12,
+    maxWidth: 760,
+    borderTopWidth: 1.5,
+    borderColor: colors.encre,
+  },
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, maxWidth: 720, width: '100%' },
   header: {

@@ -4,8 +4,16 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { type Column, DeskButton, desk, TableHead, TableRow } from '@/components/Desk'
 import { ScoreEntry } from '@/components/ScoreEntry'
 import { ShareButton } from '@/components/ShareButton'
+import {
+  EventSwitch,
+  eventShortLabel,
+  PageHeader,
+  useDesktop,
+  useTournamentDetail,
+} from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { useLive } from '@/lib/live'
 
@@ -23,6 +31,9 @@ export default function PoolsScreen() {
   const [error, setError] = useState<string | null>(null)
   const [open, setOpen] = useState<string | null>(null)
   const path = { tournamentId, eventId: id }
+  const desktop = useDesktop()
+  const tournament = useTournamentDetail(desktop ? tournamentId : undefined)
+  const [poolName, setPoolName] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     const res = await api.GET('/tournaments/{tournamentId}/events/{eventId}/pools', {
@@ -65,6 +76,189 @@ export default function PoolsScreen() {
       setView(res.data)
       setError(null)
     } else setError(errorMessage(res.error))
+  }
+
+  const controls = (
+    <>
+      <Text style={styles.section}>{view ? 'RÉGÉNÉRER' : 'GÉNÉRER'}</Text>
+      <Choices
+        options={[
+          { value: 'serpentine', label: 'Serpentin' },
+          { value: 'byRank', label: 'Tirage par rang' },
+          { value: 'draw', label: 'Tirage au sort' },
+        ]}
+        value={method}
+        onChange={setMethod}
+      />
+      <Text style={styles.meta}>
+        Poules de 4 et de 3, une tête de série par poule. Placement manuel : touche une paire puis
+        une autre pour les échanger. Impossible dès qu’un match de poule est joué.
+      </Text>
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+      <Button
+        label={view ? 'Régénérer les poules' : 'Générer les poules'}
+        arrow
+        onPress={() => generate()}
+      />
+      {view ? (
+        <ShareButton
+          tournamentId={tournamentId}
+          kind="pools"
+          eventId={id}
+          label="Partager les poules"
+        />
+      ) : null}
+    </>
+  )
+
+  if (desktop) {
+    const event = tournament?.events.find((e) => e.id === id)
+    const pool = view?.pools.find((p) => p.name === poolName) ?? view?.pools[0]
+    const name = new Map(pool?.teams.map((t) => [t.teamId, t.label]) ?? [])
+    const reg = new Map(pool?.teams.map((t) => [t.teamId, t.registrationId]) ?? [])
+    const played = pool?.matches.filter((m) => DONE.has(m.status)).length ?? 0
+    return (
+      <View style={styles.page}>
+        <PageHeader
+          kicker={[
+            event ? eventShortLabel(event) : 'Épreuve',
+            view ? `${view.pools.length} poules` : 'poules à générer',
+            view ? (METHODS[view.method] ?? view.method) : '',
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+          title={pool ? `Poule ${pool.name}` : 'Poules'}
+        >
+          {tournament ? (
+            <EventSwitch
+              events={tournament.events}
+              current={id}
+              href={(e) => ({ pathname: '/poules/[id]', params: { id: e, tournamentId } })}
+            />
+          ) : null}
+          {view && view.pools.length > 1 ? (
+            <View style={styles.letters}>
+              {view.pools.map((p) => {
+                const on = p.name === pool?.name
+                return (
+                  <Pressable
+                    key={p.name}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: on }}
+                    onPress={() => setPoolName(p.name)}
+                    style={({ hovered }) => [
+                      styles.letter,
+                      on ? styles.letterOn : hovered && styles.letterHover,
+                    ]}
+                  >
+                    <Text style={[styles.letterText, on && styles.letterTextOn]}>{p.name}</Text>
+                  </Pressable>
+                )
+              })}
+            </View>
+          ) : null}
+        </PageHeader>
+        <View style={desk.columns}>
+          <ScrollView style={desk.main}>
+            {pool ? (
+              <>
+                <TableHead columns={STANDINGS} />
+                {pool.standings.map((st, i) => {
+                  const live = i < 2 && st.played > 0
+                  const t = reg.get(st.teamId) ?? ''
+                  return (
+                    <TableRow
+                      key={st.teamId}
+                      columns={STANDINGS}
+                      live={live}
+                      onPress={() => pick(t)}
+                    >
+                      <Text style={[desk.bigPiste, styles.rankBig, live && desk.onLive]}>
+                        {st.rank}
+                      </Text>
+                      <Text
+                        style={[
+                          desk.pair,
+                          styles.pairBig,
+                          live && desk.onLive,
+                          picked === t && styles.pickedText,
+                        ]}
+                      >
+                        {name.get(st.teamId)}
+                        {st.drawn ? ' · tiré au sort' : ''}
+                      </Text>
+                      <Text style={[desk.score, live && desk.onLive]}>{st.won}</Text>
+                      <Text style={[desk.score, live && desk.onLive]}>{st.played - st.won}</Text>
+                      <Text style={[desk.data, live && desk.onLive]}>
+                        {st.setDiff > 0 ? `+${st.setDiff}` : st.setDiff}
+                      </Text>
+                      <Text style={[desk.data, live && desk.onLive]}>
+                        {st.gameDiff > 0 ? `+${st.gameDiff}` : st.gameDiff}
+                      </Text>
+                    </TableRow>
+                  )
+                })}
+                <Text style={[desk.body, styles.note]}>
+                  Départage : victoires, puis différence de sets, puis différence de jeux. Le
+                  classement se met à jour à chaque score validé. Touche une paire puis une autre
+                  pour les échanger.
+                </Text>
+              </>
+            ) : null}
+            <View style={styles.deskControls}>{controls}</View>
+          </ScrollView>
+          <View style={styles.side}>
+            <Text style={styles.sideBar}>
+              RENCONTRES · {played}/{pool?.matches.length ?? 0}
+            </Text>
+            <ScrollView>
+              {pool?.matches.map((m) => (
+                <View key={m.id} style={styles.sideMatch}>
+                  <Pressable
+                    onPress={() => setOpen(open === m.id ? null : m.id)}
+                    style={styles.sideRow}
+                  >
+                    <View style={styles.grow}>
+                      <Text style={[desk.small, m.status === 'IN_PROGRESS' && styles.liveText]}>
+                        {m.status === 'IN_PROGRESS' ? '● EN JEU · ' : ''}T{m.round}
+                      </Text>
+                      <Text style={[desk.pair, styles.sidePair]}>
+                        {name.get(m.teamAId)} × {name.get(m.teamBId)}
+                      </Text>
+                    </View>
+                    <Text style={desk.data}>
+                      {DONE.has(m.status) ? score(m) : m.status === 'NOT_PLAYED' ? '—' : ''}
+                    </Text>
+                  </Pressable>
+                  {open === m.id ? (
+                    <ScoreEntry
+                      tournamentId={tournamentId}
+                      match={m}
+                      format={view?.matchFormat}
+                      teamA={name.get(m.teamAId) ?? ''}
+                      teamB={name.get(m.teamBId) ?? ''}
+                      onSaved={() => {
+                        setOpen(null)
+                        load()
+                      }}
+                    />
+                  ) : null}
+                </View>
+              ))}
+            </ScrollView>
+            <View style={desk.footer}>
+              <DeskButton
+                label="Imprimer la feuille"
+                tone="contour"
+                onPress={() =>
+                  router.push({ pathname: '/impression/[id]', params: { id, tournamentId } })
+                }
+              />
+            </View>
+          </View>
+        </View>
+      </View>
+    )
   }
 
   return (
@@ -171,34 +365,7 @@ export default function PoolsScreen() {
           )
         })}
 
-        <Text style={styles.section}>{view ? 'RÉGÉNÉRER' : 'GÉNÉRER'}</Text>
-        <Choices
-          options={[
-            { value: 'serpentine', label: 'Serpentin' },
-            { value: 'byRank', label: 'Tirage par rang' },
-            { value: 'draw', label: 'Tirage au sort' },
-          ]}
-          value={method}
-          onChange={setMethod}
-        />
-        <Text style={styles.meta}>
-          Poules de 4 et de 3, une tête de série par poule. Placement manuel : touche une paire puis
-          une autre pour les échanger. Impossible dès qu’un match de poule est joué.
-        </Text>
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-        <Button
-          label={view ? 'Régénérer les poules' : 'Générer les poules'}
-          arrow
-          onPress={() => generate()}
-        />
-        {view ? (
-          <ShareButton
-            tournamentId={tournamentId}
-            kind="pools"
-            eventId={id}
-            label="Partager les poules"
-          />
-        ) : null}
+        {controls}
         <Button
           label="Retour à l’épreuve"
           variant="discret"
@@ -211,6 +378,15 @@ export default function PoolsScreen() {
   )
 }
 
+const STANDINGS: Column[] = [
+  { label: 'Rang', width: 72 },
+  { label: 'Paire', flex: 1 },
+  { label: 'V', width: 56 },
+  { label: 'D', width: 56 },
+  { label: 'Sets', width: 80 },
+  { label: 'Jeux', width: 80 },
+]
+
 const METHODS: Record<string, string> = {
   serpentine: 'serpentin',
   byRank: 'tirage par rang',
@@ -219,6 +395,44 @@ const METHODS: Record<string, string> = {
 }
 
 const styles = StyleSheet.create({
+  letters: { flexDirection: 'row', gap: 4 },
+  letter: {
+    width: 52,
+    height: 52,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: colors.encre,
+  },
+  letterOn: { backgroundColor: colors.encre },
+  letterHover: { backgroundColor: colors.grisFond },
+  letterText: { fontFamily: fonts.display, fontSize: 26, color: colors.encre },
+  letterTextOn: { color: colors.blanc },
+  rankBig: { fontSize: 80, lineHeight: 84 },
+  pairBig: { fontSize: 36, lineHeight: 40 },
+  pickedText: { textDecorationLine: 'underline' },
+  note: { paddingHorizontal: 32, paddingVertical: 20 },
+  deskControls: { padding: 32, gap: 12, borderTopWidth: 1.5, borderColor: colors.encre },
+  side: { width: 420, borderLeftWidth: 1.5, borderColor: colors.encre },
+  sideBar: {
+    fontFamily: fonts.monoBold,
+    fontSize: 12,
+    color: colors.grisTexte,
+    paddingHorizontal: 24,
+    paddingVertical: 10,
+    borderBottomWidth: 1.5,
+    borderColor: colors.encre,
+  },
+  sideMatch: { borderBottomWidth: 1, borderColor: colors.encre },
+  sideRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 12,
+    paddingHorizontal: 24,
+    paddingVertical: 14,
+  },
+  sidePair: { fontSize: 20, lineHeight: 24 },
+  liveText: { color: colors.piste },
   picked: { backgroundColor: colors.grisFond },
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, maxWidth: 720, width: '100%' },
