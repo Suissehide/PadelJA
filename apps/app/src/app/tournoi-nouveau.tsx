@@ -4,6 +4,7 @@ import { router } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { CURRENT_CLUB, storage } from '@/lib/storage'
 
@@ -25,6 +26,7 @@ const nextSaturday = () => {
 
 /** Assistant de création en 3 écrans (maquette Web 09) : tournoi, épreuves, pistes et horaires. */
 export default function NewTournament() {
+  const desktop = useDesktop()
   const [step, setStep] = useState(0)
   const [club, setClub] = useState<MyClub | null>(null)
   const [courts, setCourts] = useState<Court[]>([])
@@ -124,160 +126,168 @@ export default function NewTournament() {
 
   return (
     <SafeAreaView style={styles.page}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <Text style={styles.kicker}>{club?.name.toUpperCase() ?? ' '}</Text>
-          <Text style={styles.title}>NOUVEAU TOURNOI</Text>
+      <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
+        <View style={[styles.header, desktop && deskScreen.header]}>
+          <Text style={[styles.kicker, desktop && deskScreen.kicker]}>
+            {club?.name.toUpperCase() ?? ' '}
+          </Text>
+          <Text style={[styles.title, desktop && deskScreen.title]}>NOUVEAU TOURNOI</Text>
         </View>
-        <View style={styles.steps}>
-          {STEPS.map((label, i) => (
-            <Text key={label} style={[styles.step, i === step && styles.stepOn]}>
-              {String(i + 1).padStart(2, '0')} {label.toUpperCase()}
-            </Text>
-          ))}
-        </View>
-
-        {step === 0 ? (
-          <>
-            <Field
-              label="Nom du tournoi"
-              value={name}
-              onChangeText={setName}
-              placeholder="Open d'automne"
-            />
-            <View style={styles.inline}>
-              <View style={styles.grow}>
-                <Field
-                  label="Début"
-                  value={startsOn}
-                  onChangeText={setStartsOn}
-                  placeholder="AAAA-MM-JJ"
-                />
-              </View>
-              <View style={styles.grow}>
-                <Field
-                  label="Fin"
-                  value={endsOn}
-                  onChangeText={setEndsOn}
-                  placeholder="AAAA-MM-JJ"
-                />
-              </View>
-            </View>
-            <Field label="N° d'homologation" value={homologation} onChangeText={setHomologation} />
-          </>
-        ) : null}
-
-        {step === 1 ? (
-          <>
-            <Text style={styles.section}>
-              {events.length} ÉPREUVE{events.length > 1 ? 'S' : ''} ·{' '}
-              {events.reduce((n, e) => n + e.maxTeams, 0)} PAIRES MAX
-            </Text>
-            {events.map((e) => (
-              <View key={e.key} style={styles.row}>
-                <Text style={styles.eventCode}>
-                  {e.category} {GENDER_LABEL[e.gender]}
-                </Text>
-                <Text style={[styles.meta, styles.grow]}>
-                  Format {e.matchFormat} · {e.maxTeams} paires
-                  {e.priceCents ? ` · ${e.priceCents / 100} €` : ''}
-                </Text>
-                <Button
-                  label="Retirer"
-                  variant="discret"
-                  onPress={() => setEvents(events.filter((x) => x.key !== e.key))}
-                />
-              </View>
+        <DeskBody desktop={desktop}>
+          <View style={styles.steps}>
+            {STEPS.map((label, i) => (
+              <Text key={label} style={[styles.step, i === step && styles.stepOn]}>
+                {String(i + 1).padStart(2, '0')} {label.toUpperCase()}
+              </Text>
             ))}
-            <Text style={styles.section}>AJOUTER UNE ÉPREUVE</Text>
-            <Choices
-              options={CATEGORIES.map((c) => ({ value: c, label: c }))}
-              value={draft.category as (typeof CATEGORIES)[number]}
-              onChange={(category) => setDraft({ ...draft, category })}
-            />
-            <Choices
-              options={GENDERS}
-              value={draft.gender}
-              onChange={(gender) => setDraft({ ...draft, gender })}
-            />
-            <Choices
-              options={FORMATS.map((f) => ({ value: f, label: f }))}
-              value={draft.matchFormat as (typeof FORMATS)[number]}
-              onChange={(matchFormat) => setDraft({ ...draft, matchFormat })}
-            />
-            <View style={styles.inline}>
-              <View style={styles.grow}>
-                <Field
-                  label="Paires max"
-                  value={maxTeams}
-                  onChangeText={setMaxTeams}
-                  keyboardType="number-pad"
-                />
-              </View>
-              <View style={styles.grow}>
-                <Field
-                  label="Prix par paire (€)"
-                  value={price}
-                  onChangeText={setPrice}
-                  keyboardType="decimal-pad"
-                  placeholder="0"
-                />
-              </View>
-            </View>
-            <Button label="+ Ajouter l'épreuve" variant="contour" onPress={addEvent} />
-          </>
-        ) : null}
+          </View>
 
-        {step === 2 ? (
-          <>
-            <Text style={styles.section}>PISTES UTILISÉES</Text>
-            {courts.length === 0 ? (
-              <Text style={styles.meta}>Aucune piste : ajoute-les dans « Mon club ».</Text>
-            ) : null}
-            {courts.map((c) => (
-              <Pressable
-                key={c.id}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: courtIds.includes(c.id) }}
-                onPress={() => toggleCourt(c.id)}
-                style={styles.row}
-              >
-                <View style={[styles.box, courtIds.includes(c.id) && styles.boxOn]} />
-                <Text style={styles.rowTitle}>{c.name}</Text>
-              </Pressable>
-            ))}
-            <View style={styles.inline}>
-              <View style={styles.grow}>
-                <Field
-                  label="Premier match"
-                  value={dayStartsAt}
-                  onChangeText={setDayStartsAt}
-                  placeholder="09:00"
-                />
+          {step === 0 ? (
+            <>
+              <Field
+                label="Nom du tournoi"
+                value={name}
+                onChangeText={setName}
+                placeholder="Open d'automne"
+              />
+              <View style={styles.inline}>
+                <View style={styles.grow}>
+                  <Field
+                    label="Début"
+                    value={startsOn}
+                    onChangeText={setStartsOn}
+                    placeholder="AAAA-MM-JJ"
+                  />
+                </View>
+                <View style={styles.grow}>
+                  <Field
+                    label="Fin"
+                    value={endsOn}
+                    onChangeText={setEndsOn}
+                    placeholder="AAAA-MM-JJ"
+                  />
+                </View>
               </View>
-              <View style={styles.grow}>
-                <Field
-                  label="Fin de journée"
-                  value={dayEndsAt}
-                  onChangeText={setDayEndsAt}
-                  placeholder="20:00"
-                />
-              </View>
-            </View>
-          </>
-        ) : null}
+              <Field
+                label="N° d'homologation"
+                value={homologation}
+                onChangeText={setHomologation}
+              />
+            </>
+          ) : null}
 
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-        {step < 2 ? (
-          <Button label={`Continuer : ${STEPS[step + 1]?.toLowerCase()}`} arrow onPress={next} />
-        ) : (
-          <Button label="Créer le tournoi" arrow onPress={create} disabled={!club} />
-        )}
-        <Button
-          label={step ? 'Étape précédente' : 'Annuler'}
-          variant="discret"
-          onPress={() => (step ? setStep(step - 1) : router.back())}
-        />
+          {step === 1 ? (
+            <>
+              <Text style={styles.section}>
+                {events.length} ÉPREUVE{events.length > 1 ? 'S' : ''} ·{' '}
+                {events.reduce((n, e) => n + e.maxTeams, 0)} PAIRES MAX
+              </Text>
+              {events.map((e) => (
+                <View key={e.key} style={styles.row}>
+                  <Text style={styles.eventCode}>
+                    {e.category} {GENDER_LABEL[e.gender]}
+                  </Text>
+                  <Text style={[styles.meta, styles.grow]}>
+                    Format {e.matchFormat} · {e.maxTeams} paires
+                    {e.priceCents ? ` · ${e.priceCents / 100} €` : ''}
+                  </Text>
+                  <Button
+                    label="Retirer"
+                    variant="discret"
+                    onPress={() => setEvents(events.filter((x) => x.key !== e.key))}
+                  />
+                </View>
+              ))}
+              <Text style={styles.section}>AJOUTER UNE ÉPREUVE</Text>
+              <Choices
+                options={CATEGORIES.map((c) => ({ value: c, label: c }))}
+                value={draft.category as (typeof CATEGORIES)[number]}
+                onChange={(category) => setDraft({ ...draft, category })}
+              />
+              <Choices
+                options={GENDERS}
+                value={draft.gender}
+                onChange={(gender) => setDraft({ ...draft, gender })}
+              />
+              <Choices
+                options={FORMATS.map((f) => ({ value: f, label: f }))}
+                value={draft.matchFormat as (typeof FORMATS)[number]}
+                onChange={(matchFormat) => setDraft({ ...draft, matchFormat })}
+              />
+              <View style={styles.inline}>
+                <View style={styles.grow}>
+                  <Field
+                    label="Paires max"
+                    value={maxTeams}
+                    onChangeText={setMaxTeams}
+                    keyboardType="number-pad"
+                  />
+                </View>
+                <View style={styles.grow}>
+                  <Field
+                    label="Prix par paire (€)"
+                    value={price}
+                    onChangeText={setPrice}
+                    keyboardType="decimal-pad"
+                    placeholder="0"
+                  />
+                </View>
+              </View>
+              <Button label="+ Ajouter l'épreuve" variant="contour" onPress={addEvent} />
+            </>
+          ) : null}
+
+          {step === 2 ? (
+            <>
+              <Text style={styles.section}>PISTES UTILISÉES</Text>
+              {courts.length === 0 ? (
+                <Text style={styles.meta}>Aucune piste : ajoute-les dans « Mon club ».</Text>
+              ) : null}
+              {courts.map((c) => (
+                <Pressable
+                  key={c.id}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: courtIds.includes(c.id) }}
+                  onPress={() => toggleCourt(c.id)}
+                  style={styles.row}
+                >
+                  <View style={[styles.box, courtIds.includes(c.id) && styles.boxOn]} />
+                  <Text style={styles.rowTitle}>{c.name}</Text>
+                </Pressable>
+              ))}
+              <View style={styles.inline}>
+                <View style={styles.grow}>
+                  <Field
+                    label="Premier match"
+                    value={dayStartsAt}
+                    onChangeText={setDayStartsAt}
+                    placeholder="09:00"
+                  />
+                </View>
+                <View style={styles.grow}>
+                  <Field
+                    label="Fin de journée"
+                    value={dayEndsAt}
+                    onChangeText={setDayEndsAt}
+                    placeholder="20:00"
+                  />
+                </View>
+              </View>
+            </>
+          ) : null}
+
+          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {step < 2 ? (
+            <Button label={`Continuer : ${STEPS[step + 1]?.toLowerCase()}`} arrow onPress={next} />
+          ) : (
+            <Button label="Créer le tournoi" arrow onPress={create} disabled={!club} />
+          )}
+          <Button
+            label={step ? 'Étape précédente' : 'Annuler'}
+            variant="discret"
+            onPress={() => (step ? setStep(step - 1) : router.back())}
+          />
+        </DeskBody>
       </ScrollView>
     </SafeAreaView>
   )

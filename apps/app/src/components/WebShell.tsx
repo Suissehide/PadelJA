@@ -457,3 +457,19 @@ const styles = StyleSheet.create({
   switchText: { fontFamily: fonts.display, fontSize: 26, color: colors.encre },
   switchTextOn: { color: colors.blanc },
 })
+
+/**
+ * Écrans sans mise en page bureau dédiée : leur en-tête mobile prend la forme de `PageHeader`
+ * (pleine largeur, titre en grand) et le contenu garde une colonne lisible.
+ */
+export const deskScreen = StyleSheet.create({
+  content: { padding: 0, gap: 0, maxWidth: '100%', width: '100%' },
+  header: { ...styles.header, flexDirection: 'column', alignItems: 'stretch', gap: 10 },
+  kicker: styles.kicker,
+  title: styles.title,
+  body: { padding: 32, gap: 12, maxWidth: 880, width: '100%' },
+  bodyMobile: { gap: 12 },
+})
+export function DeskBody({ desktop, children }: { desktop: boolean; children: ReactNode }) {
+  return <View style={desktop ? deskScreen.body : deskScreen.bodyMobile}>{children}</View>
+}

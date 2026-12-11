@@ -13,6 +13,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { CURRENT_CLUB, MOJA_TEMPLATES, storage } from '@/lib/storage'
 
@@ -63,6 +64,7 @@ async function knownPlayers(clubId: string | undefined) {
  * tournoi et épreuve choisis ou créés, aperçu des différences, validation ligne par ligne.
  */
 export default function ImportScreen() {
+  const desktop = useDesktop()
   const params = useLocalSearchParams<{ tournamentId?: string }>()
   const [file, setFile] = useState<{ name: string; bytes: Uint8Array } | null>(null)
   const [parsed, setParsed] = useState<MojaImport | null>(null)
@@ -279,143 +281,148 @@ export default function ImportScreen() {
 
   return (
     <SafeAreaView style={styles.page}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <Text style={styles.kicker}>
+      <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
+        <View style={[styles.header, desktop && deskScreen.header]}>
+          <Text style={[styles.kicker, desktop && deskScreen.kicker]}>
             {tournament?.name.toUpperCase() ?? club?.name.toUpperCase() ?? ' '}
           </Text>
-          <Text style={styles.title}>IMPORT MOJA</Text>
+          <Text style={[styles.title, desktop && deskScreen.title]}>IMPORT MOJA</Text>
         </View>
-        <Text style={styles.meta}>
-          Le fichier est lu sur ton appareil ; seules les paires sont envoyées.
-        </Text>
-        <Button
-          label={file ? `Changer de fichier (${file.name})` : 'Choisir l’export MOJA'}
-          arrow={!file}
-          variant={file ? 'contour' : 'noir'}
-          onPress={pick}
-        />
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        <DeskBody desktop={desktop}>
+          <Text style={styles.meta}>
+            Le fichier est lu sur ton appareil ; seules les paires sont envoyées.
+          </Text>
+          <Button
+            label={file ? `Changer de fichier (${file.name})` : 'Choisir l’export MOJA'}
+            arrow={!file}
+            variant={file ? 'contour' : 'noir'}
+            onPress={pick}
+          />
+          {error ? <Text style={styles.error}>{error}</Text> : null}
 
-        {header ? (
-          <>
-            <Text style={styles.section}>FORMAT INCONNU : À QUOI CORRESPOND CHAQUE COLONNE ?</Text>
-            {FIELDS.map(([field, label]) => (
-              <View key={field} style={styles.mapRow}>
-                <Text style={styles.meta}>{label.toUpperCase()}</Text>
-                <Choices
-                  options={header.map((h) => ({ value: h, label: h }))}
-                  value={mapping[field] ?? ''}
-                  onChange={(h) => setMapping({ ...mapping, [field]: h })}
-                />
-              </View>
-            ))}
-            <Button label="Enregistrer ce format et relire" arrow onPress={saveMapping} />
-          </>
-        ) : null}
-
-        {parsed ? (
-          <>
-            <Text style={styles.section}>FICHIER</Text>
-            <Text style={styles.text}>
-              {parsed.metadata.name ?? file?.name}
-              {parsed.metadata.category ? ` · ${parsed.metadata.category}` : ''}
-              {parsed.metadata.gender ? ` ${GENDER[parsed.metadata.gender]}` : ''}
-              {parsed.metadata.startsOn ? ` · ${parsed.metadata.startsOn}` : ''}
-            </Text>
-            <Text style={styles.meta}>
-              {parsed.pairs.length} paires ·{' '}
-              {(Object.keys(STATUS_LABEL) as (keyof typeof STATUS_LABEL)[])
-                .map(
-                  (s) => `${parsed.pairs.filter((p) => p.status === s).length} ${STATUS_LABEL[s]}`,
-                )
-                .join(' · ')}{' '}
-              · format {parsed.template}
-            </Text>
-            {parsed.warnings.map((w) => (
-              <Text key={`${w.code}-${w.row}-${w.message}`} style={styles.warning}>
-                ⚠ {w.message}
+          {header ? (
+            <>
+              <Text style={styles.section}>
+                FORMAT INCONNU : À QUOI CORRESPOND CHAQUE COLONNE ?
               </Text>
-            ))}
-          </>
-        ) : null}
-
-        {parsed && !tournament ? (
-          <>
-            <Text style={styles.section}>TOURNOI</Text>
-            {candidates.map((t) => (
-              <Button
-                key={t.id}
-                label={`Lier à « ${t.name} » (${t.startsOn})`}
-                variant="contour"
-                onPress={() => loadTournament(t.id)}
-              />
-            ))}
-            <Button
-              label="Créer le tournoi depuis le fichier"
-              arrow
-              onPress={createTournament}
-              disabled={!club}
-            />
-          </>
-        ) : null}
-
-        {parsed && tournament ? (
-          <>
-            <Text style={styles.section}>ÉPREUVE</Text>
-            {tournament.events.length ? (
-              <Choices
-                options={tournament.events.map((e) => ({
-                  value: e.id,
-                  label: `${e.category} ${GENDER[e.gender]}`,
-                }))}
-                value={eventId ?? ''}
-                onChange={(id) => {
-                  setEventId(id)
-                  setDiff(null)
-                }}
-              />
-            ) : null}
-            <Button
-              label={`Ajouter l’épreuve ${event().category} ${GENDER[event().gender]}`}
-              variant="discret"
-              onPress={addEvent}
-            />
-            {!diff ? (
-              <Button label="Voir les différences" arrow onPress={preview} disabled={!eventId} />
-            ) : null}
-          </>
-        ) : null}
-
-        {diff ? (
-          <>
-            <Text style={styles.section}>
-              {diff.added.length} AJOUTS · {diff.removed.length} RETRAITS · {diff.changed.length}{' '}
-              MODIFICATIONS · {diff.conflicts.length} CONFLITS · {diff.unchanged} INCHANGÉES
-            </Text>
-            {diff.added.map((l) => line(l, `Ajout · ${REGISTRATION_STATUS_LABEL[l.status]}`))}
-            {diff.changed.map((l) => line(l, l.changes.join(' · ')))}
-            {diff.removed.map((l) => line(l, 'Absente du fichier : sera désistée'))}
-            {diff.conflicts.map((c) => (
-              <View key={c.key} style={styles.row}>
-                <Text style={styles.conflict}>!</Text>
-                <View style={styles.grow}>
-                  <Text style={styles.name}>{c.label}</Text>
-                  <Text style={styles.warning}>{c.reason} : rien n’est écrasé</Text>
+              {FIELDS.map(([field, label]) => (
+                <View key={field} style={styles.mapRow}>
+                  <Text style={styles.meta}>{label.toUpperCase()}</Text>
+                  <Choices
+                    options={header.map((h) => ({ value: h, label: h }))}
+                    value={mapping[field] ?? ''}
+                    onChange={(h) => setMapping({ ...mapping, [field]: h })}
+                  />
                 </View>
-              </View>
-            ))}
-            <Button
-              label={
-                total ? `Valider ${total} changement${total > 1 ? 's' : ''}` : 'Rien à changer'
-              }
-              arrow
-              onPress={apply}
-              disabled={!total}
-            />
-          </>
-        ) : null}
-        <Button label="Retour" variant="discret" onPress={() => router.back()} />
+              ))}
+              <Button label="Enregistrer ce format et relire" arrow onPress={saveMapping} />
+            </>
+          ) : null}
+
+          {parsed ? (
+            <>
+              <Text style={styles.section}>FICHIER</Text>
+              <Text style={styles.text}>
+                {parsed.metadata.name ?? file?.name}
+                {parsed.metadata.category ? ` · ${parsed.metadata.category}` : ''}
+                {parsed.metadata.gender ? ` ${GENDER[parsed.metadata.gender]}` : ''}
+                {parsed.metadata.startsOn ? ` · ${parsed.metadata.startsOn}` : ''}
+              </Text>
+              <Text style={styles.meta}>
+                {parsed.pairs.length} paires ·{' '}
+                {(Object.keys(STATUS_LABEL) as (keyof typeof STATUS_LABEL)[])
+                  .map(
+                    (s) =>
+                      `${parsed.pairs.filter((p) => p.status === s).length} ${STATUS_LABEL[s]}`,
+                  )
+                  .join(' · ')}{' '}
+                · format {parsed.template}
+              </Text>
+              {parsed.warnings.map((w) => (
+                <Text key={`${w.code}-${w.row}-${w.message}`} style={styles.warning}>
+                  ⚠ {w.message}
+                </Text>
+              ))}
+            </>
+          ) : null}
+
+          {parsed && !tournament ? (
+            <>
+              <Text style={styles.section}>TOURNOI</Text>
+              {candidates.map((t) => (
+                <Button
+                  key={t.id}
+                  label={`Lier à « ${t.name} » (${t.startsOn})`}
+                  variant="contour"
+                  onPress={() => loadTournament(t.id)}
+                />
+              ))}
+              <Button
+                label="Créer le tournoi depuis le fichier"
+                arrow
+                onPress={createTournament}
+                disabled={!club}
+              />
+            </>
+          ) : null}
+
+          {parsed && tournament ? (
+            <>
+              <Text style={styles.section}>ÉPREUVE</Text>
+              {tournament.events.length ? (
+                <Choices
+                  options={tournament.events.map((e) => ({
+                    value: e.id,
+                    label: `${e.category} ${GENDER[e.gender]}`,
+                  }))}
+                  value={eventId ?? ''}
+                  onChange={(id) => {
+                    setEventId(id)
+                    setDiff(null)
+                  }}
+                />
+              ) : null}
+              <Button
+                label={`Ajouter l’épreuve ${event().category} ${GENDER[event().gender]}`}
+                variant="discret"
+                onPress={addEvent}
+              />
+              {!diff ? (
+                <Button label="Voir les différences" arrow onPress={preview} disabled={!eventId} />
+              ) : null}
+            </>
+          ) : null}
+
+          {diff ? (
+            <>
+              <Text style={styles.section}>
+                {diff.added.length} AJOUTS · {diff.removed.length} RETRAITS · {diff.changed.length}{' '}
+                MODIFICATIONS · {diff.conflicts.length} CONFLITS · {diff.unchanged} INCHANGÉES
+              </Text>
+              {diff.added.map((l) => line(l, `Ajout · ${REGISTRATION_STATUS_LABEL[l.status]}`))}
+              {diff.changed.map((l) => line(l, l.changes.join(' · ')))}
+              {diff.removed.map((l) => line(l, 'Absente du fichier : sera désistée'))}
+              {diff.conflicts.map((c) => (
+                <View key={c.key} style={styles.row}>
+                  <Text style={styles.conflict}>!</Text>
+                  <View style={styles.grow}>
+                    <Text style={styles.name}>{c.label}</Text>
+                    <Text style={styles.warning}>{c.reason} : rien n’est écrasé</Text>
+                  </View>
+                </View>
+              ))}
+              <Button
+                label={
+                  total ? `Valider ${total} changement${total > 1 ? 's' : ''}` : 'Rien à changer'
+                }
+                arrow
+                onPress={apply}
+                disabled={!total}
+              />
+            </>
+          ) : null}
+          <Button label="Retour" variant="discret" onPress={() => router.back()} />
+        </DeskBody>
       </ScrollView>
     </SafeAreaView>
   )

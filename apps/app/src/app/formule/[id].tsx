@@ -5,6 +5,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useMemo, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 
 const minutes = (hhmm: string) => {
@@ -17,6 +18,7 @@ const hours = (min: number) => `${Math.floor(min / 60)} h ${String(min % 60).pad
 
 /** Choix de la formule : formules possibles, heure de fin estimée, matchs garantis par paire. */
 export default function FormatScreen() {
+  const desktop = useDesktop()
   const { id, tournamentId } = useLocalSearchParams<{ id: string; tournamentId: string }>()
   const [tournament, setTournament] = useState<TournamentDetail | null>(null)
   const [teams, setTeams] = useState('')
@@ -72,72 +74,79 @@ export default function FormatScreen() {
 
   return (
     <SafeAreaView style={styles.page}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <Text style={styles.kicker}>ÉPREUVE · FORMULE</Text>
-          <Text style={styles.title}>FORMULE</Text>
+      <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
+        <View style={[styles.header, desktop && deskScreen.header]}>
+          <Text style={[styles.kicker, desktop && deskScreen.kicker]}>ÉPREUVE · FORMULE</Text>
+          <Text style={[styles.title, desktop && deskScreen.title]}>FORMULE</Text>
           <Text style={styles.meta}>
             {tournament
               ? `Journée ${tournament.dayStartsAt} → ${tournament.dayEndsAt} · format ${event?.matchFormat ?? ''} · durées et repos FFT`
               : (error ?? 'Chargement…')}
           </Text>
         </View>
-        <View style={styles.inline}>
-          <View style={styles.grow}>
-            <Field label="Paires" value={teams} onChangeText={setTeams} keyboardType="number-pad" />
+        <DeskBody desktop={desktop}>
+          <View style={styles.inline}>
+            <View style={styles.grow}>
+              <Field
+                label="Paires"
+                value={teams}
+                onChangeText={setTeams}
+                keyboardType="number-pad"
+              />
+            </View>
+            <View style={styles.grow}>
+              <Field
+                label="Pistes"
+                value={courts}
+                onChangeText={setCourts}
+                keyboardType="number-pad"
+              />
+            </View>
           </View>
-          <View style={styles.grow}>
-            <Field
-              label="Pistes"
-              value={courts}
-              onChangeText={setCourts}
-              keyboardType="number-pad"
-            />
-          </View>
-        </View>
-        <Choices
-          options={[
-            { value: 'end', label: 'Fin la plus tôt' },
-            { value: 'matches', label: 'Plus de matchs' },
-          ]}
-          value={sort}
-          onChange={setSort}
-        />
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-        {list.map((f) => {
-          const ok = f.fits && f.meetsMinimum
-          return (
-            <Pressable
-              key={f.id}
-              accessibilityRole="button"
-              onPress={() => choose(f)}
-              style={[styles.row, !ok && styles.dim, event?.drawFormat === f.id && styles.chosen]}
-            >
-              <View style={styles.grow}>
-                <Text style={styles.name}>{f.label}</Text>
-                <Text style={styles.meta}>
-                  {f.matches} matchs · {f.minMatches} garantis par paire
-                  {f.meetsMinimum ? '' : ' · sous le minimum FFT'}
-                  {f.fits ? '' : ' · dépasse les horaires'}
-                  {event?.drawFormat === f.id ? ' · choisie' : ''}
-                </Text>
-              </View>
-              <View style={styles.right}>
-                <Text style={[styles.big, !f.fits && styles.alert]}>
-                  {clock(start + f.durationMin)}
-                </Text>
-                <Text style={styles.meta}>{hours(f.durationMin)}</Text>
-              </View>
-            </Pressable>
-          )
-        })}
-        <Button
-          label="Retour à l’épreuve"
-          variant="discret"
-          onPress={() =>
-            router.replace({ pathname: '/epreuve/[id]', params: { id, tournamentId } })
-          }
-        />
+          <Choices
+            options={[
+              { value: 'end', label: 'Fin la plus tôt' },
+              { value: 'matches', label: 'Plus de matchs' },
+            ]}
+            value={sort}
+            onChange={setSort}
+          />
+          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {list.map((f) => {
+            const ok = f.fits && f.meetsMinimum
+            return (
+              <Pressable
+                key={f.id}
+                accessibilityRole="button"
+                onPress={() => choose(f)}
+                style={[styles.row, !ok && styles.dim, event?.drawFormat === f.id && styles.chosen]}
+              >
+                <View style={styles.grow}>
+                  <Text style={styles.name}>{f.label}</Text>
+                  <Text style={styles.meta}>
+                    {f.matches} matchs · {f.minMatches} garantis par paire
+                    {f.meetsMinimum ? '' : ' · sous le minimum FFT'}
+                    {f.fits ? '' : ' · dépasse les horaires'}
+                    {event?.drawFormat === f.id ? ' · choisie' : ''}
+                  </Text>
+                </View>
+                <View style={styles.right}>
+                  <Text style={[styles.big, !f.fits && styles.alert]}>
+                    {clock(start + f.durationMin)}
+                  </Text>
+                  <Text style={styles.meta}>{hours(f.durationMin)}</Text>
+                </View>
+              </Pressable>
+            )
+          })}
+          <Button
+            label="Retour à l’épreuve"
+            variant="discret"
+            onPress={() =>
+              router.replace({ pathname: '/epreuve/[id]', params: { id, tournamentId } })
+            }
+          />
+        </DeskBody>
       </ScrollView>
     </SafeAreaView>
   )

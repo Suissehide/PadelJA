@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { Linking, Platform, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { PlayerStats } from '@/components/PlayerStats'
+import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 
 const STATUS: Record<string, string> = {
@@ -22,6 +23,7 @@ const time = (d: string) =>
 
 /** Espace joueur (PJA-65) : tous mes tournois Padel JA, convocations, résultats, agenda. */
 export default function MyTournamentsScreen() {
+  const desktop = useDesktop()
   const [d, setD] = useState<MyTournaments | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
@@ -35,80 +37,85 @@ export default function MyTournamentsScreen() {
   const webcal = d?.calendarUrl.replace(/^https?:/, 'webcal:')
   return (
     <SafeAreaView style={styles.page}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <Text style={styles.kicker}>
+      <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
+        <View style={[styles.header, desktop && deskScreen.header]}>
+          <Text style={[styles.kicker, desktop && deskScreen.kicker]}>
             {d
               ? `${d.stats.tournaments} TOURNOI${d.stats.tournaments > 1 ? 'S' : ''} · ${d.stats.played} MATCHS · ${d.stats.won} VICTOIRE${d.stats.won > 1 ? 'S' : ''}`
               : ''}
           </Text>
-          <Text style={styles.title}>Mes tournois</Text>
+          <Text style={[styles.title, desktop && deskScreen.title]}>Mes tournois</Text>
         </View>
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-        {d && !d.tournaments.length ? (
-          <Text style={styles.meta}>
-            Aucune inscription avec l'e-mail de ce compte. Inscrivez-vous avec la même adresse pour
-            retrouver vos tournois ici.
-          </Text>
-        ) : null}
-        {d ? <PlayerStats /> : null}
-        {d?.stats.categories.length ? (
-          <Text style={styles.meta}>Catégories jouées : {d.stats.categories.join(', ')}</Text>
-        ) : null}
-        {d ? (
-          <View style={styles.inline}>
-            <Button
-              label="Ajouter à mon agenda"
-              onPress={() => webcal && Linking.openURL(webcal)}
-            />
-            <Button
-              label={copied ? 'Lien copié' : 'Copier le lien du calendrier'}
-              variant="contour"
-              onPress={async () => {
-                // Google Agenda : « Autres agendas › À partir de l'URL »
-                if (Platform.OS === 'web') await navigator.clipboard.writeText(d.calendarUrl)
-                else await Share.share({ message: d.calendarUrl })
-                setCopied(true)
-              }}
-            />
-          </View>
-        ) : null}
-        {d?.tournaments.map((t) => (
-          <View key={`${t.code}${t.event}`} style={[styles.card, !t.upcoming && styles.past]}>
+        <DeskBody desktop={desktop}>
+          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {d && !d.tournaments.length ? (
             <Text style={styles.meta}>
-              {date(t.startsOn)} · {t.club} · {STATUS[t.status] ?? t.status}
+              Aucune inscription avec l'e-mail de ce compte. Inscrivez-vous avec la même adresse
+              pour retrouver vos tournois ici.
             </Text>
-            <Text style={styles.name}>{t.name}</Text>
-            <Text style={styles.label}>
-              {t.event} · {t.pair}
-            </Text>
-            {t.matches.map((m, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: matchs dans l'ordre
-              <Text key={i} style={[styles.meta, m.won === true && styles.win]}>
-                {m.scheduledAt ? `${time(m.scheduledAt)} · ` : ''}
-                {m.court ? `${m.court} · ` : ''}contre {m.opponent || '?'}
-                {m.score ? ` · ${m.score}` : ''}
-                {m.won === null ? '' : m.won ? ' · gagné' : ' · perdu'}
-              </Text>
-            ))}
+          ) : null}
+          {d ? <PlayerStats /> : null}
+          {d?.stats.categories.length ? (
+            <Text style={styles.meta}>Catégories jouées : {d.stats.categories.join(', ')}</Text>
+          ) : null}
+          {d ? (
             <View style={styles.inline}>
-              {t.upcoming && t.convocationId ? (
-                <Button
-                  label="Ma convocation"
-                  variant="contour"
-                  onPress={() =>
-                    router.push({ pathname: '/c/[id]', params: { id: t.convocationId as string } })
-                  }
-                />
-              ) : null}
               <Button
-                label={t.upcoming ? 'Page du tournoi' : 'Résultats'}
-                variant="discret"
-                onPress={() => router.push({ pathname: '/t/[code]', params: { code: t.code } })}
+                label="Ajouter à mon agenda"
+                onPress={() => webcal && Linking.openURL(webcal)}
+              />
+              <Button
+                label={copied ? 'Lien copié' : 'Copier le lien du calendrier'}
+                variant="contour"
+                onPress={async () => {
+                  // Google Agenda : « Autres agendas › À partir de l'URL »
+                  if (Platform.OS === 'web') await navigator.clipboard.writeText(d.calendarUrl)
+                  else await Share.share({ message: d.calendarUrl })
+                  setCopied(true)
+                }}
               />
             </View>
-          </View>
-        ))}
+          ) : null}
+          {d?.tournaments.map((t) => (
+            <View key={`${t.code}${t.event}`} style={[styles.card, !t.upcoming && styles.past]}>
+              <Text style={styles.meta}>
+                {date(t.startsOn)} · {t.club} · {STATUS[t.status] ?? t.status}
+              </Text>
+              <Text style={styles.name}>{t.name}</Text>
+              <Text style={styles.label}>
+                {t.event} · {t.pair}
+              </Text>
+              {t.matches.map((m, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: matchs dans l'ordre
+                <Text key={i} style={[styles.meta, m.won === true && styles.win]}>
+                  {m.scheduledAt ? `${time(m.scheduledAt)} · ` : ''}
+                  {m.court ? `${m.court} · ` : ''}contre {m.opponent || '?'}
+                  {m.score ? ` · ${m.score}` : ''}
+                  {m.won === null ? '' : m.won ? ' · gagné' : ' · perdu'}
+                </Text>
+              ))}
+              <View style={styles.inline}>
+                {t.upcoming && t.convocationId ? (
+                  <Button
+                    label="Ma convocation"
+                    variant="contour"
+                    onPress={() =>
+                      router.push({
+                        pathname: '/c/[id]',
+                        params: { id: t.convocationId as string },
+                      })
+                    }
+                  />
+                ) : null}
+                <Button
+                  label={t.upcoming ? 'Page du tournoi' : 'Résultats'}
+                  variant="discret"
+                  onPress={() => router.push({ pathname: '/t/[code]', params: { code: t.code } })}
+                />
+              </View>
+            </View>
+          ))}
+        </DeskBody>
       </ScrollView>
     </SafeAreaView>
   )

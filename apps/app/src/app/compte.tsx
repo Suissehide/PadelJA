@@ -4,6 +4,7 @@ import { router } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { Alert, Platform, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { authClient } from '@/lib/auth'
 
@@ -13,6 +14,7 @@ type Session = { id: string; token: string; userAgent?: string | null; updatedAt
 
 /** Mon compte : profil JA, appareils connectés, export et suppression des données. */
 export default function Compte() {
+  const desktop = useDesktop()
   const { data: current } = authClient.useSession()
   const [me, setMe] = useState<Me | null>(null)
   const [name, setName] = useState('')
@@ -91,60 +93,62 @@ export default function Compte() {
 
   return (
     <SafeAreaView style={styles.page}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <Text style={styles.kicker}>{me?.email ?? ' '}</Text>
-          <Text style={styles.title}>MON COMPTE</Text>
+      <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
+        <View style={[styles.header, desktop && deskScreen.header]}>
+          <Text style={[styles.kicker, desktop && deskScreen.kicker]}>{me?.email ?? ' '}</Text>
+          <Text style={[styles.title, desktop && deskScreen.title]}>MON COMPTE</Text>
         </View>
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        <DeskBody desktop={desktop}>
+          {error ? <Text style={styles.error}>{error}</Text> : null}
 
-        <Text style={styles.section}>PROFIL JA</Text>
-        <Field label="Nom" value={name} onChangeText={setName} />
-        <Field
-          label="Licence FFT"
-          value={licence}
-          onChangeText={setLicence}
-          keyboardType="number-pad"
-          placeholder="1234567"
-        />
-        <Text style={styles.label}>NIVEAU</Text>
-        <Choices
-          options={LEVELS.map((l) => ({ value: l, label: l }))}
-          value={level}
-          onChange={(l) => setLevel(level === l ? null : l)}
-        />
-        <Button label="Enregistrer" onPress={save} />
-        {message ? <Text style={styles.text}>{message}</Text> : null}
+          <Text style={styles.section}>PROFIL JA</Text>
+          <Field label="Nom" value={name} onChangeText={setName} />
+          <Field
+            label="Licence FFT"
+            value={licence}
+            onChangeText={setLicence}
+            keyboardType="number-pad"
+            placeholder="1234567"
+          />
+          <Text style={styles.label}>NIVEAU</Text>
+          <Choices
+            options={LEVELS.map((l) => ({ value: l, label: l }))}
+            value={level}
+            onChange={(l) => setLevel(level === l ? null : l)}
+          />
+          <Button label="Enregistrer" onPress={save} />
+          {message ? <Text style={styles.text}>{message}</Text> : null}
 
-        <Text style={styles.section}>APPAREILS CONNECTÉS</Text>
-        {sessions.map((s) => (
-          <View key={s.id} style={styles.row}>
-            <View style={styles.rowText}>
-              <Text style={styles.text} numberOfLines={1}>
-                {s.userAgent || 'Appareil inconnu'}
-              </Text>
-              <Text style={styles.meta}>
-                {s.token === current?.session.token
-                  ? 'CET APPAREIL'
-                  : `VU LE ${new Date(s.updatedAt).toLocaleDateString('fr-FR')}`}
-              </Text>
+          <Text style={styles.section}>APPAREILS CONNECTÉS</Text>
+          {sessions.map((s) => (
+            <View key={s.id} style={styles.row}>
+              <View style={styles.rowText}>
+                <Text style={styles.text} numberOfLines={1}>
+                  {s.userAgent || 'Appareil inconnu'}
+                </Text>
+                <Text style={styles.meta}>
+                  {s.token === current?.session.token
+                    ? 'CET APPAREIL'
+                    : `VU LE ${new Date(s.updatedAt).toLocaleDateString('fr-FR')}`}
+                </Text>
+              </View>
+              {s.token !== current?.session.token ? (
+                <Button label="Déconnecter" variant="discret" onPress={() => revoke(s.token)} />
+              ) : null}
             </View>
-            {s.token !== current?.session.token ? (
-              <Button label="Déconnecter" variant="discret" onPress={() => revoke(s.token)} />
-            ) : null}
-          </View>
-        ))}
+          ))}
 
-        <Text style={styles.section}>MES DONNÉES</Text>
-        <Button
-          label="Mes tournois (joueur)"
-          variant="contour"
-          onPress={() => router.push('/mes-tournois')}
-        />
-        <Button label="Exporter mes données" variant="contour" onPress={exportData} />
-        <Button label="Se déconnecter" variant="contour" onPress={signOut} />
-        <Button label="Supprimer mon compte" variant="discret" onPress={confirmDelete} />
-        <Button label="Retour" variant="discret" onPress={() => router.replace('/')} />
+          <Text style={styles.section}>MES DONNÉES</Text>
+          <Button
+            label="Mes tournois (joueur)"
+            variant="contour"
+            onPress={() => router.push('/mes-tournois')}
+          />
+          <Button label="Exporter mes données" variant="contour" onPress={exportData} />
+          <Button label="Se déconnecter" variant="contour" onPress={signOut} />
+          <Button label="Supprimer mon compte" variant="discret" onPress={confirmDelete} />
+          <Button label="Retour" variant="discret" onPress={() => router.replace('/')} />
+        </DeskBody>
       </ScrollView>
     </SafeAreaView>
   )

@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { useLive } from '@/lib/live'
 
@@ -20,6 +21,7 @@ const minutes = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse
 
 /** Durées réelles (PJA-89) : moyenne par format, heures de début et de fin corrigeables par le JAP. */
 export default function DurationsScreen() {
+  const desktop = useDesktop()
   const { id } = useLocalSearchParams<{ id: string }>()
   const [view, setView] = useState<ScheduleView | null>(null)
   const [edit, setEdit] = useState<Record<string, { start: string; end: string }>>({})
@@ -59,91 +61,93 @@ export default function DurationsScreen() {
 
   return (
     <SafeAreaView style={styles.page}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <Text style={styles.kicker}>JOUR J</Text>
-          <Text style={styles.title}>Durées réelles</Text>
+      <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
+        <View style={[styles.header, desktop && deskScreen.header]}>
+          <Text style={[styles.kicker, desktop && deskScreen.kicker]}>JOUR J</Text>
+          <Text style={[styles.title, desktop && deskScreen.title]}>Durées réelles</Text>
         </View>
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-        {view?.durations.map((d) => (
-          <View key={d.format} style={styles.card}>
-            <Text style={styles.name}>Format {d.format}</Text>
-            <Text style={styles.meta}>
-              Prévu {d.defaultMin} min ·{' '}
-              {d.realMin === null
-                ? 'aucun match terminé'
-                : `réel ${d.realMin} min sur ${d.samples} match${d.samples > 1 ? 's' : ''}`}
-            </Text>
-            <Text style={styles.meta}>
-              {d.applied
-                ? 'Écart de plus de 10 % : la durée réelle sert à la suite du planning.'
-                : 'Le planning garde la durée prévue (écart sous 10 % ou moins de 3 matchs).'}
-            </Text>
-          </View>
-        ))}
-        <Text style={styles.section}>MATCHS LANCÉS</Text>
-        {timed.length ? null : <Text style={styles.meta}>Aucun match lancé.</Text>}
-        {timed.map((m) => {
-          const e = edit[m.id]
-          return (
-            <View key={m.id} style={styles.card}>
-              <Text style={styles.label}>
-                {m.eventLabel} · {m.label}
+        <DeskBody desktop={desktop}>
+          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {view?.durations.map((d) => (
+            <View key={d.format} style={styles.card}>
+              <Text style={styles.name}>Format {d.format}</Text>
+              <Text style={styles.meta}>
+                Prévu {d.defaultMin} min ·{' '}
+                {d.realMin === null
+                  ? 'aucun match terminé'
+                  : `réel ${d.realMin} min sur ${d.samples} match${d.samples > 1 ? 's' : ''}`}
               </Text>
-              <Text style={styles.meta} numberOfLines={2}>
-                {m.teamA} — {m.teamB}
+              <Text style={styles.meta}>
+                {d.applied
+                  ? 'Écart de plus de 10 % : la durée réelle sert à la suite du planning.'
+                  : 'Le planning garde la durée prévue (écart sous 10 % ou moins de 3 matchs).'}
               </Text>
-              {e ? (
-                <View style={styles.inline}>
-                  <View style={styles.time}>
-                    <Field
-                      label="Début"
-                      value={e.start}
-                      onChangeText={(start) => setEdit({ ...edit, [m.id]: { ...e, start } })}
-                    />
-                  </View>
-                  {m.finishedAt ? (
+            </View>
+          ))}
+          <Text style={styles.section}>MATCHS LANCÉS</Text>
+          {timed.length ? null : <Text style={styles.meta}>Aucun match lancé.</Text>}
+          {timed.map((m) => {
+            const e = edit[m.id]
+            return (
+              <View key={m.id} style={styles.card}>
+                <Text style={styles.label}>
+                  {m.eventLabel} · {m.label}
+                </Text>
+                <Text style={styles.meta} numberOfLines={2}>
+                  {m.teamA} — {m.teamB}
+                </Text>
+                {e ? (
+                  <View style={styles.inline}>
                     <View style={styles.time}>
                       <Field
-                        label="Fin"
-                        value={e.end}
-                        onChangeText={(end) => setEdit({ ...edit, [m.id]: { ...e, end } })}
+                        label="Début"
+                        value={e.start}
+                        onChangeText={(start) => setEdit({ ...edit, [m.id]: { ...e, start } })}
                       />
                     </View>
-                  ) : null}
-                  <Button
-                    label="Enregistrer"
-                    onPress={() => save(m.id, m.startedAt as string, m.finishedAt)}
-                  />
-                </View>
-              ) : (
-                <View style={styles.inline}>
-                  <Text style={styles.label}>
-                    {hhmm(m.startedAt)} → {m.finishedAt ? hhmm(m.finishedAt) : 'en cours'}
-                    {m.startedAt && m.finishedAt
-                      ? ` · ${minutes(m.startedAt, m.finishedAt)} min`
-                      : ''}
-                  </Text>
-                  <Button
-                    label="Corriger"
-                    variant="discret"
-                    onPress={() =>
-                      setEdit({
-                        ...edit,
-                        [m.id]: { start: hhmm(m.startedAt), end: hhmm(m.finishedAt) },
-                      })
-                    }
-                  />
-                </View>
-              )}
-            </View>
-          )
-        })}
-        <Button
-          label="Retour au planning"
-          variant="discret"
-          onPress={() => router.replace({ pathname: '/planning/[id]', params: { id } })}
-        />
+                    {m.finishedAt ? (
+                      <View style={styles.time}>
+                        <Field
+                          label="Fin"
+                          value={e.end}
+                          onChangeText={(end) => setEdit({ ...edit, [m.id]: { ...e, end } })}
+                        />
+                      </View>
+                    ) : null}
+                    <Button
+                      label="Enregistrer"
+                      onPress={() => save(m.id, m.startedAt as string, m.finishedAt)}
+                    />
+                  </View>
+                ) : (
+                  <View style={styles.inline}>
+                    <Text style={styles.label}>
+                      {hhmm(m.startedAt)} → {m.finishedAt ? hhmm(m.finishedAt) : 'en cours'}
+                      {m.startedAt && m.finishedAt
+                        ? ` · ${minutes(m.startedAt, m.finishedAt)} min`
+                        : ''}
+                    </Text>
+                    <Button
+                      label="Corriger"
+                      variant="discret"
+                      onPress={() =>
+                        setEdit({
+                          ...edit,
+                          [m.id]: { start: hhmm(m.startedAt), end: hhmm(m.finishedAt) },
+                        })
+                      }
+                    />
+                  </View>
+                )}
+              </View>
+            )
+          })}
+          <Button
+            label="Retour au planning"
+            variant="discret"
+            onPress={() => router.replace({ pathname: '/planning/[id]', params: { id } })}
+          />
+        </DeskBody>
       </ScrollView>
     </SafeAreaView>
   )

@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { MonthlyReportCard } from '@/components/MonthlyReportCard'
+import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { saveCsv } from '@/lib/print'
 
@@ -56,6 +57,7 @@ function toCsv(s: ClubStats) {
 
 /** Espace club (PJA-72) : le directeur suit calendrier, remplissage, encaissements et joueurs fidèles sans demander au JAP. */
 export default function ClubSpace() {
+  const desktop = useDesktop()
   const { id } = useLocalSearchParams<{ id: string }>()
   const [s, setS] = useState<ClubStats | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -106,88 +108,91 @@ export default function ClubSpace() {
 
   return (
     <SafeAreaView style={styles.page}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <Text style={styles.kicker}>
+      <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
+        <View style={[styles.header, desktop && deskScreen.header]}>
+          <Text style={[styles.kicker, desktop && deskScreen.kicker]}>
             {s ? `${s.totals.tournaments} TOURNOIS · ${s.totals.teams} PAIRES` : ''}
           </Text>
-          <Text style={styles.title}>Espace club</Text>
+          <Text style={[styles.title, desktop && deskScreen.title]}>Espace club</Text>
         </View>
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-        {s ? (
-          <>
-            <View style={styles.tiles}>
-              <View style={styles.tile}>
-                <Text style={styles.meta}>REMPLISSAGE MOYEN</Text>
-                <Text style={styles.big}>{Math.round(s.totals.fill * 100)} %</Text>
+        <DeskBody desktop={desktop}>
+          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {s ? (
+            <>
+              <View style={styles.tiles}>
+                <View style={styles.tile}>
+                  <Text style={styles.meta}>REMPLISSAGE MOYEN</Text>
+                  <Text style={styles.big}>{Math.round(s.totals.fill * 100)} %</Text>
+                </View>
+                <View style={styles.tile}>
+                  <Text style={styles.meta}>ENCAISSÉ EN LIGNE</Text>
+                  <Text style={styles.big}>{euros(s.totals.onlineCents)}</Text>
+                </View>
+                <View style={styles.tile}>
+                  <Text style={styles.meta}>ENCAISSÉ SUR PLACE</Text>
+                  <Text style={styles.big}>{euros(s.totals.onSiteCents)}</Text>
+                </View>
               </View>
-              <View style={styles.tile}>
-                <Text style={styles.meta}>ENCAISSÉ EN LIGNE</Text>
-                <Text style={styles.big}>{euros(s.totals.onlineCents)}</Text>
+              <View style={styles.inline}>
+                <Button
+                  label="Exporter en CSV"
+                  variant="contour"
+                  onPress={() => saveCsv('padelja-club.csv', toCsv(s))}
+                />
+                <Button
+                  label="Page publique du club"
+                  variant="contour"
+                  onPress={() => router.push({ pathname: '/clubs/[id]', params: { id } })}
+                />
+                <Button
+                  label="Équipe et rôles"
+                  variant="discret"
+                  onPress={() => router.push('/club')}
+                />
               </View>
-              <View style={styles.tile}>
-                <Text style={styles.meta}>ENCAISSÉ SUR PLACE</Text>
-                <Text style={styles.big}>{euros(s.totals.onSiteCents)}</Text>
-              </View>
-            </View>
-            <View style={styles.inline}>
-              <Button
-                label="Exporter en CSV"
-                variant="contour"
-                onPress={() => saveCsv('padelja-club.csv', toCsv(s))}
-              />
-              <Button
-                label="Page publique du club"
-                variant="contour"
-                onPress={() => router.push({ pathname: '/clubs/[id]', params: { id } })}
-              />
-              <Button
-                label="Équipe et rôles"
-                variant="discret"
-                onPress={() => router.push('/club')}
-              />
-            </View>
-            <MonthlyReportCard clubId={id} />
-            <Text style={styles.h2}>À VENIR ({upcoming.length})</Text>
-            {upcoming.map(row)}
-            <Text style={styles.h2}>REMPLISSAGE PAR CATÉGORIE</Text>
-            {s.categories.map((c) => (
-              <Text key={c.label} style={styles.label}>
-                {c.label} · {c.tournaments} tournoi{c.tournaments > 1 ? 's' : ''} · {c.teams}/
-                {c.capacity} paires ({pct(c.teams, c.capacity)})
+              <MonthlyReportCard clubId={id} />
+              <Text style={styles.h2}>À VENIR ({upcoming.length})</Text>
+              {upcoming.map(row)}
+              <Text style={styles.h2}>REMPLISSAGE PAR CATÉGORIE</Text>
+              {s.categories.map((c) => (
+                <Text key={c.label} style={styles.label}>
+                  {c.label} · {c.tournaments} tournoi{c.tournaments > 1 ? 's' : ''} · {c.teams}/
+                  {c.capacity} paires ({pct(c.teams, c.capacity)})
+                </Text>
+              ))}
+              <Text style={styles.h2}>JOUEURS FIDÈLES ({s.players.length})</Text>
+              {s.players.slice(0, 20).map((p) => (
+                <Text key={p.licence} style={styles.label}>
+                  {p.name} · {p.tournaments} tournois · {p.categories.join(', ')}
+                </Text>
+              ))}
+              <Text style={styles.h2}>WIDGET ET API (CLUB PRO)</Text>
+              <Text style={styles.meta}>
+                Copier-coller ce code dans une page de votre site (WordPress : bloc « HTML
+                personnalisé »). Options : n = nombre de tournois, couleur = code hexadécimal sans
+                #.
               </Text>
-            ))}
-            <Text style={styles.h2}>JOUEURS FIDÈLES ({s.players.length})</Text>
-            {s.players.slice(0, 20).map((p) => (
-              <Text key={p.licence} style={styles.label}>
-                {p.name} · {p.tournaments} tournois · {p.categories.join(', ')}
-              </Text>
-            ))}
-            <Text style={styles.h2}>WIDGET ET API (CLUB PRO)</Text>
-            <Text style={styles.meta}>
-              Copier-coller ce code dans une page de votre site (WordPress : bloc « HTML
-              personnalisé »). Options : n = nombre de tournois, couleur = code hexadécimal sans #.
-            </Text>
-            <Text selectable style={styles.code}>
-              {snippet}
-            </Text>
-            <Text style={styles.meta}>
-              API en lecture : GET /api/v1/tournaments et /api/v1/tournaments/CODE, en-tête
-              x-api-key. La clé n’est montrée qu’une fois ; en générer une nouvelle révoque
-              l’ancienne.
-            </Text>
-            {apiKey ? (
               <Text selectable style={styles.code}>
-                {apiKey}
+                {snippet}
               </Text>
-            ) : null}
-            <View style={styles.inline}>
-              <Button label="Générer une clé d’API" variant="contour" onPress={newKey} />
-            </View>
-            <Text style={styles.h2}>PASSÉS ({past.length})</Text>
-            {past.map(row)}
-          </>
-        ) : null}
+              <Text style={styles.meta}>
+                API en lecture : GET /api/v1/tournaments et /api/v1/tournaments/CODE, en-tête
+                x-api-key. La clé n’est montrée qu’une fois ; en générer une nouvelle révoque
+                l’ancienne.
+              </Text>
+              {apiKey ? (
+                <Text selectable style={styles.code}>
+                  {apiKey}
+                </Text>
+              ) : null}
+              <View style={styles.inline}>
+                <Button label="Générer une clé d’API" variant="contour" onPress={newKey} />
+              </View>
+              <Text style={styles.h2}>PASSÉS ({past.length})</Text>
+              {past.map(row)}
+            </>
+          ) : null}
+        </DeskBody>
       </ScrollView>
     </SafeAreaView>
   )

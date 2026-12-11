@@ -11,6 +11,7 @@ import { useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { printHtml } from '@/lib/print'
 
@@ -55,6 +56,7 @@ const OPTIONS: { key: keyof PrintOptions; label: string }[] = [
 
 /** Impression A4 d'une épreuve : inscrits, tableau, poules, classement final (id = épreuve). */
 export default function PrintScreen() {
+  const desktop = useDesktop()
   const { id, tournamentId } = useLocalSearchParams<{ id: string; tournamentId: string }>()
   const [options, setOptions] = useState<PrintOptions>({
     rankings: true,
@@ -115,30 +117,36 @@ export default function PrintScreen() {
 
   return (
     <SafeAreaView style={styles.page}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <Text style={styles.kicker}>A4 · PDF</Text>
-          <Text style={styles.title}>Imprimer</Text>
+      <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
+        <View style={[styles.header, desktop && deskScreen.header]}>
+          <Text style={[styles.kicker, desktop && deskScreen.kicker]}>A4 · PDF</Text>
+          <Text style={[styles.title, desktop && deskScreen.title]}>Imprimer</Text>
         </View>
-        {OPTIONS.map((o) => (
-          <Pressable
-            key={o.key}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: options[o.key] }}
-            onPress={() => setOptions({ ...options, [o.key]: !options[o.key] })}
-            style={styles.option}
-          >
-            <Text style={styles.box}>{options[o.key] ? '■' : '□'}</Text>
-            <Text style={styles.label}>{o.label}</Text>
-          </Pressable>
-        ))}
-        <Button label="Liste des inscrits" variant="contour" onPress={() => run('registrations')} />
-        <Button label="Tableau" variant="contour" onPress={() => run('draw')} />
-        <Button label="Feuilles de poule" variant="contour" onPress={() => run('pools')} />
-        <Button label="Classement final" variant="contour" onPress={() => run('ranking')} />
-        <Button label="Feuilles de match (QR score)" variant="contour" onPress={sheets} />
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-        <Text style={styles.meta}>Noms des moins de 15 ans réduits à « Prénom N. ».</Text>
+        <DeskBody desktop={desktop}>
+          {OPTIONS.map((o) => (
+            <Pressable
+              key={o.key}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: options[o.key] }}
+              onPress={() => setOptions({ ...options, [o.key]: !options[o.key] })}
+              style={styles.option}
+            >
+              <Text style={styles.box}>{options[o.key] ? '■' : '□'}</Text>
+              <Text style={styles.label}>{o.label}</Text>
+            </Pressable>
+          ))}
+          <Button
+            label="Liste des inscrits"
+            variant="contour"
+            onPress={() => run('registrations')}
+          />
+          <Button label="Tableau" variant="contour" onPress={() => run('draw')} />
+          <Button label="Feuilles de poule" variant="contour" onPress={() => run('pools')} />
+          <Button label="Classement final" variant="contour" onPress={() => run('ranking')} />
+          <Button label="Feuilles de match (QR score)" variant="contour" onPress={sheets} />
+          {error ? <Text style={styles.error}>{error}</Text> : null}
+          <Text style={styles.meta}>Noms des moins de 15 ans réduits à « Prénom N. ».</Text>
+        </DeskBody>
       </ScrollView>
     </SafeAreaView>
   )

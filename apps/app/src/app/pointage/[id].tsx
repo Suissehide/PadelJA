@@ -4,6 +4,7 @@ import { useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { useLive } from '@/lib/live'
 import { isQueued } from '@/lib/offline'
@@ -15,6 +16,7 @@ const sameDay = (a: string, b: string) => new Date(a).toDateString() === new Dat
 
 /** Pointage à l'accueil : qui est là pour le prochain tour, alerte de retard, relance et forfait (id = tournoi). */
 export default function CheckInScreen() {
+  const desktop = useDesktop()
   const { id } = useLocalSearchParams<{ id: string }>()
   const [teams, setTeams] = useState<ConvocationTeam[]>([])
   const [search, setSearch] = useState('')
@@ -92,94 +94,98 @@ export default function CheckInScreen() {
 
   return (
     <SafeAreaView style={styles.page}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <Text style={styles.kicker}>
+      <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
+        <View style={[styles.header, desktop && deskScreen.header]}>
+          <Text style={[styles.kicker, desktop && deskScreen.kicker]}>
             {next ? `PROCHAIN TOUR ${hhmm(next)} · ` : ''}
             {round.filter(present).length} PRÉSENTES · {round.filter((t) => !present(t)).length}{' '}
             ATTENDUES · {waiting.filter(late).length} EN RETARD
           </Text>
-          <Text style={styles.title}>Pointage</Text>
+          <Text style={[styles.title, desktop && deskScreen.title]}>Pointage</Text>
         </View>
-        <View style={styles.inline}>
-          <View style={styles.grow}>
-            <Field
-              label="Rechercher une paire"
-              value={search}
-              onChangeText={setSearch}
-              autoCapitalize="characters"
-            />
+        <DeskBody desktop={desktop}>
+          <View style={styles.inline}>
+            <View style={styles.grow}>
+              <Field
+                label="Rechercher une paire"
+                value={search}
+                onChangeText={setSearch}
+                autoCapitalize="characters"
+              />
+            </View>
+            <View style={styles.small}>
+              <Field
+                label="Alerte (min)"
+                value={delay}
+                onChangeText={setDelay}
+                keyboardType="number-pad"
+              />
+            </View>
           </View>
-          <View style={styles.small}>
-            <Field
-              label="Alerte (min)"
-              value={delay}
-              onChangeText={setDelay}
-              keyboardType="number-pad"
-            />
-          </View>
-        </View>
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-        {shown.map((t) => {
-          const ok = present(t)
-          const isLate = late(t)
-          return (
-            <View key={t.teamId} style={[styles.row, isLate && styles.rowLate]}>
-              <Pressable
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: ok }}
-                accessibilityLabel={`Présente : ${t.team}`}
-                testID={`pointage-${t.teamId}`}
-                onPress={() => toggle(t, !ok)}
-                style={[styles.check, ok && styles.checkOn]}
-              >
-                <Text style={[styles.checkText, ok && styles.checkTextOn]}>{ok ? '✓' : ''}</Text>
-              </Pressable>
-              <View style={styles.grow}>
-                <Text style={styles.label}>{t.team}</Text>
-                <Text style={styles.meta}>
-                  {t.match ? `${hhmm(t.match.scheduledAt)} · ${t.match.court ?? '—'} · ` : ''}
-                  {t.eventLabel} · {t.match?.label}
-                </Text>
-                {isLate ? <Text style={styles.error}>Absente à l’heure de convocation</Text> : null}
-                {t.dueCents > 0 ? (
-                  <View style={styles.cash}>
-                    <Text style={styles.error}>
-                      Reste{' '}
-                      {(t.dueCents / 100).toLocaleString('fr-FR', {
-                        style: 'currency',
-                        currency: 'EUR',
-                      })}
-                    </Text>
-                    {ON_SITE_METHODS.map((m) => (
-                      <Button
-                        key={m}
-                        label={PAYMENT_METHOD_LABELS[m] ?? m}
-                        variant="contour"
-                        onPress={() => cash(t, m)}
-                      />
-                    ))}
+          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {shown.map((t) => {
+            const ok = present(t)
+            const isLate = late(t)
+            return (
+              <View key={t.teamId} style={[styles.row, isLate && styles.rowLate]}>
+                <Pressable
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: ok }}
+                  accessibilityLabel={`Présente : ${t.team}`}
+                  testID={`pointage-${t.teamId}`}
+                  onPress={() => toggle(t, !ok)}
+                  style={[styles.check, ok && styles.checkOn]}
+                >
+                  <Text style={[styles.checkText, ok && styles.checkTextOn]}>{ok ? '✓' : ''}</Text>
+                </Pressable>
+                <View style={styles.grow}>
+                  <Text style={styles.label}>{t.team}</Text>
+                  <Text style={styles.meta}>
+                    {t.match ? `${hhmm(t.match.scheduledAt)} · ${t.match.court ?? '—'} · ` : ''}
+                    {t.eventLabel} · {t.match?.label}
+                  </Text>
+                  {isLate ? (
+                    <Text style={styles.error}>Absente à l’heure de convocation</Text>
+                  ) : null}
+                  {t.dueCents > 0 ? (
+                    <View style={styles.cash}>
+                      <Text style={styles.error}>
+                        Reste{' '}
+                        {(t.dueCents / 100).toLocaleString('fr-FR', {
+                          style: 'currency',
+                          currency: 'EUR',
+                        })}
+                      </Text>
+                      {ON_SITE_METHODS.map((m) => (
+                        <Button
+                          key={m}
+                          label={PAYMENT_METHOD_LABELS[m] ?? m}
+                          variant="contour"
+                          onPress={() => cash(t, m)}
+                        />
+                      ))}
+                    </View>
+                  ) : null}
+                </View>
+                {isLate && t.match ? (
+                  <View style={styles.actions}>
+                    <Button
+                      label="Relancer"
+                      variant="contour"
+                      onPress={() =>
+                        openWhatsApp(
+                          t.phone,
+                          `Vous êtes attendus à l’accueil pour votre match de ${hhmm(t.match?.scheduledAt ?? '')}.`,
+                        )
+                      }
+                    />
+                    <Button label="Forfait" variant="discret" onPress={() => forfeit(t)} />
                   </View>
                 ) : null}
               </View>
-              {isLate && t.match ? (
-                <View style={styles.actions}>
-                  <Button
-                    label="Relancer"
-                    variant="contour"
-                    onPress={() =>
-                      openWhatsApp(
-                        t.phone,
-                        `Vous êtes attendus à l’accueil pour votre match de ${hhmm(t.match?.scheduledAt ?? '')}.`,
-                      )
-                    }
-                  />
-                  <Button label="Forfait" variant="discret" onPress={() => forfeit(t)} />
-                </View>
-              ) : null}
-            </View>
-          )
-        })}
+            )
+          })}
+        </DeskBody>
       </ScrollView>
     </SafeAreaView>
   )

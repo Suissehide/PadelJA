@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { useLive } from '@/lib/live'
 
@@ -11,6 +12,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
 
 /** Suivi des balles (PJA-93) : estimation selon le cahier des charges FFT, boîtes ouvertes par match, coût. */
 export default function BallsScreen() {
+  const desktop = useDesktop()
   const { id } = useLocalSearchParams<{ id: string }>()
   const [balls, setBalls] = useState<BallsView | null>(null)
   const [plan, setPlan] = useState<ScheduleView | null>(null)
@@ -60,67 +62,69 @@ export default function BallsScreen() {
 
   return (
     <SafeAreaView style={styles.page}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <Text style={styles.kicker}>MATÉRIEL</Text>
-          <Text style={styles.title}>Balles</Text>
+      <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
+        <View style={[styles.header, desktop && deskScreen.header]}>
+          <Text style={[styles.kicker, desktop && deskScreen.kicker]}>MATÉRIEL</Text>
+          <Text style={[styles.title, desktop && deskScreen.title]}>Balles</Text>
         </View>
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-        {balls ? (
-          <View style={styles.card}>
-            <Text style={styles.name}>
-              {balls.opened} / {balls.estimate} boîtes
-            </Text>
-            <Text style={styles.meta}>
-              Ouvertes / estimation réglementaire (3 balles neuves par boîte, cahier des charges
-              FFT)
-              {balls.costCents === null ? '' : ` · coût ${euros(balls.costCents)}`}
-            </Text>
-            {balls.events.map((e) => (
-              <Text key={e.eventId} style={styles.meta}>
-                {e.label} : {e.opened} ouverte(s), {e.estimate} prévue(s)
+        <DeskBody desktop={desktop}>
+          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {balls ? (
+            <View style={styles.card}>
+              <Text style={styles.name}>
+                {balls.opened} / {balls.estimate} boîtes
               </Text>
-            ))}
-            <View style={styles.inline}>
-              <View style={styles.price}>
-                <Field
-                  label="Prix d'une boîte (€)"
-                  value={price}
-                  onChangeText={setPrice}
-                  keyboardType="decimal-pad"
-                />
+              <Text style={styles.meta}>
+                Ouvertes / estimation réglementaire (3 balles neuves par boîte, cahier des charges
+                FFT)
+                {balls.costCents === null ? '' : ` · coût ${euros(balls.costCents)}`}
+              </Text>
+              {balls.events.map((e) => (
+                <Text key={e.eventId} style={styles.meta}>
+                  {e.label} : {e.opened} ouverte(s), {e.estimate} prévue(s)
+                </Text>
+              ))}
+              <View style={styles.inline}>
+                <View style={styles.price}>
+                  <Field
+                    label="Prix d'une boîte (€)"
+                    value={price}
+                    onChangeText={setPrice}
+                    keyboardType="decimal-pad"
+                  />
+                </View>
+                <Button label="Enregistrer" variant="discret" onPress={savePrice} />
               </View>
-              <Button label="Enregistrer" variant="discret" onPress={savePrice} />
             </View>
-          </View>
-        ) : null}
-        <Text style={styles.section}>BOÎTES OUVERTES PAR MATCH</Text>
-        {matches.map((m) => (
-          <View key={m.id} style={[styles.card, styles.row]}>
-            <View style={styles.grow}>
-              <Text style={styles.label}>
-                {m.eventLabel} · {m.label}
+          ) : null}
+          <Text style={styles.section}>BOÎTES OUVERTES PAR MATCH</Text>
+          {matches.map((m) => (
+            <View key={m.id} style={[styles.card, styles.row]}>
+              <View style={styles.grow}>
+                <Text style={styles.label}>
+                  {m.eventLabel} · {m.label}
+                </Text>
+                <Text style={styles.meta} numberOfLines={1}>
+                  {m.teamA} — {m.teamB}
+                </Text>
+              </View>
+              <Button
+                label="−"
+                variant="discret"
+                onPress={() => setCount(m.id, (m.ballBoxes ?? 0) - 1)}
+              />
+              <Text style={styles.name} accessibilityLabel={`${m.ballBoxes ?? 0} boîtes`}>
+                {m.ballBoxes ?? 0}
               </Text>
-              <Text style={styles.meta} numberOfLines={1}>
-                {m.teamA} — {m.teamB}
-              </Text>
+              <Button label="+1 boîte" onPress={() => setCount(m.id, (m.ballBoxes ?? 0) + 1)} />
             </View>
-            <Button
-              label="−"
-              variant="discret"
-              onPress={() => setCount(m.id, (m.ballBoxes ?? 0) - 1)}
-            />
-            <Text style={styles.name} accessibilityLabel={`${m.ballBoxes ?? 0} boîtes`}>
-              {m.ballBoxes ?? 0}
-            </Text>
-            <Button label="+1 boîte" onPress={() => setCount(m.id, (m.ballBoxes ?? 0) + 1)} />
-          </View>
-        ))}
-        <Button
-          label="Retour au planning"
-          variant="discret"
-          onPress={() => router.replace({ pathname: '/planning/[id]', params: { id } })}
-        />
+          ))}
+          <Button
+            label="Retour au planning"
+            variant="discret"
+            onPress={() => router.replace({ pathname: '/planning/[id]', params: { id } })}
+          />
+        </DeskBody>
       </ScrollView>
     </SafeAreaView>
   )

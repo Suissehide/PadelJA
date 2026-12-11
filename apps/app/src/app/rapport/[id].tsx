@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { printHtml } from '@/lib/print'
 
@@ -18,6 +19,7 @@ const num = (v: string) => Number(v.replace(',', '.')) || 0
 
 /** Rapport du JA et note de frais (PJA-64) : incidents notés pendant le tournoi, PDF en un clic. */
 export default function ReportScreen() {
+  const desktop = useDesktop()
   const { id } = useLocalSearchParams<{ id: string }>()
   const [r, setR] = useState<JaReport | null>(null)
   const [kind, setKind] = useState<'INCIDENT' | 'DISPUTE'>('INCIDENT')
@@ -81,92 +83,94 @@ export default function ReportScreen() {
 
   return (
     <SafeAreaView style={styles.page}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <Text style={styles.kicker}>
+      <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
+        <View style={[styles.header, desktop && deskScreen.header]}>
+          <Text style={[styles.kicker, desktop && deskScreen.kicker]}>
             {r ? `${r.club.toUpperCase()} · ${r.dates} · JA ${r.referee}` : ''}
           </Text>
-          <Text style={styles.title}>Rapport du JA</Text>
+          <Text style={[styles.title, desktop && deskScreen.title]}>Rapport du JA</Text>
         </View>
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        <DeskBody desktop={desktop}>
+          {error ? <Text style={styles.error}>{error}</Text> : null}
 
-        <Text style={styles.h2}>INCIDENTS ET LITIGES</Text>
-        <Choices<'INCIDENT' | 'DISPUTE'>
-          options={[
-            { value: 'INCIDENT', label: 'Incident' },
-            { value: 'DISPUTE', label: 'Litige' },
-          ]}
-          value={kind}
-          onChange={setKind}
-        />
-        <Field label="Description" value={text} onChangeText={setText} multiline />
-        <Button label="Noter (horodaté)" onPress={add} disabled={!text.trim()} />
-        {r?.incidents.map((i) => (
-          <View key={i.id} style={styles.row}>
-            <Text style={styles.grow}>
-              {new Date(i.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} ·{' '}
-              {i.kind === 'DISPUTE' ? 'Litige' : 'Incident'}
-              {i.context ? ` · ${i.context}` : ''} · {i.text}
+          <Text style={styles.h2}>INCIDENTS ET LITIGES</Text>
+          <Choices<'INCIDENT' | 'DISPUTE'>
+            options={[
+              { value: 'INCIDENT', label: 'Incident' },
+              { value: 'DISPUTE', label: 'Litige' },
+            ]}
+            value={kind}
+            onChange={setKind}
+          />
+          <Field label="Description" value={text} onChangeText={setText} multiline />
+          <Button label="Noter (horodaté)" onPress={add} disabled={!text.trim()} />
+          {r?.incidents.map((i) => (
+            <View key={i.id} style={styles.row}>
+              <Text style={styles.grow}>
+                {new Date(i.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}{' '}
+                · {i.kind === 'DISPUTE' ? 'Litige' : 'Incident'}
+                {i.context ? ` · ${i.context}` : ''} · {i.text}
+              </Text>
+              <Button label="Retirer" variant="discret" onPress={() => remove(i.id)} />
+            </View>
+          ))}
+
+          <Text style={styles.h2}>FORFAITS ({r?.forfeits.length ?? 0})</Text>
+          {r?.forfeits.map((f) => (
+            <Text key={`${f.event}${f.team}`} style={[styles.meta, !f.justified && styles.error]}>
+              {f.event} · {f.team} · {f.justified ? 'justifié' : 'non justifié'}
+              {f.reason ? ` · ${f.reason}` : ''}
             </Text>
-            <Button label="Retirer" variant="discret" onPress={() => remove(i.id)} />
-          </View>
-        ))}
+          ))}
 
-        <Text style={styles.h2}>FORFAITS ({r?.forfeits.length ?? 0})</Text>
-        {r?.forfeits.map((f) => (
-          <Text key={`${f.event}${f.team}`} style={[styles.meta, !f.justified && styles.error]}>
-            {f.event} · {f.team} · {f.justified ? 'justifié' : 'non justifié'}
-            {f.reason ? ` · ${f.reason}` : ''}
-          </Text>
-        ))}
+          <Text style={styles.h2}>NOTE DE FRAIS</Text>
+          {lines.map((l, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: lignes éditées sur place
+            <View key={i} style={styles.inline}>
+              <View style={styles.wide}>
+                <Field label="Poste" value={l.label} onChangeText={(v) => set(i, { label: v })} />
+              </View>
+              <View style={styles.grow}>
+                <Field
+                  label="Quantité"
+                  value={l.quantity}
+                  keyboardType="decimal-pad"
+                  onChangeText={(v) => set(i, { quantity: v })}
+                />
+              </View>
+              <View style={styles.grow}>
+                <Field
+                  label="Prix unitaire €"
+                  value={l.unit}
+                  keyboardType="decimal-pad"
+                  onChangeText={(v) => set(i, { unit: v })}
+                />
+              </View>
+            </View>
+          ))}
+          <Button
+            label="+ poste"
+            variant="discret"
+            onPress={() => setLines([...lines, { label: '', quantity: '0', unit: '0' }])}
+          />
+          <Text style={styles.big}>Total {total.toFixed(2).replace('.', ',')} €</Text>
+          <Button label="Enregistrer la note de frais" variant="contour" onPress={saveExpenses} />
 
-        <Text style={styles.h2}>NOTE DE FRAIS</Text>
-        {lines.map((l, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: lignes éditées sur place
-          <View key={i} style={styles.inline}>
-            <View style={styles.wide}>
-              <Field label="Poste" value={l.label} onChangeText={(v) => set(i, { label: v })} />
-            </View>
-            <View style={styles.grow}>
-              <Field
-                label="Quantité"
-                value={l.quantity}
-                keyboardType="decimal-pad"
-                onChangeText={(v) => set(i, { quantity: v })}
-              />
-            </View>
-            <View style={styles.grow}>
-              <Field
-                label="Prix unitaire €"
-                value={l.unit}
-                keyboardType="decimal-pad"
-                onChangeText={(v) => set(i, { unit: v })}
-              />
-            </View>
-          </View>
-        ))}
-        <Button
-          label="+ poste"
-          variant="discret"
-          onPress={() => setLines([...lines, { label: '', quantity: '0', unit: '0' }])}
-        />
-        <Text style={styles.big}>Total {total.toFixed(2).replace('.', ',')} €</Text>
-        <Button label="Enregistrer la note de frais" variant="contour" onPress={saveExpenses} />
-
-        <Text style={styles.h2}>PDF</Text>
-        <Button label="Rapport du JA (PDF)" onPress={() => r && printHtml(jaReportHtml(r))} />
-        <Button
-          label="Note de frais (PDF)"
-          onPress={async () => {
-            const next = await saveExpenses()
-            if (next) printHtml(jaExpensesHtml(next))
-          }}
-        />
-        <Button
-          label="Retour au tournoi"
-          variant="discret"
-          onPress={() => router.replace({ pathname: '/tournoi/[id]', params: { id } })}
-        />
+          <Text style={styles.h2}>PDF</Text>
+          <Button label="Rapport du JA (PDF)" onPress={() => r && printHtml(jaReportHtml(r))} />
+          <Button
+            label="Note de frais (PDF)"
+            onPress={async () => {
+              const next = await saveExpenses()
+              if (next) printHtml(jaExpensesHtml(next))
+            }}
+          />
+          <Button
+            label="Retour au tournoi"
+            variant="discret"
+            onPress={() => router.replace({ pathname: '/tournoi/[id]', params: { id } })}
+          />
+        </DeskBody>
       </ScrollView>
     </SafeAreaView>
   )

@@ -7,6 +7,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import type { z } from 'zod'
 import { formatScore, operationId } from '@/components/ScoreEntry'
+import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { useLive } from '@/lib/live'
 
@@ -16,6 +17,7 @@ const minutes = (iso: string | null) => (iso ? Date.parse(iso) / 60_000 : null)
 
 /** Terrains en temps réel et file de lancement : piste libre → match prêt proposé, lancement en un geste (id = tournoi). */
 export default function CourtsScreen() {
+  const desktop = useDesktop()
   const { id } = useLocalSearchParams<{ id: string }>()
   const [view, setView] = useState<ScheduleView | null>(null)
   const [present, setPresent] = useState<Set<string>>(new Set())
@@ -148,134 +150,138 @@ export default function CourtsScreen() {
 
   return (
     <SafeAreaView style={styles.page}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <Text style={styles.kicker}>
+      <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
+        <View style={[styles.header, desktop && deskScreen.header]}>
+          <Text style={[styles.kicker, desktop && deskScreen.kicker]}>
             {live.size} EN COURS · {free.length} LIBRE{free.length > 1 ? 'S' : ''} · {ready.length}{' '}
             PRÊT{ready.length > 1 ? 'S' : ''}
           </Text>
-          <Text style={styles.title}>Terrains</Text>
+          <Text style={[styles.title, desktop && deskScreen.title]}>Terrains</Text>
         </View>
-        <View style={styles.small}>
-          <Field
-            label="Alerte attente (min)"
-            value={maxWait}
-            onChangeText={setMaxWait}
-            keyboardType="number-pad"
-          />
-        </View>
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-        {confirm ? (
-          <View style={styles.confirm}>
-            <Text style={styles.error}>
-              Repos FFT insuffisant ({confirm.reasons.join(' · ')}) : {title(confirm.matchId)}
-            </Text>
-            <View style={styles.inline}>
-              <Button
-                label="Lancer malgré le repos"
-                variant="contour"
-                onPress={() =>
-                  start(
-                    confirm.matchId,
-                    confirm.courtId,
-                    queue.find((q) => q.id === confirm.matchId),
-                    true,
-                  )
-                }
-              />
-              <Button label="Annuler" variant="discret" onPress={() => setConfirm(null)} />
-            </View>
+        <DeskBody desktop={desktop}>
+          <View style={styles.small}>
+            <Field
+              label="Alerte attente (min)"
+              value={maxWait}
+              onChangeText={setMaxWait}
+              keyboardType="number-pad"
+            />
           </View>
-        ) : null}
-        {selected ? (
-          <Text style={styles.label}>Touche une piste libre pour lancer : {title(selected)}</Text>
-        ) : null}
-        <View style={styles.tiles}>
-          {view.courts.map((c) => {
-            const m = live.get(c.id)
-            const late = m?.startedAt && nowMin - (minutes(m.startedAt) ?? 0) > m.durationMin
-            const next = selected ?? proposal.get(c.id)
-            return (
-              <View
-                key={c.id}
-                style={[
-                  styles.tile,
-                  m ? styles.tileLive : styles.tileFree,
-                  late && styles.tileLate,
-                ]}
-              >
-                <Text style={[styles.court, m && styles.onDark]}>
-                  {c.name}
-                  {c.central ? ' ★' : ''}
-                </Text>
-                {m ? (
-                  <>
-                    <Text style={[styles.meta, styles.onDark]} numberOfLines={2}>
-                      {title(m.id)}
-                    </Text>
-                    <Text style={[styles.big, styles.onDark]}>
-                      {Math.round(nowMin - (minutes(m.startedAt) ?? nowMin))} min
-                      {late ? ' · en retard' : ''}
-                    </Text>
-                  </>
-                ) : (
-                  <>
-                    <Text style={styles.big}>Libre</Text>
-                    {next ? (
-                      <>
-                        <Text style={styles.meta} numberOfLines={2}>
-                          {title(next)}
-                        </Text>
-                        <Button
-                          label="Lancer"
-                          onPress={() =>
-                            start(
-                              next,
-                              c.id,
-                              queue.find((q) => q.id === next),
-                            )
-                          }
-                        />
-                      </>
-                    ) : (
-                      <Text style={styles.meta}>Aucun match prêt</Text>
-                    )}
-                  </>
-                )}
-              </View>
-            )
-          })}
-        </View>
-
-        <Text style={styles.section}>File de lancement</Text>
-        {queue.map((q) => (
-          <Pressable
-            key={q.id}
-            onPress={() => setSelected(selected === q.id ? null : q.id)}
-            style={[styles.row, selected === q.id && styles.rowSelected]}
-          >
-            <Text style={[styles.tag, q.ready ? styles.tagReady : styles.tagWait]}>
-              {q.ready ? 'PRÊT' : 'ATTENTE'}
-            </Text>
-            <View style={styles.grow}>
-              <Text style={styles.label}>{title(q.id)}</Text>
-              <Text style={styles.meta}>
-                {byId.get(q.id)?.scheduledAt
-                  ? `Prévu ${new Date(byId.get(q.id)?.scheduledAt ?? '').toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`
-                  : 'Non programmé'}
-                {q.reasons.length ? ` · ${q.reasons.join(' · ')}` : ''}
+          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {confirm ? (
+            <View style={styles.confirm}>
+              <Text style={styles.error}>
+                Repos FFT insuffisant ({confirm.reasons.join(' · ')}) : {title(confirm.matchId)}
               </Text>
-              {q.waitingMin !== null ? (
-                <Text
-                  style={q.waitingMin > Number(maxWait || Infinity) ? styles.error : styles.meta}
-                >
-                  Attente {q.waitingMin} min
-                  {q.waitingMin > Number(maxWait || Infinity) ? ' : à faire jouer en priorité' : ''}
-                </Text>
-              ) : null}
+              <View style={styles.inline}>
+                <Button
+                  label="Lancer malgré le repos"
+                  variant="contour"
+                  onPress={() =>
+                    start(
+                      confirm.matchId,
+                      confirm.courtId,
+                      queue.find((q) => q.id === confirm.matchId),
+                      true,
+                    )
+                  }
+                />
+                <Button label="Annuler" variant="discret" onPress={() => setConfirm(null)} />
+              </View>
             </View>
-          </Pressable>
-        ))}
+          ) : null}
+          {selected ? (
+            <Text style={styles.label}>Touche une piste libre pour lancer : {title(selected)}</Text>
+          ) : null}
+          <View style={styles.tiles}>
+            {view.courts.map((c) => {
+              const m = live.get(c.id)
+              const late = m?.startedAt && nowMin - (minutes(m.startedAt) ?? 0) > m.durationMin
+              const next = selected ?? proposal.get(c.id)
+              return (
+                <View
+                  key={c.id}
+                  style={[
+                    styles.tile,
+                    m ? styles.tileLive : styles.tileFree,
+                    late && styles.tileLate,
+                  ]}
+                >
+                  <Text style={[styles.court, m && styles.onDark]}>
+                    {c.name}
+                    {c.central ? ' ★' : ''}
+                  </Text>
+                  {m ? (
+                    <>
+                      <Text style={[styles.meta, styles.onDark]} numberOfLines={2}>
+                        {title(m.id)}
+                      </Text>
+                      <Text style={[styles.big, styles.onDark]}>
+                        {Math.round(nowMin - (minutes(m.startedAt) ?? nowMin))} min
+                        {late ? ' · en retard' : ''}
+                      </Text>
+                    </>
+                  ) : (
+                    <>
+                      <Text style={styles.big}>Libre</Text>
+                      {next ? (
+                        <>
+                          <Text style={styles.meta} numberOfLines={2}>
+                            {title(next)}
+                          </Text>
+                          <Button
+                            label="Lancer"
+                            onPress={() =>
+                              start(
+                                next,
+                                c.id,
+                                queue.find((q) => q.id === next),
+                              )
+                            }
+                          />
+                        </>
+                      ) : (
+                        <Text style={styles.meta}>Aucun match prêt</Text>
+                      )}
+                    </>
+                  )}
+                </View>
+              )
+            })}
+          </View>
+
+          <Text style={styles.section}>File de lancement</Text>
+          {queue.map((q) => (
+            <Pressable
+              key={q.id}
+              onPress={() => setSelected(selected === q.id ? null : q.id)}
+              style={[styles.row, selected === q.id && styles.rowSelected]}
+            >
+              <Text style={[styles.tag, q.ready ? styles.tagReady : styles.tagWait]}>
+                {q.ready ? 'PRÊT' : 'ATTENTE'}
+              </Text>
+              <View style={styles.grow}>
+                <Text style={styles.label}>{title(q.id)}</Text>
+                <Text style={styles.meta}>
+                  {byId.get(q.id)?.scheduledAt
+                    ? `Prévu ${new Date(byId.get(q.id)?.scheduledAt ?? '').toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`
+                    : 'Non programmé'}
+                  {q.reasons.length ? ` · ${q.reasons.join(' · ')}` : ''}
+                </Text>
+                {q.waitingMin !== null ? (
+                  <Text
+                    style={q.waitingMin > Number(maxWait || Infinity) ? styles.error : styles.meta}
+                  >
+                    Attente {q.waitingMin} min
+                    {q.waitingMin > Number(maxWait || Infinity)
+                      ? ' : à faire jouer en priorité'
+                      : ''}
+                  </Text>
+                ) : null}
+              </View>
+            </Pressable>
+          ))}
+        </DeskBody>
       </ScrollView>
     </SafeAreaView>
   )

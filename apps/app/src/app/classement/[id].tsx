@@ -4,12 +4,14 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { Platform, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 
 const rank = (from: number, to: number) => (from === to ? `${from}` : `${from}-${to}`)
 
 /** Classement final par épreuve, contrôles bloquants, export MOJA (id = tournoi). */
 export default function RankingScreen() {
+  const desktop = useDesktop()
   const { id } = useLocalSearchParams<{ id: string }>()
   const [data, setData] = useState<TournamentRanking | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -55,54 +57,56 @@ export default function RankingScreen() {
   const blocked = data?.events.some((e) => e.problems.length) ?? true
   return (
     <SafeAreaView style={styles.page}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <Text style={styles.kicker}>
+      <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
+        <View style={[styles.header, desktop && deskScreen.header]}>
+          <Text style={[styles.kicker, desktop && deskScreen.kicker]}>
             {data?.exportedAt
               ? `EXPORTÉ LE ${new Date(data.exportedAt).toLocaleString('fr-FR')}`
               : 'À RENVOYER À MOJA'}
           </Text>
-          <Text style={styles.title}>Classement</Text>
+          <Text style={[styles.title, desktop && deskScreen.title]}>Classement</Text>
         </View>
-        {data?.events.map((e) => (
-          <View key={e.eventId} style={styles.section}>
-            <Text style={styles.kicker}>
-              {e.label.toUpperCase()} · {e.pairs} PAIRES
-            </Text>
-            {e.problems.map((p) => (
-              <Text key={p} style={styles.problem}>
-                {p}
+        <DeskBody desktop={desktop}>
+          {data?.events.map((e) => (
+            <View key={e.eventId} style={styles.section}>
+              <Text style={styles.kicker}>
+                {e.label.toUpperCase()} · {e.pairs} PAIRES
               </Text>
-            ))}
-            {code && !e.problems.length && e.rows.length ? (
-              <Button
-                label="Visuel podium à partager"
-                variant="contour"
-                onPress={() =>
-                  router.push({ pathname: '/podium/[code]', params: { code, event: e.eventId } })
-                }
-              />
-            ) : null}
-            {e.rows.map((r) => (
-              <View key={r.teamId} style={styles.row}>
-                <Text style={styles.rank}>{rank(r.from, r.to)}</Text>
-                <Text style={styles.name}>{r.players.map((p) => p.lastName).join(' / ')}</Text>
-                <Text style={styles.points}>{r.points} pts</Text>
-              </View>
-            ))}
-          </View>
-        ))}
-        {error ? <Text style={styles.problem}>{error}</Text> : null}
-        {done ? <Text style={styles.meta}>Fichier {done} prêt à importer dans MOJA.</Text> : null}
-        <Button
-          label={data?.exportedAt ? 'Réexporter pour MOJA' : 'Exporter pour MOJA'}
-          onPress={exportFile}
-          disabled={blocked}
-        />
-        <Text style={styles.meta}>
-          Tournoi à passer « Terminé » avant l’export. Points par joueur ; rang partagé = rang le
-          moins favorable.
-        </Text>
+              {e.problems.map((p) => (
+                <Text key={p} style={styles.problem}>
+                  {p}
+                </Text>
+              ))}
+              {code && !e.problems.length && e.rows.length ? (
+                <Button
+                  label="Visuel podium à partager"
+                  variant="contour"
+                  onPress={() =>
+                    router.push({ pathname: '/podium/[code]', params: { code, event: e.eventId } })
+                  }
+                />
+              ) : null}
+              {e.rows.map((r) => (
+                <View key={r.teamId} style={styles.row}>
+                  <Text style={styles.rank}>{rank(r.from, r.to)}</Text>
+                  <Text style={styles.name}>{r.players.map((p) => p.lastName).join(' / ')}</Text>
+                  <Text style={styles.points}>{r.points} pts</Text>
+                </View>
+              ))}
+            </View>
+          ))}
+          {error ? <Text style={styles.problem}>{error}</Text> : null}
+          {done ? <Text style={styles.meta}>Fichier {done} prêt à importer dans MOJA.</Text> : null}
+          <Button
+            label={data?.exportedAt ? 'Réexporter pour MOJA' : 'Exporter pour MOJA'}
+            onPress={exportFile}
+            disabled={blocked}
+          />
+          <Text style={styles.meta}>
+            Tournoi à passer « Terminé » avant l’export. Points par joueur ; rang partagé = rang le
+            moins favorable.
+          </Text>
+        </DeskBody>
       </ScrollView>
     </SafeAreaView>
   )

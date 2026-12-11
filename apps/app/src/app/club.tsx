@@ -6,6 +6,7 @@ import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { BrandSettings } from '@/components/BrandSettings'
 import { CourtMapEditor } from '@/components/CourtMapEditor'
+import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { CURRENT_CLUB, storage } from '@/lib/storage'
 
@@ -23,6 +24,7 @@ function courtDetail(c: Court) {
 
 /** Club, pistes et équipe (maquette Web 13). Un JAP de plusieurs clubs change de club d'un geste. */
 export default function ClubScreen() {
+  const desktop = useDesktop()
   const [clubs, setClubs] = useState<MyClub[] | null>(null)
   const [clubId, setClubId] = useState<string | null>(null)
   const [courts, setCourts] = useState<Court[]>([])
@@ -146,247 +148,253 @@ export default function ClubScreen() {
 
   return (
     <SafeAreaView style={styles.page}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <Text style={styles.kicker}>
+      <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
+        <View style={[styles.header, desktop && deskScreen.header]}>
+          <Text style={[styles.kicker, desktop && deskScreen.kicker]}>
             {club
               ? `${club.name.toUpperCase()} · ${courts.length} PISTES · ${members.length} MEMBRES`
               : ' '}
           </Text>
-          <Text style={styles.title}>CLUB</Text>
+          <Text style={[styles.title, desktop && deskScreen.title]}>CLUB</Text>
         </View>
-        {clubs && clubs.length > 1 ? (
-          <Choices
-            options={clubs.map((c) => ({ value: c.id, label: c.name }))}
-            value={clubId}
-            onChange={choose}
-          />
-        ) : null}
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-        {club && (club.address || club.city || club.openingHours) ? (
-          <Text style={styles.meta}>
-            {[club.address, club.city].filter(Boolean).join(', ')}
-            {club.openingHours ? `\n${club.openingHours}` : ''}
-          </Text>
-        ) : null}
-
-        {payments ? (
-          <>
-            <Text style={styles.section}>PAIEMENT EN LIGNE</Text>
+        <DeskBody desktop={desktop}>
+          {clubs && clubs.length > 1 ? (
+            <Choices
+              options={clubs.map((c) => ({ value: c.id, label: c.name }))}
+              value={clubId}
+              onChange={choose}
+            />
+          ) : null}
+          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {club && (club.address || club.city || club.openingHours) ? (
             <Text style={styles.meta}>
-              {!payments.available
-                ? 'Paiement en ligne pas encore ouvert sur Padel JA.'
-                : payments.chargesEnabled
-                  ? 'Compte Stripe actif : les inscriptions aux épreuves payantes se règlent en ligne et arrivent sur le compte du club.'
-                  : payments.connected
-                    ? 'Compte Stripe à compléter avant de recevoir des paiements.'
-                    : 'Connecte le compte Stripe du club pour encaisser les inscriptions en ligne.'}
+              {[club.address, club.city].filter(Boolean).join(', ')}
+              {club.openingHours ? `\n${club.openingHours}` : ''}
             </Text>
-            {isAdmin && payments.available ? (
-              <>
-                {!payments.chargesEnabled ? (
-                  <Button
-                    label={payments.connected ? 'Compléter le compte Stripe' : 'Connecter Stripe'}
-                    onPress={async () => {
-                      const res = await api.POST('/clubs/{clubId}/payments/onboarding', {
-                        params: { path: { clubId: clubId ?? '' } },
-                      })
-                      if (res.data) Linking.openURL(res.data.url)
-                      else setError(errorMessage(res.error))
-                    }}
-                  />
-                ) : null}
-                <Text style={styles.meta}>
-                  Frais de service Padel JA :{' '}
-                  {(payments.feeCents / 100).toFixed(2).replace('.', ',')} € par paire
-                </Text>
-                <Choices
-                  options={[
-                    { value: 'player', label: 'Payés par le joueur' },
-                    { value: 'club', label: 'Absorbés par le club' },
-                  ]}
-                  value={payments.feePaidByPlayer ? 'player' : 'club'}
-                  onChange={async (v) => {
-                    const res = await api.PUT('/clubs/{clubId}/payments/policy', {
-                      params: { path: { clubId: clubId ?? '' } },
-                      body: { feePaidByPlayer: v === 'player' },
-                    })
-                    if (res.data) setPayments(res.data)
-                    else setError(errorMessage(res.error))
-                  }}
-                />
-                <View style={styles.inline}>
-                  <Field
-                    label="Remboursé jusqu’à J- (vide = non)"
-                    value={refundDays}
-                    onChangeText={setRefundDays}
-                    keyboardType="number-pad"
-                  />
-                  <Field
-                    label="Retenue (€)"
-                    value={retained}
-                    onChangeText={setRetained}
-                    keyboardType="decimal-pad"
-                  />
-                  <Button
-                    label="Enregistrer"
-                    variant="contour"
-                    onPress={async () => {
+          ) : null}
+
+          {payments ? (
+            <>
+              <Text style={styles.section}>PAIEMENT EN LIGNE</Text>
+              <Text style={styles.meta}>
+                {!payments.available
+                  ? 'Paiement en ligne pas encore ouvert sur Padel JA.'
+                  : payments.chargesEnabled
+                    ? 'Compte Stripe actif : les inscriptions aux épreuves payantes se règlent en ligne et arrivent sur le compte du club.'
+                    : payments.connected
+                      ? 'Compte Stripe à compléter avant de recevoir des paiements.'
+                      : 'Connecte le compte Stripe du club pour encaisser les inscriptions en ligne.'}
+              </Text>
+              {isAdmin && payments.available ? (
+                <>
+                  {!payments.chargesEnabled ? (
+                    <Button
+                      label={payments.connected ? 'Compléter le compte Stripe' : 'Connecter Stripe'}
+                      onPress={async () => {
+                        const res = await api.POST('/clubs/{clubId}/payments/onboarding', {
+                          params: { path: { clubId: clubId ?? '' } },
+                        })
+                        if (res.data) Linking.openURL(res.data.url)
+                        else setError(errorMessage(res.error))
+                      }}
+                    />
+                  ) : null}
+                  <Text style={styles.meta}>
+                    Frais de service Padel JA :{' '}
+                    {(payments.feeCents / 100).toFixed(2).replace('.', ',')} € par paire
+                  </Text>
+                  <Choices
+                    options={[
+                      { value: 'player', label: 'Payés par le joueur' },
+                      { value: 'club', label: 'Absorbés par le club' },
+                    ]}
+                    value={payments.feePaidByPlayer ? 'player' : 'club'}
+                    onChange={async (v) => {
                       const res = await api.PUT('/clubs/{clubId}/payments/policy', {
                         params: { path: { clubId: clubId ?? '' } },
-                        body: {
-                          refundDeadlineDays: refundDays.trim() ? Number(refundDays) : null,
-                          refundRetainedCents: Math.round(
-                            Number(retained.replace(',', '.') || 0) * 100,
-                          ),
-                        },
+                        body: { feePaidByPlayer: v === 'player' },
                       })
                       if (res.data) setPayments(res.data)
                       else setError(errorMessage(res.error))
                     }}
                   />
-                </View>
-              </>
-            ) : null}
-            {payments.disputes.map((d) => (
-              <Text key={d.paymentId} style={styles.meta}>
-                ▲ Litige ouvert · {d.tournament} · {(d.amountCents / 100).toFixed(2)} € · à traiter
-                dans le tableau de bord Stripe
-              </Text>
-            ))}
-          </>
-        ) : null}
+                  <View style={styles.inline}>
+                    <Field
+                      label="Remboursé jusqu’à J- (vide = non)"
+                      value={refundDays}
+                      onChangeText={setRefundDays}
+                      keyboardType="number-pad"
+                    />
+                    <Field
+                      label="Retenue (€)"
+                      value={retained}
+                      onChangeText={setRetained}
+                      keyboardType="decimal-pad"
+                    />
+                    <Button
+                      label="Enregistrer"
+                      variant="contour"
+                      onPress={async () => {
+                        const res = await api.PUT('/clubs/{clubId}/payments/policy', {
+                          params: { path: { clubId: clubId ?? '' } },
+                          body: {
+                            refundDeadlineDays: refundDays.trim() ? Number(refundDays) : null,
+                            refundRetainedCents: Math.round(
+                              Number(retained.replace(',', '.') || 0) * 100,
+                            ),
+                          },
+                        })
+                        if (res.data) setPayments(res.data)
+                        else setError(errorMessage(res.error))
+                      }}
+                    />
+                  </View>
+                </>
+              ) : null}
+              {payments.disputes.map((d) => (
+                <Text key={d.paymentId} style={styles.meta}>
+                  ▲ Litige ouvert · {d.tournament} · {(d.amountCents / 100).toFixed(2)} € · à
+                  traiter dans le tableau de bord Stripe
+                </Text>
+              ))}
+            </>
+          ) : null}
 
-        {canEdit && club ? (
-          <>
-            <Button
-              label="Réseau de clubs (multi-sites)"
-              variant="discret"
-              onPress={() => router.push({ pathname: '/reseau/[club]', params: { club: club.id } })}
-            />
-            <Button
-              label="Ligues du club"
-              variant="contour"
-              onPress={() => router.push({ pathname: '/ligues/[club]', params: { club: club.id } })}
-            />
-            {isAdmin ? <BrandSettings key={club.id} club={club} /> : null}
-            <Button
-              label="Circuits multi-clubs"
-              variant="contour"
-              onPress={() =>
-                router.push({ pathname: '/circuits/[club]', params: { club: club.id } })
-              }
-            />
-            <Button
-              label="Animations : americano, mexicano, montante"
-              variant="contour"
-              onPress={() =>
-                router.push({ pathname: '/animations/[club]', params: { club: club.id } })
-              }
-            />
-            <Button
-              label="Espace club : calendrier et statistiques"
-              onPress={() =>
-                router.push({ pathname: '/espace-club/[id]', params: { id: club.id } })
-              }
-            />
-          </>
-        ) : null}
-        {canEdit && club ? (
-          <Button
-            label="Écrans TV du club (Club Pro)"
-            variant="contour"
-            onPress={() => router.push({ pathname: '/ecrans/[id]', params: { id: club.id } })}
-          />
-        ) : null}
-        <Text style={styles.section}>PISTES</Text>
-        {courts.map((c) => (
-          <View key={c.id} style={styles.row}>
-            <Text style={styles.courtNumber}>P{c.position + 1}</Text>
-            <View style={styles.rowText}>
-              <Text style={styles.rowTitle}>{c.name}</Text>
-              <Text style={styles.meta}>{courtDetail(c)}</Text>
-            </View>
-            {canEdit ? (
+          {canEdit && club ? (
+            <>
               <Button
-                label={c.active ? 'Disponible' : 'Indisponible'}
-                variant={c.active ? 'contour' : 'discret'}
-                onPress={() => toggleCourt(c)}
+                label="Réseau de clubs (multi-sites)"
+                variant="discret"
+                onPress={() =>
+                  router.push({ pathname: '/reseau/[club]', params: { club: club.id } })
+                }
               />
-            ) : (
-              <Status
-                status={c.active ? 'attente' : 'retard'}
-                label={c.active ? 'DISPONIBLE' : 'INDISPONIBLE'}
+              <Button
+                label="Ligues du club"
+                variant="contour"
+                onPress={() =>
+                  router.push({ pathname: '/ligues/[club]', params: { club: club.id } })
+                }
               />
-            )}
-          </View>
-        ))}
-        {canEdit ? (
-          <View style={styles.inline}>
-            <View style={styles.grow}>
-              <Field label="Nouvelle piste" value={courtName} onChangeText={setCourtName} />
-            </View>
-            <Button label="Ajouter" variant="noir" onPress={addCourt} />
-          </View>
-        ) : null}
-        {canEdit && club && courts.length ? (
-          <>
-            <Text style={styles.section}>PLAN DU CLUB (MODE TV)</Text>
-            <CourtMapEditor clubId={club.id} courts={courts} onChange={load} />
-          </>
-        ) : null}
-
-        <Text style={styles.section}>ÉQUIPE ET RÔLES</Text>
-        {members.map((m) => (
-          <View key={`${m.userId}-${m.role}`} style={styles.row}>
-            <View style={styles.rowText}>
-              <Text style={styles.rowTitle}>{m.name || m.email}</Text>
-              <Text style={styles.meta}>{m.email}</Text>
-            </View>
-            <Status status="appele" label={ROLE_LABEL[m.role]} />
-          </View>
-        ))}
-        {invitations.map((i) => (
-          <View key={i.id} style={styles.row}>
-            <View style={styles.rowText}>
-              <Text style={styles.rowTitle}>{i.email}</Text>
-              <Text style={styles.meta}>
-                Invité comme {ROLE_LABEL[i.role].toLowerCase()} · expire le{' '}
-                {new Date(i.expiresAt).toLocaleDateString('fr-FR')}
-              </Text>
-            </View>
-            <Status status="forfait" label="INVITATION ENVOYÉE" />
-            <Button label="Révoquer" variant="discret" onPress={() => revoke(i.id)} />
-          </View>
-        ))}
-
-        {canEdit ? (
-          <>
-            <Text style={styles.section}>INVITER</Text>
-            <Field
-              label="E-mail"
-              value={email}
-              onChangeText={setEmail}
-              placeholder="adjoint@club.fr"
-              keyboardType="email-address"
-              autoCapitalize="none"
+              {isAdmin ? <BrandSettings key={club.id} club={club} /> : null}
+              <Button
+                label="Circuits multi-clubs"
+                variant="contour"
+                onPress={() =>
+                  router.push({ pathname: '/circuits/[club]', params: { club: club.id } })
+                }
+              />
+              <Button
+                label="Animations : americano, mexicano, montante"
+                variant="contour"
+                onPress={() =>
+                  router.push({ pathname: '/animations/[club]', params: { club: club.id } })
+                }
+              />
+              <Button
+                label="Espace club : calendrier et statistiques"
+                onPress={() =>
+                  router.push({ pathname: '/espace-club/[id]', params: { id: club.id } })
+                }
+              />
+            </>
+          ) : null}
+          {canEdit && club ? (
+            <Button
+              label="Écrans TV du club (Club Pro)"
+              variant="contour"
+              onPress={() => router.push({ pathname: '/ecrans/[id]', params: { id: club.id } })}
             />
-            <Choices options={roleOptions} value={role} onChange={setRole} />
-            <Button label={`Inviter ${ROLE_LABEL[role].toLowerCase()}`} onPress={invite} />
-            {message ? <Text style={styles.text}>{message}</Text> : null}
-            <Text style={styles.meta}>
-              Un adjoint saisit les scores et appelle les matchs. Il ne modifie ni les pistes, ni
-              les tableaux, ni les inscriptions.
-            </Text>
-          </>
-        ) : null}
+          ) : null}
+          <Text style={styles.section}>PISTES</Text>
+          {courts.map((c) => (
+            <View key={c.id} style={styles.row}>
+              <Text style={styles.courtNumber}>P{c.position + 1}</Text>
+              <View style={styles.rowText}>
+                <Text style={styles.rowTitle}>{c.name}</Text>
+                <Text style={styles.meta}>{courtDetail(c)}</Text>
+              </View>
+              {canEdit ? (
+                <Button
+                  label={c.active ? 'Disponible' : 'Indisponible'}
+                  variant={c.active ? 'contour' : 'discret'}
+                  onPress={() => toggleCourt(c)}
+                />
+              ) : (
+                <Status
+                  status={c.active ? 'attente' : 'retard'}
+                  label={c.active ? 'DISPONIBLE' : 'INDISPONIBLE'}
+                />
+              )}
+            </View>
+          ))}
+          {canEdit ? (
+            <View style={styles.inline}>
+              <View style={styles.grow}>
+                <Field label="Nouvelle piste" value={courtName} onChangeText={setCourtName} />
+              </View>
+              <Button label="Ajouter" variant="noir" onPress={addCourt} />
+            </View>
+          ) : null}
+          {canEdit && club && courts.length ? (
+            <>
+              <Text style={styles.section}>PLAN DU CLUB (MODE TV)</Text>
+              <CourtMapEditor clubId={club.id} courts={courts} onChange={load} />
+            </>
+          ) : null}
 
-        <Button
-          label="Créer un autre club"
-          variant="discret"
-          onPress={() => router.push('/club-nouveau')}
-        />
-        <Button label="Retour" variant="discret" onPress={() => router.replace('/')} />
+          <Text style={styles.section}>ÉQUIPE ET RÔLES</Text>
+          {members.map((m) => (
+            <View key={`${m.userId}-${m.role}`} style={styles.row}>
+              <View style={styles.rowText}>
+                <Text style={styles.rowTitle}>{m.name || m.email}</Text>
+                <Text style={styles.meta}>{m.email}</Text>
+              </View>
+              <Status status="appele" label={ROLE_LABEL[m.role]} />
+            </View>
+          ))}
+          {invitations.map((i) => (
+            <View key={i.id} style={styles.row}>
+              <View style={styles.rowText}>
+                <Text style={styles.rowTitle}>{i.email}</Text>
+                <Text style={styles.meta}>
+                  Invité comme {ROLE_LABEL[i.role].toLowerCase()} · expire le{' '}
+                  {new Date(i.expiresAt).toLocaleDateString('fr-FR')}
+                </Text>
+              </View>
+              <Status status="forfait" label="INVITATION ENVOYÉE" />
+              <Button label="Révoquer" variant="discret" onPress={() => revoke(i.id)} />
+            </View>
+          ))}
+
+          {canEdit ? (
+            <>
+              <Text style={styles.section}>INVITER</Text>
+              <Field
+                label="E-mail"
+                value={email}
+                onChangeText={setEmail}
+                placeholder="adjoint@club.fr"
+                keyboardType="email-address"
+                autoCapitalize="none"
+              />
+              <Choices options={roleOptions} value={role} onChange={setRole} />
+              <Button label={`Inviter ${ROLE_LABEL[role].toLowerCase()}`} onPress={invite} />
+              {message ? <Text style={styles.text}>{message}</Text> : null}
+              <Text style={styles.meta}>
+                Un adjoint saisit les scores et appelle les matchs. Il ne modifie ni les pistes, ni
+                les tableaux, ni les inscriptions.
+              </Text>
+            </>
+          ) : null}
+
+          <Button
+            label="Créer un autre club"
+            variant="discret"
+            onPress={() => router.push('/club-nouveau')}
+          />
+          <Button label="Retour" variant="discret" onPress={() => router.replace('/')} />
+        </DeskBody>
       </ScrollView>
     </SafeAreaView>
   )

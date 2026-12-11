@@ -11,6 +11,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 
 const GENDER_LABEL = { MEN: 'M', WOMEN: 'D', MIXED: 'X' } as const
@@ -59,6 +60,7 @@ const logText = (l: TournamentLog) => {
 
 /** Fiche du tournoi : statut et prochaines étapes, épreuves, duplication, journal. */
 export default function TournamentScreen() {
+  const desktop = useDesktop()
   const { id } = useLocalSearchParams<{ id: string }>()
   const [t, setT] = useState<TournamentDetail | null>(null)
   const [log, setLog] = useState<TournamentLog[]>([])
@@ -124,169 +126,171 @@ export default function TournamentScreen() {
 
   return (
     <SafeAreaView style={styles.page}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <Text style={styles.kicker}>
+      <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
+        <View style={[styles.header, desktop && deskScreen.header]}>
+          <Text style={[styles.kicker, desktop && deskScreen.kicker]}>
             {t.startsOn === t.endsOn ? t.startsOn : `${t.startsOn} → ${t.endsOn}`} · CODE {t.code} ·
             RÈGLES {t.rulesVersion}
           </Text>
-          <Text style={styles.title}>{t.name.toUpperCase()}</Text>
+          <Text style={[styles.title, desktop && deskScreen.title]}>{t.name.toUpperCase()}</Text>
         </View>
-        <Status
-          status={t.status === 'IN_PROGRESS' ? 'direct' : 'appele'}
-          label={STATUS_LABEL[t.status].toUpperCase()}
-        />
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-        {forward.map((s) => (
-          <Button key={s} label={STATUS_LABEL[s]} arrow onPress={() => go(s)} />
-        ))}
-        {back.map((s) => (
-          <Button
-            key={s}
-            label={`Revenir à « ${STATUS_LABEL[s]} »`}
-            variant="discret"
-            onPress={() => go(s)}
+        <DeskBody desktop={desktop}>
+          <Status
+            status={t.status === 'IN_PROGRESS' ? 'direct' : 'appele'}
+            label={STATUS_LABEL[t.status].toUpperCase()}
           />
-        ))}
-
-        <Text style={styles.section}>
-          ÉPREUVES · {t.events.reduce((n, e) => n + e.maxTeams, 0)} PAIRES MAX · {t.courtIds.length}{' '}
-          PISTES · {t.dayStartsAt}–{t.dayEndsAt}
-        </Text>
-        {t.events.map((e) => (
-          <Pressable
-            key={e.id}
-            accessibilityRole="link"
-            onPress={() =>
-              router.push({ pathname: '/epreuve/[id]', params: { id: e.id, tournamentId: t.id } })
-            }
-            style={styles.row}
-          >
-            <Text style={styles.eventCode}>
-              {e.category} {GENDER_LABEL[e.gender]}
-            </Text>
-            <Text style={[styles.meta, styles.grow]}>
-              {e.ageGroup === 'SENIOR' ? '' : `${e.ageGroup} · `}Format {e.matchFormat} ·{' '}
-              {e.maxTeams} paires
-              {e.priceCents ? ` · ${e.priceCents / 100} €` : ''}
-              {e.blockedSpots ? ` · ${e.blockedSpots} bloquées` : ''} · paires →
-            </Text>
-            {canEditEvents(t.status) && t.events.length > 1 ? (
-              <Button label="Retirer" variant="discret" onPress={() => removeEvent(e.id)} />
-            ) : null}
-          </Pressable>
-        ))}
-        {canEditEvents(t.status) ? (
-          <Button
-            label="Importer un export MOJA"
-            variant="contour"
-            onPress={() => router.push({ pathname: '/import', params: { tournamentId: t.id } })}
-          />
-        ) : null}
-        {!canEditEvents(t.status) ? (
-          <Text style={styles.meta}>Tableaux publiés : les épreuves ne se modifient plus.</Text>
-        ) : null}
-        <Button
-          label="Planning des matchs"
-          variant="contour"
-          onPress={() => router.push({ pathname: '/planning/[id]', params: { id: t.id } })}
-        />
-        <Button
-          label="Convocations"
-          variant="contour"
-          onPress={() => router.push({ pathname: '/convocations/[id]', params: { id: t.id } })}
-        />
-        <Button
-          label="Page publique"
-          variant="contour"
-          onPress={() => router.push({ pathname: '/t/[code]', params: { code: t.code } })}
-        />
-        <Button
-          label="Mode TV (écran du club)"
-          variant="contour"
-          onPress={() => router.push({ pathname: '/tv/[code]', params: { code: t.code } })}
-        />
-        <Button
-          label="Arbitres et adjoints"
-          variant="contour"
-          onPress={() => router.push({ pathname: '/arbitres/[id]', params: { id: t.id } })}
-        />
-        <Button
-          label="Pointage des paires"
-          variant="contour"
-          onPress={() => router.push({ pathname: '/pointage/[id]', params: { id: t.id } })}
-        />
-        <Button
-          label="Affiche d’annonce"
-          variant="contour"
-          onPress={() => router.push({ pathname: '/affiche/[code]', params: { code: t.code } })}
-        />
-        <Button
-          label="Bilan du tournoi"
-          variant="contour"
-          onPress={() => router.push({ pathname: '/bilan/[id]', params: { id: t.id } })}
-        />
-        <Button
-          label="Rapport du JA et note de frais"
-          variant="contour"
-          onPress={() => router.push({ pathname: '/rapport/[id]', params: { id: t.id } })}
-        />
-        <Button
-          label="Tableau de bord jour J"
-          variant="contour"
-          onPress={() => router.push({ pathname: '/jour-j/[id]', params: { id: t.id } })}
-        />
-        <Button
-          label="Caisse et récapitulatif"
-          variant="contour"
-          onPress={() => router.push({ pathname: '/caisse/[id]', params: { id: t.id } })}
-        />
-        <Button
-          label="Terrains et lancement"
-          variant="contour"
-          onPress={() => router.push({ pathname: '/terrains/[id]', params: { id: t.id } })}
-        />
-        {t.status === 'FINISHED' || t.status === 'EXPORTED' || t.status === 'IN_PROGRESS' ? (
-          <Button
-            label="Classement final et export MOJA"
-            variant="contour"
-            onPress={() => router.push({ pathname: '/classement/[id]', params: { id: t.id } })}
-          />
-        ) : null}
-
-        <Text style={styles.section}>DUPLIQUER</Text>
-        <Text style={styles.meta}>
-          Mêmes épreuves, pistes et horaires, dates décalées, aucune paire reprise.
-        </Text>
-        <View style={styles.inline}>
-          <View style={styles.grow}>
-            <Field
-              label="Nouvelle date de début"
-              value={copyDate}
-              onChangeText={setCopyDate}
-              placeholder="AAAA-MM-JJ"
+          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {forward.map((s) => (
+            <Button key={s} label={STATUS_LABEL[s]} arrow onPress={() => go(s)} />
+          ))}
+          {back.map((s) => (
+            <Button
+              key={s}
+              label={`Revenir à « ${STATUS_LABEL[s]} »`}
+              variant="discret"
+              onPress={() => go(s)}
             />
-          </View>
-          <Button label="Dupliquer" variant="contour" onPress={duplicate} />
-        </View>
+          ))}
 
-        <Text style={styles.section}>JOURNAL DES ACTIONS</Text>
-        {log.map((l) => (
-          <View key={l.id} style={styles.logRow}>
-            <Text style={styles.logTime}>
-              {new Date(l.createdAt).toLocaleString('fr-FR', {
-                day: '2-digit',
-                month: '2-digit',
-                hour: '2-digit',
-                minute: '2-digit',
-              })}
-            </Text>
-            <Text style={styles.logText}>
-              {l.userName ?? 'Quelqu’un'} {logText(l)}
-            </Text>
+          <Text style={styles.section}>
+            ÉPREUVES · {t.events.reduce((n, e) => n + e.maxTeams, 0)} PAIRES MAX ·{' '}
+            {t.courtIds.length} PISTES · {t.dayStartsAt}–{t.dayEndsAt}
+          </Text>
+          {t.events.map((e) => (
+            <Pressable
+              key={e.id}
+              accessibilityRole="link"
+              onPress={() =>
+                router.push({ pathname: '/epreuve/[id]', params: { id: e.id, tournamentId: t.id } })
+              }
+              style={styles.row}
+            >
+              <Text style={styles.eventCode}>
+                {e.category} {GENDER_LABEL[e.gender]}
+              </Text>
+              <Text style={[styles.meta, styles.grow]}>
+                {e.ageGroup === 'SENIOR' ? '' : `${e.ageGroup} · `}Format {e.matchFormat} ·{' '}
+                {e.maxTeams} paires
+                {e.priceCents ? ` · ${e.priceCents / 100} €` : ''}
+                {e.blockedSpots ? ` · ${e.blockedSpots} bloquées` : ''} · paires →
+              </Text>
+              {canEditEvents(t.status) && t.events.length > 1 ? (
+                <Button label="Retirer" variant="discret" onPress={() => removeEvent(e.id)} />
+              ) : null}
+            </Pressable>
+          ))}
+          {canEditEvents(t.status) ? (
+            <Button
+              label="Importer un export MOJA"
+              variant="contour"
+              onPress={() => router.push({ pathname: '/import', params: { tournamentId: t.id } })}
+            />
+          ) : null}
+          {!canEditEvents(t.status) ? (
+            <Text style={styles.meta}>Tableaux publiés : les épreuves ne se modifient plus.</Text>
+          ) : null}
+          <Button
+            label="Planning des matchs"
+            variant="contour"
+            onPress={() => router.push({ pathname: '/planning/[id]', params: { id: t.id } })}
+          />
+          <Button
+            label="Convocations"
+            variant="contour"
+            onPress={() => router.push({ pathname: '/convocations/[id]', params: { id: t.id } })}
+          />
+          <Button
+            label="Page publique"
+            variant="contour"
+            onPress={() => router.push({ pathname: '/t/[code]', params: { code: t.code } })}
+          />
+          <Button
+            label="Mode TV (écran du club)"
+            variant="contour"
+            onPress={() => router.push({ pathname: '/tv/[code]', params: { code: t.code } })}
+          />
+          <Button
+            label="Arbitres et adjoints"
+            variant="contour"
+            onPress={() => router.push({ pathname: '/arbitres/[id]', params: { id: t.id } })}
+          />
+          <Button
+            label="Pointage des paires"
+            variant="contour"
+            onPress={() => router.push({ pathname: '/pointage/[id]', params: { id: t.id } })}
+          />
+          <Button
+            label="Affiche d’annonce"
+            variant="contour"
+            onPress={() => router.push({ pathname: '/affiche/[code]', params: { code: t.code } })}
+          />
+          <Button
+            label="Bilan du tournoi"
+            variant="contour"
+            onPress={() => router.push({ pathname: '/bilan/[id]', params: { id: t.id } })}
+          />
+          <Button
+            label="Rapport du JA et note de frais"
+            variant="contour"
+            onPress={() => router.push({ pathname: '/rapport/[id]', params: { id: t.id } })}
+          />
+          <Button
+            label="Tableau de bord jour J"
+            variant="contour"
+            onPress={() => router.push({ pathname: '/jour-j/[id]', params: { id: t.id } })}
+          />
+          <Button
+            label="Caisse et récapitulatif"
+            variant="contour"
+            onPress={() => router.push({ pathname: '/caisse/[id]', params: { id: t.id } })}
+          />
+          <Button
+            label="Terrains et lancement"
+            variant="contour"
+            onPress={() => router.push({ pathname: '/terrains/[id]', params: { id: t.id } })}
+          />
+          {t.status === 'FINISHED' || t.status === 'EXPORTED' || t.status === 'IN_PROGRESS' ? (
+            <Button
+              label="Classement final et export MOJA"
+              variant="contour"
+              onPress={() => router.push({ pathname: '/classement/[id]', params: { id: t.id } })}
+            />
+          ) : null}
+
+          <Text style={styles.section}>DUPLIQUER</Text>
+          <Text style={styles.meta}>
+            Mêmes épreuves, pistes et horaires, dates décalées, aucune paire reprise.
+          </Text>
+          <View style={styles.inline}>
+            <View style={styles.grow}>
+              <Field
+                label="Nouvelle date de début"
+                value={copyDate}
+                onChangeText={setCopyDate}
+                placeholder="AAAA-MM-JJ"
+              />
+            </View>
+            <Button label="Dupliquer" variant="contour" onPress={duplicate} />
           </View>
-        ))}
-        <Button label="Accueil" variant="discret" onPress={() => router.replace('/')} />
+
+          <Text style={styles.section}>JOURNAL DES ACTIONS</Text>
+          {log.map((l) => (
+            <View key={l.id} style={styles.logRow}>
+              <Text style={styles.logTime}>
+                {new Date(l.createdAt).toLocaleString('fr-FR', {
+                  day: '2-digit',
+                  month: '2-digit',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}
+              </Text>
+              <Text style={styles.logText}>
+                {l.userName ?? 'Quelqu’un'} {logText(l)}
+              </Text>
+            </View>
+          ))}
+          <Button label="Accueil" variant="discret" onPress={() => router.replace('/')} />
+        </DeskBody>
       </ScrollView>
     </SafeAreaView>
   )

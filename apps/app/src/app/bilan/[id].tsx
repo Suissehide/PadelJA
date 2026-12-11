@@ -5,6 +5,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { printHtml } from '@/lib/print'
 
@@ -61,6 +62,7 @@ function sections(r: Review, view: ScheduleView): [string, string[]][] {
 
 /** Bilan du tournoi (PJA-92) : recalculé depuis les horodatages des matchs, imprimable en PDF. */
 export default function ReviewScreen() {
+  const desktop = useDesktop()
   const { id } = useLocalSearchParams<{ id: string }>()
   const [view, setView] = useState<ScheduleView | null>(null)
   const [name, setName] = useState('')
@@ -98,29 +100,31 @@ export default function ReviewScreen() {
 
   return (
     <SafeAreaView style={styles.page}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <Text style={styles.kicker}>APRÈS LE TOURNOI</Text>
-          <Text style={styles.title}>Bilan</Text>
+      <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
+        <View style={[styles.header, desktop && deskScreen.header]}>
+          <Text style={[styles.kicker, desktop && deskScreen.kicker]}>APRÈS LE TOURNOI</Text>
+          <Text style={[styles.title, desktop && deskScreen.title]}>Bilan</Text>
           <Text style={styles.meta}>{name}</Text>
         </View>
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-        {blocks.map(([h, lines]) => (
-          <View key={h} style={styles.card}>
-            <Text style={styles.section}>{h.toUpperCase()}</Text>
-            {lines.map((l) => (
-              <Text key={l} style={styles.line}>
-                {l}
-              </Text>
-            ))}
-          </View>
-        ))}
-        {r ? <Button label="Bilan en PDF" onPress={pdf} /> : null}
-        <Button
-          label="Retour au tournoi"
-          variant="discret"
-          onPress={() => router.replace({ pathname: '/tournoi/[id]', params: { id } })}
-        />
+        <DeskBody desktop={desktop}>
+          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {blocks.map(([h, lines]) => (
+            <View key={h} style={styles.card}>
+              <Text style={styles.section}>{h.toUpperCase()}</Text>
+              {lines.map((l) => (
+                <Text key={l} style={styles.line}>
+                  {l}
+                </Text>
+              ))}
+            </View>
+          ))}
+          {r ? <Button label="Bilan en PDF" onPress={pdf} /> : null}
+          <Button
+            label="Retour au tournoi"
+            variant="discret"
+            onPress={() => router.replace({ pathname: '/tournoi/[id]', params: { id } })}
+          />
+        </DeskBody>
       </ScrollView>
     </SafeAreaView>
   )

@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { useLive } from '@/lib/live'
 import { isQueued } from '@/lib/offline'
@@ -24,6 +25,7 @@ const uuid = () => globalThis.crypto.randomUUID()
  * puis une place. Avertissements (tête de série hors zone, exempt supprimé), confirmation si un match est lancé.
  */
 export default function PlacementScreen() {
+  const desktop = useDesktop()
   const { id, tournamentId } = useLocalSearchParams<{ id: string; tournamentId: string }>()
   const path = { tournamentId, eventId: id }
   const [data, setData] = useState<DrawMoveResult | null>(null)
@@ -92,108 +94,112 @@ export default function PlacementScreen() {
 
   return (
     <SafeAreaView style={styles.page}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <Text style={styles.kicker}>TABLEAU · PLACEMENT MANUEL</Text>
-          <Text style={styles.title}>Placer les paires</Text>
+      <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
+        <View style={[styles.header, desktop && deskScreen.header]}>
+          <Text style={[styles.kicker, desktop && deskScreen.kicker]}>
+            TABLEAU · PLACEMENT MANUEL
+          </Text>
+          <Text style={[styles.title, desktop && deskScreen.title]}>Placer les paires</Text>
           <Text style={styles.meta}>
             Touche une place puis une autre pour échanger, ou une paire à placer puis une place.
           </Text>
         </View>
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-        {pending ? (
-          <Button
-            label="Confirmer le déplacement malgré le match lancé"
-            onPress={() => send(pending, true)}
-          />
-        ) : null}
-        {warnings.map((w) => (
-          <Text key={w} style={styles.warning}>
-            {w}
-          </Text>
-        ))}
+        <DeskBody desktop={desktop}>
+          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {pending ? (
+            <Button
+              label="Confirmer le déplacement malgré le match lancé"
+              onPress={() => send(pending, true)}
+            />
+          ) : null}
+          {warnings.map((w) => (
+            <Text key={w} style={styles.warning}>
+              {w}
+            </Text>
+          ))}
 
-        {data?.unplaced.length ? (
-          <>
-            <Text style={styles.section}>À PLACER</Text>
-            {data.unplaced.map((u) => (
-              <Pressable
-                key={u.teamId}
-                accessibilityRole="button"
-                onPress={() => setPick({ teamId: u.teamId })}
-                style={[
-                  styles.slot,
-                  pick && 'teamId' in pick && pick.teamId === u.teamId ? styles.selected : null,
-                ]}
-              >
-                <Text
+          {data?.unplaced.length ? (
+            <>
+              <Text style={styles.section}>À PLACER</Text>
+              {data.unplaced.map((u) => (
+                <Pressable
+                  key={u.teamId}
+                  accessibilityRole="button"
+                  onPress={() => setPick({ teamId: u.teamId })}
                   style={[
-                    styles.name,
-                    pick && 'teamId' in pick && pick.teamId === u.teamId ? styles.onDark : null,
+                    styles.slot,
+                    pick && 'teamId' in pick && pick.teamId === u.teamId ? styles.selected : null,
                   ]}
                 >
-                  {u.label}
-                </Text>
-              </Pressable>
-            ))}
-          </>
-        ) : null}
+                  <Text
+                    style={[
+                      styles.name,
+                      pick && 'teamId' in pick && pick.teamId === u.teamId ? styles.onDark : null,
+                    ]}
+                  >
+                    {u.label}
+                  </Text>
+                </Pressable>
+              ))}
+            </>
+          ) : null}
 
-        <Text style={styles.section}>TABLEAU DE {data?.slots.length ?? '…'} PLACES</Text>
-        {data?.slots.map((s) => (
-          <Pressable
-            key={s.slot}
-            accessibilityRole="button"
-            accessibilityLabel={`Place ${s.slot + 1} : ${s.label ?? 'exempt'}`}
-            onPress={() => tapSlot(s.slot)}
-            style={[
-              styles.slot,
-              s.slot % 2 ? styles.pairEnd : null,
-              selected(s.slot) ? styles.selected : null,
-            ]}
-          >
-            <Text style={[styles.num, selected(s.slot) ? styles.onDark : null]}>
-              {String(s.slot + 1).padStart(2, '0')}
-            </Text>
-            <Text
+          <Text style={styles.section}>TABLEAU DE {data?.slots.length ?? '…'} PLACES</Text>
+          {data?.slots.map((s) => (
+            <Pressable
+              key={s.slot}
+              accessibilityRole="button"
+              accessibilityLabel={`Place ${s.slot + 1} : ${s.label ?? 'exempt'}`}
+              onPress={() => tapSlot(s.slot)}
               style={[
-                styles.name,
-                s.teamId ? null : styles.bye,
-                selected(s.slot) ? styles.onDark : null,
+                styles.slot,
+                s.slot % 2 ? styles.pairEnd : null,
+                selected(s.slot) ? styles.selected : null,
               ]}
             >
-              {s.label ?? 'exempt'}
+              <Text style={[styles.num, selected(s.slot) ? styles.onDark : null]}>
+                {String(s.slot + 1).padStart(2, '0')}
+              </Text>
+              <Text
+                style={[
+                  styles.name,
+                  s.teamId ? null : styles.bye,
+                  selected(s.slot) ? styles.onDark : null,
+                ]}
+              >
+                {s.label ?? 'exempt'}
+              </Text>
+            </Pressable>
+          ))}
+
+          <View style={styles.inline}>
+            <Button
+              label="Annuler le dernier déplacement"
+              variant="contour"
+              onPress={undo}
+              disabled={!log.length}
+            />
+            <Button
+              label="Retour au tableau"
+              variant="discret"
+              onPress={() =>
+                router.replace({ pathname: '/tableau/[id]', params: { id, tournamentId } })
+              }
+            />
+          </View>
+
+          <Text style={styles.section}>JOURNAL DES DÉPLACEMENTS</Text>
+          {log.length ? null : <Text style={styles.meta}>Aucun déplacement.</Text>}
+          {log.map((l) => (
+            <Text key={l.id} style={styles.meta}>
+              {new Date(l.createdAt).toLocaleString('fr-FR', {
+                dateStyle: 'short',
+                timeStyle: 'short',
+              })}{' '}
+              · {l.userName ?? '—'} · {l.summary}
             </Text>
-          </Pressable>
-        ))}
-
-        <View style={styles.inline}>
-          <Button
-            label="Annuler le dernier déplacement"
-            variant="contour"
-            onPress={undo}
-            disabled={!log.length}
-          />
-          <Button
-            label="Retour au tableau"
-            variant="discret"
-            onPress={() =>
-              router.replace({ pathname: '/tableau/[id]', params: { id, tournamentId } })
-            }
-          />
-        </View>
-
-        <Text style={styles.section}>JOURNAL DES DÉPLACEMENTS</Text>
-        {log.length ? null : <Text style={styles.meta}>Aucun déplacement.</Text>}
-        {log.map((l) => (
-          <Text key={l.id} style={styles.meta}>
-            {new Date(l.createdAt).toLocaleString('fr-FR', {
-              dateStyle: 'short',
-              timeStyle: 'short',
-            })}{' '}
-            · {l.userName ?? '—'} · {l.summary}
-          </Text>
-        ))}
+          ))}
+        </DeskBody>
       </ScrollView>
     </SafeAreaView>
   )
