@@ -14,7 +14,7 @@ import {
   Title,
 } from '@padelja/design-system'
 import type { ClubPayments, ClubRole, Court, Invitation, Member, MyClub } from '@padelja/shared'
-import { router } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -53,6 +53,7 @@ export default function ClubScreen() {
   const [refundDays, setRefundDays] = useState('')
   const [retained, setRetained] = useState('')
 
+  const { vue } = useLocalSearchParams<{ vue?: string }>()
   const club = clubs?.find((c) => c.id === clubId)
   const isAdmin = club?.roles.includes('ADMIN') ?? false
   const canEdit = isAdmin || (club?.roles.includes('JAP') ?? false)
@@ -159,6 +160,27 @@ export default function ClubScreen() {
   const roleOptions = (
     isAdmin ? (['ASSISTANT', 'JAP', 'ADMIN'] as const) : (['ASSISTANT'] as const)
   ).map((r) => ({ value: r, label: ROLE_LABEL[r] }))
+
+  if (vue === 'identite' && club)
+    return (
+      <SafeAreaView style={styles.page}>
+        <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
+          <Header style={desktop && deskScreen.header}>
+            <Kicker style={desktop && deskScreen.kicker}>
+              {club.name.toUpperCase()} · LOGO, COULEUR ET MARQUE BLANCHE
+            </Kicker>
+            <Title style={desktop && deskScreen.title}>IDENTITÉ</Title>
+          </Header>
+          <DeskBody desktop={desktop}>
+            {isAdmin ? (
+              <BrandSettings key={club.id} club={club} />
+            ) : (
+              <Meta>Seul l'administrateur du club règle son identité.</Meta>
+            )}
+          </DeskBody>
+        </ScrollView>
+      </SafeAreaView>
+    )
 
   return (
     <SafeAreaView style={styles.page}>

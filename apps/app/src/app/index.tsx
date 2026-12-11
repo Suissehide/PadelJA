@@ -1,5 +1,7 @@
 import {
+  BottomNav,
   Button,
+  ClubLogo,
   colors,
   ErrorText,
   Field,
@@ -15,7 +17,7 @@ import {
   Title,
   TournamentCard,
 } from '@padelja/design-system'
-import type { PublicTournament, Tournament } from '@padelja/shared'
+import type { MyClub, PublicTournament, Tournament } from '@padelja/shared'
 import { STATUS_LABEL, tournamentCodeSchema } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
@@ -179,6 +181,9 @@ export default function Home() {
       </ScrollView>
     )
 
+  if (vue !== 'liste' && mine?.length)
+    return <MobileHome mine={mine} name={session?.user.name ?? ''} open={openTournament} />
+
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
@@ -299,6 +304,54 @@ const styles = StyleSheet.create({
     color: colors.encre,
     textTransform: 'uppercase',
   },
+  mContent: { padding: 16, gap: 14 },
+  mTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  mClub: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
+  mClubName: { fontFamily: fonts.monoBold, fontSize: 13, color: colors.encre, flex: 1 },
+  mAvatar: {
+    width: 36,
+    height: 36,
+    backgroundColor: colors.encre,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  mAvatarText: { fontFamily: fonts.display, fontSize: 16, color: colors.blanc },
+  mHero: { backgroundColor: colors.piste, padding: 16, gap: 8 },
+  mHeroTitle: {
+    fontFamily: fonts.display,
+    fontSize: 36,
+    lineHeight: 38,
+    color: colors.blanc,
+    textTransform: 'uppercase',
+  },
+  mHeroButton: { alignSelf: 'flex-start', height: 44, marginTop: 6 },
+  mH2: { fontFamily: fonts.display, fontSize: 28, color: colors.encre, textTransform: 'uppercase' },
+  mList: { borderTopWidth: rules.ligne, borderColor: colors.encre, marginHorizontal: -16 },
+  mRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: rules.ligne,
+    borderColor: colors.encre,
+  },
+  mDay: {
+    width: 52,
+    paddingVertical: 6,
+    textAlign: 'center',
+    fontFamily: fonts.display,
+    fontSize: 24,
+    color: colors.blanc,
+    backgroundColor: colors.encre,
+  },
+  mRowTitle: {
+    fontFamily: fonts.display,
+    fontSize: 20,
+    color: colors.encre,
+    textTransform: 'uppercase',
+  },
+  mArrow: { fontFamily: fonts.monoBold, fontSize: 16, color: colors.encre },
   todo: { flexDirection: 'column', alignItems: 'flex-start', gap: 4 },
   grow: { flex: 1 },
   deskBody: { flexDirection: 'row', padding: 32, gap: 40, alignItems: 'flex-start' },
@@ -454,5 +507,103 @@ function Dashboard({
         </View>
       </View>
     </View>
+  )
+}
+
+/** Accueil mobile du JA (maquette App M0) : club, tournoi en cours, à venir, navigation du bas. */
+function MobileHome({
+  mine,
+  name,
+  open,
+}: {
+  mine: Tournament[]
+  name: string
+  open: (id: string) => void
+}) {
+  const [club, setClub] = useState<MyClub | null>(null)
+  useEffect(() => {
+    api.GET('/clubs').then(({ data }) => setClub(data?.[0] ?? null))
+  }, [])
+  const live = mine.find((t) => t.status === 'IN_PROGRESS')
+  const upcoming = mine
+    .filter((t) => !DONE.has(t.status) && t !== live)
+    .sort((a, b) => a.startsOn.localeCompare(b.startsOn))
+  const initials = name
+    .split(' ')
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? '')
+    .join('')
+  return (
+    <SafeAreaView style={styles.page}>
+      <ScrollView contentContainerStyle={styles.mContent}>
+        <View style={styles.mTop}>
+          <Pressable style={styles.mClub} onPress={() => router.push('/club')}>
+            {club ? <ClubLogo name={club.name} image={club.logoUrl} size={36} round /> : null}
+            <Text style={styles.mClubName} numberOfLines={2}>
+              {club?.name.toUpperCase() ?? ''}
+            </Text>
+          </Pressable>
+          <Pressable
+            style={styles.mAvatar}
+            accessibilityRole="link"
+            onPress={() => router.push('/compte')}
+          >
+            <Text style={styles.mAvatarText}>{initials || '→'}</Text>
+          </Pressable>
+        </View>
+        <Title>Tournois</Title>
+        {live ? (
+          <View style={styles.mHero}>
+            <Text style={styles.heroKicker}>● EN COURS · AUJOURD'HUI</Text>
+            <Text style={styles.mHeroTitle}>{live.name}</Text>
+            <Text style={styles.heroMeta}>Code {live.code}</Text>
+            <Pressable
+              accessibilityRole="link"
+              onPress={() => open(live.id)}
+              style={[styles.heroButton, styles.mHeroButton]}
+            >
+              <Text style={styles.heroButtonLabel}>Ouvrir →</Text>
+            </Pressable>
+          </View>
+        ) : null}
+        <View style={styles.dashHead}>
+          <Text style={styles.mH2}>À venir</Text>
+          <Pressable accessibilityRole="link" onPress={() => router.push('/tournoi-nouveau')}>
+            <Text style={styles.link}>+ Nouveau</Text>
+          </Pressable>
+        </View>
+        <View style={styles.mList}>
+          {upcoming.map((t) => (
+            <Pressable
+              key={t.id}
+              accessibilityRole="link"
+              onPress={() => open(t.id)}
+              style={styles.mRow}
+            >
+              <Text style={styles.mDay}>{dayOf(t.startsOn).getDate()}</Text>
+              <View style={styles.grow}>
+                <Text style={styles.mRowTitle} numberOfLines={1}>
+                  {t.name}
+                </Text>
+                <Meta>{STATUS_LABEL[t.status]}</Meta>
+              </View>
+              <Text style={styles.mArrow}>→</Text>
+            </Pressable>
+          ))}
+          {upcoming.length ? null : <Meta>Aucun tournoi à venir.</Meta>}
+        </View>
+      </ScrollView>
+      <BottomNav
+        items={['Accueil', 'Tournois', 'Compte']}
+        active="Accueil"
+        onSelect={(label) =>
+          label === 'Tournois'
+            ? router.push('/?vue=liste')
+            : label === 'Compte'
+              ? router.push('/compte')
+              : null
+        }
+      />
+    </SafeAreaView>
   )
 }

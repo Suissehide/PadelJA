@@ -8,36 +8,38 @@
 <body>
 <x-dc>
 <helmet><link href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet"></helmet>
-<div style="box-sizing:border-box;width:100%;height:100%;background:oklch(0.5 0.14 245);color:#fff;display:flex;flex-direction:column;font-family:'IBM Plex Mono',monospace">
-  <div style="padding:24px 22px 20px;display:flex;align-items:baseline;justify-content:space-between;border-bottom:1.5px solid #fff"><span style="font:400 30px/1 'Anton',sans-serif;letter-spacing:.02em">PADEL JA</span><span style="font:600 11px/1 'IBM Plex Mono',monospace">V1</span></div>
-  <div style="padding:20px 22px;display:flex;flex-direction:column;gap:8px;border-bottom:1.5px solid #fff">
-    <span style="font:400 30px/1.05 'Anton',sans-serif;text-transform:uppercase">{{ tournoi }}</span>
-    <span style="font:500 12px/1.4 'IBM Plex Mono',monospace;text-transform:uppercase">{{ info }}</span>
+<nav aria-label="Menu du tournoi" style="box-sizing:border-box;width:100%;height:100%;background:#0068AD;color:#fff;display:flex;flex-direction:column;font-family:'IBM Plex Mono',monospace">
+  <div style="display:flex;flex-direction:column;height:166px;flex:none;box-sizing:border-box;border-bottom:4px solid #111">
+    <div style="padding:12px"><a href="#" style="display:flex;align-items:center;justify-content:center;gap:8px;height:40px;box-shadow:inset 0 0 0 1.5px #fff;color:#fff;text-decoration:none;font:600 13px/1 'IBM Plex Mono',monospace" style-hover="background:#005699">← Tous les tournois</a></div>
+    <div style="flex:1;background:#fff;color:#111;padding:10px 20px;display:flex;flex-direction:column;justify-content:center;gap:6px;min-height:0">
+      <span style="align-self:flex-start;font:600 11px/1 'IBM Plex Mono',monospace;background:#0068AD;color:#fff;padding:5px 7px">TOURNOI · {{ statut }}</span>
+      <span style="font:400 26px/1.05 'Anton',sans-serif;text-transform:uppercase">{{ tournoi }}</span>
+      <span style="font:500 12px/1.4 'IBM Plex Mono',monospace;color:#333">{{ info }}</span>
+    </div>
   </div>
-  <div style="display:flex;flex-direction:column;padding:12px 0">
-    <sc-for list="{{ items }}" as="n" hint-placeholder-count="7">
-      <sc-if value="{{ n.on }}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:12px;align-items:center;height:40px;padding:0 22px;background:#fff;color:oklch(0.42 0.14 245);font:600 14px/1 'IBM Plex Mono',monospace;text-transform:uppercase"><span style="font-size:11px">{{ n.no }}</span><span>{{ n.label }}</span></div></sc-if>
-      <sc-if value="{{ n.off }}" hint-placeholder-val="{{ true }}"><div style="display:flex;gap:12px;align-items:center;height:40px;padding:0 22px;color:#fff;font:500 14px/1 'IBM Plex Mono',monospace;text-transform:uppercase;cursor:pointer" style-hover="background:oklch(0.44 0.14 245)"><span style="font-size:11px">{{ n.no }}</span><span>{{ n.label }}</span></div></sc-if>
+  <div style="display:flex;flex-direction:column;padding:6px 0;overflow:hidden">
+    <sc-for list="{{ groups }}" as="g" hint-placeholder-count="4">
+      <span style="padding:12px 20px 6px;font:600 11px/1 'IBM Plex Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:#D6E6F5">{{ g.label }}</span>
+      <sc-for list="{{ g.items }}" as="n" hint-placeholder-count="3">
+        <sc-if value="{{ n.on }}" hint-placeholder-val="{{ false }}"><a href="#" aria-current="page" style="display:flex;align-items:center;height:36px;padding:0 20px;background:#fff;color:#00599C;text-decoration:none;font:600 14px/1 'IBM Plex Mono',monospace">{{ n.label }}</a></sc-if>
+        <sc-if value="{{ n.off }}" hint-placeholder-val="{{ true }}"><a href="#" style="display:flex;align-items:center;height:36px;padding:0 20px;color:#fff;text-decoration:none;font:500 14px/1 'IBM Plex Mono',monospace" style-hover="background:#005699">{{ n.label }}</a></sc-if>
+      </sc-for>
     </sc-for>
   </div>
-  <div style="margin-top:auto;padding:20px 22px;border-top:1.5px solid #fff;display:flex;flex-direction:column;gap:6px">
-    <span style="font:400 40px/1 'Anton',sans-serif">{{ progress }}</span>
+  <div style="margin-top:auto;padding:16px 20px;border-top:1.5px solid #fff;display:flex;flex-direction:column;gap:6px">
+    <span style="font:400 36px/1.02 'Anton',sans-serif">{{ progress }}</span>
     <span style="font:500 12px/1.4 'IBM Plex Mono',monospace">{{ progressInfo }}</span>
   </div>
-</div>
+</nav>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:240,&quot;height&quot;:900},&quot;active&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;Tableau de bord&quot;,&quot;Planning&quot;,&quot;Poules&quot;,&quot;Tableaux&quot;,&quot;Paires&quot;,&quot;Convocations&quot;,&quot;Tirage&quot;,&quot;Inscriptions&quot;,&quot;Paiements&quot;,&quot;Import MOJA&quot;,&quot;Export MOJA&quot;,&quot;Rapport&quot;,&quot;Personnalisation&quot;,&quot;Club&quot;],&quot;default&quot;:&quot;Tableau de bord&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;tournoi&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Open d'automne&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;info&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Sam. 17.10 · Les Lucioles · P100 M · P25 D&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;progress&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;18/42&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;progressInfo&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Matchs joués · fin estimée 19:40&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;: {&quot;width&quot;: 240, &quot;height&quot;: 900}, &quot;active&quot;: {&quot;editor&quot;: &quot;enum&quot;, &quot;options&quot;: [&quot;Inscriptions&quot;, &quot;Paires&quot;, &quot;Paiements&quot;, &quot;Import MOJA&quot;, &quot;Tirage&quot;, &quot;Tableau de bord&quot;, &quot;Planning&quot;, &quot;Poules&quot;, &quot;Tableaux&quot;, &quot;Convocations&quot;, &quot;Export MOJA&quot;, &quot;Rapport&quot;, &quot;Personnalisation&quot;], &quot;default&quot;: &quot;Tableau de bord&quot;, &quot;tsType&quot;: &quot;&#x27;Inscriptions&#x27;|&#x27;Paires&#x27;|&#x27;Paiements&#x27;|&#x27;Import MOJA&#x27;|&#x27;Tirage&#x27;|&#x27;Tableau de bord&#x27;|&#x27;Planning&#x27;|&#x27;Poules&#x27;|&#x27;Tableaux&#x27;|&#x27;Convocations&#x27;|&#x27;Export MOJA&#x27;|&#x27;Rapport&#x27;|&#x27;Personnalisation&#x27;&quot;}, &quot;tournoi&quot;: {&quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;Open d&#x27;automne&quot;, &quot;tsType&quot;: &quot;string&quot;}, &quot;info&quot;: {&quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;Sam. 17.10 · P100 M · P25 D&quot;, &quot;tsType&quot;: &quot;string&quot;}, &quot;statut&quot;: {&quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;En cours&quot;, &quot;tsType&quot;: &quot;string&quot;}, &quot;progress&quot;: {&quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;18/42&quot;, &quot;tsType&quot;: &quot;string&quot;}, &quot;progressInfo&quot;: {&quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;Matchs joués · fin estimée 19:40&quot;, &quot;tsType&quot;: &quot;string&quot;}}">
 class Component extends DCLogic {
   renderVals() {
-    const active = this.props.active ?? 'Tableau de bord';
-    const L = ['Tableau de bord','Planning','Poules','Tableaux','Tirage','Paires','Inscriptions','Paiements','Convocations','Import MOJA','Export MOJA','Rapport','Personnalisation','Club'];
-    return {
-      tournoi: this.props.tournoi ?? "Open d'automne",
-      info: this.props.info ?? 'Sam. 17.10 · Les Lucioles · P100 M · P25 D',
-      progress: this.props.progress ?? '18/42',
-      progressInfo: this.props.progressInfo ?? 'Matchs joués · fin estimée 19:40',
-      items: L.map((label, i) => ({ label, no: String(i + 1).padStart(2, '0'), on: label === active, off: label !== active }))
-    };
+    const p = this.props; const active = p.active ?? 'Tableau de bord';
+    const G = [["Avant", ["Inscriptions", "Paires", "Paiements", "Import MOJA", "Tirage"]], ["Jour J", ["Tableau de bord", "Planning", "Poules", "Tableaux", "Convocations"]], ["Après", ["Export MOJA", "Rapport"]], ["Réglages", ["Personnalisation"]]];
+    return { tournoi: p.tournoi ?? "Open d'automne", info: p.info ?? 'Sam. 17.10 · P100 M · P25 D', statut: (p.statut ?? 'En cours').toUpperCase(),
+      progress: p.progress ?? '18/42', progressInfo: p.progressInfo ?? 'Matchs joués · fin estimée 19:40',
+      groups: G.map(([label, items]) => ({ label, items: items.map(l => ({ label: l, on: l === active, off: l !== active })) })) };
   }
 }
 </script>

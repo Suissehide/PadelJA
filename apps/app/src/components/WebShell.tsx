@@ -1,6 +1,6 @@
 import { colors, fonts } from '@padelja/design-system'
 import { type Dashboard, dashboard } from '@padelja/scheduler'
-import type { TournamentDetail } from '@padelja/shared'
+import { STATUS_LABEL, type TournamentDetail } from '@padelja/shared'
 import { type Href, useGlobalSearchParams, usePathname } from 'expo-router'
 import { type ReactNode, useCallback, useEffect, useState } from 'react'
 import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
@@ -48,71 +48,130 @@ export const eventShortLabel = (e: { category: string; gender: keyof typeof GEND
 
 type Item = {
   label: string
+  group: 'Avant' | 'Jour J' | 'Après' | 'Réglages'
   route: string
   href: (t: string, e: string | undefined) => Href | null
   match?: string
 }
 
+/** Rubriques du menu du tournoi rangées par moment (rail bureau et menu mobile). */
+export function tournamentMenu(
+  tournamentId: string,
+  eventId: string | undefined,
+  clubId: string | undefined,
+  route: string,
+) {
+  return (['Avant', 'Jour J', 'Après', 'Réglages'] as const).map((label) => ({
+    label,
+    items: ITEMS.filter((item) => item.group === label)
+      .sort((a, b) => ORDER.indexOf(a.label) - ORDER.indexOf(b.label))
+      .flatMap((item) => {
+        const href =
+          item.route === 'ecrans'
+            ? clubId
+              ? ({ pathname: '/ecrans/[id]', params: { id: clubId, tournamentId } } as Href)
+              : null
+            : item.href(tournamentId, eventId)
+        return href ? [{ label: item.label, href, selected: route === item.route }] : []
+      }),
+  }))
+}
+
+/** Ordre des rubriques dans le menu du tournoi (maquette PJ-Rail). */
+const ORDER = [
+  'Inscriptions',
+  'Paires',
+  'Paiements',
+  'Import MOJA',
+  'Tirage',
+  'Tableau de bord',
+  'Planning',
+  'Poules',
+  'Tableaux',
+  'Convocations',
+  'Export MOJA',
+  'Rapport',
+  'Personnalisation',
+]
+
 const ITEMS: Item[] = [
   {
     label: 'Tableau de bord',
+    group: 'Jour J',
     route: 'jour-j',
     href: (t) => ({ pathname: '/jour-j/[id]', params: { id: t } }),
   },
   {
     label: 'Planning',
+    group: 'Jour J',
     route: 'planning',
     href: (t) => ({ pathname: '/planning/[id]', params: { id: t } }),
   },
   {
     label: 'Poules',
+    group: 'Jour J',
     route: 'poules',
     href: (t, e) => (e ? { pathname: '/poules/[id]', params: { id: e, tournamentId: t } } : null),
   },
   {
     label: 'Tableaux',
+    group: 'Jour J',
     route: 'tableau',
     href: (t, e) => (e ? { pathname: '/tableau/[id]', params: { id: e, tournamentId: t } } : null),
   },
   {
     label: 'Tirage',
+    group: 'Avant',
     route: 'tirage',
     href: (t, e) => (e ? { pathname: '/tirage/[id]', params: { id: e, tournamentId: t } } : null),
   },
   {
     label: 'Paires',
+    group: 'Avant',
     route: 'epreuve',
     href: (t, e) => (e ? { pathname: '/epreuve/[id]', params: { id: e, tournamentId: t } } : null),
   },
   {
     label: 'Paiements',
+    group: 'Avant',
     route: 'caisse',
     href: (t) => ({ pathname: '/caisse/[id]', params: { id: t } }),
   },
   {
     label: 'Convocations',
+    group: 'Jour J',
     route: 'convocations',
     href: (t) => ({ pathname: '/convocations/[id]', params: { id: t } }),
   },
   {
     label: 'Import MOJA',
+    group: 'Avant',
     route: 'import',
     href: (t) => ({ pathname: '/import', params: { tournamentId: t } }),
   },
   {
     label: 'Export MOJA',
+    group: 'Après',
     route: 'classement',
     href: (t) => ({ pathname: '/classement/[id]', params: { id: t } }),
   },
   {
     label: 'Rapport',
+    group: 'Après',
     route: 'rapport',
     href: (t) => ({ pathname: '/rapport/[id]', params: { id: t } }),
   },
   {
-    label: 'Club',
-    route: 'club',
-    href: (t) => ({ pathname: '/club', params: { tournamentId: t } }),
+    label: 'Inscriptions',
+    group: 'Avant',
+    route: 'tournoi',
+    href: (t) => ({ pathname: '/tournoi/[id]', params: { id: t } }),
+  },
+  {
+    label: 'Personnalisation',
+    group: 'Réglages',
+    route: 'ecrans',
+    href: () => null,
   },
 ]
 
@@ -121,16 +180,16 @@ let lastTournament: string | undefined
 let lastEvent: string | undefined
 
 /** Tournoi et épreuve de l'écran affiché, d'après la route. */
-function useContext(): { route: string; tournamentId?: string; eventId?: string; list?: boolean } {
+function useContext(): { route: string; tournamentId?: string; eventId?: string; vue?: string } {
   const route = usePathname().split('/')[1] ?? ''
   const params = useGlobalSearchParams<{ id?: string; tournamentId?: string; vue?: string }>()
   if (TOURNAMENT_ROUTES.has(route) && params.id) lastTournament = params.id
   else if (EVENT_ROUTES.has(route) && params.tournamentId) {
     lastTournament = params.tournamentId
     lastEvent = params.id
-  } else if ((route === 'import' || route === 'club') && params.tournamentId)
+  } else if (['import', 'club', 'ecrans'].includes(route) && params.tournamentId)
     lastTournament = params.tournamentId
-  else return { route, list: params.vue === 'liste' }
+  else return { route, vue: params.vue }
   return { route, tournamentId: lastTournament, eventId: lastEvent }
 }
 
@@ -154,7 +213,7 @@ export function WebShell({ children }: { children: ReactNode }) {
       </DeskLayout>
     )
   if (GENERAL.has(ctx.route))
-    return <DeskLayout rail={<ClubMenu route={ctx.route} list={ctx.list} />}>{children}</DeskLayout>
+    return <DeskLayout rail={<ClubMenu route={ctx.route} vue={ctx.vue} />}>{children}</DeskLayout>
   return <>{children}</>
 }
 
@@ -203,16 +262,14 @@ function TournamentRail({
   useLive(tournamentId, 'ja', load)
 
   const event = eventId ?? t?.events[0]?.id
-  const items = ITEMS.flatMap((item) => {
-    const href = item.href(tournamentId, event)
-    return href ? [{ label: item.label, href, selected: route === item.route }] : []
-  })
+  const groups = tournamentMenu(tournamentId, event, t?.clubId, route)
   return (
     <Rail
       title={t?.name ?? ' '}
+      status={t ? STATUS_LABEL[t.status] : undefined}
       info={t ? [day(t.startsOn), ...t.events.map(eventShortLabel)].join(' · ') : undefined}
       titleHref={{ pathname: '/tournoi/[id]', params: { id: tournamentId } }}
-      items={items}
+      groups={groups}
       footer={
         d && d.total > 0 ? (
           <>

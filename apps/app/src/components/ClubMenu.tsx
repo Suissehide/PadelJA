@@ -3,7 +3,7 @@ import type { MyClub } from '@padelja/shared'
 import { type Href, Link, router } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { HoverLink } from '@/components/Rail'
+import { HoverLink, RAIL_HOVER } from '@/components/Rail'
 import { api } from '@/lib/api'
 import { authClient } from '@/lib/auth'
 
@@ -11,31 +11,30 @@ import { authClient } from '@/lib/auth'
  * Menu noir de l'espace club (maquette PJ-Menu-Club) : logo, club, navigation, bouton
  * « Nouveau tournoi » et utilisateur connecté en pied. Écrans hors tournoi.
  */
-export function ClubMenu({ route, list }: { route: string; list?: boolean }) {
+export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
   const { data: session } = authClient.useSession()
   const [club, setClub] = useState<MyClub | null>(null)
   useEffect(() => {
     api.GET('/clubs').then(({ data }) => setClub(data?.[0] ?? null))
   }, [])
   const items: { label: string; href: Href; selected: boolean }[] = [
-    { label: 'Accueil', href: '/', selected: route === '' && !list },
-    { label: 'Tournois', href: '/?vue=liste', selected: route === '' && !!list },
-    { label: 'Import MOJA', href: '/import', selected: route === 'import' },
-    { label: 'Club', href: '/club', selected: route === 'club' },
+    { label: 'Accueil', href: '/', selected: route === '' && !vue },
+    { label: 'Tournois', href: '/?vue=liste', selected: route === '' && vue === 'liste' },
+    { label: 'Club', href: '/club', selected: route === 'club' && !vue },
     ...(club
       ? [
           {
             label: 'Page publique',
-            href: { pathname: '/clubs/[id]', params: { id: club.id } } as Href,
-            selected: false,
-          },
-          {
-            label: 'Statistiques',
             href: { pathname: '/espace-club/[id]', params: { id: club.id } } as Href,
             selected: route === 'espace-club',
           },
         ]
       : []),
+    {
+      label: 'Identité',
+      href: '/club?vue=identite',
+      selected: route === 'club' && vue === 'identite',
+    },
   ]
   const name = session?.user.name || session?.user.email || ''
   const initials = name
@@ -45,22 +44,24 @@ export function ClubMenu({ route, list }: { route: string; list?: boolean }) {
     .join('')
   return (
     <View style={styles.menu}>
-      <Link href="/" style={styles.logo}>
-        PADEL JA
-      </Link>
-      {club ? (
-        <Link href="/club" asChild>
-          <Pressable style={styles.club} accessibilityRole="link">
-            <ClubLogo name={club.name} image={club.logoUrl} size={44} round inverse />
-            <View style={styles.grow}>
-              <Text style={styles.clubName} numberOfLines={2}>
-                {club.name}
-              </Text>
-              {club.city ? <Text style={styles.clubInfo}>{club.city}</Text> : null}
-            </View>
-          </Pressable>
+      <View style={styles.head}>
+        <Link href="/" style={styles.logo}>
+          PADEL JA
         </Link>
-      ) : null}
+        {club ? (
+          <Link href="/club" asChild>
+            <Pressable style={styles.club} accessibilityRole="link">
+              <ClubLogo name={club.name} image={club.logoUrl} size={44} round inverse />
+              <View style={styles.grow}>
+                <Text style={styles.clubName} numberOfLines={2}>
+                  {club.name}
+                </Text>
+                {club.city ? <Text style={styles.clubInfo}>{club.city}</Text> : null}
+              </View>
+            </Pressable>
+          </Link>
+        ) : null}
+      </View>
       <View style={styles.nav}>
         {items.map((item) => (
           <HoverLink
@@ -103,28 +104,25 @@ export function ClubMenu({ route, list }: { route: string; list?: boolean }) {
   )
 }
 
-const HOVER = '#262626'
-const LINE = '#333333'
-
 const styles = StyleSheet.create({
-  menu: { width: 240, backgroundColor: colors.encre },
+  menu: { width: 240, backgroundColor: colors.piste },
+  head: { height: 166, borderBottomWidth: 4, borderBottomColor: colors.encre },
   logo: {
     fontFamily: fonts.display,
     fontSize: 30,
+    lineHeight: 32,
     color: colors.blanc,
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 16,
-    borderBottomWidth: 1,
-    borderColor: LINE,
+    padding: 20,
+    borderBottomWidth: 1.5,
+    borderColor: colors.blanc,
   },
   club: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    padding: 20,
-    borderBottomWidth: 1,
-    borderColor: LINE,
+    paddingVertical: 16,
+    paddingHorizontal: 20,
   },
   grow: { flex: 1, minWidth: 0 },
   clubName: {
@@ -134,33 +132,35 @@ const styles = StyleSheet.create({
     color: colors.blanc,
     textTransform: 'uppercase',
   },
-  clubInfo: { fontFamily: fonts.monoMedium, fontSize: 12, color: colors.grisClair, marginTop: 2 },
+  clubInfo: { fontFamily: fonts.monoMedium, fontSize: 12, color: colors.blanc, marginTop: 4 },
   nav: { flex: 1, paddingVertical: 12 },
   item: { height: 44, justifyContent: 'center', paddingHorizontal: 20 },
-  itemOn: { backgroundColor: colors.papier },
-  itemHover: { backgroundColor: HOVER },
-  itemLabel: { fontFamily: fonts.monoBold, fontSize: 15, color: colors.blanc },
-  itemLabelOn: { color: colors.encre },
+  itemOn: { backgroundColor: colors.blanc },
+  itemHover: { backgroundColor: RAIL_HOVER },
+  itemLabel: { fontFamily: fonts.monoMedium, fontSize: 15, color: colors.blanc },
+  itemLabelOn: { color: '#00599C', fontFamily: fonts.monoBold },
   cta: {
-    margin: 20,
+    marginHorizontal: 20,
+    marginTop: 12,
     height: 48,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.piste,
+    backgroundColor: colors.blanc,
   },
   ctaLabel: {
     fontFamily: fonts.display,
-    fontSize: 20,
-    color: colors.blanc,
+    fontSize: 18,
+    color: colors.encre,
     textTransform: 'uppercase',
   },
   user: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    padding: 20,
-    borderTopWidth: 1,
-    borderColor: LINE,
+    paddingVertical: 16,
+    paddingHorizontal: 20,
+    borderTopWidth: 1.5,
+    borderColor: colors.blanc,
   },
   avatar: {
     width: 36,
@@ -169,6 +169,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.blanc,
   },
-  avatarText: { fontFamily: fonts.display, fontSize: 18, color: colors.encre },
+  avatarText: { fontFamily: fonts.display, fontSize: 16, color: colors.encre },
   userName: { fontFamily: fonts.monoBold, fontSize: 13, color: colors.blanc },
 })

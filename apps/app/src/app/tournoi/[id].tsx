@@ -23,7 +23,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
+import { DeskBody, deskScreen, tournamentMenu, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 
 const GENDER_LABEL = { MEN: 'M', WOMEN: 'D', MIXED: 'X' } as const
@@ -139,13 +139,49 @@ export default function TournamentScreen() {
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
-        <Header style={desktop && deskScreen.header}>
-          <Kicker style={desktop && deskScreen.kicker}>
-            {t.startsOn === t.endsOn ? t.startsOn : `${t.startsOn} → ${t.endsOn}`} · CODE {t.code} ·
-            RÈGLES {t.rulesVersion}
-          </Kicker>
-          <Title style={desktop && deskScreen.title}>{t.name.toUpperCase()}</Title>
-        </Header>
+        {desktop ? null : (
+          <View style={styles.mHead}>
+            <Pressable accessibilityRole="link" onPress={() => router.replace('/')}>
+              <Text style={styles.mBack}>← Tous les tournois</Text>
+            </Pressable>
+            <Text style={styles.mTitle}>{t.name}</Text>
+            <Text style={styles.mBack}>
+              {STATUS_LABEL[t.status].toUpperCase()} · CODE {t.code}
+            </Text>
+          </View>
+        )}
+        {desktop ? null : (
+          <View>
+            <Text style={styles.mMenuTitle}>Menu du tournoi</Text>
+            {tournamentMenu(t.id, t.events[0]?.id, t.clubId, 'tournoi').map((g) => (
+              <View key={g.label}>
+                <Text style={styles.mGroup}>{g.label}</Text>
+                {g.items
+                  .filter((i) => !i.selected)
+                  .map((i) => (
+                    <Pressable
+                      key={i.label}
+                      accessibilityRole="link"
+                      onPress={() => router.push(i.href)}
+                      style={styles.mItem}
+                    >
+                      <Text style={styles.mItemLabel}>{i.label}</Text>
+                      <Text style={styles.mItemLabel}>→</Text>
+                    </Pressable>
+                  ))}
+              </View>
+            ))}
+          </View>
+        )}
+        {desktop ? (
+          <Header style={desktop && deskScreen.header}>
+            <Kicker style={desktop && deskScreen.kicker}>
+              {t.startsOn === t.endsOn ? t.startsOn : `${t.startsOn} → ${t.endsOn}`} · CODE {t.code}{' '}
+              · RÈGLES {t.rulesVersion}
+            </Kicker>
+            <Title style={desktop && deskScreen.title}>{t.name.toUpperCase()}</Title>
+          </Header>
+        ) : null}
         <DeskBody desktop={desktop}>
           <Status
             status={t.status === 'IN_PROGRESS' ? 'direct' : 'appele'}
@@ -201,16 +237,20 @@ export default function TournamentScreen() {
           {!canEditEvents(t.status) ? (
             <Meta>Tableaux publiés : les épreuves ne se modifient plus.</Meta>
           ) : null}
-          <Button
-            label="Planning des matchs"
-            variant="contour"
-            onPress={() => router.push({ pathname: '/planning/[id]', params: { id: t.id } })}
-          />
-          <Button
-            label="Convocations"
-            variant="contour"
-            onPress={() => router.push({ pathname: '/convocations/[id]', params: { id: t.id } })}
-          />
+          {desktop ? (
+            <Button
+              label="Planning des matchs"
+              variant="contour"
+              onPress={() => router.push({ pathname: '/planning/[id]', params: { id: t.id } })}
+            />
+          ) : null}
+          {desktop ? (
+            <Button
+              label="Convocations"
+              variant="contour"
+              onPress={() => router.push({ pathname: '/convocations/[id]', params: { id: t.id } })}
+            />
+          ) : null}
           <Button
             label="Page publique"
             variant="contour"
@@ -241,21 +281,27 @@ export default function TournamentScreen() {
             variant="contour"
             onPress={() => router.push({ pathname: '/bilan/[id]', params: { id: t.id } })}
           />
-          <Button
-            label="Rapport du JA et note de frais"
-            variant="contour"
-            onPress={() => router.push({ pathname: '/rapport/[id]', params: { id: t.id } })}
-          />
-          <Button
-            label="Tableau de bord jour J"
-            variant="contour"
-            onPress={() => router.push({ pathname: '/jour-j/[id]', params: { id: t.id } })}
-          />
-          <Button
-            label="Caisse et récapitulatif"
-            variant="contour"
-            onPress={() => router.push({ pathname: '/caisse/[id]', params: { id: t.id } })}
-          />
+          {desktop ? (
+            <Button
+              label="Rapport du JA et note de frais"
+              variant="contour"
+              onPress={() => router.push({ pathname: '/rapport/[id]', params: { id: t.id } })}
+            />
+          ) : null}
+          {desktop ? (
+            <Button
+              label="Tableau de bord jour J"
+              variant="contour"
+              onPress={() => router.push({ pathname: '/jour-j/[id]', params: { id: t.id } })}
+            />
+          ) : null}
+          {desktop ? (
+            <Button
+              label="Caisse et récapitulatif"
+              variant="contour"
+              onPress={() => router.push({ pathname: '/caisse/[id]', params: { id: t.id } })}
+            />
+          ) : null}
           <Button
             label="Terrains et lancement"
             variant="contour"
@@ -307,6 +353,43 @@ export default function TournamentScreen() {
 }
 
 const styles = StyleSheet.create({
+  mHead: {
+    backgroundColor: colors.piste,
+    marginHorizontal: -20,
+    marginTop: -20,
+    padding: 16,
+    gap: 4,
+  },
+  mBack: { fontFamily: fonts.monoBold, fontSize: 13, color: colors.blanc },
+  mTitle: {
+    fontFamily: fonts.display,
+    fontSize: 36,
+    lineHeight: 38,
+    color: colors.blanc,
+    textTransform: 'uppercase',
+  },
+  mMenuTitle: {
+    fontFamily: fonts.display,
+    fontSize: 28,
+    color: colors.encre,
+    textTransform: 'uppercase',
+  },
+  mGroup: {
+    fontFamily: fonts.monoBold,
+    fontSize: 11,
+    letterSpacing: 0.9,
+    color: colors.grisTexte,
+    textTransform: 'uppercase',
+    marginTop: 12,
+    marginBottom: 4,
+  },
+  mItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    minHeight: 40,
+  },
+  mItemLabel: { fontFamily: fonts.monoMedium, fontSize: 15, color: colors.encre },
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, maxWidth: 720, width: '100%' },
   section: {

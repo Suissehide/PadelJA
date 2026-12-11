@@ -19,7 +19,7 @@
     <span style="font:400 112px/0.85 'Anton',sans-serif">DESIGN<br>SYSTEM</span>
     <div style="display:flex;flex-direction:column;align-items:flex-end;gap:12px">
       <span style="font:600 14px/1 'IBM Plex Mono',monospace">PADEL JA · V1</span>
-      <div style="display:flex;gap:20px;flex-wrap:wrap"><a href="Web.dc.html" style="font:600 14px/1 'IBM Plex Mono',monospace">Web</a><a href="TV - Ecran du club.dc.html" style="font:600 14px/1 'IBM Plex Mono',monospace">TV</a><a href="App.dc.html" style="font:600 14px/1 'IBM Plex Mono',monospace">App</a><a href="Site vitrine.dc.html" style="font:600 14px/1 'IBM Plex Mono',monospace">Site</a><a href="Site pages.dc.html" style="font:600 14px/1 'IBM Plex Mono',monospace">Site · pages</a></div>
+      <div style="display:flex;gap:20px;flex-wrap:wrap"><a href="Web.dc.html" style="font:600 14px/1 'IBM Plex Mono',monospace">Web</a><a href="Web - Joueur.dc.html" style="font:600 14px/1 'IBM Plex Mono',monospace">Web · Joueur</a><a href="TV - Ecran du club.dc.html" style="font:600 14px/1 'IBM Plex Mono',monospace">TV</a><a href="App.dc.html" style="font:600 14px/1 'IBM Plex Mono',monospace">App</a><a href="Site vitrine.dc.html" style="font:600 14px/1 'IBM Plex Mono',monospace">Site</a><a href="Site pages.dc.html" style="font:600 14px/1 'IBM Plex Mono',monospace">Site · pages</a></div>
     </div>
   </div>
 
@@ -98,6 +98,17 @@
   </div>
 
   <!-- ————— SECTION : COMPOSANTS ————— -->
+  <div style="font:400 64px/1 'Anton',sans-serif;border-bottom:4px solid #111;padding-bottom:12px">NAVIGATION · DEUX MENUS</div>
+
+  <div style="display:grid;grid-template-columns:220px 1fr;gap:32px">
+    <div style="display:flex;flex-direction:column;gap:8px"><span style="font:400 32px/1 'Anton',sans-serif">MENU PRINCIPAL</span><span style="font:500 12px/1 'IBM Plex Mono',monospace;color:#555">PJ-Menu-Club</span><span style="font:500 13px/1.5 'IBM Plex Mono',monospace;margin-top:8px">Niveau club : logo Padel JA et club en haut, puis accueil, tournois, club, page publique, identité, abonnement.</span></div>
+    <div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap">
+      <div style="width:240px;height:900px;border:1.5px solid #111"><dc-import name="PJ-Menu-Club" active="Accueil" hint-size="240px,900px"></dc-import></div>
+      <div style="display:flex;flex-direction:column;gap:8px;max-width:300px"><span style="font:400 32px/1 'Anton',sans-serif">MENU DU TOURNOI</span><span style="font:500 12px/1 'IBM Plex Mono',monospace;color:#555">PJ-Rail</span><span style="font:500 13px/1.5 'IBM Plex Mono',monospace;margin-top:8px">Dans un tournoi : bouton de retour à la liste et bloc blanc au nom du tournoi en haut, puis les rubriques rangées par moment (avant, jour J, après, réglages). Sans numéros.</span></div>
+      <div style="width:240px;height:900px;border:1.5px solid #111"><dc-import name="PJ-Rail" active="Planning" hint-size="240px,900px"></dc-import></div>
+    </div>
+  </div>
+
   <div style="font:400 64px/1 'Anton',sans-serif;border-bottom:4px solid #111;padding-bottom:12px">COMPOSANTS · COMMUNS</div>
 
   <div style="display:grid;grid-template-columns:220px 1fr;gap:32px">
