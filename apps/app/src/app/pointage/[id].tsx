@@ -101,7 +101,14 @@ export default function CheckInScreen() {
             {round.filter(present).length} PRÉSENTES · {round.filter((t) => !present(t)).length}{' '}
             ATTENDUES · {waiting.filter(late).length} EN RETARD
           </Text>
-          <Text style={[styles.title, desktop && deskScreen.title]}>Pointage</Text>
+          <View style={styles.titleRow}>
+            <Text style={[styles.title, desktop && deskScreen.title]}>Pointage</Text>
+            {round.length ? (
+              <Text style={styles.count}>
+                {round.filter(present).length}/{round.length}
+              </Text>
+            ) : null}
+          </View>
         </View>
         <DeskBody desktop={desktop}>
           <View style={styles.inline}>
@@ -128,47 +135,36 @@ export default function CheckInScreen() {
             const isLate = late(t)
             return (
               <View key={t.teamId} style={[styles.row, isLate && styles.rowLate]}>
-                <Pressable
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: ok }}
-                  accessibilityLabel={`Présente : ${t.team}`}
-                  testID={`pointage-${t.teamId}`}
-                  onPress={() => toggle(t, !ok)}
-                  style={[styles.check, ok && styles.checkOn]}
-                >
-                  <Text style={[styles.checkText, ok && styles.checkTextOn]}>{ok ? '✓' : ''}</Text>
-                </Pressable>
-                <View style={styles.grow}>
-                  <Text style={styles.label}>{t.team}</Text>
-                  <Text style={styles.meta}>
-                    {t.match ? `${hhmm(t.match.scheduledAt)} · ${t.match.court ?? '—'} · ` : ''}
-                    {t.eventLabel} · {t.match?.label}
-                  </Text>
-                  {isLate ? (
-                    <Text style={styles.error}>Absente à l’heure de convocation</Text>
-                  ) : null}
-                  {t.dueCents > 0 ? (
-                    <View style={styles.cash}>
-                      <Text style={styles.error}>
-                        Reste{' '}
-                        {(t.dueCents / 100).toLocaleString('fr-FR', {
-                          style: 'currency',
-                          currency: 'EUR',
-                        })}
-                      </Text>
-                      {ON_SITE_METHODS.map((m) => (
-                        <Button
-                          key={m}
-                          label={PAYMENT_METHOD_LABELS[m] ?? m}
-                          variant="contour"
-                          onPress={() => cash(t, m)}
-                        />
-                      ))}
-                    </View>
-                  ) : null}
+                <View style={styles.top}>
+                  <View style={styles.grow}>
+                    <Text style={styles.meta}>
+                      {t.match ? `${t.match.court ?? '—'} · ${hhmm(t.match.scheduledAt)} · ` : ''}
+                      {t.eventLabel}
+                    </Text>
+                    <Text style={styles.label}>{t.team}</Text>
+                  </View>
+                  <Pressable
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: ok }}
+                    accessibilityLabel={`Présente : ${t.team}`}
+                    testID={`pointage-${t.teamId}`}
+                    onPress={() => toggle(t, !ok)}
+                    style={styles.checks}
+                  >
+                    {t.team.split('/').map((name) => (
+                      <View key={name} style={[styles.check, ok && styles.checkOn]}>
+                        <Text style={[styles.checkText, ok && styles.checkTextOn]}>
+                          {name.trim().charAt(0).toUpperCase()}
+                        </Text>
+                      </View>
+                    ))}
+                  </Pressable>
                 </View>
                 {isLate && t.match ? (
-                  <View style={styles.actions}>
+                  <View style={styles.cash}>
+                    <Text style={[styles.error, styles.grow]}>
+                      Absente à l’heure de convocation
+                    </Text>
                     <Button
                       label="Relancer"
                       variant="contour"
@@ -180,6 +176,25 @@ export default function CheckInScreen() {
                       }
                     />
                     <Button label="Forfait" variant="discret" onPress={() => forfeit(t)} />
+                  </View>
+                ) : null}
+                {t.dueCents > 0 ? (
+                  <View style={styles.cash}>
+                    <Text style={styles.error}>
+                      Reste{' '}
+                      {(t.dueCents / 100).toLocaleString('fr-FR', {
+                        style: 'currency',
+                        currency: 'EUR',
+                      })}
+                    </Text>
+                    {ON_SITE_METHODS.map((m) => (
+                      <Button
+                        key={m}
+                        label={PAYMENT_METHOD_LABELS[m] ?? m}
+                        variant="contour"
+                        onPress={() => cash(t, m)}
+                      />
+                    ))}
                   </View>
                 ) : null}
               </View>
@@ -201,17 +216,25 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
-  title: { fontFamily: fonts.display, fontSize: 48, color: colors.encre },
+  title: {
+    fontFamily: fonts.display,
+    fontSize: 56,
+    lineHeight: 60,
+    color: colors.encre,
+    textTransform: 'uppercase',
+  },
+  titleRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
+  count: { fontFamily: fonts.display, fontSize: 44, lineHeight: 52, color: colors.piste },
+  checks: { flexDirection: 'row', gap: 6 },
   inline: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
   grow: { flex: 1, gap: 2 },
   small: { width: 120 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
+    gap: 8,
     borderBottomWidth: rules.ligne,
-    borderColor: colors.grisFond,
-    paddingVertical: 8,
+    borderColor: colors.encre,
+    paddingVertical: 12,
   },
   rowLate: { borderLeftWidth: 4, borderLeftColor: colors.alerte, paddingLeft: 8 },
   check: {
@@ -222,14 +245,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  checkOn: { backgroundColor: colors.encre },
-  checkText: { fontFamily: fonts.monoBold, fontSize: 22, color: colors.encre },
+  checkOn: { backgroundColor: colors.piste, borderColor: colors.piste },
+  checkText: { fontFamily: fonts.display, fontSize: 22, color: colors.encre },
   checkTextOn: { color: colors.papier },
   actions: { gap: 6 },
   cash: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 4 },
   label: {
-    fontFamily: fonts.monoMedium,
-    fontSize: 15,
+    fontFamily: fonts.display,
+    fontSize: 22,
+    lineHeight: 26,
     color: colors.encre,
     textTransform: 'uppercase',
   },

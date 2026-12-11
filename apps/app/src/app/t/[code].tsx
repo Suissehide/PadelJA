@@ -1,4 +1,4 @@
-import { colors, fonts, rules } from '@padelja/design-system'
+import { colors, fonts } from '@padelja/design-system'
 import type { MessageKey, PublicLive } from '@padelja/shared'
 import { type Href, Link, useLocalSearchParams } from 'expo-router'
 import Head from 'expo-router/head'
@@ -16,11 +16,12 @@ import { useT } from '@/lib/i18n'
 import { useLive } from '@/lib/live'
 import { SITE_URL } from '@/lib/site'
 
-const TABS = ['schedule', 'draws', 'pools', 'photos'] as const
+const TABS = ['live', 'schedule', 'pools', 'draws', 'photos'] as const
 const STATUS: Record<string, MessageKey> = {
   IN_PROGRESS: 'public.status.inProgress',
   FINISHED: 'public.status.finished',
 }
+const shortCourt = (c: string) => c.replace(/^piste\s*/i, 'P')
 const score = (s: { a: number; b: number }[] | null) =>
   s ? s.map((x) => `${x.a}-${x.b}`).join(' ') : ''
 
@@ -28,7 +29,7 @@ const score = (s: { a: number; b: number }[] | null) =>
 export default function PublicTournamentScreen() {
   const { code } = useLocalSearchParams<{ code: string }>()
   const [view, setView] = useState<PublicLive | null>(null)
-  const [tab, setTab] = useState<(typeof TABS)[number]>('schedule')
+  const [tab, setTab] = useState<(typeof TABS)[number]>('live')
   const [error, setError] = useState<string | null>(null)
   const tr = useT()
   const hour = (iso: string | null) =>
@@ -76,7 +77,7 @@ export default function PublicTournamentScreen() {
       ) : null}
       <ScrollView contentContainerStyle={styles.content}>
         <ClubBrandBar brand={view?.brand} />
-        <View style={styles.header}>
+        <View style={[styles.header, { backgroundColor: view?.brand?.color ?? colors.piste }]}>
           <Text style={styles.kicker}>
             {t
               ? tr('public.kicker', {
@@ -88,6 +89,16 @@ export default function PublicTournamentScreen() {
               : 'PADEL JA'}
           </Text>
           <Text style={styles.title}>{t?.name ?? (error ? tr('public.notFound') : '…')}</Text>
+          {view ? (
+            <Text style={styles.info}>
+              {view.events.map((e) => e.label).join(' · ')} ·{' '}
+              {tr('public.played', {
+                done: view.matches.filter((m) => m.status === 'FINISHED' || m.status === 'WALKOVER')
+                  .length,
+                total: view.matches.length,
+              })}
+            </Text>
+          ) : null}
           {t?.status === 'REGISTRATION_OPEN' ? (
             <Link
               href={{ pathname: '/inscription/[code]', params: { code: t.code } }}
@@ -126,27 +137,76 @@ export default function PublicTournamentScreen() {
         </View>
 
         {view && tab !== 'photos' ? (
-          <ShareButton
-            code={view.tournament.code}
-            kind={tab === 'schedule' ? 'schedule' : tab === 'draws' ? 'draw' : 'pools'}
-            eventId={
-              tab === 'schedule'
-                ? undefined
-                : view.events.find((e) => (tab === 'draws' ? e.draw : e.pools))?.id
-            }
-          />
+          <View style={styles.share}>
+            <ShareButton
+              code={view.tournament.code}
+              kind={
+                tab === 'schedule' || tab === 'live'
+                  ? 'schedule'
+                  : tab === 'draws'
+                    ? 'draw'
+                    : 'pools'
+              }
+              eventId={
+                tab === 'schedule' || tab === 'live'
+                  ? undefined
+                  : view.events.find((e) => (tab === 'draws' ? e.draw : e.pools))?.id
+              }
+            />
+          </View>
         ) : null}
+        {tab === 'live'
+          ? view?.courts.map((c) => {
+              const onCourt = view.matches.filter((m) => m.court === c)
+              const live = onCourt.find((m) => m.status === 'IN_PROGRESS')
+              const next = onCourt.find((m) => ['PENDING', 'READY', 'CALLED'].includes(m.status))
+              const m = live ?? next
+              return (
+                <View key={c} style={styles.court}>
+                  <Text style={[styles.courtName, shortCourt(c).length > 3 && styles.courtLong]}>
+                    {shortCourt(c)}
+                  </Text>
+                  <View style={styles.grow}>
+                    <Text style={[styles.meta, live && styles.liveText]}>
+                      {live
+                        ? `● ${tr('public.status.inProgress')}`
+                        : m
+                          ? `${tr('public.next')} · ${hour(m.scheduledAt)}`
+                          : tr('public.courtFree')}
+                      {m ? ` · ${m.eventLabel} · ${m.label}` : ''}
+                    </Text>
+                    {m ? (
+                      <>
+                        <Text style={styles.team}>{m.teamA ?? tr('public.teamTbd')}</Text>
+                        <Text style={styles.team}>{m.teamB ?? tr('public.teamTbd')}</Text>
+                      </>
+                    ) : null}
+                  </View>
+                </View>
+              )
+            })
+          : null}
         {tab === 'schedule'
           ? view?.matches.map((m) => (
               <View key={m.id} style={styles.row}>
-                <Text style={styles.time}>{hour(m.scheduledAt)}</Text>
+                <View style={styles.timeCol}>
+                  <Text style={styles.time}>
+                    {m.scheduledAt
+                      ? tr.date(m.scheduledAt, { hour: '2-digit', minute: '2-digit' })
+                      : '—'}
+                  </Text>
+                  {m.court ? (
+                    <Text style={styles.timeCourt} numberOfLines={1}>
+                      {shortCourt(m.court)}
+                    </Text>
+                  ) : null}
+                </View>
                 <View style={styles.grow}>
-                  <Text style={styles.label}>
-                    {m.teamA ?? tr('public.teamTbd')} — {m.teamB ?? tr('public.teamTbd')}
-                  </Text>
                   <Text style={styles.meta}>
-                    {m.court ?? tr('public.courtTbd')} · {m.eventLabel} · {m.label}
+                    {m.eventLabel} · {m.label}
                   </Text>
+                  <Text style={styles.team}>{m.teamA ?? tr('public.teamTbd')}</Text>
+                  <Text style={styles.team}>× {m.teamB ?? tr('public.teamTbd')}</Text>
                 </View>
                 {m.status === 'WALKOVER' ? (
                   <Text style={styles.badge}>W.O.</Text>
@@ -174,7 +234,7 @@ export default function PublicTournamentScreen() {
                   </Link>
                 ) : null}
                 {e.draw?.matches.map((m) => (
-                  <View key={m.id} style={styles.row}>
+                  <View key={m.id} style={[styles.row, styles.rowIn]}>
                     <View style={styles.grow}>
                       <Text style={styles.meta}>{m.label}</Text>
                       {[
@@ -210,7 +270,7 @@ export default function PublicTournamentScreen() {
                       {tr('public.pool', { event: e.label, name: p.name })}
                     </Text>
                     {p.standings.map((s) => (
-                      <View key={s.teamId} style={styles.row}>
+                      <View key={s.teamId} style={[styles.row, styles.rowIn]}>
                         <Text style={styles.time}>{s.rank}</Text>
                         <Text style={[styles.label, styles.grow]}>{name.get(s.teamId)}</Text>
                         <Text style={styles.score}>
@@ -249,28 +309,64 @@ export default function PublicTournamentScreen() {
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.papier },
-  content: { padding: 20, gap: 12, maxWidth: 820, width: '100%', alignSelf: 'center' },
-  header: {
-    borderBottomWidth: rules.section,
-    borderColor: colors.encre,
-    paddingBottom: 12,
-    gap: 6,
+  content: { paddingBottom: 20, gap: 12, maxWidth: 820, width: '100%', alignSelf: 'center' },
+  header: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 16, gap: 6 },
+  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.blanc },
+  info: {
+    fontFamily: fonts.monoBold,
+    fontSize: 12,
+    color: colors.blanc,
+    textTransform: 'uppercase',
   },
-  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
   register: {
     fontFamily: fonts.monoBold,
-    fontSize: 16,
-    color: colors.encre,
+    fontSize: 15,
+    color: colors.blanc,
     textDecorationLine: 'underline',
   },
-  title: { fontFamily: fonts.display, fontSize: 44, color: colors.encre },
-  tabs: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
-  tab: {
-    borderWidth: rules.ligne,
-    borderColor: colors.encre,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+  title: {
+    fontFamily: fonts.display,
+    fontSize: 60,
+    lineHeight: 62,
+    color: colors.blanc,
+    textTransform: 'uppercase',
   },
+  tabs: { flexDirection: 'row', marginTop: -12, borderBottomWidth: 1.5, borderColor: colors.encre },
+  tab: {
+    flexGrow: 1,
+    alignItems: 'center',
+    borderRightWidth: 1.5,
+    borderColor: colors.encre,
+    paddingHorizontal: 8,
+    paddingVertical: 14,
+  },
+  court: {
+    flexDirection: 'row',
+    gap: 16,
+    alignItems: 'center',
+    marginHorizontal: 20,
+    borderBottomWidth: 1.5,
+    borderColor: colors.encre,
+    paddingBottom: 12,
+  },
+  courtName: {
+    fontFamily: fonts.display,
+    fontSize: 64,
+    lineHeight: 68,
+    color: colors.piste,
+    minWidth: 70,
+  },
+  courtLong: { fontSize: 26, lineHeight: 30, width: 96, minWidth: 0 },
+  team: {
+    fontFamily: fonts.display,
+    fontSize: 22,
+    lineHeight: 26,
+    color: colors.encre,
+    textTransform: 'uppercase',
+  },
+  liveText: { color: colors.piste, fontFamily: fonts.monoBold },
+  timeCol: { width: 78 },
+  timeCourt: { fontFamily: fonts.display, fontSize: 22, color: colors.piste },
   tabOn: { backgroundColor: colors.encre },
   tabText: {
     fontFamily: fonts.monoBold,
@@ -279,18 +375,27 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   tabTextOn: { color: colors.papier },
-  block: { gap: 4 },
+  block: { gap: 4, marginHorizontal: 20 },
+  rowIn: { marginHorizontal: 0 },
+  share: { marginHorizontal: 20 },
   section: { fontFamily: fonts.display, fontSize: 24, color: colors.encre, marginTop: 8 },
   grow: { flex: 1, gap: 2 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    borderBottomWidth: rules.ligne,
-    borderColor: colors.grisFond,
-    paddingVertical: 8,
+    marginHorizontal: 20,
+    borderBottomWidth: 1.5,
+    borderColor: colors.encre,
+    paddingVertical: 10,
   },
-  time: { fontFamily: fonts.monoBold, fontSize: 13, color: colors.encre, minWidth: 90 },
+  time: {
+    fontFamily: fonts.display,
+    fontSize: 30,
+    lineHeight: 34,
+    color: colors.encre,
+    minWidth: 48,
+  },
   label: {
     fontFamily: fonts.monoMedium,
     fontSize: 14,
@@ -308,5 +413,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 3,
   },
-  error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
+  error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte, marginHorizontal: 20 },
 })

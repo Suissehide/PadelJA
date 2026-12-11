@@ -26,6 +26,7 @@ export default function CourtsScreen() {
   const [proposals, setProposals] = useState<PendingScores>([])
   const [now, setNow] = useState(Date.now())
   const [maxWait, setMaxWait] = useState('60')
+  const [allCourts, setAllCourts] = useState(false)
   const [confirm, setConfirm] = useState<{
     matchId: string
     courtId: string
@@ -148,6 +149,139 @@ export default function CourtsScreen() {
     return m ? `${m.eventLabel} · ${m.label} · ${m.teamA ?? '?'} × ${m.teamB ?? '?'}` : ''
   }
 
+  // Mobile : l'appel du prochain match en grand, la suite en dessous ; « autre piste » ouvre la vue complète
+  const [heroCourt, heroMatch] = selected
+    ? [free[0]?.id, selected]
+    : ([...proposal.entries()][0] ?? [undefined, undefined])
+  if (!desktop && !allCourts) {
+    const m = heroMatch ? byId.get(heroMatch) : undefined
+    const q = queue.find((x) => x.id === heroMatch)
+    const court = view.courts.find((c) => c.id === heroCourt)
+    const short = court ? court.name.replace(/^piste\s*/i, 'P').toUpperCase() : ''
+    const late = m?.scheduledAt ? Math.round(nowMin - (minutes(m.scheduledAt) ?? nowMin)) : 0
+    const next = queue.filter((x) => x.id !== heroMatch).slice(0, 8)
+    const hhmm = (iso: string | null) =>
+      iso ? new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '—'
+    return (
+      <SafeAreaView style={styles.page}>
+        <ScrollView>
+          <View style={styles.mHead}>
+            <Text style={styles.mTitle}>Appel</Text>
+            <Text style={styles.mCount}>
+              {free.length} piste{free.length > 1 ? 's' : ''} libre{free.length > 1 ? 's' : ''}
+              {'\n'}
+              {queue.length} en attente
+            </Text>
+          </View>
+          {error ? <Text style={[styles.error, styles.mPad]}>{error}</Text> : null}
+          {confirm ? (
+            <View style={[styles.confirm, styles.mPad]}>
+              <Text style={styles.error}>
+                Repos FFT insuffisant : {confirm.reasons.join(' · ')}
+              </Text>
+              <Button
+                label="Lancer malgré le repos"
+                variant="contour"
+                onPress={() =>
+                  start(
+                    confirm.matchId,
+                    confirm.courtId,
+                    queue.find((x) => x.id === confirm.matchId),
+                    true,
+                  )
+                }
+              />
+              <Button label="Annuler" variant="discret" onPress={() => setConfirm(null)} />
+            </View>
+          ) : null}
+          {m && court ? (
+            <>
+              <View style={styles.mHero}>
+                <View style={styles.mHeroTop}>
+                  <Text style={styles.mKicker}>
+                    {m.eventLabel} · {m.label}
+                    {m.scheduledAt ? ` · prévu ${hhmm(m.scheduledAt)}` : ''}
+                  </Text>
+                  {late > 0 ? (
+                    <Text style={styles.mLate}>+{late > 180 ? '3 h' : `${late} min`}</Text>
+                  ) : null}
+                </View>
+                <Text style={styles.mTeams}>{m.teamA}</Text>
+                <Text style={styles.mTeams}>× {m.teamB}</Text>
+                <View style={styles.mCourtRow}>
+                  <Text style={styles.mKicker}>Sur la piste</Text>
+                  <Text style={styles.mCourt}>{short}</Text>
+                </View>
+                <Text style={styles.meta}>
+                  {[m.teamAId, m.teamBId].filter((t) => t && present.has(t)).length * 2} joueurs
+                  pointés présents
+                  {q?.reasons.length ? ` · ${q.reasons.join(' · ')}` : ''}.
+                </Text>
+              </View>
+              <View style={styles.mActions}>
+                <Button
+                  label={`Appeler sur ${short}`}
+                  arrow
+                  onPress={() => start(m.id, court.id, q)}
+                />
+                <Button
+                  label="Choisir une autre piste"
+                  variant="contour"
+                  onPress={() => setAllCourts(true)}
+                />
+              </View>
+            </>
+          ) : (
+            <View style={styles.mHero}>
+              <Text style={styles.mTeams}>
+                {free.length ? 'Aucun match prêt' : 'Toutes les pistes jouent'}
+              </Text>
+              <Button
+                label="Voir les pistes"
+                variant="contour"
+                onPress={() => setAllCourts(true)}
+              />
+            </View>
+          )}
+          {next.length ? <Text style={styles.mSection}>ENSUITE</Text> : null}
+          {next.map((x) => {
+            const nm = byId.get(x.id)
+            if (!nm) return null
+            const wait = x.waitingMin !== null && x.waitingMin > Number(maxWait || Infinity)
+            return (
+              <Pressable key={x.id} onPress={() => setSelected(x.id)} style={styles.mRow}>
+                <View style={styles.mTime}>
+                  <Text style={styles.mHour}>{hhmm(nm.scheduledAt)}</Text>
+                  {nm.courtId ? (
+                    <Text style={styles.mRowCourt}>
+                      {view.courts
+                        .find((c) => c.id === nm.courtId)
+                        ?.name.replace(/^piste\s*/i, 'P')}
+                    </Text>
+                  ) : null}
+                </View>
+                <View style={styles.grow}>
+                  <Text style={styles.meta}>
+                    {nm.eventLabel} · {nm.label}
+                  </Text>
+                  <Text style={styles.mRowTeams}>{nm.teamA ?? '?'}</Text>
+                  <Text style={styles.mRowTeams}>× {nm.teamB ?? '?'}</Text>
+                  <Text style={[styles.mTag, (wait || !x.ready) && styles.mTagAlert]}>
+                    {wait
+                      ? `Attente ${(x.waitingMin ?? 0) > 180 ? '+3 h' : `${x.waitingMin} min`}`
+                      : x.ready
+                        ? 'Prêt'
+                        : (x.reasons[0] ?? 'En attente')}
+                  </Text>
+                </View>
+              </Pressable>
+            )
+          })}
+        </ScrollView>
+      </SafeAreaView>
+    )
+  }
+
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
@@ -159,6 +293,13 @@ export default function CourtsScreen() {
           <Text style={[styles.title, desktop && deskScreen.title]}>Terrains</Text>
         </View>
         <DeskBody desktop={desktop}>
+          {desktop ? null : (
+            <Button
+              label="Retour à l’appel"
+              variant="discret"
+              onPress={() => setAllCourts(false)}
+            />
+          )}
           <View style={styles.small}>
             <Field
               label="Alerte attente (min)"
@@ -217,7 +358,12 @@ export default function CourtsScreen() {
                         {title(m.id)}
                       </Text>
                       <Text style={[styles.big, styles.onDark]}>
-                        {Math.round(nowMin - (minutes(m.startedAt) ?? nowMin))} min
+                        {(() => {
+                          const d = Math.round(nowMin - (minutes(m.startedAt) ?? nowMin))
+                          return d > 180
+                            ? `Lancé à ${new Date(m.startedAt ?? '').toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`
+                            : `${d} min`
+                        })()}
                         {late ? ' · en retard' : ''}
                       </Text>
                     </>
@@ -288,6 +434,106 @@ export default function CourtsScreen() {
 }
 
 const styles = StyleSheet.create({
+  mHead: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 12,
+    borderBottomWidth: 4,
+    borderColor: colors.encre,
+  },
+  mTitle: {
+    fontFamily: fonts.display,
+    fontSize: 72,
+    lineHeight: 76,
+    color: colors.encre,
+    textTransform: 'uppercase',
+  },
+  mCount: {
+    fontFamily: fonts.monoBold,
+    fontSize: 12,
+    lineHeight: 18,
+    color: colors.encre,
+    textAlign: 'right',
+    paddingBottom: 8,
+    textTransform: 'uppercase',
+  },
+  mPad: { marginHorizontal: 20, marginTop: 12 },
+  mHero: { padding: 20, gap: 6, borderBottomWidth: 1.5, borderColor: colors.encre },
+  mHeroTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    marginBottom: 8,
+  },
+  mKicker: {
+    fontFamily: fonts.monoBold,
+    fontSize: 12,
+    color: colors.grisTexte,
+    textTransform: 'uppercase',
+    flexShrink: 1,
+  },
+  mLate: {
+    fontFamily: fonts.monoBold,
+    fontSize: 13,
+    color: colors.blanc,
+    backgroundColor: colors.alerte,
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+  },
+  mTeams: {
+    fontFamily: fonts.display,
+    fontSize: 38,
+    lineHeight: 42,
+    color: colors.encre,
+    textTransform: 'uppercase',
+  },
+  mCourtRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
+  mCourt: { fontFamily: fonts.display, fontSize: 88, lineHeight: 92, color: colors.piste },
+  mActions: { padding: 20, gap: 10 },
+  mSection: {
+    fontFamily: fonts.monoBold,
+    fontSize: 12,
+    color: colors.grisTexte,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderBottomWidth: 1.5,
+    borderColor: colors.encre,
+  },
+  mRow: {
+    flexDirection: 'row',
+    gap: 16,
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    borderBottomWidth: 1.5,
+    borderColor: colors.encre,
+  },
+  mTime: { width: 72 },
+  mHour: { fontFamily: fonts.display, fontSize: 34, lineHeight: 38, color: colors.encre },
+  mRowCourt: { fontFamily: fonts.display, fontSize: 22, color: colors.piste },
+  mRowTeams: {
+    fontFamily: fonts.display,
+    fontSize: 20,
+    lineHeight: 24,
+    color: colors.encre,
+    textTransform: 'uppercase',
+  },
+  mTag: {
+    alignSelf: 'flex-start',
+    marginTop: 6,
+    fontFamily: fonts.monoBold,
+    fontSize: 11,
+    color: colors.encre,
+    borderWidth: 1.5,
+    borderColor: colors.encre,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    textTransform: 'uppercase',
+  },
+  mTagAlert: { color: colors.blanc, backgroundColor: colors.alerte, borderColor: colors.alerte },
   proposal: {
     flexDirection: 'row',
     alignItems: 'center',
