@@ -1,16 +1,16 @@
 import { colors, fonts } from '@padelja/design-system'
-import { type PublicLive, TV_VIEW_LABELS, type TV_VIEWS } from '@padelja/shared'
+import type { PublicLive, TV_VIEWS } from '@padelja/shared'
 import { useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
-import { Image, Platform, StyleSheet, Text, View } from 'react-native'
+import { Image, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { CourtMap } from '@/components/CourtMap'
 import { api } from '@/lib/api'
 import { API_URL } from '@/lib/auth'
 import { useLive } from '@/lib/live'
 
 type TvView = (typeof TV_VIEWS)[number]
-/** Offre de base : un seul canal, rotation pistes → à suivre → classements toutes les 15 s. */
-const BASE = { views: ['COURTS', 'NEXT', 'RESULTS'] as TvView[], rotateSec: 15 }
+/** Offre de base : un seul canal, rotation pistes et à suivre (côte à côte) → classements toutes les 15 s. */
+const BASE = { views: ['COURTS', 'RESULTS'] as TvView[], rotateSec: 15 }
 const hour = (iso: string | null) =>
   iso
     ? new Date(iso).toLocaleTimeString('fr-FR', {
@@ -28,16 +28,19 @@ const score = (s: { a: number; b: number }[] | null) =>
  * Club Pro (PJA-71) : /tv/CODE?canal=<id> affiche les vues de ce canal, aux couleurs du club, avec les sponsors.
  */
 export default function TvScreen() {
-  const { code, canal } = useLocalSearchParams<{ code: string; canal?: string }>()
+  const { code, canal, vue } = useLocalSearchParams<{
+    code: string
+    canal?: string
+    vue?: string
+  }>()
   const [view, setView] = useState<PublicLive | null>(null)
   const [i, setI] = useState(0)
   const [s, setS] = useState(0)
+  const { height } = useWindowDimensions()
   const tv = view?.tv ?? null
   const channel = tv?.config.channels.find((c) => c.id === canal) ?? tv?.config.channels[0]
   // Offre de base : le plan s'ajoute à la rotation dès que des pistes y sont placées (PJA-105)
-  const baseViews: TvView[] = view?.courtMap?.length
-    ? ['COURTS', 'MAP', 'NEXT', 'RESULTS']
-    : BASE.views
+  const baseViews: TvView[] = view?.courtMap?.length ? ['COURTS', 'MAP', 'RESULTS'] : BASE.views
   const views = (channel?.views ?? baseViews).filter(
     (v) =>
       (v !== 'SPONSORS' || tv?.config.sponsors.length) && (v !== 'MAP' || view?.courtMap?.length),
@@ -46,7 +49,9 @@ export default function TvScreen() {
   const drawLive = view?.events.find(
     (e) => e.draw?.reveal && e.draw.reveal.shown < e.draw.reveal.total,
   )
-  const current: TvView = views[i % Math.max(views.length, 1)] ?? 'COURTS'
+  // ?vue=RESULTS fige une vue (écran dédié aux classements, vérification)
+  const current: TvView =
+    views.find((v) => v === vue) ?? views[i % Math.max(views.length, 1)] ?? 'COURTS'
   const sponsor = sponsors[s % Math.max(sponsors.length, 1)]
   const tournamentCode = view?.tournament.code
 
@@ -93,7 +98,6 @@ export default function TvScreen() {
   }, [])
 
   if (!view) return <View style={styles.page} />
-  const accent = tv?.color ? { backgroundColor: tv.color } : null
   const playing = new Map(
     view.matches.filter((m) => m.status === 'IN_PROGRESS').map((m) => [m.court, m]),
   )
@@ -128,177 +132,409 @@ export default function TvScreen() {
     (m) => m.court === central && m.status !== 'FINISHED' && m.status !== 'WALKOVER',
   )
 
+  const k = height / 720
+  const z = (n: number) => Math.round(n * k)
+  const ink = tv?.color ?? colors.piste
+  const nowText = new Date().toLocaleTimeString('fr-FR', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Europe/Paris',
+  })
+  const short = (c: string) => c.replace(/^piste\s*/i, 'P')
+  const pro = !!tv
+  const standings = view.events.filter((e) => e.pools)
+  const poolEvent =
+    standings[Math.floor(i / Math.max(views.length, 1)) % Math.max(standings.length, 1)]
+
+  const courtsPanel = (
+    <View style={[styles.half, { backgroundColor: ink, padding: z(32), gap: z(10) }]}>
+      <Text style={[styles.kick, { fontSize: z(13), color: colors.blanc }]}>
+        EN JEU · {nowText}
+      </Text>
+      {view.courts.map((c) => {
+        const m = playing.get(c)
+        return (
+          <View key={c} style={[styles.courtRow, { paddingBottom: z(14), gap: z(28) }]}>
+            <Text
+              style={[
+                styles.display,
+                {
+                  fontSize: z(short(c).length > 3 ? 30 : 88),
+                  lineHeight: z(short(c).length > 3 ? 36 : 92),
+                  width: z(130),
+                  color: colors.blanc,
+                },
+              ]}
+              numberOfLines={1}
+            >
+              {short(c)}
+            </Text>
+            <View style={styles.grow}>
+              {m ? (
+                <>
+                  <Text
+                    style={[styles.display, { fontSize: z(28), color: colors.blanc }]}
+                    numberOfLines={1}
+                  >
+                    {m.teamA}
+                  </Text>
+                  <Text
+                    style={[styles.display, { fontSize: z(28), color: colors.blanc }]}
+                    numberOfLines={1}
+                  >
+                    {m.teamB}
+                  </Text>
+                </>
+              ) : (
+                <Text
+                  style={[styles.display, { fontSize: z(28), color: colors.blanc, opacity: 0.6 }]}
+                >
+                  LIBRE
+                </Text>
+              )}
+            </View>
+            {m?.startedAt && Date.now() - Date.parse(m.startedAt) < 180 * 60_000 ? (
+              <Text style={[styles.kick, { fontSize: z(14), color: colors.blanc }]}>
+                {Math.max(0, Math.round((Date.now() - Date.parse(m.startedAt)) / 60_000))} MIN
+              </Text>
+            ) : null}
+          </View>
+        )
+      })}
+    </View>
+  )
+  const nextPanel = (
+    <View style={[styles.half, { backgroundColor: colors.papier, padding: z(32) }]}>
+      <Text
+        style={[
+          styles.display,
+          styles.ink,
+          { fontSize: z(96), lineHeight: z(100), borderBottomWidth: z(4), paddingBottom: z(6) },
+        ]}
+      >
+        ENSUITE
+      </Text>
+      {next.length ? null : (
+        <Text style={[styles.kick, { fontSize: z(16), marginTop: z(16) }]}>
+          PAS DE MATCH À VENIR
+        </Text>
+      )}
+      {next.slice(0, 5).map((m) => (
+        <View key={m.id} style={[styles.nextRow, { paddingVertical: z(14), gap: z(28) }]}>
+          <Text
+            style={[
+              styles.display,
+              styles.ink,
+              { fontSize: z(52), lineHeight: z(56), width: z(118) },
+            ]}
+          >
+            {hour(m.scheduledAt)}
+          </Text>
+          <View style={styles.grow}>
+            <Text style={[styles.kick, { fontSize: z(13), color: colors.piste }]}>
+              {[m.court && short(m.court), m.eventLabel, m.label]
+                .filter(Boolean)
+                .join(' · ')
+                .toUpperCase()}
+            </Text>
+            <Text style={[styles.display, styles.ink, { fontSize: z(26) }]} numberOfLines={1}>
+              {m.teamA} × {m.teamB}
+            </Text>
+          </View>
+        </View>
+      ))}
+    </View>
+  )
+
   return (
     <View style={styles.page}>
-      <View style={[styles.top, accent && styles.topColor, accent]}>
-        {tv?.logoUrl ? (
-          <Image source={{ uri: tv.logoUrl }} style={styles.logo} resizeMode="contain" />
-        ) : null}
-        <Text style={styles.brand} numberOfLines={1}>
-          {view.tournament.name}
-        </Text>
-        <Text style={styles.view}>{drawLive ? 'Tirage au sort' : TV_VIEW_LABELS[current]}</Text>
-      </View>
-      {drawLive?.draw?.reveal ? (
-        // Tirage en direct (PJA-90) : prend l'écran tant que le JAP révèle les paires
-        <View style={styles.list}>
-          <Text style={styles.small}>
-            {drawLive.label} · {drawLive.draw.reveal.shown} / {drawLive.draw.reveal.total}
-          </Text>
-          <Text style={styles.central} numberOfLines={2}>
-            {drawLive.draw.reveal.teams.at(-1)?.label ?? 'Tirage en cours…'}
-          </Text>
-          {drawLive.draw.reveal.teams.at(-1) ? (
-            <Text style={styles.line}>Place {drawLive.draw.reveal.teams.at(-1)?.slot}</Text>
+      {pro ? (
+        <View
+          style={[
+            styles.proBar,
+            { backgroundColor: ink, paddingHorizontal: z(24), height: z(64), gap: z(16) },
+          ]}
+        >
+          {tv?.logoUrl ? (
+            <Image
+              source={{ uri: tv.logoUrl }}
+              style={{ width: z(48), height: z(48) }}
+              resizeMode="contain"
+            />
           ) : null}
-          {drawLive.draw.reveal.teams
-            .slice(-6, -1)
-            .reverse()
-            .map((t) => (
-              <Text key={t.teamId} style={styles.small} numberOfLines={1}>
-                Place {t.slot} · {t.label}
-              </Text>
-            ))}
-          <Text style={styles.small}>Graine {drawLive.draw.seed}</Text>
-        </View>
-      ) : current === 'SPONSORS' && sponsor ? (
-        <View style={styles.sponsor}>
-          <Image
-            source={{ uri: sponsor.logoUrl }}
-            style={styles.sponsorLogo}
-            resizeMode="contain"
-          />
-          <Text style={styles.line}>{sponsor.name}</Text>
-        </View>
-      ) : current === 'MAP' ? (
-        <CourtMap view={view} />
-      ) : current === 'CENTRAL' ? (
-        <View style={styles.list}>
-          <Text style={styles.courtName}>{central ?? ''}</Text>
-          {onCentral[0] ? (
-            <>
-              <Text style={styles.central}>{onCentral[0].teamA ?? '?'}</Text>
-              <Text style={styles.central}>{onCentral[0].teamB ?? '?'}</Text>
-              <Text style={styles.small}>
-                {onCentral[0].status === 'IN_PROGRESS'
-                  ? 'EN COURS'
-                  : hour(onCentral[0].scheduledAt)}{' '}
-                · {onCentral[0].eventLabel} · {onCentral[0].label}
-              </Text>
-            </>
-          ) : (
-            <Text style={styles.line}>Pas de match prévu</Text>
-          )}
-          {onCentral.slice(1, 4).map((m) => (
-            <Text key={m.id} style={styles.small} numberOfLines={1}>
-              {hour(m.scheduledAt)} · {m.teamA} — {m.teamB}
+          <View style={styles.grow}>
+            <Text
+              style={[styles.display, { fontSize: z(28), color: colors.blanc }]}
+              numberOfLines={1}
+            >
+              {view.tournament.name}
             </Text>
-          ))}
+            <Text style={[styles.kick, { fontSize: z(10), color: colors.blanc }]}>
+              {view.tournament.clubName.toUpperCase()}
+            </Text>
+          </View>
+          <Text style={[styles.kick, { fontSize: z(13), color: colors.blanc }]}>
+            {(channel?.name ?? '').toUpperCase()} · {nowText}
+          </Text>
         </View>
-      ) : current === 'COURTS' ? (
-        <View style={styles.grid}>
-          {view.courts.map((c) => {
-            const m = playing.get(c)
-            return (
-              <View key={c} style={[styles.court, m ? styles.courtOn : null]}>
-                <Text style={[styles.courtName, m ? styles.ink : null]}>{c}</Text>
-                <Text style={[styles.line, m ? styles.ink : null]} numberOfLines={2}>
-                  {m ? `${m.teamA}\n${m.teamB}` : 'Libre'}
+      ) : null}
+      <View style={styles.body}>
+        {drawLive?.draw?.reveal ? (
+          // Tirage en direct (PJA-90) : prend l'écran tant que le JAP révèle les paires
+          <>
+            <View
+              style={[
+                styles.half,
+                { backgroundColor: colors.encre, padding: z(32), justifyContent: 'space-between' },
+              ]}
+            >
+              <Text style={[styles.kick, { fontSize: z(13), color: colors.blanc }]}>
+                TIRAGE EN DIRECT · {drawLive.label.toUpperCase()} · {drawLive.draw.reveal.shown} /{' '}
+                {drawLive.draw.reveal.total}
+              </Text>
+              <View>
+                <Text
+                  style={[
+                    styles.display,
+                    { fontSize: z(52), lineHeight: z(56), color: colors.blanc },
+                  ]}
+                  numberOfLines={2}
+                >
+                  {drawLive.draw.reveal.teams.at(-1)?.label ?? 'Tirage en cours…'}
                 </Text>
-                {m ? (
-                  <Text style={styles.small}>
-                    {m.eventLabel} · {m.label}
-                    {m.startedAt
-                      ? ` · ${Math.max(0, Math.round((Date.now() - Date.parse(m.startedAt)) / 60_000))} min`
-                      : ''}
+                {drawLive.draw.reveal.teams.at(-1) ? (
+                  <Text
+                    style={[
+                      styles.display,
+                      { fontSize: z(110), lineHeight: z(116), color: '#5AA6E6' },
+                    ]}
+                  >
+                    PLACE {drawLive.draw.reveal.teams.at(-1)?.slot}
                   </Text>
                 ) : null}
               </View>
-            )
-          })}
-        </View>
-      ) : current === 'NEXT' ? (
-        <View style={styles.list}>
-          {next.length ? null : <Text style={styles.line}>Pas de match à venir</Text>}
-          {next.map((m) => (
-            <View key={m.id} style={styles.row}>
-              <Text style={styles.time}>{hour(m.scheduledAt)}</Text>
-              <Text style={[styles.line, styles.grow]} numberOfLines={1}>
-                {m.teamA} — {m.teamB}
+              <Text style={[styles.kick, { fontSize: z(12), color: colors.blanc }]}>
+                Graine {drawLive.draw.seed}
               </Text>
-              <Text style={styles.time}>{m.court ?? ''}</Text>
             </View>
-          ))}
+            <View style={[styles.half, { backgroundColor: ink, padding: z(24), gap: z(6) }]}>
+              {drawLive.draw.reveal.teams
+                .slice(-12)
+                .reverse()
+                .map((t, n) => (
+                  <View
+                    key={t.teamId}
+                    style={[styles.slot, { padding: z(8) }, n === 0 && styles.slotOn]}
+                  >
+                    <Text
+                      style={[
+                        styles.display,
+                        { fontSize: z(20), color: n === 0 ? colors.piste : colors.blanc },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {t.slot} · {t.label}
+                    </Text>
+                  </View>
+                ))}
+            </View>
+          </>
+        ) : current === 'SPONSORS' && sponsor ? (
+          <View style={styles.sponsor}>
+            <Image
+              source={{ uri: sponsor.logoUrl }}
+              style={styles.sponsorLogo}
+              resizeMode="contain"
+            />
+            <Text style={[styles.display, { fontSize: z(48), color: colors.papier }]}>
+              {sponsor.name}
+            </Text>
+          </View>
+        ) : current === 'MAP' ? (
+          <CourtMap view={view} />
+        ) : current === 'RESULTS' ? (
+          <View style={[styles.full, { padding: z(24) }]}>
+            <Text
+              style={[
+                styles.display,
+                styles.ink,
+                {
+                  fontSize: z(52),
+                  lineHeight: z(56),
+                  borderBottomWidth: z(4),
+                  paddingBottom: z(4),
+                },
+              ]}
+            >
+              {poolEvent
+                ? `CLASSEMENTS ${poolEvent.label}`
+                : block
+                  ? `RÉSULTATS · ${block.title}`
+                  : 'CLASSEMENTS À VENIR'}
+            </Text>
+            {poolEvent?.pools ? (
+              <View style={[styles.pools, { gap: z(28), marginTop: z(16) }]}>
+                {poolEvent.pools.pools.map((p) => (
+                  <View key={p.name} style={styles.pool}>
+                    <Text
+                      style={[
+                        styles.display,
+                        styles.ink,
+                        { fontSize: z(28), borderBottomWidth: z(2), paddingBottom: z(2) },
+                      ]}
+                    >
+                      POULE {p.name}
+                    </Text>
+                    {p.standings.map((st) => (
+                      <View
+                        key={st.teamId}
+                        style={[styles.standing, { paddingVertical: z(4), gap: z(16) }]}
+                      >
+                        <Text
+                          style={[
+                            styles.display,
+                            { fontSize: z(20), color: colors.piste, width: z(20) },
+                          ]}
+                        >
+                          {st.rank}
+                        </Text>
+                        <Text
+                          style={[
+                            styles.display,
+                            styles.grow,
+                            { fontSize: z(20), color: st.rank <= 2 ? colors.piste : colors.encre },
+                          ]}
+                          numberOfLines={1}
+                        >
+                          {p.teams.find((t) => t.teamId === st.teamId)?.label}
+                        </Text>
+                        <Text style={[styles.display, styles.ink, { fontSize: z(20) }]}>
+                          {st.won}
+                        </Text>
+                        <Text
+                          style={[
+                            styles.kick,
+                            { fontSize: z(13), width: z(44), textAlign: 'right' },
+                          ]}
+                        >
+                          {st.setDiff > 0 ? `+${st.setDiff}` : st.setDiff}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                ))}
+              </View>
+            ) : (
+              block?.lines.map((l) => (
+                <Text
+                  key={l}
+                  style={[styles.display, styles.ink, { fontSize: z(24) }]}
+                  numberOfLines={1}
+                >
+                  {l}
+                </Text>
+              ))
+            )}
+          </View>
+        ) : current === 'CENTRAL' ? (
+          <View style={[styles.full, { padding: z(32), gap: z(8) }]}>
+            <Text style={[styles.display, { fontSize: z(96), color: ink }]}>
+              {central ? short(central) : ''}
+            </Text>
+            {onCentral[0] ? (
+              <>
+                <Text style={[styles.kick, { fontSize: z(14) }]}>
+                  {onCentral[0].status === 'IN_PROGRESS'
+                    ? '● EN JEU'
+                    : hour(onCentral[0].scheduledAt)}{' '}
+                  · {onCentral[0].eventLabel} · {onCentral[0].label}
+                </Text>
+                <Text style={[styles.display, styles.ink, { fontSize: z(52) }]}>
+                  {onCentral[0].teamA ?? '?'}
+                </Text>
+                <Text style={[styles.display, { fontSize: z(52), color: colors.grisTexte }]}>
+                  {onCentral[0].teamB ?? '?'}
+                </Text>
+              </>
+            ) : (
+              <Text style={[styles.display, styles.ink, { fontSize: z(40) }]}>
+                PAS DE MATCH PRÉVU
+              </Text>
+            )}
+          </View>
+        ) : (
+          <>
+            {courtsPanel}
+            {nextPanel}
+          </>
+        )}
+      </View>
+      {pro && sponsors.length ? (
+        <View style={[styles.footer, { height: z(40), paddingHorizontal: z(20) }]}>
+          <Text style={[styles.kick, { fontSize: z(10), color: colors.blanc }]}>
+            PARTENAIRE DU TOURNOI
+          </Text>
+          <Text style={[styles.display, { fontSize: z(22), color: colors.blanc }]}>
+            {sponsor?.name}
+          </Text>
+          <Text style={[styles.kick, { fontSize: z(10), color: colors.blanc }]}>PADEL JA</Text>
         </View>
       ) : (
-        <View style={styles.list}>
-          <Text style={styles.view}>{block?.title ?? 'Classements à venir'}</Text>
-          {block?.lines.map((l) => (
-            <Text key={l} style={styles.line} numberOfLines={1}>
-              {l}
-            </Text>
-          ))}
+        <View style={[styles.footer, { height: z(56), paddingHorizontal: z(20) }]}>
+          <Text style={[styles.kick, styles.grow, { fontSize: z(14), color: colors.blanc }]}>
+            {view.tournament.name.toUpperCase()} · SUIS LE TOURNOI SUR TON TÉLÉPHONE : CODE{' '}
+            {view.tournament.code}
+          </Text>
+          <Image
+            source={{ uri: `${API_URL}/public/tournaments/${view.tournament.code}/qr.png` }}
+            style={{ width: z(48), height: z(48) }}
+            accessibilityLabel="QR vers la page publique du tournoi"
+          />
         </View>
       )}
-      <View style={styles.footer}>
-        <Text style={[styles.foot, styles.grow]}>
-          Suis le tournoi sur ton téléphone : scanne le QR ou tape le code {view.tournament.code}
-        </Text>
-        <Image
-          source={{ uri: `${API_URL}/public/tournaments/${view.tournament.code}/qr.png` }}
-          style={styles.qr}
-          accessibilityLabel="QR vers la page publique du tournoi"
-        />
-      </View>
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.encre, padding: 48, gap: 32 },
-  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 24 },
-  topColor: { marginHorizontal: -48, marginTop: -48, paddingHorizontal: 48, paddingVertical: 24 },
-  logo: { width: 120, height: 96 },
+  page: { flex: 1, backgroundColor: colors.encre, padding: 12, gap: 0 },
+  body: { flex: 1, flexDirection: 'row' },
+  half: { flex: 1 },
+  full: { flex: 1, backgroundColor: colors.papier },
+  grow: { flex: 1 },
+  display: { fontFamily: fonts.display, textTransform: 'uppercase' },
+  ink: { color: colors.encre, borderColor: colors.encre },
+  kick: { fontFamily: fonts.monoBold, color: colors.grisTexte },
+  courtRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderBottomWidth: 1,
+    borderColor: 'rgba(255,255,255,0.7)',
+  },
+  nextRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderBottomWidth: 1.5,
+    borderColor: colors.encre,
+  },
+  slot: { borderWidth: 1, borderColor: 'rgba(255,255,255,0.7)' },
+  slotOn: { backgroundColor: colors.blanc },
+  pools: { flexDirection: 'row', flexWrap: 'wrap' },
+  pool: { width: '47%' },
+  standing: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderBottomWidth: 1,
+    borderColor: colors.encre,
+  },
+  proBar: { flexDirection: 'row', alignItems: 'center' },
+  footer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 16,
+    backgroundColor: colors.encre,
+  },
   sponsor: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 32 },
   sponsorLogo: { width: '60%', height: '60%' },
-  central: {
-    fontFamily: fonts.display,
-    fontSize: 110,
-    color: colors.papier,
-    textTransform: 'uppercase',
-  },
-  brand: { flex: 1, fontFamily: fonts.display, fontSize: 96, color: colors.papier },
-  view: {
-    fontFamily: fonts.display,
-    fontSize: 56,
-    color: colors.papier,
-    textTransform: 'uppercase',
-  },
-  grid: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 24 },
-  court: {
-    flexGrow: 1,
-    flexBasis: '30%',
-    minHeight: 220,
-    borderWidth: 4,
-    borderColor: colors.papier,
-    padding: 24,
-    gap: 8,
-  },
-  courtOn: { backgroundColor: colors.papier },
-  courtName: { fontFamily: fonts.display, fontSize: 64, color: colors.papier },
-  ink: { color: colors.encre },
-  list: { flex: 1, gap: 20 },
-  row: { flexDirection: 'row', alignItems: 'baseline', gap: 32 },
-  grow: { flex: 1 },
-  time: { fontFamily: fonts.monoBold, fontSize: 56, color: colors.papier },
-  line: {
-    fontFamily: fonts.monoMedium,
-    fontSize: 52,
-    color: colors.papier,
-    textTransform: 'uppercase',
-  },
-  small: { fontFamily: fonts.mono, fontSize: 32, color: colors.grisTexte },
-  footer: { flexDirection: 'row', alignItems: 'center', gap: 24 },
-  qr: { width: 140, height: 140 },
-  foot: { fontFamily: fonts.monoBold, fontSize: 36, color: colors.papier },
 })

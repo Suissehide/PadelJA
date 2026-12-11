@@ -80,9 +80,9 @@ test('page publique : tableau, puis score en direct en moins de 5 s', async ({ p
 
 test('mode TV : nom du tournoi et rotation des vues', async ({ page }) => {
   await page.goto(`/tv/${t.code}`)
-  await expect(page.getByText(t.name)).toBeVisible()
-  await expect(page.getByText('PISTES', { exact: false })).toBeVisible()
-  await expect(page.getByText('À SUIVRE', { exact: false })).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText(t.name.toUpperCase(), { exact: false })).toBeVisible()
+  await expect(page.getByText('ENSUITE')).toBeVisible()
+  await expect(page.getByText(/CLASSEMENTS|RÉSULTATS/)).toBeVisible({ timeout: 20_000 })
 })
 
 test('pointage hors ligne : mis en file, envoyé au retour du réseau', async ({ page, context }) => {
