@@ -1,19 +1,11 @@
 import { colors, fonts } from '@padelja/design-system'
 import { type Dashboard, dashboard } from '@padelja/scheduler'
 import type { TournamentDetail } from '@padelja/shared'
-import { type Href, Link, useGlobalSearchParams, usePathname } from 'expo-router'
+import { type Href, useGlobalSearchParams, usePathname } from 'expo-router'
 import { type ReactNode, useCallback, useEffect, useState } from 'react'
-import {
-  Platform,
-  Pressable,
-  ScrollView,
-  type StyleProp,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-  type ViewStyle,
-} from 'react-native'
+import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
+import { DeskLayout } from '@/components/DeskLayout'
+import { HoverLink, Rail, railText } from '@/components/Rail'
 import { api } from '@/lib/api'
 import { useLive } from '@/lib/live'
 
@@ -141,20 +133,35 @@ export function WebShell({ children }: { children: ReactNode }) {
   const { width } = useWindowDimensions()
   const ctx = useContext()
   if (Platform.OS !== 'web' || width < DESKTOP_MIN) return <>{children}</>
-  if (!ctx.tournamentId && GENERAL.some((g) => g.route === ctx.route))
+  if (ctx.tournamentId)
     return (
-      <View style={styles.shell}>
-        <HomeRail route={ctx.route} />
-        <View style={styles.main}>{children}</View>
-      </View>
+      <DeskLayout
+        rail={
+          <TournamentRail route={ctx.route} tournamentId={ctx.tournamentId} eventId={ctx.eventId} />
+        }
+      >
+        {children}
+      </DeskLayout>
     )
-  if (!ctx.tournamentId) return <>{children}</>
-  return (
-    <View style={styles.shell}>
-      <Rail route={ctx.route} tournamentId={ctx.tournamentId} eventId={ctx.eventId} />
-      <View style={styles.main}>{children}</View>
-    </View>
-  )
+  if (GENERAL.some((g) => g.route === ctx.route))
+    return (
+      <DeskLayout
+        rail={
+          <Rail
+            title="Espace JA"
+            info="Tournois, club et compte"
+            items={GENERAL.map((g) => ({
+              label: g.label,
+              href: g.href,
+              selected: g.route === ctx.route,
+            }))}
+          />
+        }
+      >
+        {children}
+      </DeskLayout>
+    )
+  return <>{children}</>
 }
 
 /** Écrans hors tournoi (accueil, création, import, club, compte) : rail avec la navigation générale. */
@@ -166,40 +173,6 @@ const GENERAL: { label: string; route: string; href: Href }[] = [
   { label: 'Mon compte', route: 'compte', href: '/compte' },
 ]
 
-function HomeRail({ route }: { route: string }) {
-  return (
-    <View style={styles.rail}>
-      <View style={styles.brand}>
-        <Text style={styles.logo}>PADEL JA</Text>
-        <Text style={styles.version}>V1</Text>
-      </View>
-      <View style={styles.tournament}>
-        <Text style={styles.tournamentName}>Espace JA</Text>
-        <Text style={styles.tournamentInfo}>Tournois, club et compte</Text>
-      </View>
-      <ScrollView style={styles.nav} contentContainerStyle={styles.navContent}>
-        {GENERAL.map((item, i) => {
-          const on = route === item.route
-          return (
-            <HoverLink
-              key={item.label}
-              href={item.href}
-              role="link"
-              selected={on}
-              style={(hovered) => [styles.item, on ? styles.itemOn : hovered && styles.itemHover]}
-            >
-              <Text style={[styles.itemNo, on && styles.itemTextOn]}>
-                {String(i + 1).padStart(2, '0')}
-              </Text>
-              <Text style={[styles.itemLabel, on && styles.itemTextOn]}>{item.label}</Text>
-            </HoverLink>
-          )
-        })}
-      </ScrollView>
-    </View>
-  )
-}
-
 const hhmm = (iso: string) =>
   new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
 const day = (iso: string) =>
@@ -209,7 +182,7 @@ const day = (iso: string) =>
     month: '2-digit',
   })
 
-function Rail({
+function TournamentRail({
   route,
   tournamentId,
   eventId,
@@ -242,54 +215,29 @@ function Rail({
   useLive(tournamentId, 'ja', load)
 
   const event = eventId ?? t?.events[0]?.id
+  const items = ITEMS.flatMap((item) => {
+    const href = item.href(tournamentId, event)
+    return href ? [{ label: item.label, href, selected: route === item.route }] : []
+  })
   return (
-    <View style={styles.rail}>
-      <View style={styles.brand}>
-        <Text style={styles.logo}>PADEL JA</Text>
-        <Text style={styles.version}>V1</Text>
-      </View>
-      <Link href={{ pathname: '/tournoi/[id]', params: { id: tournamentId } }} asChild>
-        <Pressable style={styles.tournament} accessibilityRole="link">
-          <Text style={styles.tournamentName}>{t?.name ?? ' '}</Text>
-          {t ? (
-            <Text style={styles.tournamentInfo}>
-              {[day(t.startsOn), ...t.events.map(eventShortLabel)].join(' · ')}
+    <Rail
+      title={t?.name ?? ' '}
+      info={t ? [day(t.startsOn), ...t.events.map(eventShortLabel)].join(' · ') : undefined}
+      titleHref={{ pathname: '/tournoi/[id]', params: { id: tournamentId } }}
+      items={items}
+      footer={
+        d && d.total > 0 ? (
+          <>
+            <Text style={railText.value}>
+              {d.done}/{d.total}
             </Text>
-          ) : null}
-        </Pressable>
-      </Link>
-      <ScrollView style={styles.nav} contentContainerStyle={styles.navContent}>
-        {ITEMS.map((item, i) => {
-          const href = item.href(tournamentId, event)
-          if (!href) return null
-          const on = route === item.route
-          return (
-            <HoverLink
-              key={item.label}
-              href={href}
-              role="link"
-              selected={on}
-              style={(hovered) => [styles.item, on ? styles.itemOn : hovered && styles.itemHover]}
-            >
-              <Text style={[styles.itemNo, on && styles.itemTextOn]}>
-                {String(i + 1).padStart(2, '0')}
-              </Text>
-              <Text style={[styles.itemLabel, on && styles.itemTextOn]}>{item.label}</Text>
-            </HoverLink>
-          )
-        })}
-      </ScrollView>
-      {d && d.total > 0 ? (
-        <View style={styles.progress}>
-          <Text style={styles.progressValue}>
-            {d.done}/{d.total}
-          </Text>
-          <Text style={styles.progressInfo}>
-            Matchs joués{d.estimatedEnd ? ` · fin estimée ${hhmm(d.estimatedEnd)}` : ''}
-          </Text>
-        </View>
-      ) : null}
-    </View>
+            <Text style={railText.info}>
+              Matchs joués{d.estimatedEnd ? ` · fin estimée ${hhmm(d.estimatedEnd)}` : ''}
+            </Text>
+          </>
+        ) : undefined
+      }
+    />
   )
 }
 
@@ -350,39 +298,6 @@ export function EventSwitch({
   )
 }
 
-/**
- * Lien de navigation en bloc avec état de survol : Link `asChild` ne sait pas appliquer un style
- * fonction de Pressable, on garde donc l'état ici et on passe un style simple.
- */
-function HoverLink({
-  href,
-  role,
-  selected,
-  style,
-  children,
-}: {
-  href: Href
-  role: 'link' | 'tab'
-  selected: boolean
-  style: (hovered: boolean) => StyleProp<ViewStyle>
-  children: ReactNode
-}) {
-  const [hovered, setHovered] = useState(false)
-  return (
-    <Link href={href} asChild>
-      <Pressable
-        accessibilityRole={role}
-        accessibilityState={{ selected }}
-        onHoverIn={() => setHovered(true)}
-        onHoverOut={() => setHovered(false)}
-        style={StyleSheet.flatten(style(hovered))}
-      >
-        {children}
-      </Pressable>
-    </Link>
-  )
-}
-
 const details = new Map<string, TournamentDetail>()
 
 /** Fiche du tournoi (nom, épreuves) partagée par le rail et les en-têtes, gardée en mémoire. */
@@ -407,67 +322,7 @@ export function useDesktop() {
   return Platform.OS === 'web' && width >= DESKTOP_MIN
 }
 
-const RAIL_HOVER = '#005a99'
-
 const styles = StyleSheet.create({
-  shell: { flex: 1, flexDirection: 'row', backgroundColor: colors.papier },
-  main: { flex: 1, minWidth: 0 },
-  rail: { width: 240, backgroundColor: colors.piste },
-  brand: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    paddingTop: 24,
-    paddingBottom: 20,
-    paddingHorizontal: 22,
-    borderBottomWidth: 1.5,
-    borderBottomColor: colors.blanc,
-  },
-  logo: { fontFamily: fonts.display, fontSize: 30, color: colors.blanc, letterSpacing: 0.6 },
-  version: { fontFamily: fonts.monoBold, fontSize: 11, color: colors.blanc },
-  tournament: {
-    padding: 20,
-    paddingHorizontal: 22,
-    gap: 8,
-    borderBottomWidth: 1.5,
-    borderBottomColor: colors.blanc,
-  },
-  tournamentName: {
-    fontFamily: fonts.display,
-    fontSize: 30,
-    lineHeight: 32,
-    color: colors.blanc,
-    textTransform: 'uppercase',
-  },
-  tournamentInfo: {
-    fontFamily: fonts.monoMedium,
-    fontSize: 12,
-    lineHeight: 17,
-    color: colors.blanc,
-    textTransform: 'uppercase',
-  },
-  nav: { flex: 1 },
-  navContent: { paddingVertical: 12 },
-  item: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 40, paddingHorizontal: 22 },
-  itemOn: { backgroundColor: colors.blanc },
-  itemHover: { backgroundColor: RAIL_HOVER },
-  itemNo: { fontFamily: fonts.monoMedium, fontSize: 11, color: colors.blanc },
-  itemLabel: {
-    fontFamily: fonts.monoMedium,
-    fontSize: 14,
-    color: colors.blanc,
-    textTransform: 'uppercase',
-  },
-  itemTextOn: { color: colors.pisteHover, fontFamily: fonts.monoBold },
-  progress: {
-    padding: 20,
-    paddingHorizontal: 22,
-    gap: 6,
-    borderTopWidth: 1.5,
-    borderTopColor: colors.blanc,
-  },
-  progressValue: { fontFamily: fonts.display, fontSize: 40, color: colors.blanc },
-  progressInfo: { fontFamily: fonts.monoMedium, fontSize: 12, lineHeight: 17, color: colors.blanc },
   header: {
     flexDirection: 'row',
     alignItems: 'flex-end',
