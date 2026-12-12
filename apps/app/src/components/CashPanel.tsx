@@ -43,7 +43,7 @@ const stripeRefundable = (p: CashPayment) =>
   p.stripe && ['SUCCEEDED', 'PARTIALLY_REFUNDED'].includes(p.status)
 
 type Form =
-  | { kind: 'add'; method: Method; amount: string; note: string }
+  | { kind: 'add'; method: Method; amount: string; note: string; shareId?: string }
   | { kind: 'edit'; id: string; method: Method; amount: string; refunded: string; note: string }
   | { kind: 'refund'; id: string; partial: boolean; amount: string; reason: string }
 
@@ -83,7 +83,9 @@ export function CashPanel({
   const add = (f: Extract<Form, { kind: 'add' }>) => {
     const cents = f.amount ? toCents(f.amount) : undefined
     if (cents !== undefined && !(cents > 0)) return toast.error('Montant invalide')
-    const amount = cents ?? pair.remainingCents
+    const share = pair.shares.find((x) => x.id === f.shareId)
+    const left = share ? share.remainingCents : pair.remainingCents
+    const amount = cents ?? left
     return run(
       () =>
         api.POST('/tournaments/{tournamentId}/payments/on-site', {
@@ -93,12 +95,11 @@ export function CashPanel({
             method: f.method,
             amountCents: cents,
             note: f.note || undefined,
+            shareId: f.shareId,
             clientRef: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
           },
         }),
-      f.method === 'WAIVED'
-        ? `${euros(amount)} offerts`
-        : `${euros(amount)} encaissés (${PAYMENT_METHOD_LABELS[f.method]})`,
+      `${euros(amount)} ${f.method === 'WAIVED' ? 'offerts' : `encaissés (${PAYMENT_METHOD_LABELS[f.method]})`}${share ? ` · part de ${share.player}` : ''}`,
     )
   }
 
@@ -170,6 +171,29 @@ export function CashPanel({
             {pair.remainingCents ? ` · reste ${euros(pair.remainingCents)}` : ''}
           </Text>
         </View>
+        {pair.shares.map((x) => (
+          <View key={x.id} style={styles.share}>
+            <View style={styles.grow}>
+              <Text style={styles.label} numberOfLines={1}>
+                {x.player}
+              </Text>
+              <Text style={styles.small}>
+                {euros(x.priceCents)}
+                {x.rateLabel ? ` · ${x.rateLabel}` : ''}
+              </Text>
+            </View>
+            {x.remainingCents > 0 ? (
+              <TextLink
+                label={`Encaisser ${euros(x.remainingCents)}`}
+                onPress={() =>
+                  setForm({ kind: 'add', method: 'CASH', amount: '', note: '', shareId: x.id })
+                }
+              />
+            ) : (
+              <Text style={styles.small}>Réglé</Text>
+            )}
+          </View>
+        ))}
         {pair.state === 'trop_percu' ? (
           <Text style={styles.warn}>
             La paire a versé plus que ce qu’elle doit : remboursez ou rendez la différence.
@@ -198,6 +222,11 @@ export function CashPanel({
               hour: '2-digit',
               minute: '2-digit',
             })}
+            {p.shareId
+              ? ` · part de ${pair.shares.find((x) => x.id === p.shareId)?.player ?? '?'}`
+              : pair.shares.length > 1
+                ? ' · pour la paire'
+                : ''}
             {p.refundedCents ? ` · ${euros(p.refundedCents)} rendus` : ''}
             {p.note ? ` · ${p.note}` : ''}
           </Text>
@@ -362,7 +391,12 @@ export function CashPanel({
         </View>
       ) : form?.kind === 'add' ? (
         <View style={styles.form}>
-          <Text style={styles.h3}>Encaisser sur place</Text>
+          <Text style={styles.h3}>
+            Encaisser sur place
+            {form.shareId
+              ? ` · part de ${pair.shares.find((x) => x.id === form.shareId)?.player ?? ''}`
+              : ' · pour la paire'}
+          </Text>
           <Choices
             size="petit"
             options={CASH_OPTIONS}
@@ -374,7 +408,9 @@ export function CashPanel({
             value={form.amount}
             onChangeText={(amount) => setForm({ ...form, amount })}
             keyboardType="decimal-pad"
-            placeholder={`${plain(pair.remainingCents)} (tout le reste dû)`}
+            placeholder={`${plain(
+              pair.shares.find((x) => x.id === form.shareId)?.remainingCents ?? pair.remainingCents,
+            )} (tout le reste dû)`}
           />
           <Field
             label="Note"
@@ -448,6 +484,14 @@ const styles = StyleSheet.create({
     color: colors.grisTexte,
     textTransform: 'uppercase',
     letterSpacing: 0.7,
+  },
+  share: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingTop: 6,
+    borderTopWidth: 1,
+    borderColor: colors.grisFond,
   },
   line: { gap: 4, paddingBottom: 10, borderBottomWidth: 1, borderColor: colors.grisFond },
   off: { opacity: 0.55 },

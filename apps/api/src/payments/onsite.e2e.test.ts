@@ -74,7 +74,7 @@ describe.skipIf(!hasDatabase)('Encaissements sur place (base du seed)', () => {
         endsOn: '2027-03-06',
         courtIds: [],
         events: [
-          { category: 'P100', gender: 'MEN', matchFormat: 'D2', maxTeams: 4, priceCents: 2000 },
+          { category: 'P100', gender: 'MEN', matchFormat: 'D2', maxTeams: 4, priceCents: 1000 },
         ],
       })
     ).body

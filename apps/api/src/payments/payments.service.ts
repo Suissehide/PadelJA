@@ -1,13 +1,22 @@
-import { ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common'
+import {
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  type OnModuleInit,
+} from '@nestjs/common'
 import { ON_SITE_METHODS, type PairPaymentState, printName } from '@padelja/shared'
 import Stripe from 'stripe'
 import { loadEnv } from '../config/env'
 import type { Payment, PaymentMethod, PaymentStatus } from '../generated/prisma/client'
+import { JobsService } from '../jobs/jobs.service'
 import { MailService } from '../mail/mail.service'
 import { PrismaService } from '../prisma/prisma.service'
 import { eventLabel } from '../public/registration.mails'
-import { RegistrationsService } from '../registrations/registrations.service'
-import { amountDue, creditedCents, isPayable } from './payable'
+import { REFUND_JOB, RegistrationsService } from '../registrations/registrations.service'
+import { credited, shareBalances } from '../registrations/shares'
+import { SharesService } from '../registrations/shares.service'
+import { isPayable } from './payable'
 import { disputeMail, receiptMail, refundMail } from './payments.mails'
 
 const conflict = (code: string, message: string) => new ConflictException({ code, message })
@@ -18,7 +27,7 @@ const conflict = (code: string, message: string) => new ConflictException({ code
  * Google Pay) ; les webhooks signés valident l'inscription, de façon idempotente.
  */
 @Injectable()
-export class PaymentsService {
+export class PaymentsService implements OnModuleInit {
   private readonly logger = new Logger('Paiements')
   private readonly env = loadEnv()
   private stripe?: Stripe
@@ -27,7 +36,26 @@ export class PaymentsService {
     private readonly prisma: PrismaService,
     private readonly registrations: RegistrationsService,
     private readonly mail: MailService,
+    private readonly shares: SharesService,
+    private readonly jobs: JobsService,
   ) {}
+
+  async onModuleInit() {
+    // Inscription retirée (délai de paiement passé) alors qu'une part était réglée : remboursée
+    await this.jobs.handle<{ registrationId: string }>(REFUND_JOB, async ({ registrationId }) => {
+      const reg = await this.prisma.registration.findUnique({
+        where: { id: registrationId },
+        include: { payments: true },
+      })
+      for (const p of reg?.payments ?? [])
+        if (p.method === 'ONLINE' && ['SUCCEEDED', 'PARTIALLY_REFUNDED'].includes(p.status))
+          await this.refund(
+            p.id,
+            { reason: 'Place libérée : la paire n’a pas été réglée à temps', refundFee: true },
+            null,
+          ).catch((error) => this.logger.error('Remboursement automatique en échec', error))
+    })
+  }
 
   private client() {
     const key = this.env.STRIPE_SECRET_KEY
@@ -259,11 +287,17 @@ export class PaymentsService {
 
   // ---------- Paiement d'une inscription ----------
 
-  /** Session Checkout sur le compte du club pour la place tenue ; retour sur le lien de gestion. */
-  async checkout(token: string) {
+  /**
+   * Session Checkout sur le compte du club pour la place tenue : les parts choisies (par défaut
+   * toutes celles qui restent), frais de service Padel JA par joueur. Retour sur le lien d'origine.
+   */
+  async checkout(
+    token: string,
+    opts: { shareIds?: string[]; back?: string; registrationId?: string } = {},
+  ) {
     const reg = await this.prisma.registration.findUnique({
-      where: { manageToken: token },
-      include: { event: { include: { tournament: { include: { club: true } } } }, payments: true },
+      where: opts.registrationId ? { id: opts.registrationId } : { manageToken: token },
+      include: { event: { include: { tournament: { include: { club: true } } } } },
     })
     if (!reg)
       throw new NotFoundException({ code: 'NOT_FOUND', message: 'Lien d’inscription inconnu' })
@@ -271,34 +305,44 @@ export class PaymentsService {
     const club = event.tournament.club
     if (!isPayable(event, club) || !club.stripeAccountId)
       throw conflict('PAYMENTS_DISABLED', 'Cette épreuve ne se paie pas en ligne')
-    if (reg.payments.some((p) => p.status === 'SUCCEEDED'))
-      throw conflict('ALREADY_PAID', 'Inscription déjà payée')
     if (reg.status !== 'CONFIRMED' || !reg.offerExpiresAt)
       throw conflict('NOTHING_TO_PAY', 'Aucune place à payer pour cette inscription')
-    const fee = this.env.PLATFORM_FEE_CENTS
+    const balances = await this.shares.balances(reg.id)
+    const chosen = balances.filter(
+      (x) => x.remainingCents > 0 && (!opts.shareIds || opts.shareIds.includes(x.id)),
+    )
+    if (!chosen.length) throw conflict('ALREADY_PAID', 'Déjà réglé')
+    const fee = club.feePaidByPlayer ? this.env.PLATFORM_FEE_CENTS : 0
+    const commission = this.env.PLATFORM_FEE_CENTS * chosen.length
+    const total = chosen.reduce((n, x) => n + x.remainingCents + fee, 0)
     const name = `${event.tournament.name} · ${eventLabel(event)}`
-    const back = `${this.env.APP_URL}/inscription/gerer/${token}`
+    const back = opts.back ?? `${this.env.APP_URL}/inscription/gerer/${token}`
+    // Une seule part : le paiement lui est rattaché ; plusieurs : il vaut pour la paire
+    const shareId = chosen.length === 1 ? (chosen[0]?.id ?? '') : ''
+    const metadata = { registrationId: reg.id, shareId, fee: String(commission) }
     const session = await this.client().checkout.sessions.create(
       {
         mode: 'payment',
-        customer_email: reg.contactEmail ?? undefined,
+        customer_email: chosen[0]?.email ?? reg.contactEmail ?? undefined,
         line_items: [
-          {
+          ...chosen.map((x) => ({
             quantity: 1,
             price_data: {
               currency: 'eur',
-              unit_amount: event.priceCents,
-              product_data: { name: `Inscription ${name}` },
+              unit_amount: x.remainingCents,
+              product_data: {
+                name: `Inscription ${name} · ${x.player.firstName} ${x.player.lastName}${x.rate ? ` (${x.rate.label})` : ''}`,
+              },
             },
-          },
-          ...(club.feePaidByPlayer && fee
+          })),
+          ...(fee
             ? [
                 {
-                  quantity: 1,
+                  quantity: chosen.length,
                   price_data: {
                     currency: 'eur',
                     unit_amount: fee,
-                    product_data: { name: 'Frais de service Padel JA' },
+                    product_data: { name: 'Frais de service Padel JA (par joueur)' },
                   },
                 },
               ]
@@ -306,16 +350,16 @@ export class PaymentsService {
         ],
         payment_intent_data: {
           // Commission d'application : elle doit rester inférieure au montant payé
-          application_fee_amount: Math.min(fee, amountDue(event, club, fee) - 1),
-          metadata: { registrationId: reg.id },
+          application_fee_amount: Math.max(0, Math.min(commission, total - 1)),
+          metadata,
         },
-        metadata: { registrationId: reg.id },
+        metadata,
         success_url: `${back}?paiement=ok`,
         cancel_url: back,
       },
       {
         stripeAccount: club.stripeAccountId,
-        idempotencyKey: `checkout:${reg.id}:${Math.floor(Date.now() / 60_000)}`,
+        idempotencyKey: `checkout:${reg.id}:${chosen.map((x) => x.id).join('+')}:${Math.floor(Date.now() / 60_000)}`,
       },
     )
     return { url: session.url ?? back }
@@ -374,7 +418,9 @@ export class PaymentsService {
     })
     if (!reg) return
     const intent = typeof session.payment_intent === 'string' ? session.payment_intent : null
-    const fee = Math.min(this.env.PLATFORM_FEE_CENTS, (session.amount_total ?? 0) - 1)
+    // Commission : 1 € par joueur payé dans la session (anciennes sessions : 1 € par paire)
+    const commission = Number(session.metadata?.fee ?? this.env.PLATFORM_FEE_CENTS)
+    const fee = Math.min(commission, (session.amount_total ?? 0) - 1)
     // Idempotence : la session ne crée qu'un paiement, quel que soit le nombre de rejeux
     const created = await this.prisma.payment
       .create({
@@ -386,6 +432,7 @@ export class PaymentsService {
           status: 'SUCCEEDED',
           stripeCheckoutSessionId: session.id,
           stripePaymentIntentId: intent,
+          shareId: session.metadata?.shareId || null,
         },
       })
       .catch((error: { code?: string }) => {
@@ -401,11 +448,15 @@ export class PaymentsService {
         { reason: 'Place libérée avant le paiement', refundFee: true },
         null,
       ).catch((error) => this.logger.error('Remboursement automatique en échec', error))
-    if (reg.status === 'CONFIRMED')
+    // La place est confirmée quand toutes les parts sont réglées ; sinon on prévient le partenaire
+    const complete = await this.shares.fullyPaid(reg.id)
+    if (reg.status === 'CONFIRMED' && complete)
       await this.prisma.registration.update({
         where: { id: reg.id },
         data: { offerExpiresAt: null, balanceCents: 0 },
       })
+    if (reg.status === 'CONFIRMED' && !complete)
+      await this.shares.notify(reg.id, 'PARTNER_PAID', (x) => x.remainingCents > 0)
     // Payée après la libération de sa place : à rembourser par le JAP (PJA-57)
     await this.registrations.log(
       tournamentId,
@@ -594,17 +645,23 @@ export class PaymentsService {
       amountCents?: number
       clientRef: string
       note?: string
+      /** Part d'un joueur ; absente = pour la paire (tout ce qui reste). */
+      shareId?: string
     },
   ) {
     if (await this.prisma.payment.count({ where: { clientRef: input.clientRef } })) return
     const reg = await this.prisma.registration.findFirst({
       where: { teamId: input.teamId, event: { tournamentId }, status: { not: 'WITHDRAWN' } },
-      include: { event: true, payments: true },
     })
     if (!reg) throw new NotFoundException({ code: 'NOT_FOUND', message: 'Paire introuvable' })
-    const left =
-      reg.event.priceCents -
-      reg.payments.reduce((sum, p) => sum + creditedCents(p, reg.event.priceCents), 0)
+    const balances = await this.shares.balances(reg.id)
+    const share = input.shareId ? balances.find((x) => x.id === input.shareId) : undefined
+    if (input.shareId && !share)
+      throw new NotFoundException({
+        code: 'NOT_FOUND',
+        message: 'Joueur introuvable dans la paire',
+      })
+    const left = share ? share.remainingCents : balances.reduce((n, x) => n + x.remainingCents, 0)
     // Jamais au-delà du reste dû : une double saisie ne crée pas de trop-perçu
     const amount = Math.min(input.amountCents ?? left, left)
     if (amount <= 0) throw conflict('NOTHING_DUE', 'Cette paire ne doit plus rien')
@@ -618,6 +675,7 @@ export class PaymentsService {
           recordedById: userId,
           clientRef: input.clientRef,
           note: input.note || null,
+          shareId: share?.id ?? null,
         },
       })
       .catch((error: unknown) => {
@@ -628,9 +686,16 @@ export class PaymentsService {
     if (created)
       await this.registrations.log(tournamentId, userId, 'payment.on_site', {
         registrationId: reg.id,
+        shareId: share?.id ?? null,
         paymentId: created.id,
         method: input.method,
         amountCents: amount,
+      })
+    // Tout réglé sur place : la place tenue pour le paiement est confirmée
+    if (created && reg.offerExpiresAt && (await this.shares.fullyPaid(reg.id)))
+      await this.prisma.registration.update({
+        where: { id: reg.id },
+        data: { offerExpiresAt: null },
       })
   }
 
@@ -690,13 +755,14 @@ export class PaymentsService {
     })
   }
 
-  /** Récapitulatif financier du tournoi : solde et état par paire, total par mode, pour le trésorier. */
+  /** Récapitulatif financier du tournoi : solde et état par paire et par joueur, total par mode. */
   async summary(tournamentId: string) {
     const regs = await this.prisma.registration.findMany({
-      where: { event: { tournamentId, priceCents: { gt: 0 } } },
+      where: { event: { tournamentId, priceCents: { gt: 0 } }, status: { not: 'SOLO' } },
       include: {
         event: true,
         payments: { orderBy: { createdAt: 'asc' } },
+        shares: { include: { rate: true } },
         team: { include: { members: { include: { player: true }, orderBy: { position: 'asc' } } } },
       },
       orderBy: { createdAt: 'asc' },
@@ -710,15 +776,26 @@ export class PaymentsService {
       WAIVED: 0,
     }
     const pairs = regs
+      .map((r) => {
+        const shares = r.team.members
+          .map((m) => r.shares.find((x) => x.playerId === m.playerId))
+          .filter((x) => !!x)
+        const shareDue = shares.reduce((n, x) => n + x.priceCents, 0)
+        const cap = (p: { shareId: string | null }) =>
+          shares.find((x) => x.id === p.shareId)?.priceCents ?? shareDue
+        return {
+          r,
+          shares,
+          shareDue,
+          rows: r.payments.map((p) => ({ p, cents: credited(p, cap(p)) })),
+        }
+      })
       // Paire retirée sans paiement à suivre : hors du récapitulatif
       .filter(
-        (r) =>
-          r.status !== 'WITHDRAWN' ||
-          r.payments.some((p) => creditedCents(p, 1) > 0 || p.refundedCents > 0),
+        ({ r, rows }) =>
+          r.status !== 'WITHDRAWN' || rows.some((x) => x.cents > 0 || x.p.refundedCents > 0),
       )
-      .map((r) => {
-        const price = r.event.priceCents
-        const rows = r.payments.map((p) => ({ p, cents: creditedCents(p, price) }))
+      .map(({ r, shares, shareDue, rows }) => {
         for (const { p, cents } of rows) totals[p.method] = (totals[p.method] ?? 0) + cents
         const sum = (keep: (m: string) => boolean) =>
           rows.filter((x) => keep(x.p.method)).reduce((s, x) => s + x.cents, 0)
@@ -726,20 +803,20 @@ export class PaymentsService {
         const waivedCents = sum((m) => m === 'WAIVED')
         const onSiteCents = sum((m) => m !== 'ONLINE' && m !== 'WAIVED')
         const withdrawn = r.status === 'WITHDRAWN'
-        const dueCents = withdrawn ? 0 : price
-        const credited = onlineCents + onSiteCents + waivedCents
+        const dueCents = withdrawn ? 0 : shareDue
+        const creditedTotal = onlineCents + onSiteCents + waivedCents
         const refundedCents = r.payments.reduce((s, p) => s + p.refundedCents, 0)
-        const remainingCents = Math.max(0, dueCents - credited)
+        const remainingCents = Math.max(0, dueCents - creditedTotal)
         const has = (status: string) => r.payments.some((p) => p.status === status)
         const state: PairPaymentState = has('DISPUTED')
           ? 'litige'
-          : credited - waivedCents > dueCents
+          : creditedTotal - waivedCents > dueCents
             ? 'trop_percu'
             : remainingCents === 0 && dueCents > 0
               ? onlineCents + onSiteCents === 0
                 ? 'offert'
                 : 'paye'
-              : credited > 0
+              : creditedTotal > 0
                 ? 'partiel'
                 : has('DISPUTE_LOST') && !withdrawn
                   ? 'du'
@@ -748,6 +825,7 @@ export class PaymentsService {
                     : has('FAILED')
                       ? 'echec'
                       : 'du'
+        const balances = shareBalances(shares, r.payments)
         return {
           registrationId: r.id,
           teamId: r.teamId,
@@ -761,6 +839,17 @@ export class PaymentsService {
           waivedCents,
           remainingCents,
           refundedCents,
+          shares: shares.map((x, i) => {
+            const member = r.team.members.find((m) => m.playerId === x.playerId)
+            return {
+              id: x.id,
+              player: member ? printName(member.player, false) : '?',
+              rateLabel: x.rate?.label ?? null,
+              priceCents: x.priceCents,
+              paidCents: balances[i]?.paidCents ?? 0,
+              remainingCents: withdrawn ? 0 : (balances[i]?.remainingCents ?? 0),
+            }
+          }),
           payments: rows.map(({ p, cents }) => ({
             id: p.id,
             method: p.method,
@@ -770,6 +859,7 @@ export class PaymentsService {
             refundedCents: p.refundedCents,
             stripe: p.method === 'ONLINE',
             note: p.note,
+            shareId: p.shareId,
             at: p.createdAt.toISOString(),
           })),
         }

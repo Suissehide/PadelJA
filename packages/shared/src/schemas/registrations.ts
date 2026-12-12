@@ -88,6 +88,41 @@ export const registrationPlayerSchema = z.object({
   hideName: z.boolean(),
 })
 
+// ---------- Tarifs par joueur et parts (13/12/2026) ----------
+
+export const RATE_KINDS = ['MEMBER', 'YOUTH', 'OTHER'] as const
+export const RATE_KIND_LABELS: Record<(typeof RATE_KINDS)[number], string> = {
+  MEMBER: 'Membres du club (d’office)',
+  YOUTH: 'Moins de 18 ans (d’office)',
+  OTHER: 'Au choix du juge-arbitre',
+}
+export const eventRateSchema = z.object({
+  id: z.string().optional(),
+  label: z.string().trim().min(1).max(40),
+  kind: z.enum(RATE_KINDS),
+  priceCents: z.number().int().min(0).max(100_000),
+})
+export const eventRatesSchema = z.object({ rates: z.array(eventRateSchema).max(10) })
+export const eventRatesResultSchema = z.array(eventRateSchema.required({ id: true }))
+export type EventRate = z.infer<typeof eventRateSchema>
+
+/** Part d'un joueur dans une inscription. */
+export const registrationShareSchema = z.object({
+  id: z.string(),
+  playerId: z.string(),
+  /** Tarif réduit appliqué, null = plein tarif. */
+  rateId: z.string().nullable(),
+  rateLabel: z.string().nullable(),
+  /** Tarif choisi par le JAP (sinon appliqué d'office). */
+  rateManual: z.boolean(),
+  priceCents: z.number().int(),
+  paidCents: z.number().int(),
+})
+/** Tarif d'un joueur choisi par le JAP : un tarif de l'épreuve, BASE (plein tarif), ou null (d'office). */
+export const shareRateSchema = z.object({ rateId: z.string().nullable() })
+/** Deux joueurs inscrits seuls dont le JA forme une paire. */
+export const pairSolosSchema = z.object({ registrationIds: z.tuple([z.string(), z.string()]) })
+
 export const registrationDetailSchema = z.object({
   id: z.string(),
   status: registrationStatusSchema,
@@ -111,6 +146,8 @@ export const registrationDetailSchema = z.object({
     }),
   ),
   players: z.array(registrationPlayerSchema),
+  /** Part de chaque joueur : tarif appliqué et ce qu'il a déjà réglé. */
+  shares: z.array(registrationShareSchema),
   /** Inscription en ligne : contact du capitaine et disponibilités (PJA-53). */
   contactEmail: z.string().nullable(),
   contactPhone: z.string().nullable(),
@@ -159,6 +196,7 @@ export const REGISTRATION_STATUS_LABEL: Record<RegistrationStatus, string> = {
   WAITLIST: 'Liste d’attente',
   WITHDRAWN: 'Désistée',
   PENDING_VALIDATION: 'À valider',
+  SOLO: 'Seul, sans partenaire',
 }
 
 /**
@@ -203,7 +241,13 @@ export type KnownPlayer = z.infer<typeof knownPlayerSchema>
 export const MIN_FILL_MS = 3000
 
 export const onlineRegistrationSchema = z.object({
-  players: z.tuple([onlinePlayerSchema, onlinePlayerSchema]),
+  /** Un seul joueur : inscription seule, le juge-arbitre forme la paire. */
+  players: z.union([
+    z.tuple([onlinePlayerSchema, onlinePlayerSchema]),
+    z.tuple([onlinePlayerSchema]),
+  ]),
+  /** E-mail du partenaire : il reçoit le lien pour payer sa part (facultatif). */
+  partnerEmail: z.email().optional(),
   /** Contact du capitaine : confirmation et lien de gestion. */
   email: z.email(),
   phone: z.string().trim().min(6).max(20),
@@ -231,10 +275,13 @@ export const registrationEventSchema = z.object({
   id: z.string(),
   label: z.string(),
   gender: genderSchema,
+  /** Prix par joueur (plein tarif). */
   priceCents: z.number().int(),
+  rates: z.array(z.object({ label: z.string(), priceCents: z.number().int() })).default([]),
   maxTeams: z.number().int(),
   freeSpots: z.number().int(),
   waitlist: z.number().int(),
+  solos: z.number().int().default(0),
   closesAt: z.string().nullable(),
   /** Date du cut : sélection des paires au poids (PJA-103). */
   cutAt: z.string().nullable().optional(),
@@ -270,6 +317,36 @@ export const tournamentSearchResultSchema = z.array(
 )
 export type TournamentSearchResult = z.infer<typeof tournamentSearchResultSchema>
 
+/** Part d'un joueur vue depuis un lien public (gestion ou paiement). */
+export const publicShareSchema = z.object({
+  id: z.string(),
+  player: z.string(),
+  rateLabel: z.string().nullable(),
+  priceCents: z.number().int(),
+  remainingCents: z.number().int(),
+  /** Lien de paiement de cette part (à envoyer au partenaire). */
+  payUrl: z.string(),
+})
+export type PublicShare = z.infer<typeof publicShareSchema>
+
+/** Page de paiement d'une part, ouverte depuis le lien reçu par le joueur. */
+export const sharePageSchema = z.object({
+  tournament: z.string(),
+  code: z.string(),
+  eventLabel: z.string(),
+  status: registrationStatusSchema,
+  /** Le joueur de ce lien. */
+  shareId: z.string(),
+  shares: z.array(publicShareSchema.omit({ payUrl: true })),
+  feeCents: z.number().int(),
+  /** Paiement en ligne ouvert : place tenue jusqu'à cette date. */
+  payBefore: z.string().nullable(),
+  payable: z.boolean(),
+})
+export type SharePage = z.infer<typeof sharePageSchema>
+/** Paiement en ligne : la part de ce lien, ou celles des deux joueurs. */
+export const shareCheckoutSchema = z.object({ both: z.boolean().default(false) })
+
 /** Inscription vue par la paire depuis son lien de gestion. */
 export const managedRegistrationSchema = z.object({
   tournament: z.string(),
@@ -278,6 +355,10 @@ export const managedRegistrationSchema = z.object({
   status: registrationStatusSchema,
   waitlistRank: z.number().int().nullable(),
   players: z.array(z.object({ firstName: z.string(), lastName: z.string(), licence: z.string() })),
+  /** Part de chaque joueur (paiement par joueur) : lien de paiement à transmettre au partenaire. */
+  shares: z.array(publicShareSchema),
+  /** Frais de service Padel JA par joueur, ajoutés au paiement en ligne (0 si le club les prend). */
+  feeCents: z.number().int(),
   email: z.string().nullable(),
   phone: z.string().nullable(),
   availability: z.string().nullable(),

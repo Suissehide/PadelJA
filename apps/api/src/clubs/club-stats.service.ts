@@ -55,7 +55,7 @@ export class ClubStatsService {
         const regs = e.registrations.filter((r) => IN.includes(r.status))
         for (const r of e.registrations)
           for (const p of r.payments) {
-            const cents = creditedCents(p, e.priceCents)
+            const cents = creditedCents(p, e.priceCents * 2)
             if (p.method === 'ONLINE') online += cents
             else if (p.method !== 'WAIVED') onSite += cents
           }

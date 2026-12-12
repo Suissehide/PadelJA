@@ -16,8 +16,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { AvailabilityEditor } from '@/components/AvailabilityEditor'
+import { SharesToPay } from '@/components/SharesToPay'
 import { api, errorMessage } from '@/lib/api'
-import { payOnline } from '@/lib/payments'
+import { payOnline, payShare } from '@/lib/payments'
 
 const STATUS: Record<string, string> = {
   CONFIRMED: 'Inscrite',
@@ -26,6 +27,7 @@ const STATUS: Record<string, string> = {
   WAITLIST: 'Liste d’attente',
   PENDING_VALIDATION: 'En attente de validation',
   WITHDRAWN: 'Désistée',
+  SOLO: 'Seul, en attente d’un partenaire',
 }
 
 /** Lien de gestion d'une inscription en ligne (PJA-53) : voir, modifier le contact, se désister, sans compte. */
@@ -110,7 +112,13 @@ export default function GererInscription() {
                 {p.lastName} {p.firstName} <Meta>· {p.licence}</Meta>
               </Text>
             ))}
-            {r.paid ? (
+            {r.status === 'SOLO' ? (
+              <Meta>
+                Tu es inscrit seul : le juge-arbitre te trouvera un partenaire et tu seras prévenu
+                par e-mail, avec le lien pour payer ta part.
+              </Meta>
+            ) : null}
+            {r.paid && r.shares.some((x) => x.priceCents > 0) ? (
               <Text style={styles.ok}>Inscription payée</Text>
             ) : paiement === 'ok' ? (
               <Text style={styles.ok}>Paiement reçu : la confirmation arrive par e-mail.</Text>
@@ -118,16 +126,26 @@ export default function GererInscription() {
             {r.amountDueCents && r.offerExpiresAt ? (
               <View style={styles.block}>
                 <Text style={styles.ok}>
-                  Place réservée : règle l’inscription avant le{' '}
+                  Place réservée : chaque joueur règle sa part avant le{' '}
                   {new Date(r.offerExpiresAt).toLocaleString('fr-FR', {
                     dateStyle: 'full',
                     timeStyle: 'short',
                   })}
                   , sinon elle passe à la paire suivante.
                 </Text>
-                <Button
-                  label={`Payer ${(r.amountDueCents / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })}`}
-                  onPress={() => payOnline(token, setError)}
+                <SharesToPay
+                  shares={r.shares}
+                  feeCents={r.feeCents}
+                  payable
+                  onPay={(shareId) => {
+                    const share = r.shares.find((x) => x.id === shareId)
+                    if (share) payShare(share.payUrl.split('/').pop() ?? '', false, setError)
+                    else payOnline(token, setError)
+                  }}
+                  onCopy={(url) => {
+                    navigator.clipboard?.writeText(url)
+                    setMessage('Lien copié : envoie-le à ton partenaire')
+                  }}
                 />
               </View>
             ) : r.offerExpiresAt ? (

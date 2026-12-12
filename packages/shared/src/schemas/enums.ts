@@ -24,6 +24,7 @@ export const registrationStatusSchema = z.enum([
   'WITHDRAWN',
   'WILDCARD',
   'PENDING_VALIDATION',
+  'SOLO',
 ])
 export const stageTypeSchema = z.enum(['POOL', 'BRACKET', 'QUALIFYING', 'CONSOLATION'])
 export const matchStatusSchema = z.enum([

@@ -23420,6 +23420,9 @@
                   "note": {
                     "type": "string",
                     "maxLength": 200
+                  },
+                  "shareId": {
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -23525,6 +23528,47 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "shares": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "player": {
+                                  "type": "string"
+                                },
+                                "rateLabel": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "priceCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "paidCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "remainingCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "player",
+                                "rateLabel",
+                                "priceCents",
+                                "paidCents",
+                                "remainingCents"
+                              ]
+                            }
+                          },
                           "payments": {
                             "type": "array",
                             "items": {
@@ -23561,6 +23605,10 @@
                                   "nullable": true,
                                   "type": "string"
                                 },
+                                "shareId": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
                                 "at": {
                                   "type": "string"
                                 }
@@ -23574,6 +23622,7 @@
                                 "refundedCents",
                                 "stripe",
                                 "note",
+                                "shareId",
                                 "at"
                               ]
                             }
@@ -23592,6 +23641,7 @@
                           "waivedCents",
                           "remainingCents",
                           "refundedCents",
+                          "shares",
                           "payments"
                         ]
                       }
@@ -23680,9 +23730,9 @@
         ]
       }
     },
-    "/tournaments/{tournamentId}/events/{eventId}/registrations": {
-      "get": {
-        "operationId": "RegistrationsController_list",
+    "/tournaments/{tournamentId}/events/{eventId}/registrations/pair": {
+      "post": {
+        "operationId": "RegistrationsController_pair",
         "parameters": [
           {
             "name": "tournamentId",
@@ -23701,8 +23751,38 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "registrationIds": {
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                },
+                "required": [
+                  "registrationIds"
+                ]
+              }
+            }
+          }
+        },
         "responses": {
-          "200": {
+          "201": {
             "description": "",
             "content": {
               "application/json": {
@@ -23751,7 +23831,8 @@
                               "WAITLIST",
                               "WITHDRAWN",
                               "WILDCARD",
-                              "PENDING_VALIDATION"
+                              "PENDING_VALIDATION",
+                              "SOLO"
                             ]
                           },
                           "weight": {
@@ -23914,6 +23995,50 @@
                               ]
                             }
                           },
+                          "shares": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "playerId": {
+                                  "type": "string"
+                                },
+                                "rateId": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "rateLabel": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "rateManual": {
+                                  "type": "boolean"
+                                },
+                                "priceCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "paidCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "playerId",
+                                "rateId",
+                                "rateLabel",
+                                "rateManual",
+                                "priceCents",
+                                "paidCents"
+                              ]
+                            }
+                          },
                           "contactEmail": {
                             "nullable": true,
                             "type": "string"
@@ -24024,6 +24149,872 @@
                           "tags",
                           "payments",
                           "players",
+                          "shares",
+                          "contactEmail",
+                          "contactPhone",
+                          "availability",
+                          "availabilitySlots",
+                          "validationReasons",
+                          "offerExpiresAt"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "eventId",
+                    "maxTeams",
+                    "blockedSpots",
+                    "freeSpots",
+                    "drawSeed",
+                    "seededAt",
+                    "registrations"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "registrations"
+        ]
+      }
+    },
+    "/tournaments/{tournamentId}/events/{eventId}/registrations/{registrationId}/shares/{shareId}/rate": {
+      "put": {
+        "operationId": "RegistrationsController_shareRate",
+        "parameters": [
+          {
+            "name": "tournamentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "shareId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "rateId": {
+                    "nullable": true,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "rateId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "eventId": {
+                      "type": "string"
+                    },
+                    "maxTeams": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "blockedSpots": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "freeSpots": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "drawSeed": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "seededAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "registrations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "CONFIRMED",
+                              "QUALIFYING",
+                              "WAITLIST",
+                              "WITHDRAWN",
+                              "WILDCARD",
+                              "PENDING_VALIDATION",
+                              "SOLO"
+                            ]
+                          },
+                          "weight": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "wildcardNumber": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "waitlistRank": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "seed": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "MANUAL",
+                              "MOJA",
+                              "TENUP",
+                              "ONLINE",
+                              "EXTENSION"
+                            ]
+                          },
+                          "teamId": {
+                            "type": "string"
+                          },
+                          "forfeited": {
+                            "type": "boolean"
+                          },
+                          "tags": {
+                            "maxItems": 6,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "color": {
+                                  "type": "string",
+                                  "enum": [
+                                    "rouge",
+                                    "orange",
+                                    "jaune",
+                                    "vert",
+                                    "bleu",
+                                    "violet"
+                                  ]
+                                },
+                                "label": {
+                                  "type": "string",
+                                  "maxLength": 30
+                                }
+                              },
+                              "required": [
+                                "color",
+                                "label"
+                              ]
+                            }
+                          },
+                          "payments": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "amountCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "refundedCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "status": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "amountCents",
+                                "refundedCents",
+                                "status"
+                              ]
+                            }
+                          },
+                          "players": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "licence": {
+                                  "type": "string"
+                                },
+                                "firstName": {
+                                  "type": "string"
+                                },
+                                "lastName": {
+                                  "type": "string"
+                                },
+                                "sex": {
+                                  "type": "string",
+                                  "enum": [
+                                    "M",
+                                    "F"
+                                  ]
+                                },
+                                "birthYear": {
+                                  "nullable": true,
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "ranking": {
+                                  "nullable": true,
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "email": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "phone": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "hideName": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "licence",
+                                "firstName",
+                                "lastName",
+                                "sex",
+                                "birthYear",
+                                "ranking",
+                                "email",
+                                "phone",
+                                "hideName"
+                              ]
+                            }
+                          },
+                          "shares": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "playerId": {
+                                  "type": "string"
+                                },
+                                "rateId": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "rateLabel": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "rateManual": {
+                                  "type": "boolean"
+                                },
+                                "priceCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "paidCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "playerId",
+                                "rateId",
+                                "rateLabel",
+                                "rateManual",
+                                "priceCents",
+                                "paidCents"
+                              ]
+                            }
+                          },
+                          "contactEmail": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "contactPhone": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "availability": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "availabilitySlots": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "week": {
+                                "minItems": 7,
+                                "maxItems": 7,
+                                "type": "array",
+                                "items": {
+                                  "maxItems": 3,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "from": {
+                                        "type": "string",
+                                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                      },
+                                      "to": {
+                                        "type": "string",
+                                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                      }
+                                    },
+                                    "required": [
+                                      "from",
+                                      "to"
+                                    ]
+                                  }
+                                }
+                              },
+                              "exceptions": {
+                                "maxItems": 60,
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "date": {
+                                      "type": "string",
+                                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                    },
+                                    "slots": {
+                                      "maxItems": 3,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "from": {
+                                            "type": "string",
+                                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                          },
+                                          "to": {
+                                            "type": "string",
+                                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                          }
+                                        },
+                                        "required": [
+                                          "from",
+                                          "to"
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "date",
+                                    "slots"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "week",
+                              "exceptions"
+                            ]
+                          },
+                          "validationReasons": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "offerExpiresAt": {
+                            "nullable": true,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "status",
+                          "weight",
+                          "wildcardNumber",
+                          "waitlistRank",
+                          "seed",
+                          "source",
+                          "teamId",
+                          "forfeited",
+                          "tags",
+                          "payments",
+                          "players",
+                          "shares",
+                          "contactEmail",
+                          "contactPhone",
+                          "availability",
+                          "availabilitySlots",
+                          "validationReasons",
+                          "offerExpiresAt"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "eventId",
+                    "maxTeams",
+                    "blockedSpots",
+                    "freeSpots",
+                    "drawSeed",
+                    "seededAt",
+                    "registrations"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "registrations"
+        ]
+      }
+    },
+    "/tournaments/{tournamentId}/events/{eventId}/registrations": {
+      "get": {
+        "operationId": "RegistrationsController_list",
+        "parameters": [
+          {
+            "name": "tournamentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "eventId": {
+                      "type": "string"
+                    },
+                    "maxTeams": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "blockedSpots": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "freeSpots": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "drawSeed": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "seededAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "registrations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "CONFIRMED",
+                              "QUALIFYING",
+                              "WAITLIST",
+                              "WITHDRAWN",
+                              "WILDCARD",
+                              "PENDING_VALIDATION",
+                              "SOLO"
+                            ]
+                          },
+                          "weight": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "wildcardNumber": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "waitlistRank": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "seed": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "MANUAL",
+                              "MOJA",
+                              "TENUP",
+                              "ONLINE",
+                              "EXTENSION"
+                            ]
+                          },
+                          "teamId": {
+                            "type": "string"
+                          },
+                          "forfeited": {
+                            "type": "boolean"
+                          },
+                          "tags": {
+                            "maxItems": 6,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "color": {
+                                  "type": "string",
+                                  "enum": [
+                                    "rouge",
+                                    "orange",
+                                    "jaune",
+                                    "vert",
+                                    "bleu",
+                                    "violet"
+                                  ]
+                                },
+                                "label": {
+                                  "type": "string",
+                                  "maxLength": 30
+                                }
+                              },
+                              "required": [
+                                "color",
+                                "label"
+                              ]
+                            }
+                          },
+                          "payments": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "amountCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "refundedCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "status": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "amountCents",
+                                "refundedCents",
+                                "status"
+                              ]
+                            }
+                          },
+                          "players": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "licence": {
+                                  "type": "string"
+                                },
+                                "firstName": {
+                                  "type": "string"
+                                },
+                                "lastName": {
+                                  "type": "string"
+                                },
+                                "sex": {
+                                  "type": "string",
+                                  "enum": [
+                                    "M",
+                                    "F"
+                                  ]
+                                },
+                                "birthYear": {
+                                  "nullable": true,
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "ranking": {
+                                  "nullable": true,
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "email": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "phone": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "hideName": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "licence",
+                                "firstName",
+                                "lastName",
+                                "sex",
+                                "birthYear",
+                                "ranking",
+                                "email",
+                                "phone",
+                                "hideName"
+                              ]
+                            }
+                          },
+                          "shares": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "playerId": {
+                                  "type": "string"
+                                },
+                                "rateId": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "rateLabel": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "rateManual": {
+                                  "type": "boolean"
+                                },
+                                "priceCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "paidCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "playerId",
+                                "rateId",
+                                "rateLabel",
+                                "rateManual",
+                                "priceCents",
+                                "paidCents"
+                              ]
+                            }
+                          },
+                          "contactEmail": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "contactPhone": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "availability": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "availabilitySlots": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "week": {
+                                "minItems": 7,
+                                "maxItems": 7,
+                                "type": "array",
+                                "items": {
+                                  "maxItems": 3,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "from": {
+                                        "type": "string",
+                                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                      },
+                                      "to": {
+                                        "type": "string",
+                                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                      }
+                                    },
+                                    "required": [
+                                      "from",
+                                      "to"
+                                    ]
+                                  }
+                                }
+                              },
+                              "exceptions": {
+                                "maxItems": 60,
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "date": {
+                                      "type": "string",
+                                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                    },
+                                    "slots": {
+                                      "maxItems": 3,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "from": {
+                                            "type": "string",
+                                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                          },
+                                          "to": {
+                                            "type": "string",
+                                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                          }
+                                        },
+                                        "required": [
+                                          "from",
+                                          "to"
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "date",
+                                    "slots"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "week",
+                              "exceptions"
+                            ]
+                          },
+                          "validationReasons": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "offerExpiresAt": {
+                            "nullable": true,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "status",
+                          "weight",
+                          "wildcardNumber",
+                          "waitlistRank",
+                          "seed",
+                          "source",
+                          "teamId",
+                          "forfeited",
+                          "tags",
+                          "payments",
+                          "players",
+                          "shares",
                           "contactEmail",
                           "contactPhone",
                           "availability",
@@ -24274,7 +25265,8 @@
                               "WAITLIST",
                               "WITHDRAWN",
                               "WILDCARD",
-                              "PENDING_VALIDATION"
+                              "PENDING_VALIDATION",
+                              "SOLO"
                             ]
                           },
                           "weight": {
@@ -24437,6 +25429,50 @@
                               ]
                             }
                           },
+                          "shares": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "playerId": {
+                                  "type": "string"
+                                },
+                                "rateId": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "rateLabel": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "rateManual": {
+                                  "type": "boolean"
+                                },
+                                "priceCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "paidCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "playerId",
+                                "rateId",
+                                "rateLabel",
+                                "rateManual",
+                                "priceCents",
+                                "paidCents"
+                              ]
+                            }
+                          },
                           "contactEmail": {
                             "nullable": true,
                             "type": "string"
@@ -24547,6 +25583,7 @@
                           "tags",
                           "payments",
                           "players",
+                          "shares",
                           "contactEmail",
                           "contactPhone",
                           "availability",
@@ -24810,7 +25847,8 @@
                               "WAITLIST",
                               "WITHDRAWN",
                               "WILDCARD",
-                              "PENDING_VALIDATION"
+                              "PENDING_VALIDATION",
+                              "SOLO"
                             ]
                           },
                           "weight": {
@@ -24973,6 +26011,50 @@
                               ]
                             }
                           },
+                          "shares": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "playerId": {
+                                  "type": "string"
+                                },
+                                "rateId": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "rateLabel": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "rateManual": {
+                                  "type": "boolean"
+                                },
+                                "priceCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "paidCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "playerId",
+                                "rateId",
+                                "rateLabel",
+                                "rateManual",
+                                "priceCents",
+                                "paidCents"
+                              ]
+                            }
+                          },
                           "contactEmail": {
                             "nullable": true,
                             "type": "string"
@@ -25083,6 +26165,7 @@
                           "tags",
                           "payments",
                           "players",
+                          "shares",
                           "contactEmail",
                           "contactPhone",
                           "availability",
@@ -25211,7 +26294,8 @@
                               "WAITLIST",
                               "WITHDRAWN",
                               "WILDCARD",
-                              "PENDING_VALIDATION"
+                              "PENDING_VALIDATION",
+                              "SOLO"
                             ]
                           },
                           "weight": {
@@ -25374,6 +26458,50 @@
                               ]
                             }
                           },
+                          "shares": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "playerId": {
+                                  "type": "string"
+                                },
+                                "rateId": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "rateLabel": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "rateManual": {
+                                  "type": "boolean"
+                                },
+                                "priceCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "paidCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "playerId",
+                                "rateId",
+                                "rateLabel",
+                                "rateManual",
+                                "priceCents",
+                                "paidCents"
+                              ]
+                            }
+                          },
                           "contactEmail": {
                             "nullable": true,
                             "type": "string"
@@ -25484,6 +26612,7 @@
                           "tags",
                           "payments",
                           "players",
+                          "shares",
                           "contactEmail",
                           "contactPhone",
                           "availability",
@@ -25618,7 +26747,8 @@
                               "WAITLIST",
                               "WITHDRAWN",
                               "WILDCARD",
-                              "PENDING_VALIDATION"
+                              "PENDING_VALIDATION",
+                              "SOLO"
                             ]
                           },
                           "weight": {
@@ -25781,6 +26911,50 @@
                               ]
                             }
                           },
+                          "shares": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "playerId": {
+                                  "type": "string"
+                                },
+                                "rateId": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "rateLabel": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "rateManual": {
+                                  "type": "boolean"
+                                },
+                                "priceCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "paidCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "playerId",
+                                "rateId",
+                                "rateLabel",
+                                "rateManual",
+                                "priceCents",
+                                "paidCents"
+                              ]
+                            }
+                          },
                           "contactEmail": {
                             "nullable": true,
                             "type": "string"
@@ -25891,6 +27065,7 @@
                           "tags",
                           "payments",
                           "players",
+                          "shares",
                           "contactEmail",
                           "contactPhone",
                           "availability",
@@ -26088,7 +27263,8 @@
                               "WAITLIST",
                               "WITHDRAWN",
                               "WILDCARD",
-                              "PENDING_VALIDATION"
+                              "PENDING_VALIDATION",
+                              "SOLO"
                             ]
                           },
                           "weight": {
@@ -26251,6 +27427,50 @@
                               ]
                             }
                           },
+                          "shares": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "playerId": {
+                                  "type": "string"
+                                },
+                                "rateId": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "rateLabel": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "rateManual": {
+                                  "type": "boolean"
+                                },
+                                "priceCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "paidCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "playerId",
+                                "rateId",
+                                "rateLabel",
+                                "rateManual",
+                                "priceCents",
+                                "paidCents"
+                              ]
+                            }
+                          },
                           "contactEmail": {
                             "nullable": true,
                             "type": "string"
@@ -26361,6 +27581,7 @@
                           "tags",
                           "payments",
                           "players",
+                          "shares",
                           "contactEmail",
                           "contactPhone",
                           "availability",
@@ -26512,7 +27733,8 @@
                               "WAITLIST",
                               "WITHDRAWN",
                               "WILDCARD",
-                              "PENDING_VALIDATION"
+                              "PENDING_VALIDATION",
+                              "SOLO"
                             ]
                           },
                           "weight": {
@@ -26675,6 +27897,50 @@
                               ]
                             }
                           },
+                          "shares": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "playerId": {
+                                  "type": "string"
+                                },
+                                "rateId": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "rateLabel": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "rateManual": {
+                                  "type": "boolean"
+                                },
+                                "priceCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "paidCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "playerId",
+                                "rateId",
+                                "rateLabel",
+                                "rateManual",
+                                "priceCents",
+                                "paidCents"
+                              ]
+                            }
+                          },
                           "contactEmail": {
                             "nullable": true,
                             "type": "string"
@@ -26785,6 +28051,7 @@
                           "tags",
                           "payments",
                           "players",
+                          "shares",
                           "contactEmail",
                           "contactPhone",
                           "availability",
@@ -26967,7 +28234,8 @@
                               "WAITLIST",
                               "WITHDRAWN",
                               "WILDCARD",
-                              "PENDING_VALIDATION"
+                              "PENDING_VALIDATION",
+                              "SOLO"
                             ]
                           },
                           "weight": {
@@ -27130,6 +28398,50 @@
                               ]
                             }
                           },
+                          "shares": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "playerId": {
+                                  "type": "string"
+                                },
+                                "rateId": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "rateLabel": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "rateManual": {
+                                  "type": "boolean"
+                                },
+                                "priceCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "paidCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "playerId",
+                                "rateId",
+                                "rateLabel",
+                                "rateManual",
+                                "priceCents",
+                                "paidCents"
+                              ]
+                            }
+                          },
                           "contactEmail": {
                             "nullable": true,
                             "type": "string"
@@ -27240,6 +28552,7 @@
                           "tags",
                           "payments",
                           "players",
+                          "shares",
                           "contactEmail",
                           "contactPhone",
                           "availability",
@@ -27372,7 +28685,8 @@
                               "WAITLIST",
                               "WITHDRAWN",
                               "WILDCARD",
-                              "PENDING_VALIDATION"
+                              "PENDING_VALIDATION",
+                              "SOLO"
                             ]
                           },
                           "weight": {
@@ -27535,6 +28849,50 @@
                               ]
                             }
                           },
+                          "shares": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "playerId": {
+                                  "type": "string"
+                                },
+                                "rateId": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "rateLabel": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "rateManual": {
+                                  "type": "boolean"
+                                },
+                                "priceCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "paidCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "playerId",
+                                "rateId",
+                                "rateLabel",
+                                "rateManual",
+                                "priceCents",
+                                "paidCents"
+                              ]
+                            }
+                          },
                           "contactEmail": {
                             "nullable": true,
                             "type": "string"
@@ -27645,6 +29003,7 @@
                           "tags",
                           "payments",
                           "players",
+                          "shares",
                           "contactEmail",
                           "contactPhone",
                           "availability",
@@ -27776,7 +29135,8 @@
                               "WAITLIST",
                               "WITHDRAWN",
                               "WILDCARD",
-                              "PENDING_VALIDATION"
+                              "PENDING_VALIDATION",
+                              "SOLO"
                             ]
                           },
                           "weight": {
@@ -27939,6 +29299,50 @@
                               ]
                             }
                           },
+                          "shares": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "playerId": {
+                                  "type": "string"
+                                },
+                                "rateId": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "rateLabel": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "rateManual": {
+                                  "type": "boolean"
+                                },
+                                "priceCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "paidCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "playerId",
+                                "rateId",
+                                "rateLabel",
+                                "rateManual",
+                                "priceCents",
+                                "paidCents"
+                              ]
+                            }
+                          },
                           "contactEmail": {
                             "nullable": true,
                             "type": "string"
@@ -28049,6 +29453,7 @@
                           "tags",
                           "payments",
                           "players",
+                          "shares",
                           "contactEmail",
                           "contactPhone",
                           "availability",
@@ -28173,7 +29578,8 @@
                               "WAITLIST",
                               "WITHDRAWN",
                               "WILDCARD",
-                              "PENDING_VALIDATION"
+                              "PENDING_VALIDATION",
+                              "SOLO"
                             ]
                           },
                           "weight": {
@@ -28336,6 +29742,50 @@
                               ]
                             }
                           },
+                          "shares": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "playerId": {
+                                  "type": "string"
+                                },
+                                "rateId": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "rateLabel": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "rateManual": {
+                                  "type": "boolean"
+                                },
+                                "priceCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "paidCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "playerId",
+                                "rateId",
+                                "rateLabel",
+                                "rateManual",
+                                "priceCents",
+                                "paidCents"
+                              ]
+                            }
+                          },
                           "contactEmail": {
                             "nullable": true,
                             "type": "string"
@@ -28446,6 +29896,7 @@
                           "tags",
                           "payments",
                           "players",
+                          "shares",
                           "contactEmail",
                           "contactPhone",
                           "availability",
@@ -28465,6 +29916,194 @@
                     "seededAt",
                     "registrations"
                   ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "registrations"
+        ]
+      }
+    },
+    "/tournaments/{tournamentId}/events/{eventId}/rates": {
+      "get": {
+        "operationId": "RatesController_list",
+        "parameters": [
+          {
+            "name": "tournamentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 40
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "MEMBER",
+                          "YOUTH",
+                          "OTHER"
+                        ]
+                      },
+                      "priceCents": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100000
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "label",
+                      "kind",
+                      "priceCents"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "registrations"
+        ]
+      },
+      "put": {
+        "operationId": "RatesController_set",
+        "parameters": [
+          {
+            "name": "tournamentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "rates": {
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 40
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "MEMBER",
+                            "YOUTH",
+                            "OTHER"
+                          ]
+                        },
+                        "priceCents": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100000
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "kind",
+                        "priceCents"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "rates"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 40
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "MEMBER",
+                          "YOUTH",
+                          "OTHER"
+                        ]
+                      },
+                      "priceCents": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100000
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "label",
+                      "kind",
+                      "priceCents"
+                    ]
+                  }
                 }
               }
             }
@@ -28681,7 +30320,8 @@
                               "WAITLIST",
                               "WITHDRAWN",
                               "WILDCARD",
-                              "PENDING_VALIDATION"
+                              "PENDING_VALIDATION",
+                              "SOLO"
                             ]
                           }
                         },
@@ -28711,7 +30351,8 @@
                               "WAITLIST",
                               "WITHDRAWN",
                               "WILDCARD",
-                              "PENDING_VALIDATION"
+                              "PENDING_VALIDATION",
+                              "SOLO"
                             ]
                           }
                         },
@@ -28741,7 +30382,8 @@
                               "WAITLIST",
                               "WITHDRAWN",
                               "WILDCARD",
-                              "PENDING_VALIDATION"
+                              "PENDING_VALIDATION",
+                              "SOLO"
                             ]
                           },
                           "changes": {
@@ -28778,7 +30420,8 @@
                               "WAITLIST",
                               "WITHDRAWN",
                               "WILDCARD",
-                              "PENDING_VALIDATION"
+                              "PENDING_VALIDATION",
+                              "SOLO"
                             ]
                           },
                           "reason": {
@@ -29045,7 +30688,8 @@
                                       "WAITLIST",
                                       "WITHDRAWN",
                                       "WILDCARD",
-                                      "PENDING_VALIDATION"
+                                      "PENDING_VALIDATION",
+                                      "SOLO"
                                     ]
                                   }
                                 },
@@ -29075,7 +30719,8 @@
                                       "WAITLIST",
                                       "WITHDRAWN",
                                       "WILDCARD",
-                                      "PENDING_VALIDATION"
+                                      "PENDING_VALIDATION",
+                                      "SOLO"
                                     ]
                                   }
                                 },
@@ -29105,7 +30750,8 @@
                                       "WAITLIST",
                                       "WITHDRAWN",
                                       "WILDCARD",
-                                      "PENDING_VALIDATION"
+                                      "PENDING_VALIDATION",
+                                      "SOLO"
                                     ]
                                   },
                                   "changes": {
@@ -29142,7 +30788,8 @@
                                       "WAITLIST",
                                       "WITHDRAWN",
                                       "WILDCARD",
-                                      "PENDING_VALIDATION"
+                                      "PENDING_VALIDATION",
+                                      "SOLO"
                                     ]
                                   },
                                   "reason": {
@@ -29203,7 +30850,8 @@
                                   "WAITLIST",
                                   "WITHDRAWN",
                                   "WILDCARD",
-                                  "PENDING_VALIDATION"
+                                  "PENDING_VALIDATION",
+                                  "SOLO"
                                 ]
                               }
                             },
@@ -29233,7 +30881,8 @@
                                   "WAITLIST",
                                   "WITHDRAWN",
                                   "WILDCARD",
-                                  "PENDING_VALIDATION"
+                                  "PENDING_VALIDATION",
+                                  "SOLO"
                                 ]
                               }
                             },
@@ -29263,7 +30912,8 @@
                                   "WAITLIST",
                                   "WITHDRAWN",
                                   "WILDCARD",
-                                  "PENDING_VALIDATION"
+                                  "PENDING_VALIDATION",
+                                  "SOLO"
                                 ]
                               },
                               "changes": {
@@ -29300,7 +30950,8 @@
                                   "WAITLIST",
                                   "WITHDRAWN",
                                   "WILDCARD",
-                                  "PENDING_VALIDATION"
+                                  "PENDING_VALIDATION",
+                                  "SOLO"
                                 ]
                               },
                               "reason": {
@@ -29406,7 +31057,8 @@
                                     "WAITLIST",
                                     "WITHDRAWN",
                                     "WILDCARD",
-                                    "PENDING_VALIDATION"
+                                    "PENDING_VALIDATION",
+                                    "SOLO"
                                   ]
                                 }
                               },
@@ -29436,7 +31088,8 @@
                                     "WAITLIST",
                                     "WITHDRAWN",
                                     "WILDCARD",
-                                    "PENDING_VALIDATION"
+                                    "PENDING_VALIDATION",
+                                    "SOLO"
                                   ]
                                 }
                               },
@@ -29466,7 +31119,8 @@
                                     "WAITLIST",
                                     "WITHDRAWN",
                                     "WILDCARD",
-                                    "PENDING_VALIDATION"
+                                    "PENDING_VALIDATION",
+                                    "SOLO"
                                   ]
                                 },
                                 "changes": {
@@ -29503,7 +31157,8 @@
                                     "WAITLIST",
                                     "WITHDRAWN",
                                     "WILDCARD",
-                                    "PENDING_VALIDATION"
+                                    "PENDING_VALIDATION",
+                                    "SOLO"
                                   ]
                                 },
                                 "reason": {
@@ -29913,6 +31568,27 @@
                               "minimum": -9007199254740991,
                               "maximum": 9007199254740991
                             },
+                            "rates": {
+                              "default": [],
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "priceCents": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "label",
+                                  "priceCents"
+                                ]
+                              }
+                            },
                             "maxTeams": {
                               "type": "integer",
                               "minimum": -9007199254740991,
@@ -29924,6 +31600,12 @@
                               "maximum": 9007199254740991
                             },
                             "waitlist": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "solos": {
+                              "default": 0,
                               "type": "integer",
                               "minimum": -9007199254740991,
                               "maximum": 9007199254740991
@@ -30185,6 +31867,27 @@
                                       "minimum": -9007199254740991,
                                       "maximum": 9007199254740991
                                     },
+                                    "rates": {
+                                      "default": [],
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "label": {
+                                            "type": "string"
+                                          },
+                                          "priceCents": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991
+                                          }
+                                        },
+                                        "required": [
+                                          "label",
+                                          "priceCents"
+                                        ]
+                                      }
+                                    },
                                     "maxTeams": {
                                       "type": "integer",
                                       "minimum": -9007199254740991,
@@ -30196,6 +31899,12 @@
                                       "maximum": 9007199254740991
                                     },
                                     "waitlist": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "solos": {
+                                      "default": 0,
                                       "type": "integer",
                                       "minimum": -9007199254740991,
                                       "maximum": 9007199254740991
@@ -31638,6 +33347,27 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "rates": {
+                            "default": [],
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "label": {
+                                  "type": "string"
+                                },
+                                "priceCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "label",
+                                "priceCents"
+                              ]
+                            }
+                          },
                           "maxTeams": {
                             "type": "integer",
                             "minimum": -9007199254740991,
@@ -31649,6 +33379,12 @@
                             "maximum": 9007199254740991
                           },
                           "waitlist": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "solos": {
+                            "default": 0,
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
@@ -31821,105 +33557,169 @@
                 "type": "object",
                 "properties": {
                   "players": {
-                    "type": "array",
-                    "items": {
-                      "anyOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "licence": {
-                              "type": "string"
-                            },
-                            "firstName": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 60
-                            },
-                            "lastName": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 60
-                            },
-                            "sex": {
-                              "type": "string",
-                              "enum": [
-                                "M",
-                                "F"
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "licence": {
+                                  "type": "string"
+                                },
+                                "firstName": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 60
+                                },
+                                "lastName": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 60
+                                },
+                                "sex": {
+                                  "type": "string",
+                                  "enum": [
+                                    "M",
+                                    "F"
+                                  ]
+                                },
+                                "birthYear": {
+                                  "default": null,
+                                  "nullable": true,
+                                  "type": "integer",
+                                  "minimum": 1900,
+                                  "maximum": 2100
+                                },
+                                "ranking": {
+                                  "default": null,
+                                  "nullable": true,
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "exclusiveMinimum": true,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "licence",
+                                "firstName",
+                                "lastName",
+                                "sex"
                               ]
                             },
-                            "birthYear": {
-                              "default": null,
-                              "nullable": true,
-                              "type": "integer",
-                              "minimum": 1900,
-                              "maximum": 2100
-                            },
-                            "ranking": {
-                              "default": null,
-                              "nullable": true,
-                              "type": "integer",
-                              "minimum": 0,
-                              "exclusiveMinimum": true,
-                              "maximum": 9007199254740991
+                            {
+                              "type": "object",
+                              "properties": {
+                                "licence": {
+                                  "type": "string"
+                                },
+                                "firstName": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 60
+                                },
+                                "lastName": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 60
+                                },
+                                "sex": {
+                                  "type": "string",
+                                  "enum": [
+                                    "M",
+                                    "F"
+                                  ]
+                                },
+                                "birthYear": {
+                                  "default": null,
+                                  "nullable": true,
+                                  "type": "integer",
+                                  "minimum": 1900,
+                                  "maximum": 2100
+                                },
+                                "ranking": {
+                                  "default": null,
+                                  "nullable": true,
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "exclusiveMinimum": true,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "licence",
+                                "firstName",
+                                "lastName",
+                                "sex"
+                              ]
                             }
-                          },
-                          "required": [
-                            "licence",
-                            "firstName",
-                            "lastName",
-                            "sex"
                           ]
                         },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "licence": {
-                              "type": "string"
-                            },
-                            "firstName": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 60
-                            },
-                            "lastName": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 60
-                            },
-                            "sex": {
-                              "type": "string",
-                              "enum": [
-                                "M",
-                                "F"
+                        "minItems": 2,
+                        "maxItems": 2
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "licence": {
+                                  "type": "string"
+                                },
+                                "firstName": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 60
+                                },
+                                "lastName": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 60
+                                },
+                                "sex": {
+                                  "type": "string",
+                                  "enum": [
+                                    "M",
+                                    "F"
+                                  ]
+                                },
+                                "birthYear": {
+                                  "default": null,
+                                  "nullable": true,
+                                  "type": "integer",
+                                  "minimum": 1900,
+                                  "maximum": 2100
+                                },
+                                "ranking": {
+                                  "default": null,
+                                  "nullable": true,
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "exclusiveMinimum": true,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "licence",
+                                "firstName",
+                                "lastName",
+                                "sex"
                               ]
-                            },
-                            "birthYear": {
-                              "default": null,
-                              "nullable": true,
-                              "type": "integer",
-                              "minimum": 1900,
-                              "maximum": 2100
-                            },
-                            "ranking": {
-                              "default": null,
-                              "nullable": true,
-                              "type": "integer",
-                              "minimum": 0,
-                              "exclusiveMinimum": true,
-                              "maximum": 9007199254740991
                             }
-                          },
-                          "required": [
-                            "licence",
-                            "firstName",
-                            "lastName",
-                            "sex"
                           ]
-                        }
-                      ]
-                    },
-                    "minItems": 2,
-                    "maxItems": 2
+                        },
+                        "minItems": 1,
+                        "maxItems": 1
+                      }
+                    ]
+                  },
+                  "partnerEmail": {
+                    "type": "string",
+                    "format": "email",
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
                   },
                   "email": {
                     "type": "string",
@@ -32054,7 +33854,8 @@
                         "WAITLIST",
                         "WITHDRAWN",
                         "WILDCARD",
-                        "PENDING_VALIDATION"
+                        "PENDING_VALIDATION",
+                        "SOLO"
                       ]
                     },
                     "waitlistRank": {
@@ -32124,7 +33925,8 @@
                         "WAITLIST",
                         "WITHDRAWN",
                         "WILDCARD",
-                        "PENDING_VALIDATION"
+                        "PENDING_VALIDATION",
+                        "SOLO"
                       ]
                     },
                     "waitlistRank": {
@@ -32154,6 +33956,50 @@
                           "licence"
                         ]
                       }
+                    },
+                    "shares": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "player": {
+                            "type": "string"
+                          },
+                          "rateLabel": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "priceCents": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "remainingCents": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "payUrl": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "player",
+                          "rateLabel",
+                          "priceCents",
+                          "remainingCents",
+                          "payUrl"
+                        ]
+                      }
+                    },
+                    "feeCents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     },
                     "email": {
                       "nullable": true,
@@ -32265,6 +34111,8 @@
                     "status",
                     "waitlistRank",
                     "players",
+                    "shares",
+                    "feeCents",
                     "email",
                     "phone",
                     "availability",
@@ -32426,7 +34274,8 @@
                         "WAITLIST",
                         "WITHDRAWN",
                         "WILDCARD",
-                        "PENDING_VALIDATION"
+                        "PENDING_VALIDATION",
+                        "SOLO"
                       ]
                     },
                     "waitlistRank": {
@@ -32456,6 +34305,50 @@
                           "licence"
                         ]
                       }
+                    },
+                    "shares": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "player": {
+                            "type": "string"
+                          },
+                          "rateLabel": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "priceCents": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "remainingCents": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "payUrl": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "player",
+                          "rateLabel",
+                          "priceCents",
+                          "remainingCents",
+                          "payUrl"
+                        ]
+                      }
+                    },
+                    "feeCents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     },
                     "email": {
                       "nullable": true,
@@ -32567,6 +34460,8 @@
                     "status",
                     "waitlistRank",
                     "players",
+                    "shares",
+                    "feeCents",
                     "email",
                     "phone",
                     "availability",
@@ -32624,7 +34519,8 @@
                         "WAITLIST",
                         "WITHDRAWN",
                         "WILDCARD",
-                        "PENDING_VALIDATION"
+                        "PENDING_VALIDATION",
+                        "SOLO"
                       ]
                     },
                     "waitlistRank": {
@@ -32654,6 +34550,50 @@
                           "licence"
                         ]
                       }
+                    },
+                    "shares": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "player": {
+                            "type": "string"
+                          },
+                          "rateLabel": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "priceCents": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "remainingCents": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "payUrl": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "player",
+                          "rateLabel",
+                          "priceCents",
+                          "remainingCents",
+                          "payUrl"
+                        ]
+                      }
+                    },
+                    "feeCents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     },
                     "email": {
                       "nullable": true,
@@ -32765,6 +34705,8 @@
                     "status",
                     "waitlistRank",
                     "players",
+                    "shares",
+                    "feeCents",
                     "email",
                     "phone",
                     "availability",
@@ -32822,7 +34764,8 @@
                         "WAITLIST",
                         "WITHDRAWN",
                         "WILDCARD",
-                        "PENDING_VALIDATION"
+                        "PENDING_VALIDATION",
+                        "SOLO"
                       ]
                     },
                     "waitlistRank": {
@@ -32852,6 +34795,50 @@
                           "licence"
                         ]
                       }
+                    },
+                    "shares": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "player": {
+                            "type": "string"
+                          },
+                          "rateLabel": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "priceCents": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "remainingCents": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "payUrl": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "player",
+                          "rateLabel",
+                          "priceCents",
+                          "remainingCents",
+                          "payUrl"
+                        ]
+                      }
+                    },
+                    "feeCents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     },
                     "email": {
                       "nullable": true,
@@ -32963,6 +34950,8 @@
                     "status",
                     "waitlistRank",
                     "players",
+                    "shares",
+                    "feeCents",
                     "email",
                     "phone",
                     "availability",
@@ -32971,6 +34960,174 @@
                     "amountDueCents",
                     "paid",
                     "canChange"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/public/shares/{payToken}": {
+      "get": {
+        "operationId": "PublicController_sharePage",
+        "parameters": [
+          {
+            "name": "payToken",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tournament": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "eventLabel": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "CONFIRMED",
+                        "QUALIFYING",
+                        "WAITLIST",
+                        "WITHDRAWN",
+                        "WILDCARD",
+                        "PENDING_VALIDATION",
+                        "SOLO"
+                      ]
+                    },
+                    "shareId": {
+                      "type": "string"
+                    },
+                    "shares": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "player": {
+                            "type": "string"
+                          },
+                          "rateLabel": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "priceCents": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "remainingCents": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "player",
+                          "rateLabel",
+                          "priceCents",
+                          "remainingCents"
+                        ]
+                      }
+                    },
+                    "feeCents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "payBefore": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "payable": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "tournament",
+                    "code",
+                    "eventLabel",
+                    "status",
+                    "shareId",
+                    "shares",
+                    "feeCents",
+                    "payBefore",
+                    "payable"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/public/shares/{payToken}/checkout": {
+      "post": {
+        "operationId": "PublicController_shareCheckout",
+        "parameters": [
+          {
+            "name": "payToken",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "both": {
+                    "default": false,
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "url"
                   ]
                 }
               }

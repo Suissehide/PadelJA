@@ -160,7 +160,7 @@ export function PaymentDialog({
       {payments.available ? (
         <>
           <SectionTitle>FRAIS DE SERVICE</SectionTitle>
-          <Text style={styles.big}>{euros(payments.feeCents)} PAR PAIRE INSCRITE EN LIGNE</Text>
+          <Text style={styles.big}>{euros(payments.feeCents)} PAR JOUEUR INSCRIT EN LIGNE</Text>
           <Switch
             value={payments.feePaidByPlayer}
             onChange={(v) => {
@@ -174,10 +174,15 @@ export function PaymentDialog({
             label="Les joueurs paient les frais"
             detail={
               payments.feePaidByPlayer
-                ? `Ajoutés au prix de l’inscription (${euros(payments.feeCents)} par paire).`
+                ? `Ajoutés à la part de chaque joueur (${euros(payments.feeCents)} par joueur).`
                 : 'Le club les absorbe : ils sont retenus sur le paiement reçu.'
             }
           />
+          <Meta>
+            Chaque joueur paie sa part : une paire, c’est en général deux paiements. Stripe facture
+            en plus une part fixe par paiement (en plus de son pourcentage), prélevée sur le compte
+            du club : c’est au club de décider s’il la répercute sur le prix.
+          </Meta>
           <View style={styles.inline}>
             <Meta>Les mêmes frais en Découverte et en Club Pro.</Meta>
             <TextLink

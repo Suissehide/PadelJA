@@ -8,11 +8,13 @@ import {
   eventRegistrationsSchema,
   hideNameSchema,
   type PlayerInput,
+  pairSolosSchema,
   playerInputSchema,
   registrationAvailabilitySchema,
   registrationTagsSchema,
   type SeedingInput,
   seedingSchema,
+  shareRateSchema,
   swapSeedsSchema,
   validationDecisionSchema,
   withdrawSchema,
@@ -22,13 +24,43 @@ import { CurrentUser, TournamentRoles } from '../auth/auth.decorators'
 import type { AuthUser } from '../auth/auth.types'
 import { ZodBody, ZodResponse } from '../common/zod'
 import { RegistrationsService } from './registrations.service'
+import { SharesService } from './shares.service'
 
 /** Paires d'une épreuve. Le JAP et ses adjoints les gèrent ; chaque action renvoie la liste à jour. */
 @ApiTags('registrations')
 @Controller('tournaments/:tournamentId/events/:eventId/registrations')
 @TournamentRoles('ASSISTANT')
 export class RegistrationsController {
-  constructor(private readonly registrations: RegistrationsService) {}
+  constructor(
+    private readonly registrations: RegistrationsService,
+    private readonly shares: SharesService,
+  ) {}
+
+  /** Le JA forme une paire avec deux joueurs inscrits seuls. */
+  @Post('pair')
+  @ZodResponse(eventRegistrationsSchema, 201)
+  pair(
+    @Param('tournamentId') tournamentId: string,
+    @Param('eventId') eventId: string,
+    @CurrentUser() user: AuthUser,
+    @ZodBody(pairSolosSchema) body: z.infer<typeof pairSolosSchema>,
+  ) {
+    return this.registrations.pairSolos(tournamentId, eventId, body.registrationIds, user.id)
+  }
+
+  /** Tarif d'un joueur choisi par le JAP (null : retour au tarif d'office). */
+  @Put(':registrationId/shares/:shareId/rate')
+  @TournamentRoles('JAP')
+  @ZodResponse(eventRegistrationsSchema)
+  async shareRate(
+    @Param('tournamentId') tournamentId: string,
+    @Param('eventId') eventId: string,
+    @Param('shareId') shareId: string,
+    @ZodBody(shareRateSchema) body: z.infer<typeof shareRateSchema>,
+  ) {
+    await this.shares.setShareRate(tournamentId, shareId, body.rateId)
+    return this.registrations.list(tournamentId, eventId)
+  }
 
   @Get()
   @ZodResponse(eventRegistrationsSchema)

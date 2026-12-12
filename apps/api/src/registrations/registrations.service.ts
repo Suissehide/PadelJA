@@ -26,6 +26,8 @@ import { MailService } from '../mail/mail.service'
 import { isPayable, payHours } from '../payments/payable'
 import { PrismaService } from '../prisma/prisma.service'
 import { decisionMail, eventLabel, waitlistMail } from '../public/registration.mails'
+import { shareBalances } from './shares'
+import { SharesService } from './shares.service'
 
 const MAIN: RegistrationStatus[] = ['CONFIRMED', 'WILDCARD']
 const ORDER: Record<RegistrationStatus, number> = {
@@ -34,7 +36,8 @@ const ORDER: Record<RegistrationStatus, number> = {
   QUALIFYING: 2,
   WAITLIST: 3,
   PENDING_VALIDATION: 4,
-  WITHDRAWN: 5,
+  SOLO: 5,
+  WITHDRAWN: 6,
 }
 const withPlayers = {
   team: { include: { members: { include: { player: true }, orderBy: { position: 'asc' } } } },
@@ -42,6 +45,8 @@ const withPlayers = {
 type Loaded = Prisma.RegistrationGetPayload<{ include: typeof withPlayers }>
 
 const OFFER_JOB = 'waitlist.expire'
+/** Tâche traitée par les paiements : rembourser ce qui a été réglé sur une inscription retirée. */
+export const REFUND_JOB = 'payments.refund-registration'
 const CUT_JOB = 'registrations.cut'
 
 type CutCandidate = {
@@ -92,6 +97,7 @@ export class RegistrationsService implements OnModuleInit {
     private readonly live: LiveGateway,
     private readonly mail: MailService,
     private readonly jobs: JobsService,
+    private readonly shares: SharesService,
   ) {}
 
   async onModuleInit() {
@@ -106,7 +112,11 @@ export class RegistrationsService implements OnModuleInit {
     const event = await this.event(tournamentId, eventId)
     const regs = await this.prisma.registration.findMany({
       where: { eventId },
-      include: { ...withPlayers, payments: { orderBy: { createdAt: 'asc' } } },
+      include: {
+        ...withPlayers,
+        payments: { orderBy: { createdAt: 'asc' } },
+        shares: { include: { rate: true } },
+      },
     })
     const inMain = regs.filter((r) => MAIN.includes(r.status)).length
     regs.sort(
@@ -142,6 +152,21 @@ export class RegistrationsService implements OnModuleInit {
             refundedCents: x.refundedCents,
             status: x.status,
           })),
+        shares: (() => {
+          const ordered = r.team.members
+            .map((m) => r.shares.find((x) => x.playerId === m.playerId))
+            .filter((x) => !!x)
+          const paid = shareBalances(ordered, r.payments)
+          return ordered.map((x, i) => ({
+            id: x.id,
+            playerId: x.playerId,
+            rateId: x.rateId,
+            rateLabel: x.rate?.label ?? null,
+            rateManual: x.rateManual,
+            priceCents: x.priceCents,
+            paidCents: paid[i]?.paidCents ?? 0,
+          }))
+        })(),
         contactEmail: r.contactEmail,
         contactPhone: r.contactPhone,
         availability: r.availability,
@@ -194,6 +219,7 @@ export class RegistrationsService implements OnModuleInit {
         },
       },
     })
+    await this.shares.sync(reg.id)
     await this.renumber(eventId)
     await this.log(tournamentId, userId, 'registration.created', {
       registrationId: reg.id,
@@ -292,6 +318,7 @@ export class RegistrationsService implements OnModuleInit {
         },
       }
     await this.prisma.registration.update({ where: { id: registrationId }, data })
+    await this.shares.sync(registrationId)
     await this.renumber(eventId)
     await this.log(tournamentId, userId, changed ? 'registration.partner' : 'registration.player', {
       registrationId,
@@ -534,6 +561,68 @@ export class RegistrationsService implements OnModuleInit {
     return this.cutPreview(event.tournamentId, eventId)
   }
 
+  /**
+   * Le JA forme une paire avec deux joueurs inscrits seuls. La paire prend une place s'il en reste
+   * (sinon la liste d'attente) ; épreuve payante : place tenue jusqu'au paiement des deux parts, et
+   * chacun reçoit le lien de sa part. Les parts et paiements du second joueur suivent.
+   */
+  async pairSolos(tournamentId: string, eventId: string, ids: [string, string], userId: string) {
+    await this.editable(tournamentId)
+    const [a, b] = await Promise.all(ids.map((id) => this.registration(tournamentId, eventId, id)))
+    if (!a || !b || a.id === b.id || a.status !== 'SOLO' || b.status !== 'SOLO')
+      throw conflict('NOT_SOLO', 'Choisis deux joueurs inscrits seuls dans cette épreuve')
+    const pa = a.team.members[0]
+    const pb = b.team.members[0]
+    if (!pa || !pb) throw conflict('NOT_SOLO', 'Inscription seule incomplète')
+    const status = await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${eventId}))`
+      const event = await tx.event.findUniqueOrThrow({ where: { id: eventId } })
+      const inMain = await tx.registration.count({ where: { eventId, status: { in: MAIN } } })
+      const next: RegistrationStatus =
+        inMain >= event.maxTeams - event.blockedSpots ? 'WAITLIST' : 'CONFIRMED'
+      await tx.teamMember.create({
+        data: { teamId: a.teamId, playerId: pb.playerId, position: 2 },
+      })
+      await tx.registrationShare.updateMany({
+        where: { registrationId: b.id },
+        data: { registrationId: a.id },
+      })
+      await tx.payment.updateMany({
+        where: { registrationId: b.id },
+        data: { registrationId: a.id },
+      })
+      await tx.registration.delete({ where: { id: b.id } })
+      await tx.team.delete({ where: { id: b.teamId } })
+      await tx.registration.update({
+        where: { id: a.id },
+        data: {
+          status: next,
+          waitlistRank: next === 'WAITLIST' ? 1e6 : null,
+          weight: pairWeight([pa.player.ranking, pb.player.ranking]),
+          contactEmail: a.contactEmail ?? b.contactEmail,
+          contactPhone: a.contactPhone ?? b.contactPhone,
+          availability: [a.availability, b.availability].filter(Boolean).join(' · ') || null,
+        },
+      })
+      return next
+    })
+    await this.shares.sync(a.id)
+    await this.renumber(eventId)
+    const event = await this.prisma.event.findUniqueOrThrow({
+      where: { id: eventId },
+      include: { tournament: { include: { club: true } } },
+    })
+    if (status === 'CONFIRMED' && isPayable(event, event.tournament.club))
+      await this.hold(a.id, new Date(Date.now() + payHours(event) * 3_600_000))
+    await this.log(tournamentId, userId, 'registration.paired', {
+      registrationId: a.id,
+      status,
+      players: [playerName(pa.player), playerName(pb.player)],
+    })
+    await this.shares.notify(a.id, 'PAIRED')
+    return this.list(tournamentId, eventId)
+  }
+
   /** Place tenue jusqu'à une date (paiement ou confirmation) ; la tâche d'expiration la libère sinon. */
   async hold(registrationId: string, until: Date) {
     await this.prisma.registration.update({
@@ -554,6 +643,23 @@ export class RegistrationsService implements OnModuleInit {
       include: { event: { include: { tournament: true } } },
     })
     if (r?.status !== 'CONFIRMED' || !r.offerExpiresAt || r.offerExpiresAt > new Date()) return
+    // Une part réglée, l'autre non : une seule relance, le joueur qui a payé peut régler le reste
+    const shares = await this.shares.balances(r.id)
+    const someonePaid = shares.some((x) => x.paidCents > 0)
+    if (someonePaid && !shares.some((x) => x.remindedAt)) {
+      const until = new Date(Date.now() + payHours(r.event) * 3_600_000)
+      await this.prisma.registrationShare.updateMany({
+        where: { registrationId: r.id },
+        data: { remindedAt: new Date() },
+      })
+      await this.hold(r.id, until)
+      await this.shares.notify(r.id, 'REMINDER', (x) => x.remainingCents === 0)
+      await this.log(r.event.tournamentId, null, 'payment.partner_reminder', {
+        registrationId: r.id,
+        until: until.toISOString(),
+      })
+      return
+    }
     if (!canEditEvents(r.event.tournament.status)) {
       // Tableaux déjà publiés : la paire garde sa place, le JAP tranche
       await this.prisma.registration.update({
@@ -567,6 +673,8 @@ export class RegistrationsService implements OnModuleInit {
       data: { status: 'WITHDRAWN', offerExpiresAt: null },
     })
     await this.log(r.event.tournamentId, null, 'waitlist.offer_expired', { registrationId: r.id })
+    // Une part avait été réglée : elle est remboursée (paiements, file à part)
+    if (someonePaid) await this.jobs.send(REFUND_JOB, { registrationId: r.id })
     if (r.contactEmail)
       await this.mail
         .send(
@@ -633,7 +741,7 @@ export class RegistrationsService implements OnModuleInit {
     const nc = { men: input.ncRankMen, women: input.ncRankWomen }
     const seed = input.seed ?? randomBytes(6).toString('hex')
     const regs = await this.prisma.registration.findMany({
-      where: { eventId, status: { not: 'WITHDRAWN' } },
+      where: { eventId, status: { notIn: ['WITHDRAWN', 'SOLO'] } },
       include: withPlayers,
     })
     const weighted = regs.map((r) => ({

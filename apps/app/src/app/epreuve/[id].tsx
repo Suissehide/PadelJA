@@ -35,9 +35,11 @@ import { AddPairDialog } from '@/components/AddPairDialog'
 import { BackButton } from '@/components/BackButton'
 import { CutSettings } from '@/components/CutSettings'
 import { type Column, DeskButton, desk, TableHead, TableRow } from '@/components/Desk'
+import { EventRates } from '@/components/EventRates'
 import { euros, PairPanel, pairNames, statusLabel } from '@/components/PairPanel'
 import { type PlayerForm, type Sex, toInput } from '@/components/PlayerPicker'
 import { ColorPicker, type Tag, TagChips, type TagColor } from '@/components/RegistrationTags'
+import { SoloPairing } from '@/components/SoloPairing'
 import { EventSwitch, PageHeader, SwitchBar, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 
@@ -98,12 +100,13 @@ export default function EventScreen() {
   // Présence (pointage du jour J) et reste à payer, pour le tableau des paires sur ordinateur
   const [presence, setPresence] = useState<Map<string, boolean>>(new Map())
   const [due, setDue] = useState<Map<string, number>>(new Map())
+  const [rates, setRates] = useState<{ id: string; label: string; priceCents: number }[]>([])
   const desktop = useDesktop()
   const path = { tournamentId, eventId: id }
   const event = tournament?.events.find((e) => e.id === id)
 
   const load = useCallback(async () => {
-    const [t, regs, conv, pay] = await Promise.all([
+    const [t, regs, conv, pay, rateList] = await Promise.all([
       api.GET('/tournaments/{tournamentId}', { params: { path: { tournamentId } } }),
       api.GET('/tournaments/{tournamentId}/events/{eventId}/registrations', {
         params: { path: { tournamentId, eventId: id } },
@@ -112,8 +115,12 @@ export default function EventScreen() {
       api.GET('/tournaments/{tournamentId}/payments/summary', {
         params: { path: { tournamentId } },
       }),
+      api.GET('/tournaments/{tournamentId}/events/{eventId}/rates', {
+        params: { path: { tournamentId, eventId: id } },
+      }),
     ])
     if (t.data) setTournament(t.data)
+    setRates(rateList.data ?? [])
     setPresence(new Map((conv.data?.teams ?? []).map((c) => [c.teamId, !!c.checkedInAt])))
     setDue(new Map((pay.data?.pairs ?? []).map((p) => [p.registrationId, p.remainingCents])))
     if (regs.data) setList(regs.data)
@@ -196,6 +203,32 @@ export default function EventScreen() {
       ),
     )
     setRefusal('')
+  }
+
+  /** Deux joueurs inscrits seuls réunis en paire par le JA. */
+  const pairSolos = async (registrationIds: [string, string]) => {
+    const ok = apply(
+      await api.POST('/tournaments/{tournamentId}/events/{eventId}/registrations/pair', {
+        params: { path },
+        body: { registrationIds },
+      }),
+    )
+    if (ok) toast.success('Paire formée, les deux joueurs sont prévenus')
+    return ok
+  }
+
+  /** Tarif d'un joueur choisi par le JAP (null : retour au tarif d'office). */
+  const setRate = async (shareId: string, rateId: string | null) => {
+    const reg = list?.registrations.find((r) => r.shares.some((x) => x.id === shareId))
+    if (!reg) return false
+    const ok = apply(
+      await api.PUT(
+        '/tournaments/{tournamentId}/events/{eventId}/registrations/{registrationId}/shares/{shareId}/rate',
+        { params: { path: { ...path, registrationId: reg.id, shareId } }, body: { rateId } },
+      ),
+    )
+    if (ok) load()
+    return ok
   }
 
   /** Remboursement total, ou partiel si un montant est donné (PJA-57). */
@@ -386,8 +419,9 @@ export default function EventScreen() {
     )
 
   const registered = list.registrations.filter(
-    (r) => r.status !== 'WITHDRAWN' && r.status !== 'PENDING_VALIDATION',
+    (r) => r.status !== 'WITHDRAWN' && r.status !== 'PENDING_VALIDATION' && r.status !== 'SOLO',
   )
+  const solos = list.registrations.filter((r) => r.status === 'SOLO')
   const q = fold(query.trim())
   // Liste affichée : recherche (nom ou licence), filtre titulaires / attente, étiquette
   const active = registered.filter(
@@ -444,7 +478,9 @@ export default function EventScreen() {
         withdraw: () => withdraw(shownReg),
         forfeit: (justified, reason) => forfeit(shownReg, justified, reason),
         refund,
+        setRate,
       }}
+      rates={rates}
     />
   ) : null
   const addDialog = (
@@ -482,6 +518,14 @@ export default function EventScreen() {
         />
         <Button label="+" variant="contour" onPress={() => block(1)} />
       </View>
+
+      <SectionTitle>TARIFS PAR JOUEUR</SectionTitle>
+      <EventRates
+        tournamentId={tournamentId}
+        eventId={id}
+        basePriceCents={event.priceCents}
+        onSaved={load}
+      />
 
       <SectionTitle>INSCRIPTION EN LIGNE</SectionTitle>
       <View style={styles.inline}>
@@ -595,6 +639,7 @@ export default function EventScreen() {
   )
   const pendingBlock = (
     <>
+      <SoloPairing solos={solos} onPair={pairSolos} />
       {pending.length ? <SectionTitle>À VALIDER</SectionTitle> : null}
       {pending.map((r) => (
         <View key={`${r.id}-pending`} style={styles.panel}>
@@ -638,7 +683,7 @@ export default function EventScreen() {
     return (
       <View style={styles.page}>
         <PageHeader
-          kicker={`${short} · ${confirmed}/${list.maxTeams} places · ${pending.length} à valider · ${waitlist.length} en attente`}
+          kicker={`${short} · ${confirmed}/${list.maxTeams} places · ${pending.length} à valider · ${waitlist.length} en attente${solos.length ? ` · ${solos.length} seuls` : ''}`}
           title="Inscriptions"
         >
           {switcher('inscriptions')}
@@ -694,6 +739,11 @@ export default function EventScreen() {
             {pending.length === 0 ? (
               <Text style={[desk.body, styles.deskNote]}>Aucune inscription à valider.</Text>
             ) : null}
+            {solos.length ? (
+              <View style={styles.deskNote}>
+                <SoloPairing solos={solos} onPair={pairSolos} />
+              </View>
+            ) : null}
             <Text style={[styles.bar, styles.barGap]}>
               LISTE D’ATTENTE · PROMOTION{' '}
               {event.waitlistOrder === 'WEIGHT' ? 'AU POIDS' : 'PAR DATE D’INSCRIPTION'}
@@ -739,7 +789,12 @@ export default function EventScreen() {
                         })
                       : 'À la clôture du tournoi',
                   ],
-                  ['Prix', event.priceCents ? `${euros(event.priceCents)} / paire` : 'Gratuit'],
+                  [
+                    'Prix',
+                    event.priceCents
+                      ? `${euros(event.priceCents)} / joueur${rates.length ? ` · ${rates.map((x) => `${x.label} ${euros(x.priceCents)}`).join(' · ')}` : ''}`
+                      : 'Gratuit',
+                  ],
                   ['Poids min.', event.minPairWeight ? String(event.minPairWeight) : 'Aucun'],
                 ].map(([k, v]) => (
                   <View key={k} style={styles.ruleRow}>

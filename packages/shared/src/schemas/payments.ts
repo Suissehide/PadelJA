@@ -102,6 +102,8 @@ export const onSitePaymentSchema = z.object({
   clientRef: z.string().min(8).max(64),
   /** Motif (offert : wild card, organisateur…). */
   note: z.string().trim().max(200).optional(),
+  /** Part d'un joueur ; absente = pour la paire (tout ce qui reste). */
+  shareId: z.string().optional(),
 })
 /**
  * Correction d'un encaissement saisi à la main (jamais un paiement en ligne, que Stripe tient) :
@@ -134,6 +136,17 @@ export const cashSummarySchema = z.object({
       remainingCents: z.number().int(),
       /** Déjà remboursé à la paire (en ligne et sur place). */
       refundedCents: z.number().int(),
+      /** Part de chaque joueur : chacun règle la sienne (en ligne ou sur place). */
+      shares: z.array(
+        z.object({
+          id: z.string(),
+          player: z.string(),
+          rateLabel: z.string().nullable(),
+          priceCents: z.number().int(),
+          paidCents: z.number().int(),
+          remainingCents: z.number().int(),
+        }),
+      ),
       /** Tous les paiements, annulés et en échec compris, pour l'historique et les corrections. */
       payments: z.array(
         z.object({
@@ -148,6 +161,8 @@ export const cashSummarySchema = z.object({
           /** Tenu par Stripe : remboursement par Stripe seulement, pas de correction à la main. */
           stripe: z.boolean(),
           note: z.string().nullable(),
+          /** Part du joueur réglée ; null = pour la paire. */
+          shareId: z.string().nullable(),
           at: z.string(),
         }),
       ),
@@ -159,3 +174,4 @@ export const cashSummarySchema = z.object({
 export type CashSummary = z.infer<typeof cashSummarySchema>
 export type CashPair = CashSummary['pairs'][number]
 export type CashPayment = CashPair['payments'][number]
+export type CashShare = CashPair['shares'][number]

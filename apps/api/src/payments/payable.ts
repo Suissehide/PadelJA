@@ -7,13 +7,6 @@ export const isPayable = (
 /** Délai pour payer une place tenue : celui de l'épreuve, 24 h s'il vaut 0 (promotion directe). */
 export const payHours = (event: { offerHours: number }) => event.offerHours || 24
 
-/** Montant payé par la paire : prix, plus les frais de service si le joueur les paie. */
-export const amountDue = (
-  event: { priceCents: number },
-  club: { feePaidByPlayer: boolean },
-  feeCents: number,
-) => event.priceCents + (club.feePaidByPlayer ? feeCents : 0)
-
 /**
  * Part du prix réglée par un paiement (PJA-58) : net des remboursements, frais de service exclus
  * (un paiement en ligne n'est jamais compté au-delà du prix). Échecs et attentes ne comptent pas.
