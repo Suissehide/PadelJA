@@ -94,6 +94,8 @@ describe.skipIf(!hasDatabase)('Abonnement Club Pro', () => {
     const cancel = await call('POST', `/clubs/${CLUB}/billing/simulate`, { event: 'cancel' })
     expect(cancel.body.pro).toBe(true)
     expect(cancel.body.cancelAt).toBe(cancel.body.renewsAt)
+    expect(cancel.body.invoices).toHaveLength(1)
+    expect(cancel.body.paymentMethod).toMatch(/4242$/)
 
     const end = await call('POST', `/clubs/${CLUB}/billing/simulate`, { event: 'end' })
     expect(end.body).toMatchObject({ pro: false, status: 'canceled', cancelAt: null })

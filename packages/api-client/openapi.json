@@ -33258,6 +33258,43 @@
                     },
                     "portal": {
                       "type": "boolean"
+                    },
+                    "invoices": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "number": {
+                            "type": "string"
+                          },
+                          "date": {
+                            "type": "string"
+                          },
+                          "amountCents": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "pdfUrl": {
+                            "nullable": true,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "number",
+                          "date",
+                          "amountCents",
+                          "pdfUrl"
+                        ]
+                      }
+                    },
+                    "paymentMethod": {
+                      "nullable": true,
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -33268,7 +33305,9 @@
                     "renewsAt",
                     "cancelAt",
                     "priceCents",
-                    "portal"
+                    "portal",
+                    "invoices",
+                    "paymentMethod"
                   ]
                 }
               }
@@ -33435,6 +33474,43 @@
                     },
                     "portal": {
                       "type": "boolean"
+                    },
+                    "invoices": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "number": {
+                            "type": "string"
+                          },
+                          "date": {
+                            "type": "string"
+                          },
+                          "amountCents": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "pdfUrl": {
+                            "nullable": true,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "number",
+                          "date",
+                          "amountCents",
+                          "pdfUrl"
+                        ]
+                      }
+                    },
+                    "paymentMethod": {
+                      "nullable": true,
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -33445,7 +33521,9 @@
                     "renewsAt",
                     "cancelAt",
                     "priceCents",
-                    "portal"
+                    "portal",
+                    "invoices",
+                    "paymentMethod"
                   ]
                 }
               }

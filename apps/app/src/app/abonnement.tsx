@@ -17,18 +17,24 @@ import {
 } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
-import { Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Tag } from '@/components/Desk'
-import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
+import { deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { CURRENT_CLUB, storage } from '@/lib/storage'
 
-const FEATURES = [
-  'Mode TV multi-écrans : jusqu’à 8 canaux et les sponsors du club en rotation',
-  'Partenaires du club sur les affiches de podium',
-  'Marque blanche : adresse du club (sous-domaine ou domaine), mention Padel JA masquée',
-  'API publique en lecture pour le site du club',
+/** Formule gratuite (grille tarifaire : gratuit le jour J, 1 € par paire payé par les joueurs). */
+const FREE_FEATURES = [
+  'Tournois et inscriptions en ligne',
+  'Page publique et écran TV',
+  'JAP + adjoints',
+]
+const PRO_FEATURES = [
+  'TV multi-canaux et sponsors',
+  'Couleurs et logo du club partout',
+  'Adresse du club (sous-domaine ou domaine)',
+  'API publique du club',
 ]
 
 const SIMULATIONS: { event: BillingSimulation['event']; label: string }[] = [
@@ -38,33 +44,38 @@ const SIMULATIONS: { event: BillingSimulation['event']; label: string }[] = [
   { event: 'end', label: 'Fin de l’abonnement' },
 ]
 
-const euros = (cents: number) => `${(cents / 100).toFixed(cents % 100 ? 2 : 0).replace('.', ',')} €`
-const date = (iso: string) =>
+const euros = (cents: number, decimals = cents % 100 !== 0) =>
+  `${(cents / 100).toFixed(decimals ? 2 : 0).replace('.', ',')} €`
+const longDate = (iso: string) =>
   new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+const shortDate = (iso: string) =>
+  new Date(iso)
+    .toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' })
+    .replaceAll('/', '.')
 
-/** Page de paiement Stripe (Checkout ou portail) : même onglet sur le web, navigateur sur mobile. */
+/** Page Stripe (Checkout, portail) : même onglet sur le web, navigateur sur mobile. */
 const open = (url: string) => {
   if (Platform.OS === 'web') window.location.assign(url)
   else Linking.openURL(url)
 }
 
-/** État de l'abonnement en une ligne, avec l'étiquette de statut. */
-function summary(b: ClubBilling): { tag: Parameters<typeof Tag>[0]; text: string } {
+/** État de l'abonnement en une phrase, avec son étiquette de statut. */
+function summary(b: ClubBilling): { tag: Parameters<typeof Tag>[0]; text: string } | null {
   if (b.status === 'past_due')
     return {
       tag: { label: 'Paiement en échec', tone: 'late' },
-      text: 'Le dernier prélèvement a échoué : mets à jour la carte pour garder Club Pro.',
+      text: 'Le dernier prélèvement a échoué : mets à jour le moyen de paiement pour garder Club Pro.',
     }
   if (isSubscribed(b.status) && b.cancelAt)
     return {
       tag: { label: 'Résilié', tone: 'called' },
-      text: `Club Pro reste ouvert jusqu’au ${date(b.cancelAt)}, sans nouveau prélèvement.`,
+      text: `Club Pro reste ouvert jusqu’au ${longDate(b.cancelAt)}, sans nouveau prélèvement.`,
     }
   if (isSubscribed(b.status))
     return {
       tag: { label: 'Actif', tone: 'live' },
       text: b.renewsAt
-        ? `Prochain prélèvement le ${date(b.renewsAt)} : ${euros(b.priceCents)} HT.`
+        ? `Prochain prélèvement le ${longDate(b.renewsAt)} : ${euros(b.priceCents)} HT.`
         : 'Abonnement en cours.',
     }
   if (b.manual)
@@ -72,16 +83,13 @@ function summary(b: ClubBilling): { tag: Parameters<typeof Tag>[0]; text: string
       tag: { label: 'Offert', tone: 'piste' },
       text: 'Club Pro est offert au club par Padel JA.',
     }
-  return {
-    tag: { label: 'Gratuit', tone: 'plain' },
-    text: 'Formule gratuite : tournois, inscriptions et jour J sans abonnement.',
-  }
+  return null
 }
 
 /**
- * Abonnement Club Pro du club (Stripe Billing) : souscription par Stripe Checkout, gestion (carte,
- * factures, résiliation) sur le portail client Stripe. Sans Stripe configuré, hors production, des
- * boutons simulent les événements de l'abonnement.
+ * Abonnement et factures du club (maquette Web 10, PJA-70) : formule actuelle, offre Club Pro
+ * (Stripe Checkout), gestion sur le portail client Stripe, factures et moyen de paiement.
+ * Sans Stripe configuré, hors production, des boutons simulent les événements de l'abonnement.
  */
 export default function SubscriptionScreen() {
   const { abonnement } = useLocalSearchParams<{ abonnement?: string }>()
@@ -120,14 +128,11 @@ export default function SubscriptionScreen() {
   const redirect = async (kind: 'checkout' | 'portal') => {
     if (!club) return
     setBusy(true)
+    const path = { params: { path: { clubId: club.id } } }
     const res =
       kind === 'checkout'
-        ? await api.POST('/clubs/{clubId}/billing/checkout', {
-            params: { path: { clubId: club.id } },
-          })
-        : await api.POST('/clubs/{clubId}/billing/portal', {
-            params: { path: { clubId: club.id } },
-          })
+        ? await api.POST('/clubs/{clubId}/billing/checkout', path)
+        : await api.POST('/clubs/{clubId}/billing/portal', path)
     setBusy(false)
     if (!res.data) return toast.error(errorMessage(res.error))
     if (billing?.mode === 'simulation') {
@@ -152,98 +157,176 @@ export default function SubscriptionScreen() {
   const isAdmin = !!club?.roles.includes('ADMIN')
   const subscribed = isSubscribed(billing?.status)
   const state = billing ? summary(billing) : null
+  const price = billing ? `${euros(billing.priceCents)} HT / MOIS` : ''
+
+  /** Formule actuelle : Découverte, ou Club Pro avec l'état de l'abonnement. */
+  const current = billing ? (
+    <View style={[styles.card, desktop && styles.cardDesk]}>
+      <Text style={styles.cardKicker}>FORMULE ACTUELLE</Text>
+      <Text style={styles.cardTitle}>{billing.pro ? 'CLUB PRO' : 'DÉCOUVERTE'}</Text>
+      {state ? <Tag {...state.tag} /> : null}
+      <Text style={styles.cardText}>
+        {state?.text ??
+          'Inscriptions en ligne et jour J sans abonnement. Les joueurs paient 1 € de frais par paire inscrite en ligne.'}
+      </Text>
+      {(billing.pro ? PRO_FEATURES : FREE_FEATURES).map((f) => (
+        <Text key={f} style={styles.feature}>
+          {f}
+        </Text>
+      ))}
+    </View>
+  ) : null
+
+  /** Aplat bleu : l'offre Club Pro, ou la gestion de l'abonnement en cours. */
+  const offer =
+    billing && !(billing.manual && !subscribed) ? (
+      <View style={[styles.card, styles.offer, desktop && styles.cardDesk]}>
+        <Text style={[styles.cardKicker, styles.onBlue]}>
+          {subscribed ? 'VOTRE ABONNEMENT' : 'SANS ENGAGEMENT, RÉSILIABLE À TOUT MOMENT'}
+        </Text>
+        <Text style={[styles.cardTitle, styles.onBlue]}>CLUB PRO · {price}</Text>
+        <Text style={[styles.cardText, styles.onBlue]}>
+          {subscribed
+            ? 'Moyen de paiement, factures et résiliation sur le portail sécurisé Stripe.'
+            : 'Les joueurs paient toujours 1 € par paire inscrite en ligne.'}
+        </Text>
+        {subscribed
+          ? null
+          : PRO_FEATURES.map((f) => (
+              <Text key={f} style={[styles.feature, styles.featureOnBlue]}>
+                {f}
+              </Text>
+            ))}
+        <View style={styles.offerAction}>
+          {!isAdmin ? (
+            <Text style={[styles.cardText, styles.onBlue]}>
+              Seul un admin du club peut souscrire ou gérer l’abonnement.
+            </Text>
+          ) : billing.mode === 'off' ? (
+            <Text style={[styles.cardText, styles.onBlue]}>
+              L’abonnement en ligne ouvre bientôt. En attendant, écris-nous pour activer Club Pro.
+            </Text>
+          ) : subscribed ? (
+            billing.portal ? (
+              <Button
+                label="Gérer l’abonnement"
+                variant="blanc"
+                arrow
+                disabled={busy}
+                onPress={() => redirect('portal')}
+              />
+            ) : null
+          ) : (
+            <Button
+              label="Passer à Club Pro"
+              variant="blanc"
+              arrow
+              disabled={busy}
+              onPress={() => redirect('checkout')}
+            />
+          )}
+        </View>
+      </View>
+    ) : null
+
+  const simulation =
+    isAdmin && billing?.mode === 'simulation' ? (
+      <View style={styles.simulation}>
+        <SectionTitle>SIMULATION · STRIPE NON CONFIGURÉ</SectionTitle>
+        <Meta>
+          Sans clé Stripe, l’abonnement démarre sans paiement et ces boutons rejouent ce que Stripe
+          enverrait. Ils disparaissent dès que Stripe est configuré.
+        </Meta>
+        <View style={styles.simButtons}>
+          {SIMULATIONS.map((s) => (
+            <Button
+              key={s.event}
+              label={s.label}
+              variant="discret"
+              onPress={() => simulate(s.event)}
+            />
+          ))}
+        </View>
+      </View>
+    ) : null
+
+  /** Factures et moyen de paiement (colonne de droite sur ordinateur). */
+  const invoices = billing ? (
+    <View style={[styles.invoices, desktop && styles.invoicesDesk]}>
+      <Text style={styles.h2}>FACTURES</Text>
+      {billing.invoices.length ? (
+        billing.invoices.map((i) => (
+          <View key={i.id} style={styles.invoice}>
+            <View style={styles.grow}>
+              <Text style={styles.invoiceNumber}>{i.number}</Text>
+              <Text style={styles.invoiceDate}>{shortDate(i.date)}</Text>
+            </View>
+            <Text style={styles.invoiceAmount}>{euros(i.amountCents, true)}</Text>
+            {i.pdfUrl ? (
+              <Pressable
+                accessibilityRole="link"
+                accessibilityLabel={`Facture ${i.number} en PDF`}
+                onPress={() => i.pdfUrl && Linking.openURL(i.pdfUrl)}
+                style={styles.pdf}
+              >
+                {(s) => (
+                  <Text
+                    style={[
+                      styles.pdfText,
+                      (s as typeof s & { hovered?: boolean }).hovered && styles.pdfHover,
+                    ]}
+                  >
+                    PDF
+                  </Text>
+                )}
+              </Pressable>
+            ) : (
+              <Text style={[styles.pdfText, styles.pdf, styles.pdfOff]}>—</Text>
+            )}
+          </View>
+        ))
+      ) : (
+        <Meta>Aucune facture pour l’instant.</Meta>
+      )}
+      <Meta>
+        Abonnement prélevé chaque mois à la date de souscription, facture envoyée par e-mail. Les
+        frais de 1 € par paire sont payés par les joueurs, pas par le club.
+      </Meta>
+      <View style={styles.method}>
+        <Text style={styles.cardKicker}>MOYEN DE PAIEMENT</Text>
+        <Text style={styles.methodText}>{billing.paymentMethod ?? 'Aucun'}</Text>
+      </View>
+    </View>
+  ) : null
 
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
         <Header style={desktop && deskScreen.header}>
           <Kicker style={desktop && deskScreen.kicker}>
-            {club ? `${club.name.toUpperCase()} · ABONNEMENT` : ' '}
+            {club ? `${club.name.toUpperCase()} · FACTURATION` : ' '}
           </Kicker>
-          <Title style={desktop && deskScreen.title}>CLUB PRO</Title>
+          <Title style={desktop && deskScreen.title}>ABONNEMENT</Title>
         </Header>
-        <DeskBody desktop={desktop}>
-          {club && !club.roles.some((r) => r === 'ADMIN' || r === 'JAP') ? (
-            <Meta>L’abonnement est géré par les admins du club.</Meta>
-          ) : null}
-          {billing && state ? (
-            <>
-              <View style={styles.state}>
-                <Tag {...state.tag} />
-                <Text style={styles.stateText}>{state.text}</Text>
+        {desktop ? (
+          <View style={styles.columns}>
+            <View style={styles.left}>
+              <View style={styles.cards}>
+                {current}
+                {offer}
               </View>
-
-              <View style={styles.offer}>
-                <Text style={styles.price}>
-                  {euros(billing.priceCents)} <Text style={styles.priceUnit}>HT / mois</Text>
-                </Text>
-                <Meta>Sans engagement : résiliable à tout moment, effet en fin de mois payé.</Meta>
-                <SectionTitle>CE QUE DÉBLOQUE CLUB PRO</SectionTitle>
-                {FEATURES.map((f) => (
-                  <Text key={f} style={styles.feature}>
-                    — {f}
-                  </Text>
-                ))}
-              </View>
-
-              {!isAdmin ? (
-                <Meta>Seul un admin du club peut souscrire ou gérer l’abonnement.</Meta>
-              ) : billing.mode === 'off' ? (
-                <Meta>
-                  L’abonnement en ligne ouvre bientôt. En attendant, écris-nous pour activer Club
-                  Pro.
-                </Meta>
-              ) : subscribed ? (
-                billing.portal ? (
-                  <View style={styles.actions}>
-                    <Button
-                      label="Gérer l’abonnement"
-                      variant="contour"
-                      arrow
-                      disabled={busy}
-                      onPress={() => redirect('portal')}
-                    />
-                    <Meta>Carte bancaire, factures et résiliation, sur le portail Stripe.</Meta>
-                  </View>
-                ) : null
-              ) : (
-                <View style={styles.actions}>
-                  <Button
-                    label={`S’abonner · ${euros(billing.priceCents)} HT / mois`}
-                    variant="bleu"
-                    arrow
-                    disabled={busy}
-                    onPress={() => redirect('checkout')}
-                  />
-                  <Meta>
-                    Paiement sécurisé par Stripe (carte, SEPA selon le compte). Facture au nom du
-                    club, numéro de TVA intracommunautaire accepté.
-                  </Meta>
-                </View>
-              )}
-
-              {isAdmin && billing.mode === 'simulation' ? (
-                <View style={styles.simulation}>
-                  <SectionTitle>SIMULATION · STRIPE NON CONFIGURÉ</SectionTitle>
-                  <Meta>
-                    Sans clé Stripe, l’abonnement démarre sans paiement et ces boutons rejouent ce
-                    que Stripe enverrait. Ils disparaissent dès que Stripe est configuré.
-                  </Meta>
-                  <View style={styles.simButtons}>
-                    {SIMULATIONS.map((s) => (
-                      <Button
-                        key={s.event}
-                        label={s.label}
-                        variant="discret"
-                        onPress={() => simulate(s.event)}
-                      />
-                    ))}
-                  </View>
-                </View>
-              ) : null}
-            </>
-          ) : null}
-        </DeskBody>
+              {simulation}
+            </View>
+            {invoices}
+          </View>
+        ) : (
+          <View style={styles.mobile}>
+            {current}
+            {offer}
+            {invoices}
+            {simulation}
+          </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   )
@@ -251,26 +334,76 @@ export default function SubscriptionScreen() {
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.papier },
-  content: { padding: 20, gap: 16, maxWidth: 720, width: '100%', alignSelf: 'center' },
-  state: { flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
-  stateText: {
+  content: { padding: 20, gap: 16 },
+  grow: { flex: 1, minWidth: 0 },
+  columns: { flexDirection: 'row', alignItems: 'stretch', flexGrow: 1 },
+  left: {
     flex: 1,
-    minWidth: 220,
-    fontFamily: fonts.monoMedium,
-    fontSize: 14,
-    color: colors.encre,
+    minWidth: 0,
+    paddingVertical: 24,
+    paddingHorizontal: 32,
+    borderRightWidth: 1.5,
+    borderColor: colors.encre,
+    gap: 24,
   },
-  offer: {
-    gap: 8,
+  cards: { flexDirection: 'row', gap: 20, alignItems: 'flex-start' },
+  mobile: { gap: 16 },
+  card: {
+    gap: 10,
     padding: 20,
     borderWidth: 1.5,
     borderColor: colors.encre,
     backgroundColor: colors.blanc,
   },
-  price: { fontFamily: fonts.display, fontSize: 40, lineHeight: 44, color: colors.encre },
-  priceUnit: { fontFamily: fonts.monoBold, fontSize: 14 },
-  feature: { fontFamily: fonts.monoMedium, fontSize: 14, lineHeight: 20, color: colors.encre },
-  actions: { gap: 8, alignItems: 'flex-start' },
-  simulation: { gap: 8, marginTop: 16 },
+  cardDesk: { flex: 1, minWidth: 0 },
+  offer: { backgroundColor: colors.piste, borderColor: colors.piste },
+  onBlue: { color: colors.blanc },
+  cardKicker: { fontFamily: fonts.monoBold, fontSize: 12, color: colors.grisTexte },
+  cardTitle: { fontFamily: fonts.display, fontSize: 44, lineHeight: 48, color: colors.encre },
+  cardText: { fontFamily: fonts.monoMedium, fontSize: 13, lineHeight: 18, color: '#333333' },
+  feature: {
+    fontFamily: fonts.monoMedium,
+    fontSize: 14,
+    lineHeight: 18,
+    color: colors.encre,
+    paddingVertical: 9,
+    borderTopWidth: 1.5,
+    borderColor: colors.encre,
+  },
+  featureOnBlue: { color: colors.blanc, borderColor: colors.blanc },
+  offerAction: { marginTop: 8 },
+  simulation: { gap: 8 },
   simButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  invoices: { gap: 12 },
+  invoicesDesk: { width: 420, paddingVertical: 24, paddingHorizontal: 28 },
+  h2: { fontFamily: fonts.display, fontSize: 28, lineHeight: 32, color: colors.encre },
+  invoice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 58,
+    paddingVertical: 4,
+    borderBottomWidth: 1.5,
+    borderColor: colors.encre,
+  },
+  invoiceNumber: {
+    fontFamily: fonts.display,
+    fontSize: 18,
+    lineHeight: 22,
+    color: colors.encre,
+    textTransform: 'uppercase',
+  },
+  invoiceDate: {
+    fontFamily: fonts.monoMedium,
+    fontSize: 12,
+    color: colors.grisTexte,
+    marginTop: 4,
+  },
+  invoiceAmount: { width: 80, fontFamily: fonts.display, fontSize: 20, color: colors.encre },
+  pdf: { width: 60 },
+  pdfText: { fontFamily: fonts.monoBold, fontSize: 12, color: colors.pisteHover },
+  pdfHover: { color: colors.encre },
+  pdfOff: { color: colors.grisTexte },
+  method: { marginTop: 12, gap: 6 },
+  methodText: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.encre },
 })
