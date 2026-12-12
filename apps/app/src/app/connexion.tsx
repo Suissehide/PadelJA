@@ -13,6 +13,7 @@ import { useState } from 'react'
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { authCallbackURL, authClient } from '@/lib/auth'
+import { setDevUser, useDevUser } from '@/lib/devUser'
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const CODE_LENGTH = 6
@@ -37,6 +38,7 @@ export default function Connexion() {
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const wide = useWindowDimensions().width >= 900
+  const devUser = useDevUser()
 
   async function sendLink() {
     const value = email.trim().toLowerCase()
@@ -206,6 +208,13 @@ export default function Connexion() {
         <Text style={styles.small}>
           En continuant, tu acceptes les CGU et la politique de confidentialité.
         </Text>
+        {devUser.configured && !devUser.active ? (
+          <Button
+            label="Dev : reprendre le compte du seed"
+            variant="discret"
+            onPress={() => setDevUser(true).then(() => router.replace('/'))}
+          />
+        ) : null}
         <Button label="Retour" variant="discret" onPress={() => router.replace('/')} />
       </ScrollView>
     </SafeAreaView>

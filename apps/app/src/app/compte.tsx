@@ -20,7 +20,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { BackButton } from '@/components/BackButton'
 import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
-import { authClient } from '@/lib/auth'
+import { authClient, endSession } from '@/lib/auth'
 
 const LEVELS: JapLevel[] = ['JAP1', 'JAP2', 'JAP3']
 
@@ -86,9 +86,11 @@ export default function Compte() {
 
   function confirmDelete() {
     const run = async () => {
-      await api.DELETE('/me')
-      await authClient.signOut()
-      router.replace('/')
+      const { error: failure, response } = await api.DELETE('/me')
+      if (!response.ok) return setError(errorMessage(failure))
+      await endSession()
+      setMessage('Compte supprimé')
+      router.replace('/connexion')
     }
     const text = 'Ton compte, tes accès aux clubs et aux tournois seront supprimés. Continuer ?'
     if (Platform.OS === 'web') {
@@ -101,7 +103,7 @@ export default function Compte() {
   }
 
   async function signOut() {
-    await authClient.signOut()
+    await endSession()
     router.replace('/')
   }
 

@@ -3,8 +3,7 @@ import { useEffect, useRef } from 'react'
 import { AppState } from 'react-native'
 import { io } from 'socket.io-client'
 import { API_URL, authHeaders } from './auth'
-
-const devUserId = process.env.EXPO_PUBLIC_DEV_USER_ID
+import { devUserId } from './devUser'
 
 /**
  * Suit le temps réel d'un tournoi (canal JA ou public) et appelle `onChange` à chaque événement.
@@ -24,10 +23,10 @@ export function useLive(
     let seq: number | undefined
     let socket: ReturnType<typeof io> | null = null
     let closed = false
-    authHeaders().then(({ cookie }) => {
+    Promise.all([authHeaders(), devUserId()]).then(([{ cookie }, devUser]) => {
       if (closed) return
       socket = io(API_URL, {
-        auth: { ...(cookie && { cookie }), ...(devUserId && { devUserId }) },
+        auth: { ...(cookie && { cookie }), ...(devUser && { devUserId: devUser }) },
         withCredentials: true,
         transports: ['websocket'],
         reconnectionDelayMax: 10_000,
