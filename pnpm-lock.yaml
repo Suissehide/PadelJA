@@ -214,6 +214,9 @@ importers:
       '@padelja/moja':
         specifier: workspace:*
         version: link:../../packages/moja
+      '@padelja/scheduler':
+        specifier: workspace:*
+        version: link:../../packages/scheduler
       '@padelja/shared':
         specifier: workspace:*
         version: link:../../packages/shared

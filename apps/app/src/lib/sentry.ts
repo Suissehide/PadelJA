@@ -7,7 +7,7 @@ import * as Sentry from '@sentry/react-native'
 Sentry.init({
   dsn: process.env.EXPO_PUBLIC_SENTRY_DSN,
   environment:
-    process.env.EXPO_PUBLIC_SENTRY_ENVIRONMENT ?? (__DEV__ ? 'development' : 'production'),
+    process.env.EXPO_PUBLIC_SENTRY_ENVIRONMENT || (__DEV__ ? 'development' : 'production'),
   release: process.env.EXPO_PUBLIC_SENTRY_RELEASE,
   // RGPD : ni IP ni données de l'appareil liées à l'utilisateur, pas de suivi des performances
   sendDefaultPii: false,

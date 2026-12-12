@@ -5,7 +5,7 @@ import * as Linking from 'expo-linking'
 import * as SecureStore from 'expo-secure-store'
 import { Platform } from 'react-native'
 
-export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000'
+export const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000'
 export const STORAGE_PREFIX = 'padelja'
 
 /**

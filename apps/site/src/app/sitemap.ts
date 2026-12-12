@@ -2,7 +2,7 @@ import { ACADEMY_THEMES } from '@padelja/fft-rules'
 import type { MetadataRoute } from 'next'
 import { FEATURES } from '@/components/features'
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://padelja.qwetle.fr'
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://padelja.qwetle.fr'
 
 const PAGES = [
   '',
