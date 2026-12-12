@@ -73,6 +73,12 @@ export const fr = {
   'gone.noOther': 'Pas d’autre tournoi annoncé pour l’instant.',
   'gone.allNear': 'Tous les tournois près de chez toi →',
   'gone.places': '{n} places',
+  'notFound.kicker': 'Adresse demandée · {path}',
+  'notFound.title': 'Page introuvable',
+  'notFound.text':
+    'Cette adresse ne mène à aucune page de Padel JA. Le lien a peut-être été mal copié, ou la page a changé de place.',
+  'notFound.home': 'Retour à l’accueil',
+  'notFound.back': 'Page précédente',
 } as const
 
 export type MessageKey = keyof typeof fr

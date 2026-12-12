@@ -71,4 +71,10 @@ export const es: Messages = {
   'gone.noOther': 'Todavía no hay otro torneo anunciado.',
   'gone.allNear': 'Todos los torneos cerca de ti →',
   'gone.places': '{n} plazas',
+  'notFound.kicker': 'Dirección solicitada · {path}',
+  'notFound.title': 'Página no encontrada',
+  'notFound.text':
+    'Esta dirección no lleva a ninguna página de Padel JA. Puede que el enlace se haya copiado mal o que la página haya cambiado de sitio.',
+  'notFound.home': 'Volver al inicio',
+  'notFound.back': 'Página anterior',
 }
