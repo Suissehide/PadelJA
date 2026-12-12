@@ -32,17 +32,19 @@ Un code fixe connecte le compte démo sans e-mail : on saisit l'adresse sur l'é
    - `DEMO_EMAIL=jap@padelja.dev` (le JAP du jeu de démonstration) ;
    - `DEMO_CODE=` 6 chiffres, par exemple `shuf -i 100000-999999 -n 1` ; c'est lui qu'on donne à Apple, Google ou à un club.
    - Redéployer. Laisser l'une des deux vide désactive l'accès.
-2. **Créer le compte et ses données** une fois par environnement, depuis un poste avec le dépôt (l'image de prod n'a pas les scripts). La base n'est pas publiée : on passe par un tunnel SSH.
+2. **Créer le compte et ses données** une fois par environnement : Dokploy › service Compose › onglet *Docker* (ou *Terminal*), conteneur `tools`, puis :
    ```bash
-   # Adresse du conteneur postgres de l'environnement (nom visible dans Dokploy › Logs ou `docker ps`)
+   padelja-demo
+   ```
+   Le script fait le seed puis le jeu de démonstration complet dans la base de cet environnement. Il ne touche qu'aux données de démonstration (club `club-demo`, comptes `@padelja.dev`, licences 61…) et se relance sans risque. Les dates suivent le jour du lancement (tournoi en cours « aujourd'hui ») : le relancer à la main avant une démonstration ou une soumission aux stores ; rien ne le relance automatiquement. Aucun e-mail ne part (pas de `SMTP_URL` dans `tools`).
+
+   Sans le conteneur `tools` (depuis un poste avec le dépôt), par un tunnel SSH vers la base :
+   ```bash
    ssh <serveur> "docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}' <conteneur postgres>"
-   # Tunnel, laissé ouvert dans un terminal
    ssh -N -L 5433:<adresse>:5432 <serveur>
-   # Dans un autre terminal, à la racine du dépôt : seed puis jeu de démonstration complet
-   DATABASE_URL='postgresql://<POSTGRES_USER>:<POSTGRES_PASSWORD>@localhost:5433/<POSTGRES_DB_NAME>' \
+   DATABASE_URL='postgresql://<POSTGRES_USER>:<mot de passe encodé>@localhost:5433/<POSTGRES_DB_NAME>' \
      pnpm --filter @padelja/api db:demo
    ```
-   Le script ne touche qu'aux données de démonstration (club `club-demo`, comptes `@padelja.dev`, licences 61…) et se relance sans risque. Les dates suivent le jour du lancement (tournoi en cours « aujourd'hui ») : le relancer avant une démonstration ou une soumission aux stores. Les e-mails qu'il déclenche partent vers le `SMTP_URL` du `.env` local (Mailpit), pas vers Resend.
 3. **Stores** : dans App Store Connect (App Review Information › Sign-in required) et la Play Console (Accès aux applications), donner l'adresse, le code, et la marche à suivre ci-dessus.
 
 Ce compte s'ouvre pour qui connaît le code : n'y mettre que des données fictives.
@@ -52,6 +54,7 @@ Ce compte s'ouvre pour qui connaît le code : n'y mettre que des données fictiv
 - L'image `api` applique `prisma migrate deploy` au démarrage, puis lance l'API. Une migration en échec fait échouer le conteneur, et l'ancienne version reste en ligne.
 - L'image `site` est le site vitrine Next.js (serveur Node autonome). `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SITE_URL` et `NEXT_PUBLIC_API_URL` y sont figés au build.
 - L'image `app` est l'export web d'Expo, servi par nginx. `EXPO_PUBLIC_API_URL` (= `BETTER_AUTH_URL`) et `EXPO_PUBLIC_SITE_URL` y sont figés au build.
+- L'image `tools` (dépendances de dev, scripts Prisma) attend sans rien faire : on y lance à la main les scripts ponctuels, comme `padelja-demo`.
 - `postgres-backup` fait un `pg_dump` quotidien, conservé 7 jours, 4 semaines et 6 mois, dans le volume `postgres-backups`.
 
 ## Mettre en prod

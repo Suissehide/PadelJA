@@ -54,6 +54,25 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # Outils lancés à la main (console Dokploy › tools) : `padelja-demo` crée ou remet à neuf le compte
+  # démo et ses données. Aucun port, aucun trafic ; e-mails non envoyés (pas de SMTP_URL).
+  tools:
+    build:
+      context: ../..
+      dockerfile: deploy/tools/Dockerfile
+    environment:
+      - POSTGRES_HOST=postgres
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB_NAME}
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: "3" }
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
   # Version web de l'app (export Expo servi par nginx)
   app:
     build:
