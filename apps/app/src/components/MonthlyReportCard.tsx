@@ -1,7 +1,7 @@
-import { Button, colors, ErrorText, Field, fonts, Meta } from '@padelja/design-system'
+import { Button, colors, ErrorText, Field, fonts, Meta, Switch } from '@padelja/design-system'
 import { type MonthlyReport, monthlyReportHtml } from '@padelja/shared'
 import { useCallback, useEffect, useState } from 'react'
-import { StyleSheet, Switch, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { api, errorMessage } from '@/lib/api'
 import { printHtml } from '@/lib/print'
 
@@ -72,14 +72,12 @@ export function MonthlyReportCard({ clubId }: { clubId: string }) {
         </Meta>
       ) : null}
       {enabled !== null ? (
-        <View style={styles.inline}>
-          <Switch
-            value={enabled}
-            onValueChange={toggle}
-            accessibilityLabel="Recevoir le bilan par e-mail"
-          />
-          <Meta>Recevoir le bilan par e-mail le 1er du mois (admins du club)</Meta>
-        </View>
+        <Switch
+          value={enabled}
+          onChange={toggle}
+          label="Recevoir le bilan par e-mail le 1er du mois"
+          detail="Envoyé aux admins du club"
+        />
       ) : null}
       {error ? <ErrorText>{error}</ErrorText> : null}
     </View>

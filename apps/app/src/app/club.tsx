@@ -11,6 +11,7 @@ import {
   Meta,
   rules,
   Status,
+  Switch,
   Title,
 } from '@padelja/design-system'
 import type { ClubPayments, ClubRole, Court, Invitation, Member, MyClub } from '@padelja/shared'
@@ -239,17 +240,19 @@ export default function ClubScreen() {
                   <Text style={desk.pair}>{c.name}</Text>
                   <Text style={desk.body}>{courtDetail(c)}</Text>
                 </View>
-                <Pressable
-                  accessibilityRole="button"
-                  disabled={!canEdit}
-                  onPress={() => toggleCourt(c)}
-                  accessibilityLabel={c.active ? 'Rendre indisponible' : 'Rendre disponible'}
-                >
+                {canEdit ? (
+                  <Switch
+                    value={c.active}
+                    onChange={() => toggleCourt(c)}
+                    label="Disponible"
+                    accessibilityLabel={`${c.name} disponible`}
+                  />
+                ) : (
                   <Tag
                     label={c.active ? 'Disponible' : 'Indisponible'}
                     tone={c.active ? 'plain' : 'late'}
                   />
-                </Pressable>
+                )}
               </View>
             ))}
             {canEdit ? (
@@ -547,10 +550,11 @@ export default function ClubScreen() {
                 <Meta>{courtDetail(c)}</Meta>
               </View>
               {canEdit ? (
-                <Button
-                  label={c.active ? 'Disponible' : 'Indisponible'}
-                  variant={c.active ? 'contour' : 'discret'}
-                  onPress={() => toggleCourt(c)}
+                <Switch
+                  value={c.active}
+                  onChange={() => toggleCourt(c)}
+                  label="Disponible"
+                  accessibilityLabel={`${c.name} disponible`}
                 />
               ) : (
                 <Status
