@@ -19,7 +19,7 @@ import {
 } from '@padelja/design-system'
 import type { MyClub, PublicTournament, Tournament } from '@padelja/shared'
 import { STATUS_LABEL, tournamentCodeSchema } from '@padelja/shared'
-import { router } from 'expo-router'
+import { type Href, router } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -32,6 +32,7 @@ import {
 } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { authClient } from '@/lib/auth'
+import { takePendingReturn } from '@/lib/loginRedirect'
 import { PENDING_INVITATION, storage } from '@/lib/storage'
 
 /** Accueil commun iOS, Android et web : code tournoi (public) et, en dev, l'espace arbitre (route protégée). */
@@ -55,11 +56,13 @@ export default function Home() {
       })
   }, [])
 
-  // Retour de connexion avec une invitation en attente : on la reprend
+  // Retour de connexion (lien magique, Google / Apple) : invitation en attente, sinon page réservée demandée
   useEffect(() => {
     if (!session) return
-    storage.get(PENDING_INVITATION).then((token) => {
-      if (token) router.replace({ pathname: '/invitation', params: { token } })
+    storage.get(PENDING_INVITATION).then(async (token) => {
+      if (token) return router.replace({ pathname: '/invitation', params: { token } })
+      const back = await takePendingReturn()
+      if (back) router.replace(back as Href)
     })
   }, [session])
 

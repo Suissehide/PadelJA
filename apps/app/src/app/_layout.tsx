@@ -13,6 +13,7 @@ import { ImpersonationBanner } from '@/components/ImpersonationBanner'
 import { OfflineBanner } from '@/components/OfflineBanner'
 import { WebShell } from '@/components/WebShell'
 import { api } from '@/lib/api'
+import { useTrackRoute } from '@/lib/loginRedirect'
 import { Sentry } from '@/lib/sentry'
 import { useHotUpdates } from '@/lib/updates'
 
@@ -24,6 +25,7 @@ function RootLayout() {
     IBMPlexMono_600SemiBold,
   })
   useHotUpdates()
+  useTrackRoute()
   // Saisons FFT saisies au back-office (PJA-78), ajoutées aux règles du code
   useEffect(() => {
     api
