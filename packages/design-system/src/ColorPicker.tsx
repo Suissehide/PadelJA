@@ -7,8 +7,9 @@ import {
   TextInput,
   View,
 } from 'react-native'
-import { CLUB_SWATCHES } from './Club'
-import { HEX_COLOR, type Hsv, hexToHsv, hsvToHex } from './color'
+import { Button } from './Button'
+import { COLOR_PRESETS, HEX_COLOR, type Hsv, hexToHsv, hsvToHex } from './color'
+import { Dialog } from './Dialog'
 import { useTheme } from './theme'
 import { fonts } from './tokens'
 
@@ -37,8 +38,9 @@ function useDrag(onMove: (x: number, y: number) => void) {
 }
 
 /**
- * Sélecteur de couleur PJ-Couleur : carré saturation/luminosité, barre de teinte, code hexadécimal
- * et teintes du club en raccourci. Même rendu sur iOS, Android et web (dégradés CSS natifs, sans dépendance).
+ * Sélecteur de couleur PJ-Couleur : la couleur choisie et « Modifier », qui ouvre une popup avec
+ * le carré saturation/luminosité, la barre de teinte, le code hexadécimal et les teintes proposées.
+ * Même rendu sur iOS, Android et web (dégradés CSS natifs, sans dépendance).
  */
 export function ColorPicker({
   label,
@@ -52,18 +54,78 @@ export function ColorPicker({
   help?: string
 }) {
   const c = useTheme()
+  const [open, setOpen] = useState(false)
+  const [draft, setDraft] = useState(value ?? '')
   const valid = HEX_COLOR.test(value ?? '')
-  const [hsv, setHsv] = useState<Hsv>(() =>
-    hexToHsv(valid ? (value as string) : CLUB_SWATCHES[0].color),
-  )
-  const [text, setText] = useState(value ?? '')
+  const name = COLOR_PRESETS.find((p) => p.color === value?.toLowerCase())?.name
 
-  // Couleur changée de l'extérieur (raccourci, chargement) : on recale le curseur sans perdre la teinte du gris
+  return (
+    <View style={styles.wrap}>
+      <Text style={[styles.label, { color: c.encre }]}>{label.toUpperCase()}</Text>
+      <View style={styles.row}>
+        <View
+          style={[
+            styles.preview,
+            { backgroundColor: valid ? (value as string) : 'transparent', borderColor: c.encre },
+          ]}
+        />
+        <View style={styles.grow}>
+          <Text style={[styles.value, { color: c.encre }]}>{valid ? value : 'Aucune couleur'}</Text>
+          {name ? <Text style={[styles.help, { color: c.grisTexte }]}>{name}</Text> : null}
+        </View>
+        <Button
+          label="Modifier"
+          variant="contour"
+          onPress={() => {
+            setDraft(value ?? '')
+            setOpen(true)
+          }}
+        />
+      </View>
+      {help ? <Text style={[styles.help, { color: c.grisTexte }]}>{help}</Text> : null}
+      <Dialog
+        open={open}
+        title={label}
+        onClose={() => setOpen(false)}
+        actions={
+          <>
+            <Button label="Annuler" variant="discret" onPress={() => setOpen(false)} />
+            <Button
+              label="Valider"
+              disabled={!HEX_COLOR.test(draft)}
+              onPress={() => {
+                onChange(draft.toLowerCase())
+                setOpen(false)
+              }}
+            />
+          </>
+        }
+      >
+        <ColorPanel value={draft} onChange={setDraft} />
+      </Dialog>
+    </View>
+  )
+}
+
+/** Contenu de la popup : carré, teinte, code et teintes proposées. Exporté pour un usage en ligne. */
+export function ColorPanel({
+  value,
+  onChange,
+}: {
+  value: string
+  onChange: (color: string) => void
+}) {
+  const c = useTheme()
+  const valid = HEX_COLOR.test(value)
+  const [hsv, setHsv] = useState<Hsv>(() => hexToHsv(valid ? value : COLOR_PRESETS[0].color))
+  const [text, setText] = useState(value)
+
+  // Couleur changée de l'extérieur (raccourci) : on recale le curseur sans perdre la teinte d'un gris
   // biome-ignore lint/correctness/useExhaustiveDependencies: on ne suit que la valeur reçue
   useEffect(() => {
-    setText(value ?? '')
-    if (valid && hsvToHex(hsv) !== value?.toLowerCase()) {
-      const next = hexToHsv(value as string)
+    setText(value)
+    if (valid && hsvToHex(hsv) !== value.toLowerCase()) {
+      const next = hexToHsv(value)
       setHsv(next.s === 0 ? { ...next, h: hsv.h } : next)
     }
   }, [value])
@@ -78,88 +140,87 @@ export function ColorPicker({
   const pure = hsvToHex({ h: hsv.h, s: 1, v: 1 })
 
   return (
-    <View style={styles.wrap}>
-      <Text style={[styles.label, { color: c.encre }]}>{label.toUpperCase()}</Text>
-      <View style={[styles.box, { borderColor: c.encre, backgroundColor: c.blanc }]}>
+    <View style={styles.panel}>
+      <View
+        {...square}
+        accessibilityLabel="Saturation et luminosité"
+        style={[styles.square, { backgroundColor: pure }]}
+      >
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.white]} />
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.black]} />
         <View
-          {...square}
-          accessibilityLabel="Saturation et luminosité"
-          style={[styles.square, { backgroundColor: pure }]}
-        >
-          <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.white]} />
-          <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.black]} />
-          <View
-            pointerEvents="none"
-            style={[
-              styles.cursor,
-              { left: `${hsv.s * 100}%`, top: `${(1 - hsv.v) * 100}%`, backgroundColor: current },
-            ]}
-          />
-        </View>
-        <View {...hue} accessibilityLabel="Teinte" style={styles.hue}>
-          <View
-            pointerEvents="none"
-            style={[styles.hueCursor, { left: `${(hsv.h / 360) * 100}%`, backgroundColor: pure }]}
-          />
-        </View>
-        <View style={styles.row}>
-          <View
-            style={[
-              styles.preview,
-              { backgroundColor: valid ? current : 'transparent', borderColor: c.encre },
-            ]}
-          />
-          <TextInput
-            accessibilityLabel="Code couleur"
-            value={text}
-            onChangeText={(t) => {
-              setText(t)
-              if (HEX_COLOR.test(t)) onChange(t.toLowerCase())
-            }}
-            autoCapitalize="none"
-            autoCorrect={false}
-            maxLength={7}
-            placeholder="#0068ad"
-            placeholderTextColor={c.grisClair}
-            style={[styles.hex, { borderColor: c.encre, color: c.encre, backgroundColor: c.blanc }]}
-          />
-        </View>
-        <View style={styles.presets}>
-          {CLUB_SWATCHES.map((s) => {
-            const on = value?.toLowerCase() === s.color
-            return (
-              <Pressable
-                key={s.color}
-                accessibilityRole="radio"
-                accessibilityLabel={s.name}
-                accessibilityState={{ selected: on }}
-                onPress={() => onChange(s.color)}
-                style={[
-                  styles.preset,
-                  { backgroundColor: s.color },
-                  on && {
-                    borderWidth: 2,
-                    borderColor: c.blanc,
-                    outlineColor: c.encre,
-                    outlineWidth: 2,
-                    outlineStyle: 'solid',
-                  },
-                ]}
-              />
-            )
-          })}
-        </View>
+          pointerEvents="none"
+          style={[
+            styles.cursor,
+            { left: `${hsv.s * 100}%`, top: `${(1 - hsv.v) * 100}%`, backgroundColor: current },
+          ]}
+        />
       </View>
-      {help ? <Text style={[styles.help, { color: c.grisTexte }]}>{help}</Text> : null}
+      <View {...hue} accessibilityLabel="Teinte" style={styles.hue}>
+        <View
+          pointerEvents="none"
+          style={[styles.hueCursor, { left: `${(hsv.h / 360) * 100}%`, backgroundColor: pure }]}
+        />
+      </View>
+      <View style={styles.row}>
+        <View
+          style={[
+            styles.preview,
+            { backgroundColor: valid ? current : 'transparent', borderColor: c.encre },
+          ]}
+        />
+        <TextInput
+          accessibilityLabel="Code couleur"
+          value={text}
+          onChangeText={(t) => {
+            setText(t)
+            if (HEX_COLOR.test(t)) onChange(t.toLowerCase())
+          }}
+          autoCapitalize="none"
+          autoCorrect={false}
+          maxLength={7}
+          placeholder="#0068ad"
+          placeholderTextColor={c.grisClair}
+          style={[styles.hex, { borderColor: c.encre, color: c.encre, backgroundColor: c.blanc }]}
+        />
+      </View>
+      <Text style={[styles.label, { color: c.grisTexte }]}>TEINTES PROPOSÉES</Text>
+      <View style={styles.presets}>
+        {COLOR_PRESETS.map((p) => {
+          const on = value.toLowerCase() === p.color
+          return (
+            <Pressable
+              key={p.color}
+              accessibilityRole="radio"
+              accessibilityLabel={p.name}
+              accessibilityState={{ selected: on }}
+              onPress={() => onChange(p.color)}
+              style={[
+                styles.preset,
+                { backgroundColor: p.color },
+                on && {
+                  borderWidth: 2,
+                  borderColor: c.blanc,
+                  outlineColor: c.encre,
+                  outlineWidth: 2,
+                  outlineStyle: 'solid',
+                },
+              ]}
+            />
+          )
+        })}
+      </View>
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 8, maxWidth: 360 },
+  wrap: { gap: 8 },
+  panel: { gap: 12 },
+  grow: { flex: 1, minWidth: 0, gap: 2 },
+  value: { fontFamily: fonts.monoBold, fontSize: 15 },
   label: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7 },
-  box: { borderWidth: 1.5, padding: 12, gap: 12 },
-  square: { height: 160, overflow: 'hidden' },
+  square: { height: 200, overflow: 'hidden' },
   white: { backgroundImage: 'linear-gradient(to right, #ffffff, rgba(255,255,255,0))' },
   black: { backgroundImage: 'linear-gradient(to top, #000000, rgba(0,0,0,0))' },
   cursor: {
@@ -191,7 +252,7 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  preview: { width: 48, height: 48, borderWidth: 1.5 },
+  preview: { width: 52, height: 52, borderWidth: 1.5 },
   hex: {
     flex: 1,
     height: 48,
@@ -201,6 +262,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   presets: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  preset: { width: 28, height: 28 },
+  preset: { width: 32, height: 32 },
   help: { fontFamily: fonts.monoMedium, fontSize: 12, lineHeight: 17 },
 })

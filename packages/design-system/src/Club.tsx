@@ -3,16 +3,6 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useTheme } from './theme'
 import { fonts, rules } from './tokens'
 
-/** Teintes proposées au club (PJ-Couleur) : toutes lisibles avec du texte blanc. */
-export const CLUB_SWATCHES = [
-  { color: '#0068ad', name: 'Bleu piste' },
-  { color: '#00603a', name: 'Vert club' },
-  { color: '#ab1f24', name: 'Rouge' },
-  { color: '#5d3c96', name: 'Violet' },
-  { color: '#a34400', name: 'Orange brûlé' },
-  { color: '#111111', name: 'Encre' },
-] as const
-
 /** Logo du club PJ-Logo-Club : l'image, sinon le sigle dans un carré (ou un rond) à la couleur du club. */
 export function ClubLogo({
   name,
