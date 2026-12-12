@@ -198,7 +198,7 @@ function Overview({ data: { t, regs, view, d, pending, convocations, payments } 
       title: `${pending.length} score${pending.length > 1 ? 's' : ''} saisi${pending.length > 1 ? 's' : ''} par QR`,
       detail: names(pending.map((p) => `${p.teamA} - ${p.teamB}`)),
       action: 'Valider',
-      href: go('/jour-j/[id]'),
+      href: go('/terrains/[id]'),
     })
   if (toValidate.length)
     alerts.push({
