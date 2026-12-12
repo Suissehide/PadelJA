@@ -167,7 +167,7 @@ export default function ClubScreen() {
         <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
           <Header style={desktop && deskScreen.header}>
             <Kicker style={desktop && deskScreen.kicker}>
-              {club.name.toUpperCase()} · LOGO, COULEUR ET MARQUE BLANCHE
+              {club.name.toUpperCase()} · LOGO, COULEUR ET ADRESSE
             </Kicker>
             <Title style={desktop && deskScreen.title}>IDENTITÉ</Title>
           </Header>

@@ -62,7 +62,8 @@
     "web": {
       "bundler": "metro",
       "output": "single",
-      "lang": "fr"
+      "lang": "fr",
+      "favicon": "./assets/favicon.png"
     },
     "plugins": [
       "expo-router",

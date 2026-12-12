@@ -218,7 +218,15 @@ export function WebShell({ children }: { children: ReactNode }) {
 }
 
 /** Écrans hors tournoi (accueil, création, import, club, compte) : menu noir du club. */
-const GENERAL = new Set(['', 'tournoi-nouveau', 'import', 'club', 'compte', 'espace-club'])
+const GENERAL = new Set([
+  '',
+  'tournois',
+  'tournoi-nouveau',
+  'import',
+  'club',
+  'compte',
+  'espace-club',
+])
 
 const hhmm = (iso: string) =>
   new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
@@ -380,7 +388,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: 4,
     borderBottomColor: colors.encre,
   },
-  headerText: { flex: 1, minWidth: 0, gap: 10 },
+  // Espace pour les accents des capitales (É, È) au-dessus du titre
+  headerText: { flex: 1, minWidth: 0, gap: 24 },
   kicker: {
     fontFamily: fonts.monoBold,
     fontSize: 13,
@@ -422,7 +431,7 @@ export const deskScreen = StyleSheet.create({
     flexDirection: 'column',
     alignItems: 'stretch',
     justifyContent: 'flex-end',
-    gap: 10,
+    gap: 24,
   },
   kicker: styles.kicker,
   title: styles.title,

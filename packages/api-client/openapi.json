@@ -15943,8 +15943,17 @@
                   },
                   "logoUrl": {
                     "nullable": true,
-                    "type": "string",
-                    "format": "uri"
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uri"
+                      },
+                      {
+                        "type": "string",
+                        "maxLength": 400000,
+                        "pattern": "^data:image\\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$"
+                      }
+                    ]
                   },
                   "color": {
                     "nullable": true,
@@ -16176,8 +16185,17 @@
                   },
                   "logoUrl": {
                     "nullable": true,
-                    "type": "string",
-                    "format": "uri"
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uri"
+                      },
+                      {
+                        "type": "string",
+                        "maxLength": 400000,
+                        "pattern": "^data:image\\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$"
+                      }
+                    ]
                   },
                   "color": {
                     "nullable": true,

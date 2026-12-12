@@ -7238,8 +7238,7 @@ export interface operations {
                     name: string;
                     address?: string | null;
                     city?: string | null;
-                    /** Format: uri */
-                    logoUrl?: string | null;
+                    logoUrl?: (string) | null;
                     color?: string | null;
                     openingHours?: string | null;
                     /** @enum {boolean} */
@@ -7319,8 +7318,7 @@ export interface operations {
                     name?: string;
                     address?: string | null;
                     city?: string | null;
-                    /** Format: uri */
-                    logoUrl?: string | null;
+                    logoUrl?: (string) | null;
                     color?: string | null;
                     openingHours?: string | null;
                     subdomain?: string | null;

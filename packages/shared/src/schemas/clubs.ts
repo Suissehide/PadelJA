@@ -11,7 +11,17 @@ const clubFields = {
   name: z.string().trim().min(1).max(120),
   address: optionalText(200),
   city: optionalText(80),
-  logoUrl: z.url().nullable().optional(),
+  /** Adresse https, ou image envoyée depuis l'app (PNG réduit à 256 px, en data URL). */
+  logoUrl: z
+    .union([
+      z.url({ protocol: /^https?$/ }),
+      z
+        .string()
+        .max(400_000, 'Logo trop lourd')
+        .regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/, 'Image invalide'),
+    ])
+    .nullable()
+    .optional(),
   color: clubSchema.shape.color.optional(),
   openingHours: optionalText(200),
 }

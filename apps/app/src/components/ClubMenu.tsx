@@ -5,21 +5,22 @@ import { useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { HoverLink, RAIL_HOVER } from '@/components/Rail'
 import { api } from '@/lib/api'
-import { authClient } from '@/lib/auth'
 
 /**
  * Menu noir de l'espace club (maquette PJ-Menu-Club) : logo, club, navigation, bouton
  * « Nouveau tournoi » et utilisateur connecté en pied. Écrans hors tournoi.
  */
 export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
-  const { data: session } = authClient.useSession()
+  // Utilisateur vu par l'API (session ou en-tête de dev) plutôt que la session du navigateur seule
+  const [me, setMe] = useState<{ name: string | null; email: string } | null>(null)
   const [club, setClub] = useState<MyClub | null>(null)
   useEffect(() => {
     api.GET('/clubs').then(({ data }) => setClub(data?.[0] ?? null))
+    api.GET('/me').then(({ data }) => setMe(data ?? null))
   }, [])
   const items: { label: string; href: Href; selected: boolean }[] = [
-    { label: 'Accueil', href: '/', selected: route === '' && !vue },
-    { label: 'Tournois', href: '/?vue=liste', selected: route === '' && vue === 'liste' },
+    { label: 'Accueil', href: '/', selected: route === '' },
+    { label: 'Tournois', href: '/tournois', selected: route === 'tournois' },
     { label: 'Club', href: '/club', selected: route === 'club' && !vue },
     ...(club
       ? [
@@ -36,7 +37,7 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
       selected: route === 'club' && vue === 'identite',
     },
   ]
-  const name = session?.user.name || session?.user.email || ''
+  const name = me?.name || me?.email || ''
   const initials = name
     .split(/[\s@.]+/)
     .slice(0, 2)
@@ -87,7 +88,7 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
           <Text style={styles.ctaLabel}>+ Nouveau tournoi</Text>
         </Pressable>
       </ScrollView>
-      <Link href={session ? '/compte' : '/connexion'} asChild>
+      <Link href={me ? '/compte' : '/connexion'} asChild>
         <Pressable style={styles.user} accessibilityRole="link">
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>{initials || '→'}</Text>
@@ -96,7 +97,7 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
             <Text style={styles.userName} numberOfLines={1}>
               {name || 'Se connecter'}
             </Text>
-            {session ? <Text style={styles.clubInfo}>Juge-arbitre</Text> : null}
+            {me ? <Text style={styles.clubInfo}>Juge-arbitre</Text> : null}
           </View>
         </Pressable>
       </Link>

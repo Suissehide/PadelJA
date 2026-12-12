@@ -19,7 +19,7 @@ import {
 } from '@padelja/design-system'
 import type { MyClub, PublicTournament, Tournament } from '@padelja/shared'
 import { STATUS_LABEL, tournamentCodeSchema } from '@padelja/shared'
-import { router, useLocalSearchParams } from 'expo-router'
+import { router } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -32,7 +32,6 @@ import { PENDING_INVITATION, storage } from '@/lib/storage'
 /** Accueil commun iOS, Android et web : code tournoi (public) et, en dev, l'espace arbitre (route protégée). */
 export default function Home() {
   const desktop = useDesktop()
-  const { vue } = useLocalSearchParams<{ vue?: string }>()
   const { data: session } = authClient.useSession()
   const [code, setCode] = useState('')
   const [found, setFound] = useState<PublicTournament | null>(null)
@@ -105,16 +104,13 @@ export default function Home() {
     </>
   )
 
-  if (desktop && vue !== 'liste' && mine?.length)
+  if (desktop && mine?.length)
     return <Dashboard mine={mine} name={session?.user.name ?? ''} open={openTournament} />
 
   if (desktop)
     return (
       <ScrollView style={styles.page}>
-        <PageHeader
-          kicker="JUGE-ARBITRE · PADEL"
-          title={vue === 'liste' ? 'Tournois' : 'Mes tournois'}
-        >
+        <PageHeader kicker="JUGE-ARBITRE · PADEL" title="Accueil">
           {session ? null : (
             <DeskButton label="Se connecter" onPress={() => router.push('/connexion')} />
           )}
@@ -181,7 +177,7 @@ export default function Home() {
       </ScrollView>
     )
 
-  if (vue !== 'liste' && mine?.length)
+  if (mine?.length)
     return <MobileHome mine={mine} name={session?.user.name ?? ''} open={openTournament} />
 
   return (
@@ -421,7 +417,7 @@ function Dashboard({
     <View style={styles.page}>
       <PageHeader
         kicker={`${name ? `BONJOUR ${name.split(' ')[0]?.toUpperCase()} · ` : ''}${today.toUpperCase()}`}
-        title="Tournois"
+        title="Accueil"
       >
         <KeyFigures
           items={[
@@ -456,7 +452,7 @@ function Dashboard({
           ) : null}
           <View style={styles.dashHead}>
             <Text style={desk.h2}>À venir</Text>
-            <Pressable accessibilityRole="link" onPress={() => router.push('/?vue=liste')}>
+            <Pressable accessibilityRole="link" onPress={() => router.push('/tournois')}>
               <Text style={styles.link}>Voir tous les tournois →</Text>
             </Pressable>
           </View>
@@ -551,7 +547,7 @@ function MobileHome({
             <Text style={styles.mAvatarText}>{initials || '→'}</Text>
           </Pressable>
         </View>
-        <Title>Tournois</Title>
+        <Title>Accueil</Title>
         {live ? (
           <View style={styles.mHero}>
             <Text style={styles.heroKicker}>● EN COURS · AUJOURD'HUI</Text>
@@ -598,7 +594,7 @@ function MobileHome({
         active="Accueil"
         onSelect={(label) =>
           label === 'Tournois'
-            ? router.push('/?vue=liste')
+            ? router.push('/tournois')
             : label === 'Compte'
               ? router.push('/compte')
               : null
