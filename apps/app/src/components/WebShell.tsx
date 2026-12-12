@@ -473,6 +473,9 @@ const styles = StyleSheet.create({
     fontFamily: fonts.display,
     fontSize: 112,
     lineHeight: 104,
+    // Place pour les accents des capitales (É, È) que la coupe à deux lignes rognerait
+    paddingTop: 18,
+    marginTop: -18,
     color: colors.encre,
     textTransform: 'uppercase',
   },

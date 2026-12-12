@@ -1,5 +1,6 @@
 import {
   Button,
+  Checkbox,
   Choices,
   ClubLogo,
   clubPalette,
@@ -14,13 +15,14 @@ import type { MyClub } from '@padelja/shared'
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator'
 import * as ImagePicker from 'expo-image-picker'
 import { createElement, useState } from 'react'
-import { Platform, StyleSheet, Text, View } from 'react-native'
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { DeskButton, desk } from '@/components/Desk'
 import { api, errorMessage } from '@/lib/api'
 
 const LOGO_PX = 256
 
 /** Identité du club : logo envoyé depuis l'appareil, couleur (contraste vérifié), adresse de la page, mention en pied de page. */
-export function BrandSettings({ club }: { club: MyClub }) {
+export function BrandSettings({ club, desktop }: { club: MyClub; desktop?: boolean }) {
   const [color, setColor] = useState(club.color ?? '')
   const [logoUrl, setLogoUrl] = useState(club.logoUrl ?? '')
   const [logoName, setLogoName] = useState<string | null>(club.logoUrl ? 'Logo actuel' : null)
@@ -62,23 +64,19 @@ export function BrandSettings({ club }: { club: MyClub }) {
     setMsg(res.data ? 'Enregistré.' : errorMessage(res.error))
   }
 
-  return (
-    <View style={styles.box}>
-      <FileDrop
-        label="Logo du club"
-        help="PNG ou JPG, carré de préférence"
-        fileName={logoName}
-        preview={
-          <ClubLogo
-            name={club.name}
-            image={logoUrl || null}
-            color={valid ? used : null}
-            size={64}
-          />
-        }
-        onPick={pickLogo}
-      />
-
+  const logoBlock = (
+    <FileDrop
+      label="Logo du club"
+      help="PNG ou JPG, carré de préférence"
+      fileName={logoName}
+      preview={
+        <ClubLogo name={club.name} image={logoUrl || null} color={valid ? used : null} size={64} />
+      }
+      onPick={pickLogo}
+    />
+  )
+  const colorBlock = (
+    <>
       <Swatches label="Couleur du club" value={color || null} onChange={setColor} />
       {Platform.OS === 'web' ? (
         <View style={styles.row}>
@@ -110,8 +108,10 @@ export function BrandSettings({ club }: { club: MyClub }) {
           </Text>
         </View>
       ) : null}
-
-      <Text style={styles.h2}>ADRESSE DE VOS PAGES (CLUB PRO)</Text>
+    </>
+  )
+  const addressFields = (
+    <>
       <Field
         label="Votre adresse en .padelja.fr"
         value={subdomain}
@@ -132,7 +132,59 @@ export function BrandSettings({ club }: { club: MyClub }) {
       <Text style={styles.note}>
         Créez chez votre hébergeur un enregistrement CNAME vers padelja.fr.
       </Text>
+    </>
+  )
 
+  if (desktop) {
+    const bg = valid ? used : colors.piste
+    return (
+      <View style={styles.columns}>
+        <ScrollView style={styles.left} contentContainerStyle={styles.colContent}>
+          <Text style={desk.h2}>Logo et couleurs du club</Text>
+          <View style={styles.tiles}>
+            <View style={[styles.tile, styles.tileLight]}>
+              <ClubLogo name={club.name} image={logoUrl || null} color={bg} size={80} round />
+              <Text style={desk.small}>Sur fond clair</Text>
+            </View>
+            <View style={[styles.tile, { backgroundColor: bg }]}>
+              <ClubLogo name={club.name} image={logoUrl || null} color={bg} size={80} round />
+              <Text style={[desk.small, styles.onColor]}>Sur fond couleur</Text>
+            </View>
+          </View>
+          {logoBlock}
+          {colorBlock}
+        </ScrollView>
+        <View style={styles.right}>
+          <Text style={desk.h2}>Marque blanche · Club Pro</Text>
+          {addressFields}
+          <Checkbox
+            checked={hide}
+            onChange={() => setHide(!hide)}
+            label="Masquer « Propulsé par Padel JA » sur les pages publiques"
+          />
+          <View style={styles.grow} />
+          <Text style={desk.label}>Aperçu de l’en-tête TV</Text>
+          <View style={[styles.tvHead, { backgroundColor: bg }]}>
+            <ClubLogo name={club.name} image={logoUrl || null} color={bg} size={32} round />
+            <View>
+              <Text style={styles.tvTitle}>Votre tournoi</Text>
+              <Text style={styles.tvClub}>{club.name}</Text>
+            </View>
+          </View>
+          {msg ? <Text style={styles.note}>{msg}</Text> : null}
+          <DeskButton label="Enregistrer →" onPress={save} />
+        </View>
+      </View>
+    )
+  }
+
+  return (
+    <View style={styles.box}>
+      {logoBlock}
+      {colorBlock}
+
+      <Text style={styles.h2}>ADRESSE DE VOS PAGES (CLUB PRO)</Text>
+      {addressFields}
       <Text style={styles.h2}>BAS DE VOS PAGES PUBLIQUES</Text>
       <Choices<'show' | 'hide'>
         options={[
@@ -161,4 +213,26 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   swatch: { width: 32, height: 32 },
   note: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.grisTexte, flex: 1 },
+  columns: { flex: 1, flexDirection: 'row' },
+  left: { flex: 1 },
+  colContent: { padding: 32, gap: 14 },
+  right: { width: 520, padding: 28, gap: 14, borderLeftWidth: 1.5, borderColor: colors.encre },
+  tiles: { flexDirection: 'row', gap: 16 },
+  tile: { flex: 1, alignItems: 'center', gap: 12, paddingVertical: 24, borderWidth: 1.5 },
+  tileLight: { backgroundColor: colors.blanc, borderColor: colors.encre },
+  onColor: { color: colors.blanc },
+  grow: { flex: 1 },
+  tvHead: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 },
+  tvTitle: {
+    fontFamily: fonts.display,
+    fontSize: 22,
+    color: colors.blanc,
+    textTransform: 'uppercase',
+  },
+  tvClub: {
+    fontFamily: fonts.monoBold,
+    fontSize: 9,
+    color: colors.blanc,
+    textTransform: 'uppercase',
+  },
 })

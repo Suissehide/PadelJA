@@ -162,6 +162,20 @@ export default function ClubScreen() {
     isAdmin ? (['ASSISTANT', 'JAP', 'ADMIN'] as const) : (['ASSISTANT'] as const)
   ).map((r) => ({ value: r, label: ROLE_LABEL[r] }))
 
+  if (vue === 'identite' && club && desktop)
+    return (
+      <View style={styles.page}>
+        <PageHeader kicker={`${club.name} · logo, couleur et adresse`} title="Identité" />
+        {isAdmin ? (
+          <BrandSettings key={club.id} club={club} desktop />
+        ) : (
+          <View style={styles.pad}>
+            <Text style={desk.body}>Seul l’administrateur du club règle son identité.</Text>
+          </View>
+        )}
+      </View>
+    )
+
   if (vue === 'identite' && club)
     return (
       <SafeAreaView style={styles.page}>
