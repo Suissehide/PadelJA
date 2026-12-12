@@ -30,7 +30,7 @@ export default function NotFoundScreen() {
             ) : null}
           </View>
         </View>
-        <OffCourt width={desktop ? 420 : 260} />
+        <OffCourt width={desktop ? 480 : 300} />
       </ScrollView>
     </SafeAreaView>
   )
