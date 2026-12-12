@@ -26,7 +26,12 @@ import { PrismaClient } from '../src/generated/prisma/client'
  */
 
 const CLUB = 'club-demo'
-const JAP = 'jap-demo'
+/**
+ * Compte du JAP démo, retrouvé par son adresse : s'il s'est connecté avant le seed (code démo), Better Auth
+ * l'a créé avec un autre identifiant que « jap-demo », et le seed l'a gardé.
+ */
+const JAP_EMAIL = 'jap@padelja.dev'
+let JAP = 'jap-demo'
 const NAMES = {
   past: 'Open d’automne du Lac',
   live: 'Tournoi de Noël',
@@ -361,6 +366,7 @@ async function clean() {
 }
 
 async function main() {
+  JAP = (await prisma.user.findUniqueOrThrow({ where: { email: JAP_EMAIL } })).id
   await clean()
   // API compilée (dist, tenue à jour par `pnpm dev` ou `pnpm build`) : tsx n'émet pas les métadonnées d'injection
   const { AppModule } = await import('../dist/app.module.js')
@@ -638,7 +644,7 @@ async function main() {
   await app.close()
   console.log(
     [
-      'Démo prête (club-demo, connexion jap-demo) :',
+      `Démo prête (club-demo, connexion ${JAP_EMAIL}) :`,
       `  ${NAMES.past} (${past.code}) : terminé, résultats complets`,
       `  ${NAMES.live} (${live.code}) : en cours, 7 matchs joués, 2 en jeu, convocations`,
       `  ${NAMES.next} (${next.code}) : inscriptions ouvertes, attente, à valider, désistement`,
