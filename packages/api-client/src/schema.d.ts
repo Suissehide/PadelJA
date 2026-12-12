@@ -1764,6 +1764,262 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clubs/{clubId}/trash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ClubTrashController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tournaments/{tournamentId}/trash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TournamentTrashController_remove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tournaments/{tournamentId}/deleted": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TournamentTrashController_deleted"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tournaments/{tournamentId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TournamentTrashController_restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tournaments/{tournamentId}/restore-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TournamentTrashController_requestRestore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tournaments/{tournamentId}/erase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["TournamentTrashController_erase"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clubs/{clubId}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PaymentsController_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clubs/{clubId}/payments/onboarding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PaymentsController_onboarding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clubs/{clubId}/payments/policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["PaymentsController_policy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tournaments/{tournamentId}/payments/{paymentId}/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PaymentsController_refund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tournaments/{tournamentId}/events/{eventId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PaymentsController_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tournaments/{tournamentId}/payments/on-site": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PaymentsController_onSite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tournaments/{tournamentId}/payments/{paymentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["PaymentsController_cancelOnSite"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tournaments/{tournamentId}/payments/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PaymentsController_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/registrations/{token}/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PaymentsController_checkout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stripe/webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PaymentsController_webhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tournaments/{tournamentId}/events/{eventId}/registrations": {
         parameters: {
             query?: never;
@@ -2084,6 +2340,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/tournaments/{code}/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicController_state"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/tournaments/{code}/agenda.ics": {
         parameters: {
             query?: never;
@@ -2286,166 +2558,6 @@ export interface paths {
         get: operations["ApiV1Controller_tournament"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/clubs/{clubId}/payments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["PaymentsController_status"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/clubs/{clubId}/payments/onboarding": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["PaymentsController_onboarding"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/clubs/{clubId}/payments/policy": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["PaymentsController_policy"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/tournaments/{tournamentId}/payments/{paymentId}/refund": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["PaymentsController_refund"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/tournaments/{tournamentId}/events/{eventId}/cancel": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["PaymentsController_cancel"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/tournaments/{tournamentId}/payments/on-site": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["PaymentsController_onSite"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/tournaments/{tournamentId}/payments/{paymentId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete: operations["PaymentsController_cancelOnSite"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/tournaments/{tournamentId}/payments/summary": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["PaymentsController_summary"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/public/registrations/{token}/checkout": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["PaymentsController_checkout"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/stripe/webhook": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["PaymentsController_webhook"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8890,6 +9002,539 @@ export interface operations {
             };
         };
     };
+    ClubTrashController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        code: string;
+                        name: string;
+                        /** Format: date */
+                        startsOn: string;
+                        /** @enum {string} */
+                        status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED";
+                        /** Format: date-time */
+                        deletedAt: string;
+                        deletedBy: string | null;
+                        reason: string | null;
+                        /** Format: date-time */
+                        purgeAt: string;
+                        pairs: number;
+                    }[];
+                };
+            };
+        };
+    };
+    TournamentTrashController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        code: string;
+                        name: string;
+                        /** Format: date */
+                        startsOn: string;
+                        /** @enum {string} */
+                        status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED";
+                        /** Format: date-time */
+                        deletedAt: string;
+                        deletedBy: string | null;
+                        reason: string | null;
+                        /** Format: date-time */
+                        purgeAt: string;
+                        pairs: number;
+                    };
+                };
+            };
+        };
+    };
+    TournamentTrashController_deleted: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        code: string;
+                        name: string;
+                        /** Format: date */
+                        startsOn: string;
+                        /** @enum {string} */
+                        status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED";
+                        /** Format: date-time */
+                        deletedAt: string;
+                        deletedBy: string | null;
+                        reason: string | null;
+                        /** Format: date-time */
+                        purgeAt: string;
+                        pairs: number;
+                        clubId: string;
+                        clubName: string;
+                        canRestore: boolean;
+                        /** Format: date */
+                        endsOn: string;
+                        teams: {
+                            id: string;
+                            names: string;
+                            event: string;
+                            refundedCents: number;
+                        }[];
+                        log: {
+                            id: string;
+                            action: string;
+                            details: unknown;
+                            userName: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    TournamentTrashController_restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        code: string;
+                        clubId: string;
+                        name: string;
+                        homologationNumber: string | null;
+                        /** Format: date */
+                        startsOn: string;
+                        /** Format: date */
+                        endsOn: string;
+                        /** @enum {string} */
+                        status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED";
+                        /** @enum {string} */
+                        source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE" | "EXTENSION";
+                        rulesVersion: string;
+                        dayStartsAt: string;
+                        dayEndsAt: string;
+                        events: {
+                            id: string;
+                            tournamentId: string;
+                            category: string;
+                            /** @enum {string} */
+                            gender: "MEN" | "WOMEN" | "MIXED";
+                            /** @enum {string} */
+                            ageGroup: "U10" | "U12" | "U14" | "U16" | "U18" | "SENIOR" | "PLUS_45" | "PLUS_55";
+                            /** @enum {string} */
+                            matchFormat: "A1" | "A2" | "B1" | "B2" | "C1" | "C2" | "D1" | "D2" | "E" | "F";
+                            drawFormat: string | null;
+                            maxTeams: number;
+                            blockedSpots: number;
+                            priceCents: number;
+                            registrationClosesAt: string | null;
+                            minPairWeight: number | null;
+                            /** @enum {string} */
+                            waitlistOrder: "DATE" | "WEIGHT";
+                            offerHours: number;
+                            cutAt: string | null;
+                            cutDoneAt: string | null;
+                        }[];
+                        courtIds: string[];
+                    };
+                };
+            };
+        };
+    };
+    TournamentTrashController_requestRestore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @default  */
+                    message?: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        sentTo: number;
+                    };
+                };
+            };
+        };
+    };
+    TournamentTrashController_erase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PaymentsController_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        available: boolean;
+                        connected: boolean;
+                        chargesEnabled: boolean;
+                        feePaidByPlayer: boolean;
+                        feeCents: number;
+                        refundDeadlineDays: number | null;
+                        refundRetainedCents: number;
+                        disputes: {
+                            paymentId: string;
+                            tournament: string;
+                            amountCents: number;
+                            createdAt: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    PaymentsController_onboarding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        url: string;
+                    };
+                };
+            };
+        };
+    };
+    PaymentsController_policy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    feePaidByPlayer?: boolean;
+                    refundDeadlineDays?: number | null;
+                    refundRetainedCents?: number;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        available: boolean;
+                        connected: boolean;
+                        chargesEnabled: boolean;
+                        feePaidByPlayer: boolean;
+                        feeCents: number;
+                        refundDeadlineDays: number | null;
+                        refundRetainedCents: number;
+                        disputes: {
+                            paymentId: string;
+                            tournament: string;
+                            amountCents: number;
+                            createdAt: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    PaymentsController_refund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                paymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    amountCents?: number;
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        refundedCents: number;
+                        status: string;
+                    };
+                };
+            };
+        };
+    };
+    PaymentsController_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        withdrawn: number;
+                        refunded: number;
+                    };
+                };
+            };
+        };
+    };
+    PaymentsController_onSite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    teamId: string;
+                    /** @enum {string} */
+                    method: "CASH" | "CARD_ON_SITE" | "CHECK" | "TRANSFER";
+                    amountCents?: number;
+                    clientRef: string;
+                };
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PaymentsController_cancelOnSite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                paymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PaymentsController_summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        pairs: {
+                            registrationId: string;
+                            team: string;
+                            event: string;
+                            dueCents: number;
+                            onlineCents: number;
+                            onSiteCents: number;
+                            remainingCents: number;
+                            refundedCents: number;
+                            payments: {
+                                id: string;
+                                method: string;
+                                amountCents: number;
+                                at: string;
+                            }[];
+                        }[];
+                        totals: {
+                            [key: string]: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    PaymentsController_checkout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        url: string;
+                    };
+                };
+            };
+        };
+    };
+    PaymentsController_webhook: {
+        parameters: {
+            query?: never;
+            header: {
+                "stripe-signature": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     RegistrationsController_list: {
         parameters: {
             query?: never;
@@ -10440,6 +11085,85 @@ export interface operations {
             };
         };
     };
+    PublicController_state: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        state: "OK";
+                        code: string;
+                    } | {
+                        /** @enum {string} */
+                        state: "NOT_FOUND";
+                        code: string;
+                        suggestion: {
+                            code: string;
+                            name: string;
+                            clubName: string;
+                            /** Format: date */
+                            startsOn: string;
+                        } | null;
+                    } | {
+                        /** @enum {string} */
+                        state: "CANCELLED";
+                        code: string;
+                        name: string;
+                        clubId: string;
+                        clubName: string;
+                        clubLogoUrl: string | null;
+                        /** Format: date-time */
+                        cancelledAt: string;
+                        reason: string | null;
+                        refunded: boolean;
+                        others: {
+                            tournament: {
+                                code: string;
+                                name: string;
+                                clubName: string;
+                                startsOn: string;
+                                endsOn: string;
+                                refundPolicy: string | null;
+                                city: string | null;
+                            };
+                            events: {
+                                id: string;
+                                label: string;
+                                /** @enum {string} */
+                                gender: "MEN" | "WOMEN" | "MIXED";
+                                priceCents: number;
+                                maxTeams: number;
+                                freeSpots: number;
+                                waitlist: number;
+                                closesAt: string | null;
+                                cutAt?: string | null;
+                                open: boolean;
+                            }[];
+                            brand?: {
+                                clubId: string;
+                                clubName: string;
+                                color: string | null;
+                                logoUrl: string | null;
+                                poweredBy: boolean;
+                            } | null;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
     PublicController_agenda: {
         parameters: {
             query?: never;
@@ -11380,296 +12104,6 @@ export interface operations {
                         }[];
                     };
                 };
-            };
-        };
-    };
-    PaymentsController_status: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                clubId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        available: boolean;
-                        connected: boolean;
-                        chargesEnabled: boolean;
-                        feePaidByPlayer: boolean;
-                        feeCents: number;
-                        refundDeadlineDays: number | null;
-                        refundRetainedCents: number;
-                        disputes: {
-                            paymentId: string;
-                            tournament: string;
-                            amountCents: number;
-                            createdAt: string;
-                        }[];
-                    };
-                };
-            };
-        };
-    };
-    PaymentsController_onboarding: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                clubId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        url: string;
-                    };
-                };
-            };
-        };
-    };
-    PaymentsController_policy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                clubId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    feePaidByPlayer?: boolean;
-                    refundDeadlineDays?: number | null;
-                    refundRetainedCents?: number;
-                };
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        available: boolean;
-                        connected: boolean;
-                        chargesEnabled: boolean;
-                        feePaidByPlayer: boolean;
-                        feeCents: number;
-                        refundDeadlineDays: number | null;
-                        refundRetainedCents: number;
-                        disputes: {
-                            paymentId: string;
-                            tournament: string;
-                            amountCents: number;
-                            createdAt: string;
-                        }[];
-                    };
-                };
-            };
-        };
-    };
-    PaymentsController_refund: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                tournamentId: string;
-                paymentId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    amountCents?: number;
-                    reason: string;
-                };
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        refundedCents: number;
-                        status: string;
-                    };
-                };
-            };
-        };
-    };
-    PaymentsController_cancel: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                tournamentId: string;
-                eventId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        withdrawn: number;
-                        refunded: number;
-                    };
-                };
-            };
-        };
-    };
-    PaymentsController_onSite: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                tournamentId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    teamId: string;
-                    /** @enum {string} */
-                    method: "CASH" | "CARD_ON_SITE" | "CHECK" | "TRANSFER";
-                    amountCents?: number;
-                    clientRef: string;
-                };
-            };
-        };
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    PaymentsController_cancelOnSite: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                tournamentId: string;
-                paymentId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    PaymentsController_summary: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                tournamentId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        pairs: {
-                            registrationId: string;
-                            team: string;
-                            event: string;
-                            dueCents: number;
-                            onlineCents: number;
-                            onSiteCents: number;
-                            remainingCents: number;
-                            refundedCents: number;
-                            payments: {
-                                id: string;
-                                method: string;
-                                amountCents: number;
-                                at: string;
-                            }[];
-                        }[];
-                        totals: {
-                            [key: string]: number;
-                        };
-                    };
-                };
-            };
-        };
-    };
-    PaymentsController_checkout: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                token: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        url: string;
-                    };
-                };
-            };
-        };
-    };
-    PaymentsController_webhook: {
-        parameters: {
-            query?: never;
-            header: {
-                "stripe-signature": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };

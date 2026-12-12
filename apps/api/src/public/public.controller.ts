@@ -21,6 +21,7 @@ import {
   publicConvocationSchema,
   publicLiveSchema,
   publicTournamentSchema,
+  publicTournamentStateSchema,
   registrationPageSchema,
   shareKindSchema,
   shareSchema,
@@ -30,7 +31,7 @@ import {
   updateManagedRegistrationSchema,
 } from '@padelja/shared'
 import QRCode from 'qrcode'
-import type { z } from 'zod'
+import { z } from 'zod'
 import { Public } from '../auth/auth.decorators'
 import { ZodBody, ZodResponse, ZodValidationPipe } from '../common/zod'
 import { loadEnv } from '../config/env'
@@ -151,6 +152,13 @@ export class PublicController {
     >,
   ) {
     return this.registration.search(q)
+  }
+
+  /** Code sans tournoi visible : annulé par le club, ou mal tapé (tournoi au code voisin). */
+  @Get('tournaments/:code/state')
+  @ZodResponse(publicTournamentStateSchema)
+  state(@Param('code', new ZodValidationPipe(z.string().max(40))) code: string) {
+    return this.registration.state(code)
   }
 
   /** « Ajouter à mon agenda » : fichier .ics du tournoi. */

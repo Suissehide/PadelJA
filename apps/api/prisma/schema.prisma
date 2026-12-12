@@ -288,6 +288,10 @@ model Tournament {
   anonymizedAt       DateTime?
   /// Prix d'une boîte de balles (3 balles), en centimes (PJA-93).
   ballBoxPriceCents  Int?
+  /// Corbeille : supprimé par le club, récupérable 30 jours puis effacé ; page « annulé » gardée.
+  deletedAt          DateTime?
+  deletedById        String?
+  deleteReason       String?
 
   events       Event[]
   referees     TournamentReferee[]
@@ -305,6 +309,7 @@ model Tournament {
 
   @@index([endsOn])
   @@index([clubId, startsOn])
+  @@index([clubId, deletedAt])
 }
 
 enum RefereeRole {

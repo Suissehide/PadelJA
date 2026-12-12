@@ -92,9 +92,9 @@ export class PhotosService {
   async publicList(code: string) {
     const t = await this.prisma.tournament.findUnique({
       where: { code },
-      select: { id: true, status: true },
+      select: { id: true, status: true, deletedAt: true },
     })
-    if (!t || t.status === 'DRAFT')
+    if (!t || t.status === 'DRAFT' || t.deletedAt)
       throw new NotFoundException({ code: 'NOT_FOUND', message: 'Aucun tournoi avec ce code' })
     const list = await this.prisma.photo.findMany({
       where: { tournamentId: t.id, hiddenAt: null },

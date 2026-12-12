@@ -52,7 +52,7 @@ export class CircuitsService {
   async addStage(clubId: string, id: string, code: string) {
     const c = await this.get(clubId, id)
     const t = await this.prisma.tournament.findUnique({ where: { code: code.toUpperCase() } })
-    if (!t || t.status === 'DRAFT')
+    if (!t || t.status === 'DRAFT' || t.deletedAt)
       throw new NotFoundException({
         code: 'NOT_FOUND',
         message: 'Aucun tournoi publié avec ce code',
@@ -95,7 +95,7 @@ export class CircuitsService {
   private async view(c: Circuit) {
     const club = await this.prisma.club.findUniqueOrThrow({ where: { id: c.clubId } })
     const found = await this.prisma.tournament.findMany({
-      where: { id: { in: c.stageIds } },
+      where: { id: { in: c.stageIds }, deletedAt: null },
       include: { club: true },
     })
     const tournaments = c.stageIds.flatMap((id) => found.filter((t) => t.id === id))

@@ -22,7 +22,7 @@ export class ClubStatsService {
 
   async stats(clubId: string): Promise<ClubStats> {
     const tournaments = await this.prisma.tournament.findMany({
-      where: { clubId, status: { not: 'DRAFT' } },
+      where: { clubId, status: { not: 'DRAFT' }, deletedAt: null },
       orderBy: { startsOn: 'desc' },
       include: {
         events: {

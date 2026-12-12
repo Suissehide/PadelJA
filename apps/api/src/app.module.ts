@@ -32,6 +32,7 @@ import { SmsModule } from './sms/sms.module'
 import { TeamsModule } from './teams/teams.module'
 import { TenupModule } from './tenup/tenup.module'
 import { TournamentsModule } from './tournaments/tournaments.module'
+import { TrashModule } from './trash/trash.module'
 
 @Module({
   imports: [
@@ -50,6 +51,7 @@ import { TournamentsModule } from './tournaments/tournaments.module'
     ClubsModule,
     SeasonsModule,
     TournamentsModule,
+    TrashModule,
     EventsModule,
     TeamsModule,
     RegistrationsModule,

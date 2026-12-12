@@ -25,7 +25,7 @@ export class AudienceService {
       where: { code: code.toUpperCase() },
       include: { club: true },
     })
-    if (!t || t.status === 'DRAFT')
+    if (!t || t.status === 'DRAFT' || t.deletedAt)
       throw new NotFoundException({ code: 'NOT_FOUND', message: 'Tournoi introuvable' })
     const sponsors = t.club.pro
       ? (tvConfigSchema.safeParse(t.club.tvConfig).data?.sponsors ?? [])

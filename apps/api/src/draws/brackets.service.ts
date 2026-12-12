@@ -248,7 +248,9 @@ export class BracketsService {
       where: {
         type: 'BRACKET',
         eventId,
-        event: { tournament: { code: code.toUpperCase(), status: { not: 'DRAFT' } } },
+        event: {
+          tournament: { code: code.toUpperCase(), status: { not: 'DRAFT' }, deletedAt: null },
+        },
       },
       include: { event: true },
     })

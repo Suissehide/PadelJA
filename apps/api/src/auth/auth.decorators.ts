@@ -18,6 +18,10 @@ export const ClubRoles = (...roles: ClubRole[]) => SetMetadata(CLUB_ROLES, roles
  */
 export const TournamentRoles = (...roles: RefereeRole[]) => SetMetadata(TOURNAMENT_ROLES, roles)
 
+export const ALLOW_DELETED = 'allowDeleted'
+/** Route qui agit sur un tournoi de la corbeille (restaurer, consulter) ; les autres répondent 410. */
+export const AllowDeleted = () => SetMetadata(ALLOW_DELETED, true)
+
 /** Utilisateur connecté, posé sur la requête par AuthGuard. */
 export const CurrentUser = createParamDecorator(
   (_data: unknown, context: ExecutionContext) =>

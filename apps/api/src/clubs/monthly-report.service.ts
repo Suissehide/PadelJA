@@ -38,7 +38,12 @@ export class MonthlyReportService implements OnModuleInit {
     const { start, end } = monthRange(month)
     const [tournaments, payments, days] = await Promise.all([
       this.prisma.tournament.findMany({
-        where: { clubId, status: { not: 'DRAFT' }, startsOn: { gte: start, lt: end } },
+        where: {
+          clubId,
+          status: { not: 'DRAFT' },
+          deletedAt: null,
+          startsOn: { gte: start, lt: end },
+        },
         include: { events: { include: { registrations: { select: { status: true } } } } },
       }),
       this.prisma.payment.findMany({

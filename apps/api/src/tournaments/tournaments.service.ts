@@ -84,7 +84,7 @@ export class TournamentsService {
   /** Tournois où l'utilisateur arbitre, les prochains d'abord. */
   async mine(userId: string) {
     const rows = await this.prisma.tournament.findMany({
-      where: { referees: { some: { userId } }, status: { not: 'ARCHIVED' } },
+      where: { referees: { some: { userId } }, status: { not: 'ARCHIVED' }, deletedAt: null },
       orderBy: { startsOn: 'asc' },
     })
     return rows.map(toTournamentDto)
@@ -92,7 +92,7 @@ export class TournamentsService {
 
   async ofClub(clubId: string) {
     const rows = await this.prisma.tournament.findMany({
-      where: { clubId },
+      where: { clubId, deletedAt: null },
       orderBy: { startsOn: 'desc' },
     })
     return rows.map(toTournamentDto)
@@ -307,7 +307,7 @@ export class TournamentsService {
       where: { code },
       include: { club: { select: { name: true } } },
     })
-    if (!t || t.status === 'DRAFT')
+    if (!t || t.status === 'DRAFT' || t.deletedAt)
       throw new NotFoundException({ code: 'NOT_FOUND', message: 'Aucun tournoi avec ce code' })
     return {
       code: t.code,

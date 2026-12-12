@@ -2,6 +2,7 @@ import {
   type CanActivate,
   type ExecutionContext,
   ForbiddenException,
+  GoneException,
   Injectable,
   NotFoundException,
   UnauthorizedException,
@@ -10,7 +11,13 @@ import { Reflector } from '@nestjs/core'
 import { clubRolesOf } from '../clubs/club-roles'
 import type { ClubRole, RefereeRole } from '../generated/prisma/client'
 import { PrismaService } from '../prisma/prisma.service'
-import { CLUB_ROLES, IS_PUBLIC, PLATFORM_ONLY, TOURNAMENT_ROLES } from './auth.decorators'
+import {
+  ALLOW_DELETED,
+  CLUB_ROLES,
+  IS_PUBLIC,
+  PLATFORM_ONLY,
+  TOURNAMENT_ROLES,
+} from './auth.decorators'
 import { AuthService } from './auth.service'
 import type { AuthRequest } from './auth.types'
 import { canActOnTournament } from './permissions'
@@ -60,7 +67,11 @@ export class AuthGuard implements CanActivate {
       const tournamentId = this.param(request, 'tournamentId')
       const tournament = await this.prisma.tournament.findUnique({
         where: { id: tournamentId },
-        select: { clubId: true, referees: { where: { userId: user.id }, select: { role: true } } },
+        select: {
+          clubId: true,
+          deletedAt: true,
+          referees: { where: { userId: user.id }, select: { role: true } },
+        },
       })
       if (!tournament)
         throw new NotFoundException({ code: 'NOT_FOUND', message: 'Tournoi introuvable' })
@@ -70,6 +81,15 @@ export class AuthGuard implements CanActivate {
         throw new ForbiddenException({
           code: 'FORBIDDEN',
           message: 'Réservé aux arbitres du tournoi',
+        })
+      if (
+        tournament.deletedAt &&
+        !this.reflector.getAllAndOverride<boolean>(ALLOW_DELETED, targets)
+      )
+        throw new GoneException({
+          code: 'TOURNAMENT_DELETED',
+          message: 'Ce tournoi a été supprimé',
+          details: { canRestore: canActOnTournament(['JAP'], refereeRole, clubRolesOfUser) },
         })
     }
     return true

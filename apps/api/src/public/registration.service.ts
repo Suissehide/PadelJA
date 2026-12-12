@@ -59,7 +59,7 @@ export class RegistrationService {
   async knownPlayer(code: string, licence: string) {
     const t = await this.prisma.tournament.findUnique({ where: { code } })
     const p =
-      t && t.status !== 'DRAFT'
+      t && t.status !== 'DRAFT' && !t.deletedAt
         ? await this.prisma.player.findUnique({
             where: { clubId_licence: { clubId: t.clubId, licence } },
           })
@@ -87,7 +87,7 @@ export class RegistrationService {
         },
       },
     })
-    if (!t || t.status === 'DRAFT')
+    if (!t || t.status === 'DRAFT' || t.deletedAt)
       throw new NotFoundException({ code: 'NOT_FOUND', message: 'Aucun tournoi avec ce code' })
     return {
       tournament: {
@@ -111,6 +111,7 @@ export class RegistrationService {
     category?: string
     gender?: 'MEN' | 'WOMEN' | 'MIXED'
     from?: string
+    clubId?: string
   }) {
     const from = q.from ? new Date(q.from) : new Date(new Date().toISOString().slice(0, 10))
     const eventFilter = {
@@ -122,6 +123,8 @@ export class RegistrationService {
         status: { in: ['REGISTRATION_OPEN', 'REGISTRATION_CLOSED'] },
         endsOn: { gte: from },
         anonymizedAt: null,
+        deletedAt: null,
+        ...(q.clubId ? { clubId: q.clubId } : {}),
         ...(q.city ? { club: { city: { contains: q.city, mode: 'insensitive' } } } : {}),
         events: { some: eventFilter },
       },
@@ -150,10 +153,63 @@ export class RegistrationService {
     }))
   }
 
+  /**
+   * Pourquoi un code ne mène à aucun tournoi : supprimé par le club (page « annulé », gardée sans limite
+   * de temps), ou inconnu (code mal tapé : tournoi publié au code voisin d'un caractère). Brouillon
+   * supprimé jamais publié : « introuvable », personne d'extérieur ne le connaissait.
+   */
+  async state(raw: string) {
+    const code = raw
+      .toUpperCase()
+      .replace(/[^0-9A-Z]/g, '')
+      .slice(0, 12)
+    const t = await this.prisma.tournament.findUnique({
+      where: { code },
+      include: { club: true },
+    })
+    if (t && t.status !== 'DRAFT' && !t.anonymizedAt) {
+      if (!t.deletedAt) return { state: 'OK' as const, code }
+      const refunded = await this.prisma.payment.count({
+        where: { registration: { event: { tournamentId: t.id } }, refundedCents: { gt: 0 } },
+      })
+      return {
+        state: 'CANCELLED' as const,
+        code,
+        name: t.name,
+        clubId: t.clubId,
+        clubName: t.club.name,
+        clubLogoUrl: t.club.logoUrl,
+        cancelledAt: t.deletedAt.toISOString(),
+        reason: t.deleteReason,
+        refunded: refunded > 0,
+        others: (await this.search({ clubId: t.clubId })).slice(0, 3),
+      }
+    }
+    const published = await this.prisma.tournament.findMany({
+      where: { status: { not: 'DRAFT' }, deletedAt: null, anonymizedAt: null },
+      orderBy: { startsOn: 'desc' },
+      select: { code: true, name: true, startsOn: true, club: { select: { name: true } } },
+    })
+    // ponytail: balayage de tous les codes publiés, index trigramme si le volume l'exige
+    const near = published.find((x) => oneEditApart(x.code, code))
+    return {
+      state: 'NOT_FOUND' as const,
+      code,
+      suggestion: near
+        ? {
+            code: near.code,
+            name: near.name,
+            clubName: near.club.name,
+            startsOn: isoDay(near.startsOn),
+          }
+        : null,
+    }
+  }
+
   /** Fichier .ics d'un tournoi, pour « Ajouter à mon agenda » (PJA-97). */
   async ics(code: string) {
     const t = await this.prisma.tournament.findUnique({ where: { code }, include: { club: true } })
-    if (!t || t.status === 'DRAFT')
+    if (!t || t.status === 'DRAFT' || t.deletedAt)
       throw new NotFoundException({ code: 'NOT_FOUND', message: 'Aucun tournoi avec ce code' })
     const day = (d: Date) => d.toISOString().slice(0, 10).replace(/-/g, '')
     const esc = (v: string) => v.replace(/[\\;,]/g, (c) => `\\${c}`).replace(/\n/g, '\\n')
@@ -184,7 +240,7 @@ export class RegistrationService {
       include: { tournament: { include: { club: true } } },
     })
     if (!event) throw new NotFoundException({ code: 'NOT_FOUND', message: 'Épreuve introuvable' })
-    if (!isOpen(event.tournament, event))
+    if (event.tournament.deletedAt || !isOpen(event.tournament, event))
       throw conflict('REGISTRATION_CLOSED', 'Les inscriptions de cette épreuve sont closes')
     const [a, b] = input.players
     if (a.licence === b.licence)
@@ -433,6 +489,16 @@ export class RegistrationService {
 }
 
 /** Épreuve vue par les joueurs : places restantes, liste d'attente, ouverture. */
+/** Une lettre changée, ajoutée ou oubliée (codes de quelques caractères). */
+export function oneEditApart(a: string, b: string): boolean {
+  if (a === b) return false
+  if (Math.abs(a.length - b.length) > 1) return false
+  let i = 0
+  while (i < a.length && a[i] === b[i]) i++
+  if (a.length === b.length) return a.slice(i + 1) === b.slice(i + 1)
+  return a.length > b.length ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1)
+}
+
 function eventView(
   t: Pick<Tournament, 'status'>,
   e: Event & { registrations: { status: string }[] },

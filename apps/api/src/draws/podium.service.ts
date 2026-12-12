@@ -26,7 +26,7 @@ export class PodiumService {
       where: { code: code.toUpperCase() },
       include: { club: true },
     })
-    if (!t || t.status === 'DRAFT')
+    if (!t || t.status === 'DRAFT' || t.deletedAt)
       throw new NotFoundException({ code: 'NOT_FOUND', message: 'Tournoi introuvable' })
     const { events } = await this.ranking.ranking(t.id)
     const event = eventId ? events.find((e) => e.eventId === eventId) : events[0]
@@ -71,7 +71,7 @@ export class PodiumService {
       where: { code: code.toUpperCase() },
       include: { club: true, events: { orderBy: { createdAt: 'asc' } } },
     })
-    if (!t || t.status === 'DRAFT')
+    if (!t || t.status === 'DRAFT' || t.deletedAt)
       throw new NotFoundException({ code: 'NOT_FOUND', message: 'Tournoi introuvable' })
     const url = `${loadEnv().APP_URL}/inscription/${t.code}`
     const qr = QRCode.create(url, { errorCorrectionLevel: 'M' }).modules
