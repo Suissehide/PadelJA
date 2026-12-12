@@ -23,12 +23,14 @@ import {
   ListRow,
   MatchCard,
   MatchLine,
+  MemberRow,
   Meta,
   NextMatchCard,
   NextTV,
   PaymentRow,
   PoolGrid,
   ResultRow,
+  RoleChip,
   rules,
   ScorePad,
   SectionTitle,
@@ -174,6 +176,44 @@ function Catalog(p: {
         />
         <Switch value={!on} onChange={(v) => setOn(!v)} label="Piste 3 disponible" />
         <Switch value={on} onChange={setOn} label="Réglage verrouillé" disabled />
+        {h('ÉQUIPE ET RÔLES')}
+        <View style={styles.row}>
+          <RoleChip label="ADMIN CLUB" on />
+          <RoleChip label="JAP" on={check} onPress={() => setCheck(!check)} />
+          <RoleChip label="ADJOINT" on={false} onPress={() => {}} disabled />
+        </View>
+        <MemberRow
+          name="Camille Martin"
+          detail="camille@club.fr"
+          you
+          roles={[
+            { value: 'ADMIN', label: 'ADMIN CLUB', on: true },
+            { value: 'JAP', label: 'JAP', on: true },
+          ]}
+          action="Quitter le club"
+          confirm="Quitter le club ? Vous perdrez l’accès."
+          onAction={() => {}}
+        />
+        <MemberRow
+          name="Hugo Leroy"
+          detail="hugo@club.fr"
+          roles={[
+            { value: 'JAP', label: 'JAP', on: check, editable: true },
+            { value: 'ASSISTANT', label: 'ADJOINT', on: true, editable: true },
+          ]}
+          onToggleRole={() => setCheck(!check)}
+          action="Retirer"
+          confirm="Retirer Hugo Leroy du club ?"
+          onAction={() => {}}
+        />
+        <MemberRow
+          name="adjoint@club.fr"
+          detail="Expire le 19/12/2026"
+          roles={[{ value: 'ASSISTANT', label: 'ADJOINT', on: false }]}
+          badge="INVITATION ENVOYÉE"
+          action="Révoquer"
+          onAction={() => {}}
+        />
         {h('CARTE ET LIGNE DE LISTE')}
         <Card>
           <Label>Carte encadrée</Label>
