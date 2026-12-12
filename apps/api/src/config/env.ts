@@ -69,5 +69,6 @@ export type Env = z.output<typeof envSchema>
 
 /** Variables d'environnement validées au démarrage : l'API refuse de démarrer si l'une est invalide. */
 export function loadEnv(source: Record<string, string | undefined> = process.env): Env {
-  return envSchema.parse(source)
+  // Une variable vide vaut une variable absente : le compose passe `VAR=` pour les réglages facultatifs
+  return envSchema.parse(Object.fromEntries(Object.entries(source).filter(([, v]) => v !== '')))
 }
