@@ -331,7 +331,7 @@ async function main() {
     'PUT',
     {
       channels: [
-        { id: 'accueil', name: 'Accueil', views: ['COURTS', 'NEXT', 'SPONSORS'], rotateSec: 15 },
+        { id: 'accueil', name: 'Accueil', views: ['COURTS', 'RESULTS', 'SPONSORS'], rotateSec: 15 },
         { id: 'bar', name: 'Bar', views: ['RESULTS', 'MAP', 'SPONSORS'], rotateSec: 20 },
       ],
       sponsors: SPONSORS.map((x) => ({
