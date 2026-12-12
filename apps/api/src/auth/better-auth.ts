@@ -26,6 +26,10 @@ export function createAuth(
   env: Env,
   sendMail: (mail: MailContent) => Promise<unknown>,
 ) {
+  // Compte démo : code fixe, pas d'e-mail (l'adresse n'a pas de boîte) ; inactif sans les deux variables
+  const demoCode = env.DEMO_EMAIL && env.DEMO_CODE ? env.DEMO_CODE : undefined
+  const isDemo = (email: string) => Boolean(demoCode) && email.toLowerCase() === env.DEMO_EMAIL
+
   // Le code est créé par le plugin emailOTP (stocké haché, 3 essais) : l'instance n'existe qu'après betterAuth()
   let createSignInCode: (email: string) => Promise<string> = async () => {
     throw new Error('auth non initialisée')
@@ -60,7 +64,7 @@ export function createAuth(
         expiresIn: MAGIC_LINK_EXPIRES_SEC,
         sendMagicLink: async ({ email, url }) => {
           const code = await createSignInCode(email)
-          await sendMail(magicLinkMail(email, url, code))
+          if (!isDemo(email)) await sendMail(magicLinkMail(email, url, code))
         },
       }),
       // Même durée que le lien ; « Renvoyer un code » passe par sendVerificationOTP (e-mail avec le code seul)
@@ -69,8 +73,11 @@ export function createAuth(
         expiresIn: MAGIC_LINK_EXPIRES_SEC,
         storeOTP: 'hashed',
         allowedAttempts: 3,
+        // Vide : code aléatoire du plugin
+        generateOTP: ({ email, type }) =>
+          type === 'sign-in' && isDemo(email) ? demoCode : undefined,
         sendVerificationOTP: async ({ email, otp, type }) => {
-          if (type === 'sign-in') await sendMail(signInCodeMail(email, otp))
+          if (type === 'sign-in' && !isDemo(email)) await sendMail(signInCodeMail(email, otp))
         },
       }),
       expo(),

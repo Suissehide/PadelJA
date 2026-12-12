@@ -118,4 +118,48 @@ describe.skipIf(!hasDatabase)('authentification : lien magique et sessions (base
     })
     expect(sessionCookie(await signInWithCode(code))).not.toContain('session_token')
   })
+
+  describe('compte démo : code fixe, sans e-mail', () => {
+    const demoEmail = `demo-${Date.now()}@test.padelja.dev`
+    const demoMails: string[] = []
+    const demoAuth = createAuth(
+      prisma,
+      {
+        ...loadEnv(),
+        BETTER_AUTH_SECRET: 'secret-de-test-secret-de-test-123456',
+        DEMO_EMAIL: demoEmail,
+        DEMO_CODE: '424242',
+      },
+      async (mail) => {
+        demoMails.push(mail.to)
+      },
+    )
+    const request = (to: string) =>
+      demoAuth.api.signInMagicLink({
+        body: { email: to, callbackURL: '/' },
+        headers: new Headers(),
+      })
+    const signIn = (to: string, otp: string) =>
+      demoAuth.api.signInEmailOTP({
+        body: { email: to, otp },
+        headers: new Headers(),
+        asResponse: true,
+      })
+
+    afterAll(() => prisma.user.deleteMany({ where: { email: demoEmail } }))
+
+    it('le code fixe connecte l’adresse démo, à chaque nouvelle demande', async () => {
+      for (let i = 0; i < 2; i++) {
+        await request(demoEmail.toUpperCase())
+        expect(sessionCookie(await signIn(demoEmail, '424242'))).toContain('session_token')
+      }
+      expect(demoMails).not.toContain(demoEmail)
+    })
+
+    it('le code fixe ne vaut pas pour une autre adresse', async () => {
+      await request(email)
+      expect(demoMails).toContain(email)
+      expect(sessionCookie(await signIn(email, '424242'))).not.toContain('session_token')
+    })
+  })
 })

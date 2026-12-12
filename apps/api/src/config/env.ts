@@ -31,6 +31,18 @@ const envSchema = z
     /** SMTP : Mailpit en dev (par défaut), Resend en production (smtps://resend:<clé>@smtp.resend.com:465). */
     SMTP_URL: z.url().optional(),
     MAIL_FROM: z.string().default('Padel JA <noreply@padelja.fr>'),
+    /**
+     * Compte démo (relecture App Store / Google Play, démonstrations) : code fixe à 6 chiffres accepté
+     * pour cette seule adresse, sans e-mail envoyé. Inactif si l'une des deux variables est vide.
+     */
+    DEMO_EMAIL: z
+      .email()
+      .transform((value) => value.toLowerCase())
+      .optional(),
+    DEMO_CODE: z
+      .string()
+      .regex(/^\d{6}$/, 'DEMO_CODE : 6 chiffres')
+      .optional(),
     /** Requêtes par minute et par IP sur les routes publiques. */
     PUBLIC_RATE_LIMIT: z.coerce.number().int().positive().default(60),
     /** Suivi des erreurs (Sentry ou GlitchTip) : sans DSN, rien n'est envoyé. */
