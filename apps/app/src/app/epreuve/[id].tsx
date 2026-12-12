@@ -776,21 +776,19 @@ export default function EventScreen() {
       </View>
 
       {/* Tableau et poules sont dans le menu ; restent la formule et l'impression */}
-      <View style={styles.inline}>
-        <View style={styles.grow}>
-          <Link href={{ pathname: '/formule/[id]', params: { id, tournamentId } }} asChild>
-            <Button
-              label={event.drawFormat ? `Formule : ${event.drawFormat}` : 'Choisir la formule'}
-              variant="contour"
-            />
-          </Link>
-        </View>
-        <View style={styles.grow}>
-          <Link href={{ pathname: '/impression/[id]', params: { id, tournamentId } }} asChild>
-            <Button label="Imprimer" variant="contour" />
-          </Link>
-        </View>
+      <View style={styles.field}>
+        <FieldLabel>Formule du tableau</FieldLabel>
+        <Link href={{ pathname: '/formule/[id]', params: { id, tournamentId } }} asChild>
+          <Button
+            label={event.drawFormat ? `${event.drawFormat} · changer` : 'Choisir la formule'}
+            variant="contour"
+            arrow
+          />
+        </Link>
       </View>
+      <Link href={{ pathname: '/impression/[id]', params: { id, tournamentId } }} asChild>
+        <Button label="Imprimer" variant="contour" />
+      </Link>
     </>
   )
   const pendingBlock = (
