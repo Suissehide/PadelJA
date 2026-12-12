@@ -5,6 +5,7 @@ import { type Href, useGlobalSearchParams, usePathname } from 'expo-router'
 import { type ReactNode, useCallback, useEffect, useState } from 'react'
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { ClubMenu } from '@/components/ClubMenu'
+import { DAY_ROUTES, DayLayout } from '@/components/DayBar'
 import { DeskLayout } from '@/components/DeskLayout'
 import { PlayerLayout } from '@/components/PlayerLayout'
 import { HoverLink, Rail, railText } from '@/components/Rail'
@@ -100,6 +101,8 @@ const ORDER = [
   'Paiements',
   'Import MOJA',
   'Tirage',
+  'Pointage',
+  'Terrains',
   'Tableau de bord',
   'Planning',
   'Poules',
@@ -107,8 +110,10 @@ const ORDER = [
   'Convocations',
   'Export MOJA',
   'Rapport',
+  'Bilan',
+  'Paramètres',
+  'Équipe du tournoi',
   'Personnalisation',
-  'Paramètres du tournoi',
 ]
 
 const ITEMS: Item[] = [
@@ -117,6 +122,18 @@ const ITEMS: Item[] = [
     group: '',
     route: 'vue',
     href: (t) => ({ pathname: '/vue/[id]', params: { id: t } }),
+  },
+  {
+    label: 'Pointage',
+    group: 'Jour J',
+    route: 'pointage',
+    href: (t) => ({ pathname: '/pointage/[id]', params: { id: t } }),
+  },
+  {
+    label: 'Terrains',
+    group: 'Jour J',
+    route: 'terrains',
+    href: (t) => ({ pathname: '/terrains/[id]', params: { id: t } }),
   },
   {
     label: 'Tableau de bord',
@@ -195,11 +212,22 @@ const ITEMS: Item[] = [
         : null,
   },
   {
-    label: 'Paramètres du tournoi',
+    label: 'Bilan',
+    group: 'Après',
+    route: 'bilan',
+    href: (t) => ({ pathname: '/bilan/[id]', params: { id: t } }),
+  },
+  {
+    label: 'Paramètres',
     group: 'Réglages',
     route: 'tournoi',
     href: (t) => ({ pathname: '/tournoi/[id]', params: { id: t } }),
-    also: ['terrains', 'pointage', 'arbitres', 'bilan'],
+  },
+  {
+    label: 'Équipe du tournoi',
+    group: 'Réglages',
+    route: 'arbitres',
+    href: (t) => ({ pathname: '/arbitres/[id]', params: { id: t } }),
   },
   {
     label: 'Personnalisation',
@@ -229,12 +257,23 @@ function useContext(): { route: string; tournamentId?: string; eventId?: string;
 
 /**
  * Mise en page bureau de l'espace JA (maquettes « Web ») : rail bleu à gauche avec le tournoi,
- * la navigation et l'avancement ; l'écran affiché occupe le reste. Sur téléphone, rien ne change.
+ * la navigation et l'avancement ; l'écran affiché occupe le reste. Sur téléphone, tournoi en cours :
+ * barre du bas du jour J (DayLayout) sur Pointage, Terrains, Planning et le menu du tournoi.
  */
 export function WebShell({ children }: { children: ReactNode }) {
   const { width } = useWindowDimensions()
   const ctx = useContext()
-  if (Platform.OS !== 'web' || width < DESKTOP_MIN) return <>{children}</>
+  const phone = Platform.OS !== 'web' || width < DESKTOP_MIN
+  // Téléphone, tournoi en cours : barre du bas du jour J sur ses écrans
+  const day = useTournamentDetail(phone && DAY_ROUTES.has(ctx.route) ? ctx.tournamentId : undefined)
+  if (phone)
+    return day?.status === 'IN_PROGRESS' && ctx.tournamentId ? (
+      <DayLayout tournamentId={ctx.tournamentId} route={ctx.route}>
+        {children}
+      </DayLayout>
+    ) : (
+      <>{children}</>
+    )
   if (PLAYER_ROUTES.has(ctx.route)) return <PlayerLayout route={ctx.route}>{children}</PlayerLayout>
   if (ctx.tournamentId)
     return (

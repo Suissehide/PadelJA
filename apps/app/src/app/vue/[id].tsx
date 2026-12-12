@@ -13,6 +13,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { z } from 'zod'
 import { desk } from '@/components/Desk'
+import { ShareTournament } from '@/components/ShareTournament'
 import { PageHeader } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { useLive } from '@/lib/live'
@@ -236,6 +237,7 @@ function Overview({ data: { t, regs, view, d, pending, convocations, payments } 
         kicker={`${t.name} · ${today} · ${hhmm(new Date().toISOString())}`}
         title="Vue d'ensemble"
       >
+        <ShareTournament code={t.code} label="Partager ▾" />
         <KeyFigures
           items={[
             { label: 'Paires', value: `${confirmed.length} / ${capacity}` },
