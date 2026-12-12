@@ -6054,6 +6054,14 @@
                                 "type": "integer",
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
+                              },
+                              "scheduledAt": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "court": {
+                                "nullable": true,
+                                "type": "string"
                               }
                             },
                             "required": [
@@ -6402,6 +6410,14 @@
                                 "type": "integer",
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
+                              },
+                              "scheduledAt": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "court": {
+                                "nullable": true,
+                                "type": "string"
                               }
                             },
                             "required": [
@@ -6730,6 +6746,14 @@
                                 "type": "integer",
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
+                              },
+                              "scheduledAt": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "court": {
+                                "nullable": true,
+                                "type": "string"
                               }
                             },
                             "required": [
@@ -7226,6 +7250,14 @@
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
+                          },
+                          "scheduledAt": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "court": {
+                            "nullable": true,
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -7493,6 +7525,14 @@
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
+                          },
+                          "scheduledAt": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "court": {
+                            "nullable": true,
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -7787,6 +7827,14 @@
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
+                          },
+                          "scheduledAt": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "court": {
+                            "nullable": true,
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -8052,6 +8100,14 @@
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
+                          },
+                          "scheduledAt": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "court": {
+                            "nullable": true,
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -27827,6 +27883,14 @@
                                       "type": "integer",
                                       "minimum": -9007199254740991,
                                       "maximum": 9007199254740991
+                                    },
+                                    "scheduledAt": {
+                                      "nullable": true,
+                                      "type": "string"
+                                    },
+                                    "court": {
+                                      "nullable": true,
+                                      "type": "string"
                                     }
                                   },
                                   "required": [
@@ -30405,6 +30469,14 @@
                                       "type": "integer",
                                       "minimum": -9007199254740991,
                                       "maximum": 9007199254740991
+                                    },
+                                    "scheduledAt": {
+                                      "nullable": true,
+                                      "type": "string"
+                                    },
+                                    "court": {
+                                      "nullable": true,
+                                      "type": "string"
                                     }
                                   },
                                   "required": [

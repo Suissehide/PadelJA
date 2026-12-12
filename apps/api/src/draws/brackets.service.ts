@@ -390,7 +390,10 @@ export class BracketsService {
   async view(tournamentId: string, eventId: string, pub = false) {
     const stage = await this.prisma.stage.findFirst({
       where: { eventId, type: 'BRACKET', event: { tournamentId } },
-      include: { matches: true, event: { select: { matchFormat: true } } },
+      include: {
+        matches: { include: { court: true } },
+        event: { select: { matchFormat: true } },
+      },
     })
     if (!stage)
       throw new NotFoundException({
@@ -441,6 +444,8 @@ export class BracketsService {
           winnerId: m.winnerId,
           walkover: walkoverLabel(m.walkoverReason),
           version: m.version,
+          scheduledAt: m.scheduledAt?.toISOString() ?? null,
+          court: m.court?.name ?? null,
         },
       ]
     })

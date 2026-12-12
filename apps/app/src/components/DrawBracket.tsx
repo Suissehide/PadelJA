@@ -7,9 +7,18 @@ type DrawMatch = DrawView['matches'][number]
 
 /** Ligne d'info d'un match de tableau (« Match 3 · à jouer », « ● En jeu »). */
 function info(m: DrawMatch) {
+  const slot =
+    m.scheduledAt && (m.status === 'PENDING' || m.status === 'READY' || m.status === 'CALLED')
+      ? new Date(m.scheduledAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+      : null
   return [
-    m.status === 'IN_PROGRESS' ? '● En jeu' : `Match ${m.order + 1}`,
-    m.status === 'WALKOVER' ? (m.walkover ?? 'W.O.') : m.status === 'READY' ? 'à jouer' : '',
+    m.status === 'IN_PROGRESS' ? '● En jeu' : (slot ?? `Match ${m.order + 1}`),
+    slot || m.status === 'IN_PROGRESS' ? m.court : null,
+    m.status === 'WALKOVER'
+      ? (m.walkover ?? 'W.O.')
+      : m.status === 'READY' && !slot
+        ? 'à jouer'
+        : '',
   ]
     .filter(Boolean)
     .join(' · ')
@@ -67,15 +76,17 @@ export function DrawBracket({
 
 const styles = StyleSheet.create({
   bracket: { flexDirection: 'row', minHeight: 640 },
-  round: { width: 400, borderRightWidth: rules.ligne, borderColor: colors.encre },
+  round: { width: 380, borderRightWidth: rules.ligne, borderColor: colors.encre },
   roundTitle: {
-    fontFamily: fonts.monoBold,
-    fontSize: 12,
-    letterSpacing: 0.7,
-    color: colors.grisTexte,
+    fontFamily: fonts.display,
+    fontSize: 30,
+    lineHeight: 34,
+    color: colors.encre,
     textTransform: 'uppercase',
     paddingHorizontal: 28,
-    paddingTop: 28,
+    paddingVertical: 10,
+    borderBottomWidth: rules.ligne,
+    borderColor: colors.encre,
   },
   roundBody: { flex: 1, justifyContent: 'space-around', padding: 28, gap: 28 },
 })

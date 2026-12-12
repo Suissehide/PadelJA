@@ -34,6 +34,9 @@ export const drawMatchSchema = z.object({
   /** Motif d'un W.O., abandon ou disqualification. */
   walkover: z.string().nullable(),
   version: z.number().int(),
+  /** Créneau et piste au planning, s'ils sont fixés. */
+  scheduledAt: z.string().nullable().optional(),
+  court: z.string().nullable().optional(),
 })
 
 export const drawViewSchema = z.object({
