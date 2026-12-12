@@ -332,26 +332,35 @@ export class ClubsService implements OnModuleInit {
   async map(clubId: string) {
     const club = await this.prisma.club.findUnique({
       where: { id: clubId },
-      select: { mapItems: true },
+      select: { mapItems: true, mapCols: true, mapRows: true },
     })
     if (!club) throw notFound('Club introuvable')
     const items = mapItemSchema.array().safeParse(club.mapItems).data ?? []
-    return { courts: await this.courts(clubId), items }
+    return { cols: club.mapCols, rows: club.mapRows, courts: await this.courts(clubId), items }
   }
 
-  /** Enregistre tout le plan d'un coup : chaque pièce dans la grille, aucune sur une autre. */
+  /** Enregistre tout le plan d'un coup (et la taille de la grille) : chaque pièce dans la grille, aucune sur une autre. */
   async saveMap(clubId: string, input: SaveClubMap) {
-    const own = new Set((await this.courts(clubId)).map((c) => c.id))
+    const courts = await this.courts(clubId)
+    const own = new Set(courts.map((c) => c.id))
     if (input.courts.some((c) => !own.has(c.id))) throw notFound('Piste introuvable')
+    const stored = await this.prisma.club.findUniqueOrThrow({
+      where: { id: clubId },
+      select: { mapCols: true, mapRows: true },
+    })
+    const size = { cols: input.cols ?? stored.mapCols, rows: input.rows ?? stored.mapRows }
+    // Une piste absente de l'envoi garde sa place : elle doit tenir aussi dans la grille
+    const sent = new Set(input.courts.map((c) => c.id))
+    const kept = courts.filter((c) => !sent.has(c.id))
     const pieces = [
-      ...input.courts.flatMap((c) =>
+      ...[...input.courts, ...kept].flatMap((c) =>
         c.mapX === null || c.mapY === null
           ? []
           : [{ key: c.id, x: c.mapX, y: c.mapY, vertical: c.mapVertical }],
       ),
       ...input.items.map((i: MapItem) => ({ ...i, key: i.kind })),
     ]
-    const bad = pieces.find((p) => !fits(p) || overlaps(p, pieces).length)
+    const bad = pieces.find((p) => !fits(p, size) || overlaps(p, pieces).length)
     if (bad)
       throw new BadRequestException({
         code: 'MAP_OVERLAP',
@@ -364,7 +373,10 @@ export class ClubsService implements OnModuleInit {
           data: { mapX: c.mapX, mapY: c.mapY, mapVertical: c.mapVertical },
         }),
       ),
-      this.prisma.club.update({ where: { id: clubId }, data: { mapItems: input.items } }),
+      this.prisma.club.update({
+        where: { id: clubId },
+        data: { mapItems: input.items, mapCols: size.cols, mapRows: size.rows },
+      }),
     ])
     return this.map(clubId)
   }
@@ -384,7 +396,21 @@ export class ClubsService implements OnModuleInit {
   }
 
   async updateCourt(clubId: string, courtId: string, input: UpdateCourtInput) {
-    await this.courtOf(clubId, courtId)
+    const court = await this.courtOf(clubId, courtId)
+    const x = input.mapX === undefined ? court.mapX : input.mapX
+    const y = input.mapY === undefined ? court.mapY : input.mapY
+    if (x !== null && y !== null && (input.mapX != null || input.mapY != null)) {
+      const club = await this.prisma.club.findUniqueOrThrow({
+        where: { id: clubId },
+        select: { mapCols: true, mapRows: true },
+      })
+      const piece = { key: courtId, x, y, vertical: input.mapVertical ?? court.mapVertical }
+      if (!fits(piece, { cols: club.mapCols, rows: club.mapRows }))
+        throw new BadRequestException({
+          code: 'MAP_OVERLAP',
+          message: 'La piste sort de la grille du plan',
+        })
+    }
     // Rouvrir efface la fermeture ; fermer garde la date et le motif donnés (rien = jusqu'à nouvel ordre)
     const data = this.courtData(input)
     if (input.active === true) Object.assign(data, { closedUntil: null, closedReason: null })
@@ -423,6 +449,7 @@ export class ClubsService implements OnModuleInit {
   private async courtOf(clubId: string, courtId: string) {
     const court = await this.prisma.court.findFirst({ where: { id: courtId, clubId } })
     if (!court) throw notFound('Piste introuvable')
+    return court
   }
 
   private duplicateCourt(e: unknown) {
