@@ -159,74 +159,84 @@ export default function SubscriptionScreen() {
   const state = billing ? summary(billing) : null
   const price = billing ? `${euros(billing.priceCents)} HT / MOIS` : ''
 
-  /** Formule actuelle : Découverte, ou Club Pro avec l'état de l'abonnement. */
+  /** Passer à Découverte : résiliation sur le portail Stripe (en fin de période payée). */
+  const downgrade = () => (billing?.mode === 'simulation' ? simulate('cancel') : redirect('portal'))
+
+  /** Bouton de bas de carte : « Formule actuelle » (inactif) ou « Passer à … », inactif sans droit admin. */
+  const planButton = (plan: 'free' | 'pro') => {
+    if (!billing) return null
+    const isCurrent = plan === 'pro' ? billing.pro : !billing.pro
+    const scheduled = plan === 'free' && !!billing.cancelAt
+    const canSwitch =
+      isAdmin &&
+      !busy &&
+      billing.mode !== 'off' &&
+      (plan === 'pro'
+        ? !subscribed
+        : subscribed && !scheduled && (billing.portal || billing.mode === 'simulation'))
+    return (
+      <View style={styles.cardAction}>
+        <Button
+          label={
+            isCurrent
+              ? 'Formule actuelle'
+              : scheduled && billing.cancelAt
+                ? `Découverte le ${shortDate(billing.cancelAt)}`
+                : `Passer à ${plan === 'pro' ? 'Club Pro' : 'Découverte'}`
+          }
+          variant={plan === 'pro' ? 'blanc' : 'noir'}
+          arrow={!isCurrent && canSwitch}
+          disabled={isCurrent || !canSwitch}
+          onPress={plan === 'pro' ? () => redirect('checkout') : downgrade}
+        />
+      </View>
+    )
+  }
+
+  /** Les deux formules côte à côte, à la même hauteur, la formule du club repérée en tête de carte. */
   const current = billing ? (
     <View style={[styles.card, desktop && styles.cardDesk]}>
-      <Text style={styles.cardKicker}>FORMULE ACTUELLE</Text>
-      <Text style={styles.cardTitle}>{billing.pro ? 'CLUB PRO' : 'DÉCOUVERTE'}</Text>
-      {state ? <Tag {...state.tag} /> : null}
+      <Text style={styles.cardKicker}>{billing.pro ? 'FORMULE GRATUITE' : 'FORMULE ACTUELLE'}</Text>
+      <Text style={styles.cardTitle}>DÉCOUVERTE</Text>
       <Text style={styles.cardText}>
-        {state?.text ??
-          'Inscriptions en ligne et jour J sans abonnement. Les joueurs paient 1 € de frais par paire inscrite en ligne.'}
+        Inscriptions en ligne et jour J sans abonnement. Les joueurs paient 1 € de frais par paire
+        inscrite en ligne.
       </Text>
-      {(billing.pro ? PRO_FEATURES : FREE_FEATURES).map((f) => (
+      {FREE_FEATURES.map((f) => (
         <Text key={f} style={styles.feature}>
           {f}
         </Text>
       ))}
+      {planButton('free')}
     </View>
   ) : null
 
-  /** Aplat bleu : l'offre Club Pro, ou la gestion de l'abonnement en cours. */
-  const offer =
-    billing && !(billing.manual && !subscribed) ? (
-      <View style={[styles.card, styles.offer, desktop && styles.cardDesk]}>
-        <Text style={[styles.cardKicker, styles.onBlue]}>
-          {subscribed ? 'VOTRE ABONNEMENT' : 'SANS ENGAGEMENT, RÉSILIABLE À TOUT MOMENT'}
+  const offer = billing ? (
+    <View style={[styles.card, styles.offer, desktop && styles.cardDesk]}>
+      <Text style={[styles.cardKicker, styles.onBlue]}>
+        {billing.pro ? 'FORMULE ACTUELLE' : 'SANS ENGAGEMENT, RÉSILIABLE À TOUT MOMENT'}
+      </Text>
+      <Text style={[styles.cardTitle, styles.onBlue]}>CLUB PRO · {price}</Text>
+      {state ? <Tag {...state.tag} /> : null}
+      <Text style={[styles.cardText, styles.onBlue]}>
+        {state?.text ?? 'Les joueurs paient toujours 1 € par paire inscrite en ligne.'}
+      </Text>
+      {PRO_FEATURES.map((f) => (
+        <Text key={f} style={[styles.feature, styles.featureOnBlue]}>
+          {f}
         </Text>
-        <Text style={[styles.cardTitle, styles.onBlue]}>CLUB PRO · {price}</Text>
-        <Text style={[styles.cardText, styles.onBlue]}>
-          {subscribed
-            ? 'Moyen de paiement, factures et résiliation sur le portail sécurisé Stripe.'
-            : 'Les joueurs paient toujours 1 € par paire inscrite en ligne.'}
-        </Text>
-        {subscribed
-          ? null
-          : PRO_FEATURES.map((f) => (
-              <Text key={f} style={[styles.feature, styles.featureOnBlue]}>
-                {f}
-              </Text>
-            ))}
-        <View style={styles.offerAction}>
-          {!isAdmin ? (
-            <Text style={[styles.cardText, styles.onBlue]}>
-              Seul un admin du club peut souscrire ou gérer l’abonnement.
-            </Text>
-          ) : billing.mode === 'off' ? (
-            <Text style={[styles.cardText, styles.onBlue]}>
-              L’abonnement en ligne ouvre bientôt. En attendant, écris-nous pour activer Club Pro.
-            </Text>
-          ) : subscribed ? (
-            billing.portal ? (
-              <Button
-                label="Gérer l’abonnement"
-                variant="blanc"
-                arrow
-                disabled={busy}
-                onPress={() => redirect('portal')}
-              />
-            ) : null
-          ) : (
-            <Button
-              label="Passer à Club Pro"
-              variant="blanc"
-              arrow
-              disabled={busy}
-              onPress={() => redirect('checkout')}
-            />
-          )}
-        </View>
-      </View>
+      ))}
+      {planButton('pro')}
+    </View>
+  ) : null
+
+  const note =
+    billing && !isAdmin ? (
+      <Meta>Seul un admin du club peut changer de formule.</Meta>
+    ) : billing?.mode === 'off' ? (
+      <Meta>
+        L’abonnement en ligne ouvre bientôt. En attendant, écris-nous pour activer Club Pro.
+      </Meta>
     ) : null
 
   const simulation =
@@ -295,6 +305,25 @@ export default function SubscriptionScreen() {
       <View style={styles.method}>
         <Text style={styles.cardKicker}>MOYEN DE PAIEMENT</Text>
         <Text style={styles.methodText}>{billing.paymentMethod ?? 'Aucun'}</Text>
+        {isAdmin && billing.portal ? (
+          <Pressable
+            accessibilityRole="link"
+            disabled={busy}
+            onPress={() => redirect('portal')}
+            style={styles.portal}
+          >
+            {(s) => (
+              <Text
+                style={[
+                  styles.pdfText,
+                  (s as typeof s & { hovered?: boolean }).hovered && styles.pdfHover,
+                ]}
+              >
+                Changer de moyen de paiement, factures →
+              </Text>
+            )}
+          </Pressable>
+        ) : null}
       </View>
     </View>
   ) : null
@@ -315,6 +344,7 @@ export default function SubscriptionScreen() {
                 {current}
                 {offer}
               </View>
+              {note}
               {simulation}
             </View>
             {invoices}
@@ -323,6 +353,7 @@ export default function SubscriptionScreen() {
           <View style={styles.mobile}>
             {current}
             {offer}
+            {note}
             {invoices}
             {simulation}
           </View>
@@ -346,7 +377,8 @@ const styles = StyleSheet.create({
     borderColor: colors.encre,
     gap: 24,
   },
-  cards: { flexDirection: 'row', gap: 20, alignItems: 'flex-start' },
+  // Cartes étirées à la même hauteur, bouton calé en bas
+  cards: { flexDirection: 'row', gap: 20, alignItems: 'stretch' },
   mobile: { gap: 16 },
   card: {
     gap: 10,
@@ -371,7 +403,8 @@ const styles = StyleSheet.create({
     borderColor: colors.encre,
   },
   featureOnBlue: { color: colors.blanc, borderColor: colors.blanc },
-  offerAction: { marginTop: 8 },
+  cardAction: { marginTop: 'auto', paddingTop: 8 },
+  portal: { marginTop: 6 },
   simulation: { gap: 8 },
   simButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   invoices: { gap: 12 },
