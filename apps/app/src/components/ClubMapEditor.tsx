@@ -6,17 +6,19 @@ import {
   ErrorText,
   Field,
   fonts,
+  IconButton,
+  Stepper,
   Switch,
 } from '@padelja/design-system'
 import {
   type Court,
   fits,
   footprint,
-  MAP_COLS,
   MAP_ITEMS,
-  MAP_ROWS,
+  MAP_LIMITS,
   type MapItem,
   type MapItemKind,
+  type MapSize,
   mapItemKindSchema,
   overlaps,
 } from '@padelja/shared'
@@ -35,7 +37,8 @@ import { api, errorMessage } from '@/lib/api'
 import { PlanBoard, PlanCourt, PlanItem } from './ClubPlan'
 
 type Pos = { x: number; y: number; vertical: boolean }
-type Plan = { courts: Record<string, Pos | null>; items: MapItem[] }
+/** Le plan entier, taille de la grille comprise : annuler / rétablir couvre aussi l'agrandissement. */
+type Plan = MapSize & { courts: Record<string, Pos | null>; items: MapItem[] }
 type Piece = Pos & { key: string; kind?: MapItemKind }
 type Drag = Piece & { px: number; py: number; ox: number; oy: number; fromGrid: boolean }
 type Selected = { court: string } | { item: MapItemKind } | null
@@ -52,7 +55,7 @@ const piecesOf = (plan: Plan): Piece[] => [
 
 /** Pose une pièce (nouvelle ou déplacée) ; null si elle sort ou chevauche. */
 const placed = (plan: Plan, piece: Piece): Plan | null => {
-  if (!fits(piece) || overlaps(piece, piecesOf(plan)).length) return null
+  if (!fits(piece, plan) || overlaps(piece, piecesOf(plan)).length) return null
   const pos = { x: piece.x, y: piece.y, vertical: piece.vertical }
   return piece.kind
     ? {
@@ -67,13 +70,13 @@ const removed = (plan: Plan, key: string, kind?: MapItemKind): Plan =>
     : { ...plan, courts: { ...plan.courts, [key]: null } }
 
 /** Première place libre, en gardant une case d'écart si possible (placement auto, duplication). */
-function freeSpot(base: Omit<Piece, 'x' | 'y'>, pieces: Piece[]): Pos | null {
+function freeSpot(base: Omit<Piece, 'x' | 'y'>, pieces: Piece[], size: MapSize): Pos | null {
   for (const margin of [1, 0])
     for (const vertical of [base.vertical, !base.vertical])
-      for (let y = margin; y < MAP_ROWS; y++)
-        for (let x = margin; x < MAP_COLS; x++) {
+      for (let y = margin; y < size.rows; y++)
+        for (let x = margin; x < size.cols; x++) {
           const p = { ...base, x, y, vertical }
-          if (!fits(p)) continue
+          if (!fits(p, size)) continue
           const a = footprint(p)
           const clear = pieces.every((o) => {
             if (o.key === p.key) return true
@@ -91,8 +94,40 @@ function freeSpot(base: Omit<Piece, 'x' | 'y'>, pieces: Piece[]): Pos | null {
 }
 
 /**
+ * Change la taille de la grille. En réduisant, une pièce qui dépasse est ramenée contre le nouveau
+ * bord si la place est libre, sinon posée à la première place libre, sinon retirée du plan
+ * (une piste revient dans la liste). Renvoie aussi les pièces déplacées et retirées.
+ */
+function resized(plan: Plan, size: MapSize) {
+  let next: Plan = { ...plan, ...size }
+  const moved: Piece[] = []
+  const dropped: Piece[] = []
+  const all = piecesOf(plan)
+  // On repart des pièces qui tiennent encore, puis on recase les autres une à une
+  for (const p of all) if (!fits(p, size)) next = removed(next, p.key, p.kind)
+  for (const p of all) {
+    if (fits(p, size)) continue
+    const { w, h } = footprint(p)
+    const pushed = { ...p, x: Math.min(p.x, size.cols - w), y: Math.min(p.y, size.rows - h) }
+    const spot = placed(next, pushed)
+      ? pushed
+      : (() => {
+          const free = freeSpot(p, piecesOf(next), size)
+          return free && { ...p, ...free }
+        })()
+    const after = spot && placed(next, spot)
+    if (after) {
+      next = after
+      moved.push(p)
+    } else dropped.push(p)
+  }
+  return { plan: next, moved, dropped }
+}
+
+/**
  * Plan du club en glisser-déposer : les pistes et les éléments du club se glissent depuis la liste
- * sur la grille 12 × 8, se déplacent, pivotent et se retirent. Une pose qui chevauche est refusée.
+ * sur la grille (12 × 8 par défaut, agrandie ou réduite par le club), se déplacent, pivotent et se
+ * retirent. Une pose qui chevauche est refusée.
  * Annuler / rétablir sur tout le plan, enregistré automatiquement d'un coup.
  */
 export function ClubMapEditor({
@@ -105,7 +140,7 @@ export function ClubMapEditor({
   desktop: boolean
 }) {
   const [courts, setCourts] = useState<Court[]>([])
-  const [plan, setPlan] = useState<Plan>({ courts: {}, items: [] })
+  const [plan, setPlan] = useState<Plan>({ cols: 12, rows: 8, courts: {}, items: [] })
   const [past, setPast] = useState<Plan[]>([])
   const [future, setFuture] = useState<Plan[]>([])
   const [status, setStatus] = useState<Status>('saved')
@@ -118,7 +153,7 @@ export function ClubMapEditor({
   const [preview, setPreview] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const cell = Math.max(20, Math.floor(((width - 64) / MAP_COLS) * zoom))
+  const cell = Math.max(20, Math.floor(((width - 64) / plan.cols) * zoom))
   const number = (id: string) => courts.findIndex((c) => c.id === id) + 1
   const label = (p: { key: string; kind?: MapItemKind }) =>
     p.kind ? MAP_ITEMS[p.kind].label : `P${number(p.key)}`
@@ -146,10 +181,10 @@ export function ClubMapEditor({
     setCourts(data.courts)
     // Un ancien placement qui ne tient plus (pistes passées à 4 × 2) revient dans la liste
     const placed: Piece[] = data.items.map((i) => ({ ...i, key: i.kind }))
-    const next: Plan = { courts: {}, items: data.items }
+    const next: Plan = { cols: data.cols, rows: data.rows, courts: {}, items: data.items }
     for (const c of data.courts) {
       const p = { key: c.id, x: c.mapX ?? -1, y: c.mapY ?? -1, vertical: c.mapVertical }
-      const ok = c.mapX !== null && c.mapY !== null && fits(p) && !overlaps(p, placed).length
+      const ok = c.mapX !== null && c.mapY !== null && fits(p, next) && !overlaps(p, placed).length
       next.courts[c.id] = ok ? { x: p.x, y: p.y, vertical: p.vertical } : null
       if (ok) placed.push(p)
     }
@@ -170,6 +205,8 @@ export function ClubMapEditor({
         const { error: failure } = await api.PUT('/clubs/{clubId}/map', {
           params: { path: { clubId } },
           body: {
+            cols: next.cols,
+            rows: next.rows,
             courts: Object.entries(next.courts).map(([id, p]) => ({
               id,
               mapX: p?.x ?? null,
@@ -233,10 +270,10 @@ export function ClubMapEditor({
     const x = Math.round((d.px - d.ox - g.x) / cell)
     const y = Math.round((d.py - d.oy - g.y) / cell)
     const inside =
-      d.px >= g.x && d.py >= g.y && d.px <= g.x + MAP_COLS * cell && d.py <= g.y + MAP_ROWS * cell
+      d.px >= g.x && d.py >= g.y && d.px <= g.x + plan.cols * cell && d.py <= g.y + plan.rows * cell
     const piece = { ...d, x, y }
     const hits = overlaps(piece, piecesOf(plan))
-    return { inside, piece, ok: inside && fits(piece) && !hits.length, hits }
+    return { inside, piece, ok: inside && fits(piece, plan) && !hits.length, hits }
   }
   const drop = (d: Drag) => {
     const { inside, piece } = target(d)
@@ -250,17 +287,31 @@ export function ClubMapEditor({
   const autoPlace = () => {
     let next = plan
     for (const c of courts.filter((c) => !plan.courts[c.id])) {
-      const spot = freeSpot({ key: c.id, vertical: false }, piecesOf(next))
+      const spot = freeSpot({ key: c.id, vertical: false }, piecesOf(next), next)
       if (spot) next = placed(next, { key: c.id, ...spot }) ?? next
     }
     commit(next, 'Pistes placées automatiquement')
   }
   const placeFree = (key: string, kind?: MapItemKind) => {
-    const spot = freeSpot({ key, kind, vertical: false }, piecesOf(plan))
+    const spot = freeSpot({ key, kind, vertical: false }, piecesOf(plan), plan)
     if (!spot) return setError('Plus de place libre sur le plan')
     const next = placed(plan, { key, kind, ...spot })
     if (next) commit(next, `${label({ key, kind })} ${kind ? 'posé' : 'placée'} sur le plan`)
     setSelected(kind ? { item: kind } : { court: key })
+  }
+
+  const resize = (size: MapSize) => {
+    const { plan: next, moved, dropped } = resized(plan, size)
+    const grid = `Grille ${size.cols} × ${size.rows}`
+    const names = (l: Piece[]) => l.map(label).join(', ')
+    const text = dropped.length
+      ? `${grid} : ${names(dropped)} ${dropped.length > 1 ? 'retirés' : 'retiré'} du plan, faute de place`
+      : moved.length
+        ? `${grid} : ${names(moved)} ${moved.length > 1 ? 'déplacés' : 'déplacé'} pour rester dans la grille`
+        : undefined
+    commit(next, text)
+    const chosen = selected && ('court' in selected ? selected.court : selected.item)
+    if (dropped.some((p) => p.key === chosen)) setSelected(null)
   }
 
   const rotate = useCallback(
@@ -272,8 +323,8 @@ export function ClubMapEditor({
       const { w, h } = footprint(turned)
       const inGrid = {
         ...turned,
-        x: Math.min(turned.x, MAP_COLS - w),
-        y: Math.min(turned.y, MAP_ROWS - h),
+        x: Math.min(turned.x, plan.cols - w),
+        y: Math.min(turned.y, plan.rows - h),
       }
       const next = placed(plan, inGrid)
       if (next) commit(next)
@@ -360,7 +411,7 @@ export function ClubMapEditor({
     const base = live.current.plan
     const next = { ...base, courts: { ...base.courts, [data.id]: null } }
     if (from) {
-      const spot = freeSpot({ key: data.id, vertical: false }, piecesOf(next))
+      const spot = freeSpot({ key: data.id, vertical: false }, piecesOf(next), next)
       const withCopy = spot && placed(next, { key: data.id, ...spot })
       commit(withCopy ?? next, `${data.name} créée${withCopy ? ' et placée' : ''}`)
     } else setPlan(next)
@@ -394,24 +445,39 @@ export function ClubMapEditor({
 
   const toolbar = (
     <View style={styles.toolbar}>
-      <Tool label="↶" a11y="Annuler" onPress={undo} disabled={!past.length} />
-      <Tool label="↷" a11y="Rétablir" onPress={redo} disabled={!future.length} />
+      <IconButton icon="↶" label="Annuler" size={32} onPress={undo} disabled={!past.length} />
+      <IconButton icon="↷" label="Rétablir" size={32} onPress={redo} disabled={!future.length} />
       <View style={styles.gap} />
-      <Tool
-        label="−"
-        a11y="Dézoomer"
+      <IconButton
+        icon="−"
+        label="Dézoomer"
+        size={32}
         onPress={() => setZoom(ZOOMS[Math.max(0, ZOOMS.indexOf(zoom) - 1)] ?? 1)}
         disabled={zoom === ZOOMS[0]}
       />
-      <Tool
-        label="+"
-        a11y="Zoomer"
+      <IconButton
+        icon="+"
+        label="Zoomer"
+        size={32}
         onPress={() => setZoom(ZOOMS[Math.min(ZOOMS.length - 1, ZOOMS.indexOf(zoom) + 1)] ?? 1)}
         disabled={zoom === ZOOMS.at(-1)}
       />
-      <Text style={styles.meta}>
-        {Math.round(zoom * 100)} % · grille {MAP_COLS} × {MAP_ROWS}
-      </Text>
+      <Text style={styles.meta}>{Math.round(zoom * 100)} %</Text>
+      <View style={styles.gap} />
+      <Stepper
+        label="COLONNES"
+        value={plan.cols}
+        min={MAP_LIMITS.cols.min}
+        max={MAP_LIMITS.cols.max}
+        onChange={(cols) => resize({ cols, rows: plan.rows })}
+      />
+      <Stepper
+        label="LIGNES"
+        value={plan.rows}
+        min={MAP_LIMITS.rows.min}
+        max={MAP_LIMITS.rows.max}
+        onChange={(rows) => resize({ cols: plan.cols, rows })}
+      />
       <View style={styles.grow} />
       <Text style={[styles.status, status === 'saved' ? styles.blue : styles.alert]}>
         {statusText}
@@ -530,14 +596,14 @@ export function ClubMapEditor({
           <View
             ref={grid}
             onLayout={measure}
-            style={[styles.grid, { width: MAP_COLS * cell + 4, height: MAP_ROWS * cell + 4 }]}
+            style={[styles.grid, { width: plan.cols * cell + 4, height: plan.rows * cell + 4 }]}
           >
             <Pressable
               accessibilityLabel="Désélectionner"
               onPress={() => setSelected(null)}
               style={StyleSheet.absoluteFill}
             >
-              <GridLines cell={cell} />
+              <GridLines cell={cell} size={plan} />
             </Pressable>
             {dragged?.inside ? (
               <>
@@ -856,17 +922,17 @@ function Draggable({
   )
 }
 
-function GridLines({ cell }: { cell: number }) {
+function GridLines({ cell, size }: { cell: number; size: MapSize }) {
   return (
     <>
-      {Array.from({ length: MAP_COLS - 1 }, (_, i) => (
+      {Array.from({ length: size.cols - 1 }, (_, i) => (
         <View
           // biome-ignore lint/suspicious/noArrayIndexKey: lignes fixes de la grille
           key={`c${i}`}
           style={[styles.vline, { left: (i + 1) * cell }]}
         />
       ))}
-      {Array.from({ length: MAP_ROWS - 1 }, (_, i) => (
+      {Array.from({ length: size.rows - 1 }, (_, i) => (
         <View
           // biome-ignore lint/suspicious/noArrayIndexKey: lignes fixes de la grille
           key={`r${i}`}
@@ -892,30 +958,6 @@ function Handles() {
         />
       ))}
     </View>
-  )
-}
-
-function Tool({
-  label,
-  a11y,
-  onPress,
-  disabled,
-}: {
-  label: string
-  a11y: string
-  onPress: () => void
-  disabled?: boolean
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={a11y}
-      disabled={disabled}
-      onPress={onPress}
-      style={[styles.tool, disabled && styles.toolOff]}
-    >
-      <Text style={styles.toolText}>{label}</Text>
-    </Pressable>
   )
 }
 
@@ -1031,17 +1073,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.blanc,
     flexWrap: 'wrap',
   },
-  tool: {
-    width: 32,
-    height: 32,
-    borderWidth: 1.5,
-    borderColor: colors.encre,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.blanc,
-  },
-  toolOff: { opacity: 0.35 },
-  toolText: { fontFamily: fonts.monoBold, fontSize: 15, color: colors.encre },
   meta: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.grisTexte },
   status: { fontFamily: fonts.monoBold, fontSize: 13 },
   blue: { color: colors.piste },

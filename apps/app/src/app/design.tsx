@@ -48,6 +48,7 @@ import {
   StandingRow,
   StateTile,
   Status,
+  Stepper,
   Steps,
   Switch,
   Tabs,
@@ -103,6 +104,7 @@ function Catalog(p: {
   const [tab, setTab] = useState('A')
   const [check, setCheck] = useState(true)
   const [on, setOn] = useState(true)
+  const [count, setCount] = useState(12)
   const [nav, setNav] = useState('Ma paire')
   const toast = useToast()
   const [choice, setChoice] = useState('ab')
@@ -196,6 +198,11 @@ function Catalog(p: {
         />
         <Switch value={!on} onChange={(v) => setOn(!v)} label="Piste 3 disponible" />
         <Switch value={on} onChange={setOn} label="Réglage verrouillé" disabled />
+        {h('COMPTEUR')}
+        <View style={styles.row}>
+          <Stepper label="COLONNES" value={count} min={4} max={30} onChange={setCount} />
+          <Stepper label="LIGNES" value={8} onChange={() => {}} disabled />
+        </View>
         {h('ÉQUIPE ET RÔLES')}
         <View style={styles.row}>
           <RoleChip label="ADMIN CLUB" on />

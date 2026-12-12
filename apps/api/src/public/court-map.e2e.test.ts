@@ -61,7 +61,8 @@ describe.skipIf(!hasDatabase)('Plan du club (base du seed)', () => {
       mapVertical: true,
       active: false,
     })
-    expect((await req(`/clubs/${CLUB}/courts/${b.id}`, 'PATCH', { mapX: 12 })).status).toBe(400)
+    // Hors de la grille 12 × 8 du club
+    expect((await req(`/clubs/${CLUB}/courts/${b.id}`, 'PATCH', { mapX: 11 })).status).toBe(400)
 
     const t = (await (
       await req(`/clubs/${CLUB}/tournaments`, 'POST', {
@@ -102,5 +103,32 @@ describe.skipIf(!hasDatabase)('Plan du club (base du seed)', () => {
     await new Promise((resolve) => setTimeout(resolve, 2100))
     const live = (await (await req(`/public/tournaments/${t.code}/live`)).json()) as AnyBody
     expect(live.mapItems).toEqual([{ kind: 'JA', x: 8, y: 4, vertical: false }])
+  })
+
+  it('agrandit et réduit la grille, refuse une pièce qui en sortirait', async () => {
+    const before = (await (await req(`/clubs/${CLUB}/map`)).json()) as AnyBody
+    expect([before.cols, before.rows]).toEqual([12, 8])
+    const [p1, p2] = before.courts
+    const plan = (cols: number, rows: number, x2: number) => ({
+      cols,
+      rows,
+      courts: [
+        { id: p1.id, mapX: 1, mapY: 1, mapVertical: false },
+        { id: p2.id, mapX: x2, mapY: 1, mapVertical: false },
+      ],
+      items: [],
+    })
+    const grown = (await (
+      await req(`/clubs/${CLUB}/map`, 'PUT', plan(16, 10, 12))
+    ).json()) as AnyBody
+    expect([grown.cols, grown.rows]).toEqual([16, 10])
+    expect(grown.courts.find((c: AnyBody) => c.id === p2.id).mapX).toBe(12)
+    // P2 en colonnes 13 à 16 ne tient pas dans 12 colonnes
+    expect((await req(`/clubs/${CLUB}/map`, 'PUT', plan(12, 8, 12))).status).toBe(400)
+    expect((await req(`/clubs/${CLUB}/map`, 'PUT', plan(3, 8, 6))).status).toBe(400)
+    const shrunk = (await (
+      await req(`/clubs/${CLUB}/map`, 'PUT', plan(12, 6, 6))
+    ).json()) as AnyBody
+    expect([shrunk.cols, shrunk.rows]).toEqual([12, 6])
   })
 })

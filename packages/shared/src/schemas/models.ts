@@ -9,6 +9,7 @@ import {
   registrationStatusSchema,
   tournamentStatusSchema,
 } from './enums'
+import { MAP_LIMITS } from './mapGrid'
 
 const isoDate = z.iso.date()
 
@@ -20,9 +21,19 @@ export const courtSchema = z.object({
   lighting: z.boolean(),
   isCentral: z.boolean(),
   active: z.boolean(),
-  /** Plan du club : grille de 12 × 8 cases, une piste en occupe 4 × 2 (ou 2 × 4 verticale). */
-  mapX: z.number().int().min(0).max(11).nullable(),
-  mapY: z.number().int().min(0).max(7).nullable(),
+  /** Plan du club : grille de 12 × 8 cases par défaut, une piste en occupe 4 × 2 (ou 2 × 4 verticale). */
+  mapX: z
+    .number()
+    .int()
+    .min(0)
+    .max(MAP_LIMITS.cols.max - 1)
+    .nullable(),
+  mapY: z
+    .number()
+    .int()
+    .min(0)
+    .max(MAP_LIMITS.rows.max - 1)
+    .nullable(),
   mapVertical: z.boolean(),
 })
 
