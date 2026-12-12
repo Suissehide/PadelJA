@@ -188,10 +188,10 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     color: '#D6E6F5',
   },
-  item: { height: 32, justifyContent: 'center', paddingHorizontal: 20 },
+  item: { height: 28, justifyContent: 'center', paddingHorizontal: 20 },
   itemOn: { backgroundColor: colors.blanc },
   itemHover: { backgroundColor: RAIL_HOVER },
-  itemLabel: { fontFamily: fonts.monoMedium, fontSize: 14, color: colors.blanc },
+  itemLabel: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.blanc },
   itemTextOn: { color: '#00599C', fontFamily: fonts.monoBold },
   footer: {
     paddingVertical: 16,

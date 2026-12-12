@@ -1,5 +1,6 @@
 import {
   Button,
+  Choices,
   colors,
   ErrorText,
   Field,
@@ -33,6 +34,7 @@ export default function CheckInScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const [teams, setTeams] = useState<ConvocationTeam[]>([])
   const [search, setSearch] = useState('')
+  const [scope, setScope] = useState<'round' | 'all'>('round')
   const [delay, setDelay] = useState('10')
   const [now, setNow] = useState(Date.now())
   const [, setError] = useToastError()
@@ -101,7 +103,8 @@ export default function CheckInScreen() {
     .sort()[0]
   const round = waiting.filter((t) => t.match?.scheduledAt === next)
   const q = search.trim().toLowerCase()
-  const shown = waiting
+  // Par défaut, seulement le prochain tour ; une recherche porte sur toutes les paires
+  const shown = (scope === 'round' && !q && round.length ? round : waiting)
     .filter((t) => !q || t.team.toLowerCase().includes(q))
     .sort((a, b) => (a.match?.scheduledAt ?? '').localeCompare(b.match?.scheduledAt ?? ''))
 
@@ -124,6 +127,17 @@ export default function CheckInScreen() {
           </View>
         </Header>
         <DeskBody desktop={desktop}>
+          <Choices
+            options={[
+              {
+                value: 'round',
+                label: `Prochain tour${round.length ? ` · ${round.filter((t) => !present(t)).length} absente${round.filter((t) => !present(t)).length > 1 ? 's' : ''}` : ''}`,
+              },
+              { value: 'all', label: 'Toutes les paires' },
+            ]}
+            value={scope}
+            onChange={setScope}
+          />
           <View style={styles.inline}>
             <View style={styles.grow}>
               <Field
