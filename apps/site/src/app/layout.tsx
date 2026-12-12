@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import './globals.css'
 import { RnwStyles } from './rnw-styles'
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://padelja.qwetle.fr'
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://padelja.qwetle.fr'
 const DESCRIPTION =
   "Padel JA gère ton tournoi de padel FFT de l'import MOJA au classement : tableaux, poules, planning des pistes, convocations, scores en direct, même hors ligne. Gratuit le jour J."
 

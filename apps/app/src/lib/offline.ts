@@ -1,6 +1,5 @@
-import Storage from 'expo-sqlite/kv-store'
 import type { Middleware } from 'openapi-fetch'
-import { Platform } from 'react-native'
+import { kv } from './kv'
 
 /**
  * Hors ligne (PJA-43). Les lectures réussies sont gardées sur l'appareil et resservies sans réseau ;
@@ -8,14 +7,6 @@ import { Platform } from 'react-native'
  * au retour du réseau. Chaque opération porte un UUID : l'API ignore un rejeu, donc jamais de doublon.
  */
 // ponytail: pas de progression des tableaux hors ligne (fft-rules côté client) : les écrans montrent l'état en cache, le tableau avance à la synchro
-
-/** Stockage durable : SQLite sur téléphone, localStorage sur le web. */
-const kv = {
-  get: (k: string) =>
-    Platform.OS === 'web' ? Promise.resolve(localStorage.getItem(k)) : Storage.getItem(k),
-  set: (k: string, v: string) =>
-    Platform.OS === 'web' ? Promise.resolve(localStorage.setItem(k, v)) : Storage.setItem(k, v),
-}
 
 type Op = { id: string; url: string; method: string; body: string; label: string }
 export type Conflict = { label: string; message: string }

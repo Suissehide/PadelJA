@@ -6,7 +6,7 @@ try {
   process.loadEnvFile(path.join(__dirname, '../../.env'))
 } catch {}
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://app.padelja.qwetle.fr'
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://app.padelja.qwetle.fr'
 /** Routes de l'app : un ancien lien ou QR code vers le domaine du site part vers l'app (même liste que src/shims/expo-router.tsx). */
 const APP_SEGMENTS =
   'a|affiche|animation|animations|arbitres|auth|balles|bilan|c|caisse|circuits|classement|club-nouveau|club|compte|connexion|convocations|ecrans|espace-club|import|inscription|invitation|jour-j|ligue|ligues|mes-tournois|podium|score|t|tournoi-nouveau|tournoi|tv|verification|widget'
