@@ -2,12 +2,12 @@ import {
   Button,
   Card,
   colors,
-  ErrorText,
   fonts,
   Header,
   Kicker,
   Meta,
   Title,
+  useToastError,
 } from '@padelja/design-system'
 import { type Review, review } from '@padelja/scheduler'
 import type { ScheduleView } from '@padelja/shared'
@@ -76,7 +76,7 @@ export default function ReviewScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const [view, setView] = useState<ScheduleView | null>(null)
   const [name, setName] = useState('')
-  const [error, setError] = useState<string | null>(null)
+  const [, setError] = useToastError()
 
   const load = useCallback(async () => {
     const p = { params: { path: { tournamentId: id } } }
@@ -117,7 +117,6 @@ export default function ReviewScreen() {
           <Meta>{name}</Meta>
         </Header>
         <DeskBody desktop={desktop}>
-          {error ? <ErrorText>{error}</ErrorText> : null}
           {blocks.map(([h, lines]) => (
             <Card key={h}>
               <Text style={styles.section}>{h.toUpperCase()}</Text>

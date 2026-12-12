@@ -3,11 +3,11 @@ import {
   ChoiceList,
   Choices,
   colors,
-  ErrorText,
   Field,
   fonts,
   Meta,
   touch,
+  useToastError,
 } from '@padelja/design-system'
 import {
   isMatchFormat,
@@ -60,7 +60,7 @@ export function ScoreEntry({ tournamentId, match, teamA, teamB, format, onSaved 
   // Sets vides (0-0) ajoutés par le clavier : ignorés
   const shown = live ? live.sets : sets.filter((x, i) => i === 0 || x.a || x.b)
   const check = code ? validateScore(code, shown) : null
-  const [error, setError] = useState<string | null>(null)
+  const [, setError] = useToastError()
   useRemoteButton(!!live && !live.winner, (a) =>
     setPoints((p) => (a === 'undo' ? (p ?? []).slice(0, -1) : [...(p ?? []), a])),
   )
@@ -330,7 +330,6 @@ export function ScoreEntry({ tournamentId, match, teamA, teamB, format, onSaved 
           <Button label="Annuler le résultat" variant="discret" onPress={() => simple('reset')} />
         ) : null}
       </View>
-      {error ? <ErrorText>{error}</ErrorText> : null}
     </View>
   )
 }

@@ -1,13 +1,13 @@
 import {
   Button,
   colors,
-  ErrorText,
   Field,
   fonts,
   H2,
   Header,
   Kicker,
   Title,
+  useToastError,
 } from '@padelja/design-system'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
@@ -29,7 +29,7 @@ export default function CircuitsScreen() {
   const [scale, setScale] = useState('100, 70, 50, 50, 30, 30, 30, 30')
   const [participation, setParticipation] = useState('5')
   const [qualifiers, setQualifiers] = useState('8')
-  const [error, setError] = useState<string | null>(null)
+  const [, setError] = useToastError()
 
   const load = useCallback(() => {
     api
@@ -92,7 +92,6 @@ export default function CircuitsScreen() {
             />
           </View>
         </View>
-        {error ? <ErrorText>{error}</ErrorText> : null}
         <Button label="Créer le circuit" onPress={create} />
       </ScrollView>
     </SafeAreaView>

@@ -1,6 +1,5 @@
-import { Button, colors, ErrorText, fonts, Title } from '@padelja/design-system'
+import { Button, colors, fonts, Title, useToastError } from '@padelja/design-system'
 import { router, useLocalSearchParams } from 'expo-router'
-import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { api, errorMessage } from '@/lib/api'
 import { authClient } from '@/lib/auth'
@@ -10,7 +9,7 @@ import { CURRENT_CLUB, PENDING_INVITATION, storage } from '@/lib/storage'
 export default function InvitationScreen() {
   const { token } = useLocalSearchParams<{ token?: string }>()
   const { data: session, isPending } = authClient.useSession()
-  const [error, setError] = useState<string | null>(null)
+  const [, setError] = useToastError()
   const devUser = Boolean(process.env.EXPO_PUBLIC_DEV_USER_ID)
 
   async function connect() {
@@ -50,7 +49,6 @@ export default function InvitationScreen() {
           <Button label="Se connecter" arrow onPress={connect} />
         </>
       )}
-      {error ? <ErrorText>{error}</ErrorText> : null}
       <Button label="Accueil" variant="discret" onPress={() => router.replace('/')} />
     </View>
   )

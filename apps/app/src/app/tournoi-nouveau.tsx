@@ -3,7 +3,6 @@ import {
   Checkbox,
   Choices,
   colors,
-  ErrorText,
   Field,
   fonts,
   Header,
@@ -13,6 +12,7 @@ import {
   SectionTitle,
   Steps,
   Title,
+  useToastError,
 } from '@padelja/design-system'
 import { suggestFormats } from '@padelja/fft-rules'
 import type { Court, EventInput, MyClub } from '@padelja/shared'
@@ -78,7 +78,7 @@ export default function NewTournament() {
   const [courtIds, setCourtIds] = useState<string[]>([])
   const [dayStartsAt, setDayStartsAt] = useState('09:00')
   const [dayEndsAt, setDayEndsAt] = useState('20:00')
-  const [error, setError] = useState<string | null>(null)
+  const [, setError] = useToastError()
   const [adding, setAdding] = useState(false)
 
   useEffect(() => {
@@ -360,7 +360,6 @@ export default function NewTournament() {
               ) : (
                 <Text style={desk.body}>Ajoutez une épreuve pour voir le format conseillé.</Text>
               )}
-              {error ? <ErrorText>{error}</ErrorText> : null}
               <View style={styles.grow} />
               <DeskButton label="Continuer : pistes et horaires →" onPress={next} />
               <Text style={[desk.label, styles.link, styles.center]} onPress={() => router.back()}>
@@ -382,7 +381,6 @@ export default function NewTournament() {
                 épreuve{events.length > 1 ? 's' : ''} · {courtIds.length} piste
                 {courtIds.length > 1 ? 's' : ''}
               </Text>
-              {error ? <ErrorText>{error}</ErrorText> : null}
               <View style={styles.grow} />
               <DeskButton label="Créer le tournoi →" onPress={create} />
               <Text style={[desk.label, styles.link, styles.center]} onPress={() => setStep(0)}>
@@ -442,7 +440,6 @@ export default function NewTournament() {
             </>
           ) : null}
 
-          {error ? <ErrorText>{error}</ErrorText> : null}
           {step < 2 ? (
             <Button label={`Continuer : ${STEPS[step + 1]?.toLowerCase()}`} arrow onPress={next} />
           ) : (

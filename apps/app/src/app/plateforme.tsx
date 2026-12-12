@@ -1,15 +1,15 @@
 import {
   Button,
   colors,
-  ErrorText,
   Field,
   fonts,
   H2,
   Kicker,
-  Label,
   rules as lines,
   Meta,
   Title,
+  useToastError,
+  useToastSuccess,
 } from '@padelja/design-system'
 import { currentRulesVersion, getRules } from '@padelja/fft-rules'
 import type { PlatformClub } from '@padelja/shared'
@@ -54,8 +54,8 @@ export default function PlatformScreen() {
   const [activatesOn, setActivatesOn] = useState('')
   const [rulesJson, setRulesJson] = useState(() => JSON.stringify(getRules(), null, 2))
   const [audit, setAudit] = useState<Audit[]>([])
-  const [info, setInfo] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [, setInfo] = useToastSuccess()
+  const [, setError] = useToastError()
 
   const loadAudit = useCallback(
     () =>
@@ -133,8 +133,6 @@ export default function PlatformScreen() {
           <Kicker>ÉQUIPE PADEL JA</Kicker>
           <Title>Back-office</Title>
         </View>
-        {error ? <ErrorText>{error}</ErrorText> : null}
-        {info ? <Label>{info}</Label> : null}
 
         <Field
           label="Rechercher un club ou un compte (nom, ville, e-mail, licence, n° FFT)"

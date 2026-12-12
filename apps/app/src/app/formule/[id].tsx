@@ -2,7 +2,6 @@ import {
   Button,
   Choices,
   colors,
-  ErrorText,
   Field,
   fonts,
   Header,
@@ -10,6 +9,7 @@ import {
   Meta,
   rules,
   Title,
+  useToastError,
 } from '@padelja/design-system'
 import { type FormatSuggestion, suggestFormats } from '@padelja/fft-rules'
 import type { TournamentDetail } from '@padelja/shared'
@@ -36,7 +36,7 @@ export default function FormatScreen() {
   const [teams, setTeams] = useState('')
   const [courts, setCourts] = useState('')
   const [sort, setSort] = useState<'end' | 'matches'>('end')
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useToastError()
   const event = tournament?.events.find((e) => e.id === id)
 
   useEffect(() => {
@@ -123,7 +123,6 @@ export default function FormatScreen() {
             value={sort}
             onChange={setSort}
           />
-          {error ? <ErrorText>{error}</ErrorText> : null}
           {list.map((f) => {
             const ok = f.fits && f.meetsMinimum
             return (

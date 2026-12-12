@@ -7,6 +7,8 @@ import {
   Kicker,
   Meta,
   rules,
+  useToastError,
+  useToastSuccess,
 } from '@padelja/design-system'
 import type { AvailabilitySlots, ManagedRegistration } from '@padelja/shared'
 import { Link, useLocalSearchParams } from 'expo-router'
@@ -37,8 +39,8 @@ export default function GererInscription() {
     availabilitySlots: AvailabilitySlots
   }>({ email: '', phone: '', availability: '', availabilitySlots: null })
   const [confirm, setConfirm] = useState(false)
-  const [message, setMessage] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [, setMessage] = useToastSuccess()
+  const [error, setError] = useToastError()
 
   const show = useCallback((data: ManagedRegistration) => {
     setR(data)
@@ -108,7 +110,6 @@ export default function GererInscription() {
                 {p.lastName} {p.firstName} <Meta>· {p.licence}</Meta>
               </Text>
             ))}
-            {message ? <Text style={styles.ok}>{message}</Text> : null}
             {r.paid ? (
               <Text style={styles.ok}>Inscription payée</Text>
             ) : paiement === 'ok' ? (
@@ -196,7 +197,6 @@ export default function GererInscription() {
                 Les tableaux sont publiés : pour tout changement, contacte le juge-arbitre.
               </Meta>
             ) : null}
-            {error ? <ErrorText>{error}</ErrorText> : null}
             <Link href={{ pathname: '/t/[code]', params: { code: r.code } }} style={styles.link}>
               Page du tournoi
             </Link>

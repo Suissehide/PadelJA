@@ -10,6 +10,7 @@ import {
   rules,
   Title,
   touch,
+  useToastError,
 } from '@padelja/design-system'
 import { type ConvocationTeam, ON_SITE_METHODS, PAYMENT_METHOD_LABELS } from '@padelja/shared'
 import { useLocalSearchParams } from 'expo-router'
@@ -34,7 +35,7 @@ export default function CheckInScreen() {
   const [search, setSearch] = useState('')
   const [delay, setDelay] = useState('10')
   const [now, setNow] = useState(Date.now())
-  const [error, setError] = useState<string | null>(null)
+  const [, setError] = useToastError()
 
   const load = useCallback(async () => {
     const res = await api.GET('/tournaments/{tournamentId}/convocations', {
@@ -141,7 +142,6 @@ export default function CheckInScreen() {
               />
             </View>
           </View>
-          {error ? <ErrorText>{error}</ErrorText> : null}
           {shown.map((t) => {
             const ok = present(t)
             const isLate = late(t)

@@ -2,13 +2,13 @@ import {
   Button,
   Choices,
   colors,
-  ErrorText,
   Field,
   fonts,
   H2,
   Header,
   Kicker,
   Title,
+  useToastError,
 } from '@padelja/design-system'
 import { LEAGUE_SCORING_LABELS, LEAGUE_SCORINGS } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -33,7 +33,7 @@ export default function LeaguesScreen() {
   const [scoring, setScoring] = useState<(typeof LEAGUE_SCORINGS)[number]>('CLASSIC')
   const [endKind, setEndKind] = useState<'MANUAL' | 'POINTS' | 'MATCHES'>('MANUAL')
   const [endValue, setEndValue] = useState('')
-  const [error, setError] = useState<string | null>(null)
+  const [, setError] = useToastError()
 
   const load = useCallback(() => {
     api
@@ -169,7 +169,6 @@ export default function LeaguesScreen() {
           style={styles.area}
           placeholder={'Léa / Max ; lea@mail.fr\nInès / Tom'}
         />
-        {error ? <ErrorText>{error}</ErrorText> : null}
         <Button label="Créer la ligue et son calendrier" onPress={create} />
       </ScrollView>
     </SafeAreaView>

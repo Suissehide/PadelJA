@@ -2,11 +2,11 @@ import {
   Button,
   Checkbox,
   colors,
-  ErrorText,
   Header,
   Kicker,
   Meta,
   Title,
+  useToastError,
 } from '@padelja/design-system'
 import {
   drawHtml,
@@ -72,7 +72,7 @@ export default function PrintScreen() {
     scores: true,
     blank: false,
   })
-  const [error, setError] = useState<string | null>(null)
+  const [, setError] = useToastError()
   const path = { tournamentId, eventId: id }
 
   /** Feuilles de match avec QR (PJA-62) : les joueurs saisissent eux-mêmes le score. */
@@ -149,7 +149,6 @@ export default function PrintScreen() {
           <Button label="Feuilles de poule" variant="contour" onPress={() => run('pools')} />
           <Button label="Classement final" variant="contour" onPress={() => run('ranking')} />
           <Button label="Feuilles de match (QR score)" variant="contour" onPress={sheets} />
-          {error ? <ErrorText>{error}</ErrorText> : null}
           <Meta>Noms des moins de 15 ans réduits à « Prénom N. ».</Meta>
         </DeskBody>
       </ScrollView>

@@ -1,13 +1,13 @@
 import {
   Button,
   colors,
-  ErrorText,
   fonts,
   Header,
   Kicker,
   Meta,
   rules,
   Title,
+  useToastError,
 } from '@padelja/design-system'
 import { type Dashboard, dashboard } from '@padelja/scheduler'
 import type { pendingScoresSchema, ScheduleView } from '@padelja/shared'
@@ -30,7 +30,7 @@ export default function DayScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const [d, setD] = useState<Dashboard | null>(null)
   const [limit, setLimit] = useState('')
-  const [error, setError] = useState<string | null>(null)
+  const [, setError] = useToastError()
   const desktop = useDesktop()
   const [view, setView] = useState<ScheduleView | null>(null)
   const [pending, setPending] = useState<z.infer<typeof pendingScoresSchema>>([])
@@ -104,7 +104,6 @@ export default function DayScreen() {
           </Kicker>
           <Title>{finished ? 'Bilan' : 'Jour J'}</Title>
         </Header>
-        {error ? <ErrorText>{error}</ErrorText> : null}
         {d ? (
           <>
             <View style={styles.tiles}>

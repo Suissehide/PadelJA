@@ -2,7 +2,6 @@ import {
   Button,
   Choices,
   colors,
-  ErrorText,
   Field,
   fonts,
   Header,
@@ -13,6 +12,8 @@ import {
   Status,
   Switch,
   Title,
+  useToastError,
+  useToastSuccess,
 } from '@padelja/design-system'
 import type { ClubPayments, ClubRole, Court, Invitation, Member, MyClub } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -49,8 +50,8 @@ export default function ClubScreen() {
   const [courtName, setCourtName] = useState('')
   const [email, setEmail] = useState('')
   const [role, setRole] = useState<ClubRole>('ASSISTANT')
-  const [error, setError] = useState<string | null>(null)
-  const [message, setMessage] = useState<string | null>(null)
+  const [, setError] = useToastError()
+  const [, setMessage] = useToastSuccess()
   const [payments, setPayments] = useState<ClubPayments | null>(null)
   const [refundDays, setRefundDays] = useState('')
   const [retained, setRetained] = useState('')
@@ -348,7 +349,6 @@ export default function ClubScreen() {
             {canEdit ? (
               <View style={styles.invite}>
                 <Text style={desk.h2}>Inviter</Text>
-                {error ? <ErrorText>{error}</ErrorText> : null}
                 <View style={styles.inline}>
                   <View style={styles.grow}>
                     <Field
@@ -368,7 +368,6 @@ export default function ClubScreen() {
                 {roleOptions.length > 1 ? (
                   <Choices options={roleOptions} value={role} onChange={setRole} />
                 ) : null}
-                {message ? <Text style={desk.body}>{message}</Text> : null}
                 <Text style={desk.body}>
                   Un adjoint saisit les scores et appelle les matchs. Il ne modifie ni les pistes,
                   ni les tableaux, ni les inscriptions.
@@ -400,7 +399,6 @@ export default function ClubScreen() {
               onChange={choose}
             />
           ) : null}
-          {error ? <ErrorText>{error}</ErrorText> : null}
           {club && (club.address || club.city || club.openingHours) ? (
             <Meta>
               {[club.address, club.city].filter(Boolean).join(', ')}
@@ -616,7 +614,6 @@ export default function ClubScreen() {
               />
               <Choices options={roleOptions} value={role} onChange={setRole} />
               <Button label={`Inviter ${ROLE_LABEL[role].toLowerCase()}`} onPress={invite} />
-              {message ? <Text style={styles.text}>{message}</Text> : null}
               <Meta>
                 Un adjoint saisit les scores et appelle les matchs. Il ne modifie ni les pistes, ni
                 les tableaux, ni les inscriptions.

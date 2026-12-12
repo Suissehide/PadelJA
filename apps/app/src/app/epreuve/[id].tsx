@@ -2,7 +2,6 @@ import {
   Button,
   Choices,
   colors,
-  ErrorText,
   Field,
   fonts,
   Header,
@@ -14,6 +13,7 @@ import {
   SectionTitle,
   Status,
   Title,
+  useToastError,
 } from '@padelja/design-system'
 import { womanInMenRanking } from '@padelja/fft-rules'
 import type {
@@ -273,7 +273,7 @@ export default function EventScreen() {
   const [status, setStatus] = useState<ManualStatus>('CONFIRMED')
   const [pair, setPair] = useState<PlayerForm[]>([empty('M'), empty('M')])
   const [book, setBook] = useState<ClubPlayer[]>([])
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useToastError()
   const [nc, setNc] = useState({ men: '', women: '' })
   const [swap, setSwap] = useState({ with: '', reason: '' })
   const [deadline, setDeadline] = useState('')
@@ -663,8 +663,6 @@ export default function EventScreen() {
   )
   const settings = (
     <>
-      {error ? <ErrorText>{error}</ErrorText> : null}
-
       <View style={styles.inline}>
         <SectionTitle style={styles.grow}>PLACES BLOQUÉES : {list.blockedSpots}</SectionTitle>
         <Button
@@ -891,7 +889,6 @@ export default function EventScreen() {
         </PageHeader>
         <View style={desk.columns}>
           <ScrollView style={desk.main}>
-            {error ? <ErrorText style={styles.deskNote}>{error}</ErrorText> : null}
             <Text style={styles.bar}>À VALIDER · {pending.length}</Text>
             {pending.map((r) => {
               const paid = r.payments.reduce((n, p) => n + p.amountCents - p.refundedCents, 0)
@@ -1029,7 +1026,6 @@ export default function EventScreen() {
         </PageHeader>
         <View style={desk.columns}>
           <ScrollView style={desk.main}>
-            {error ? <ErrorText style={styles.deskNote}>{error}</ErrorText> : null}
             <TableHead columns={PAIR_COLUMNS} />
             {active.map((r) => {
               const here = presence.get(r.teamId)

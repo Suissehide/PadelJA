@@ -1,7 +1,6 @@
 import {
   Button,
   colors,
-  ErrorText,
   Field,
   fonts,
   Header,
@@ -10,6 +9,7 @@ import {
   rules,
   Status,
   Title,
+  useToastError,
 } from '@padelja/design-system'
 import {
   canEditEvents,
@@ -39,7 +39,7 @@ export default function TournamentScreen() {
   const [log, setLog] = useState<TournamentLog[]>([])
   const [copyDate, setCopyDate] = useState('')
   const [reason, setReason] = useState('')
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useToastError()
   const params = { path: { tournamentId: id } }
 
   const load = useCallback(async () => {
@@ -166,7 +166,6 @@ export default function TournamentScreen() {
             status={t.status === 'IN_PROGRESS' ? 'direct' : 'appele'}
             label={STATUS_LABEL[t.status].toUpperCase()}
           />
-          {error ? <ErrorText>{error}</ErrorText> : null}
           {forward.map((s) => (
             <Button key={s} label={STATUS_LABEL[s]} arrow onPress={() => go(s)} />
           ))}

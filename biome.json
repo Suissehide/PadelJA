@@ -43,7 +43,20 @@
   "linter": {
     "enabled": true,
     "rules": {
-      "preset": "recommended"
+      "preset": "recommended",
+      "correctness": {
+        "useExhaustiveDependencies": {
+          "level": "error",
+          "options": {
+            "hooks": [
+              { "name": "useToastError", "stableResult": [1] },
+              { "name": "useToastSuccess", "stableResult": [1] },
+              { "name": "useToastState", "stableResult": [1] },
+              { "name": "useToast", "stableResult": true }
+            ]
+          }
+        }
+      }
     }
   },
   "assist": {

@@ -7,6 +7,7 @@ import {
   Header,
   Kicker,
   Title,
+  useToast,
 } from '@padelja/design-system'
 import type { Photo } from '@padelja/shared'
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator'
@@ -29,7 +30,7 @@ export default function PhotosScreen() {
   const [caption, setCaption] = useState('')
   const [consent, setConsent] = useState<'oui' | 'non'>('non')
   const [busy, setBusy] = useState(false)
-  const [msg, setMsg] = useState<string | null>(null)
+  const toast = useToast()
   const path = { tournamentId: id }
 
   const load = useCallback(() => {
@@ -37,7 +38,7 @@ export default function PhotosScreen() {
       .GET('/tournaments/{tournamentId}/photos', { params: { path: { tournamentId: id } } })
       .then((res) => {
         if (res.data) setList(res.data)
-        else setMsg(errorMessage(res.error))
+        else toast.error(errorMessage(res.error))
       })
   }, [id])
   useEffect(load, [load])
@@ -70,9 +71,9 @@ export default function PhotosScreen() {
     setBusy(false)
     if (res.data) {
       setCaption('')
-      setMsg('Photo publiée sur la page du tournoi.')
+      toast.success('Photo publiée sur la page du tournoi.')
       load()
-    } else setMsg(errorMessage(res.error))
+    } else toast.error(errorMessage(res.error))
   }
 
   return (
@@ -108,7 +109,6 @@ export default function PhotosScreen() {
               disabled={busy || consent !== 'oui'}
             />
           </View>
-          {msg ? <Text style={styles.note}>{msg}</Text> : null}
           {list.map((p) => (
             <View key={p.id} style={styles.card}>
               <Image

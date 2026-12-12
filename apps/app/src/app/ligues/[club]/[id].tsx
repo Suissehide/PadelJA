@@ -2,7 +2,6 @@ import {
   Button,
   Card,
   colors,
-  ErrorText,
   Field,
   fonts,
   H2,
@@ -11,6 +10,7 @@ import {
   Label,
   Meta,
   Title,
+  useToastError,
 } from '@padelja/design-system'
 import { LEAGUE_SCORING_LABELS, type League } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -25,7 +25,7 @@ export default function LeagueAdmin() {
   const { club, id } = useLocalSearchParams<{ club: string; id: string }>()
   const [l, setL] = useState<League | null>(null)
   const [edit, setEdit] = useState<Record<string, string>>({})
-  const [error, setError] = useState<string | null>(null)
+  const [, setError] = useToastError()
 
   const load = useCallback(() => {
     api
@@ -69,12 +69,7 @@ export default function LeagueAdmin() {
       }),
     )
 
-  if (!l)
-    return (
-      <SafeAreaView style={styles.page}>
-        {error ? <ErrorText>{error}</ErrorText> : null}
-      </SafeAreaView>
-    )
+  if (!l) return <SafeAreaView style={styles.page}></SafeAreaView>
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
@@ -85,7 +80,6 @@ export default function LeagueAdmin() {
           </Kicker>
           <Title>{l.name}</Title>
         </Header>
-        {error ? <ErrorText>{error}</ErrorText> : null}
         <Button
           label="Page publique de la ligue"
           variant="contour"

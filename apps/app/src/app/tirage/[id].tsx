@@ -1,12 +1,12 @@
 import {
   Button,
   colors,
-  ErrorText,
   fonts,
   Header,
   Kicker,
   Meta,
   Title,
+  useToastError,
 } from '@padelja/design-system'
 import type { DrawView, EventRegistrations, TournamentDetail } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -34,7 +34,7 @@ export default function LiveDrawScreen() {
   const [regs, setRegs] = useState<EventRegistrations | null>(null)
   const [tournament, setTournament] = useState<TournamentDetail | null>(null)
   const [confirmReseed, setConfirmReseed] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useToastError()
 
   const load = useCallback(async () => {
     const res = await api.GET('/tournaments/{tournamentId}/events/{eventId}/draw', {
@@ -206,7 +206,6 @@ export default function LiveDrawScreen() {
                 </Text>
               </>
             )}
-            {view && error ? <ErrorText>{error}</ErrorText> : null}
             <View style={styles.grow} />
             {!view ? null : !r ? (
               <DeskButton
@@ -272,7 +271,6 @@ export default function LiveDrawScreen() {
           </Meta>
         </Header>
         <DeskBody desktop={desktop}>
-          {error ? <ErrorText>{error}</ErrorText> : null}
           {!r ? (
             <>
               <Meta>

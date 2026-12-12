@@ -1,4 +1,14 @@
-import { Button, Choices, colors, Header, Kicker, Meta, rules, Title } from '@padelja/design-system'
+import {
+  Button,
+  Choices,
+  colors,
+  Header,
+  Kicker,
+  Meta,
+  rules,
+  Title,
+  useToast,
+} from '@padelja/design-system'
 import { useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { Image, Platform, ScrollView, Share, StyleSheet } from 'react-native'
@@ -14,6 +24,7 @@ export default function PosterScreen() {
   const [format, setFormat] = useState<Format>('square')
   const [template, setTemplate] = useState<'clair' | 'encre'>('clair')
   const [message, setMessage] = useState<string | null>(null)
+  const toast = useToast()
   const url = `${API_URL}/public/tournaments/${code}/poster.png?format=${format}&template=${template}`
   const fileName = `affiche-${code}-${format}.png`
 
@@ -29,7 +40,7 @@ export default function PosterScreen() {
       a.href = URL.createObjectURL(file)
       a.download = fileName
       a.click()
-      setMessage(
+      toast.success(
         format === 'a4'
           ? 'Image A4 téléchargée : imprime-la en pleine page.'
           : 'Image téléchargée.',

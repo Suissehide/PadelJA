@@ -1,7 +1,6 @@
 import {
   Button,
   colors,
-  ErrorText,
   fonts,
   Header,
   Kicker,
@@ -10,6 +9,7 @@ import {
   ResultRow,
   Title,
   TournamentCard,
+  useToastError,
 } from '@padelja/design-system'
 import type { MyTournaments } from '@padelja/shared'
 import { router } from 'expo-router'
@@ -53,7 +53,7 @@ function nextMatch(d: MyTournaments | null) {
 export default function MyTournamentsScreen() {
   const desktop = useDesktop()
   const [d, setD] = useState<MyTournaments | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [, setError] = useToastError()
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
@@ -103,7 +103,6 @@ export default function MyTournamentsScreen() {
             />
           ) : null}
         </PageHeader>
-        {error ? <ErrorText style={styles.deskPad}>{error}</ErrorText> : null}
         <View style={styles.deskCols}>
           <View style={styles.deskCol}>
             <Text style={desk.h2}>À venir</Text>
@@ -164,7 +163,6 @@ export default function MyTournamentsScreen() {
           <Title style={desktop && deskScreen.title}>Mes tournois</Title>
         </Header>
         <DeskBody desktop={desktop}>
-          {error ? <ErrorText>{error}</ErrorText> : null}
           {d && !d.tournaments.length ? (
             <Meta>
               Aucune inscription avec l'e-mail de ce compte. Inscrivez-vous avec la même adresse

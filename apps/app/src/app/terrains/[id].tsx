@@ -9,6 +9,7 @@ import {
   Meta,
   rules,
   Title,
+  useToastError,
 } from '@padelja/design-system'
 import { launchQueue, type QueueItem } from '@padelja/scheduler'
 import type { pendingScoresSchema, ScheduleView } from '@padelja/shared'
@@ -33,7 +34,7 @@ export default function CourtsScreen() {
   const [view, setView] = useState<ScheduleView | null>(null)
   const [present, setPresent] = useState<Set<string>>(new Set())
   const [selected, setSelected] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [, setError] = useToastError()
   const [proposals, setProposals] = useState<PendingScores>([])
   const [now, setNow] = useState(Date.now())
   const [maxWait, setMaxWait] = useState('60')
@@ -113,7 +114,6 @@ export default function CourtsScreen() {
   if (!view)
     return (
       <SafeAreaView style={styles.page}>
-        {error ? <ErrorText>{error}</ErrorText> : null}
         {proposals.map((p) => (
           <View key={p.matchId} style={styles.proposal}>
             <Text style={[styles.proposalText, p.dispute && styles.error]}>
@@ -184,7 +184,6 @@ export default function CourtsScreen() {
               {queue.length} en attente
             </Text>
           </View>
-          {error ? <ErrorText style={styles.mPad}>{error}</ErrorText> : null}
           {proposals.map((p) => (
             <View key={p.matchId} style={styles.pCard}>
               <Text style={[styles.pBand, p.dispute && styles.pBandAlert]}>
@@ -354,7 +353,6 @@ export default function CourtsScreen() {
               keyboardType="number-pad"
             />
           </View>
-          {error ? <ErrorText>{error}</ErrorText> : null}
           {confirm ? (
             <View style={styles.confirm}>
               <ErrorText>

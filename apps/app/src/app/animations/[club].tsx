@@ -2,13 +2,13 @@ import {
   Button,
   Choices,
   colors,
-  ErrorText,
   Field,
   fonts,
   H2,
   Header,
   Kicker,
   Title,
+  useToastError,
 } from '@padelja/design-system'
 import { ANIMATION_FORMAT_LABELS, ANIMATION_FORMATS, type Animation } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -31,7 +31,7 @@ export default function AnimationsScreen() {
   const [courts, setCourts] = useState('4')
   const [minutes, setMinutes] = useState('15')
   const [names, setNames] = useState('')
-  const [error, setError] = useState<string | null>(null)
+  const [, setError] = useToastError()
 
   const load = useCallback(() => {
     api
@@ -126,7 +126,6 @@ export default function AnimationsScreen() {
           style={styles.area}
           placeholder={teams === 'teams' ? 'Léa / Max\nInès / Tom' : 'Léa Martin\nMax Durand'}
         />
-        {error ? <ErrorText>{error}</ErrorText> : null}
         <Button label="Créer l’animation" onPress={create} />
       </ScrollView>
     </SafeAreaView>
