@@ -24,6 +24,29 @@ Même chaîne que Lucko : un serveur Dokploy, un service **Compose** par environ
 3. **DNS** : les six sous-domaines en A/AAAA vers le serveur.
 4. **Uptime Kuma** : sonde HTTP sur `https://api.padelja.qwetle.fr/health` (et la même sur staging).
 
+## Compte démo (relecture des stores, démonstrations)
+
+Un code fixe connecte le compte démo sans e-mail : on saisit l'adresse sur l'écran de connexion, on touche « Recevoir le lien », puis on tape le code. Aucun e-mail ne part pour cette adresse. Le code reste à usage unique et bloqué après 3 essais faux : il suffit de redemander un code pour qu'il remarche.
+
+1. **Environment** du service Compose (staging et prod) :
+   - `DEMO_EMAIL=jap@padelja.dev` (le JAP du jeu de démonstration) ;
+   - `DEMO_CODE=` 6 chiffres, par exemple `shuf -i 100000-999999 -n 1` ; c'est lui qu'on donne à Apple, Google ou à un club.
+   - Redéployer. Laisser l'une des deux vide désactive l'accès.
+2. **Créer le compte et ses données** une fois par environnement, depuis un poste avec le dépôt (l'image de prod n'a pas les scripts). La base n'est pas publiée : on passe par un tunnel SSH.
+   ```bash
+   # Adresse du conteneur postgres de l'environnement (nom visible dans Dokploy › Logs ou `docker ps`)
+   ssh <serveur> "docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}' <conteneur postgres>"
+   # Tunnel, laissé ouvert dans un terminal
+   ssh -N -L 5433:<adresse>:5432 <serveur>
+   # Dans un autre terminal, à la racine du dépôt : seed puis jeu de démonstration complet
+   DATABASE_URL='postgresql://<POSTGRES_USER>:<POSTGRES_PASSWORD>@localhost:5433/<POSTGRES_DB_NAME>' \
+     pnpm --filter @padelja/api db:demo
+   ```
+   Le script ne touche qu'aux données de démonstration (club `club-demo`, comptes `@padelja.dev`, licences 61…) et se relance sans risque. Les dates suivent le jour du lancement (tournoi en cours « aujourd'hui ») : le relancer avant une démonstration ou une soumission aux stores. Les e-mails qu'il déclenche partent vers le `SMTP_URL` du `.env` local (Mailpit), pas vers Resend.
+3. **Stores** : dans App Store Connect (App Review Information › Sign-in required) et la Play Console (Accès aux applications), donner l'adresse, le code, et la marche à suivre ci-dessus.
+
+Ce compte s'ouvre pour qui connaît le code : n'y mettre que des données fictives.
+
 ## Ce qui se passe à chaque déploiement
 
 - L'image `api` applique `prisma migrate deploy` au démarrage, puis lance l'API. Une migration en échec fait échouer le conteneur, et l'ancienne version reste en ligne.
