@@ -195,6 +195,10 @@ export const onlinePlayerSchema = playerInputSchema.pick({
   ranking: true,
 })
 
+/** Joueur déjà connu du club, retrouvé par sa licence pour remplir le formulaire plus vite. */
+export const knownPlayerSchema = onlinePlayerSchema.omit({ licence: true })
+export type KnownPlayer = z.infer<typeof knownPlayerSchema>
+
 /** Délai minimum entre l'ouverture du formulaire et l'envoi : en dessous, c'est un robot. */
 export const MIN_FILL_MS = 3000
 

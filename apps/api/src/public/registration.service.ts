@@ -52,6 +52,29 @@ export class RegistrationService {
     private readonly payments: PaymentsService,
   ) {}
 
+  /**
+   * Fiche d'un joueur déjà inscrit dans le club organisateur, retrouvée par sa licence : seulement
+   * ce que le formulaire demande (ni contact, ni club), et rien si le joueur a masqué son nom.
+   */
+  async knownPlayer(code: string, licence: string) {
+    const t = await this.prisma.tournament.findUnique({ where: { code } })
+    const p =
+      t && t.status !== 'DRAFT'
+        ? await this.prisma.player.findUnique({
+            where: { clubId_licence: { clubId: t.clubId, licence } },
+          })
+        : null
+    if (!p || p.hideName)
+      throw new NotFoundException({ code: 'NOT_FOUND', message: 'Licence inconnue du club' })
+    return {
+      firstName: p.firstName,
+      lastName: p.lastName,
+      sex: p.sex,
+      birthYear: p.birthYear,
+      ranking: p.ranking,
+    }
+  }
+
   /** Épreuves du tournoi avec places restantes, liste d'attente et date limite. */
   async page(code: string) {
     const t = await this.prisma.tournament.findUnique({

@@ -137,6 +137,16 @@ function searchBook(book: ClubPlayer[], query: string) {
     .slice(0, 5)
 }
 
+const fromBook = (p: ClubPlayer, licence = p.licence): PlayerForm => ({
+  licence,
+  lastName: p.lastName,
+  firstName: p.firstName,
+  ranking: p.ranking ? String(p.ranking) : '',
+  email: p.email ?? '',
+  phone: p.phone ?? '',
+  sex: p.sex,
+})
+
 function PlayerFields({
   title,
   value,
@@ -168,15 +178,7 @@ function PlayerFields({
               key={p.licence}
               accessibilityRole="button"
               onPress={() => {
-                onChange({
-                  licence: p.licence,
-                  lastName: p.lastName,
-                  firstName: p.firstName,
-                  ranking: p.ranking ? String(p.ranking) : '',
-                  email: p.email ?? '',
-                  phone: p.phone ?? '',
-                  sex: p.sex,
-                })
+                onChange(fromBook(p))
                 setQuery('')
               }}
               style={styles.bookRow}
@@ -200,7 +202,12 @@ function PlayerFields({
           <Field
             label="Licence"
             value={value.licence}
-            onChangeText={set('licence')}
+            onChangeText={(licence) => {
+              // Licence déjà au carnet (joueur déjà venu au club) : la fiche se remplit d'elle-même
+              const digits = licence.replace(/\D/g, '')
+              const p = digits.length >= 7 && book.find((b) => b.licence.endsWith(digits))
+              onChange(p ? fromBook(p, licence) : { ...value, licence })
+            }}
             keyboardType="number-pad"
           />
         </View>

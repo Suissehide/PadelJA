@@ -61,23 +61,47 @@ const day = (iso: string) =>
 
 function PlayerFields({
   n,
+  code,
   value,
   onChange,
 }: {
   n: number
+  code: string
   value: Player
   onChange: (p: Player) => void
 }) {
   const set = (k: keyof Player) => (v: string) => onChange({ ...value, [k]: v })
+  const [known, setKnown] = useState(false)
+  // Licence complète : si le joueur a déjà joué au club, sa fiche remplit le reste du formulaire
+  async function setLicence(licence: string) {
+    onChange({ ...value, licence })
+    setKnown(false)
+    const digits = licence.replace(/\D/g, '')
+    if (digits.length < 7) return
+    const { data } = await api.GET('/public/tournaments/{code}/players/{licence}', {
+      params: { path: { code, licence: digits } },
+    })
+    if (!data) return
+    setKnown(true)
+    onChange({
+      licence,
+      lastName: data.lastName,
+      firstName: data.firstName,
+      birthYear: data.birthYear ? String(data.birthYear) : '',
+      ranking: data.ranking ? String(data.ranking) : '',
+      sex: data.sex,
+    })
+  }
   return (
     <View style={styles.block}>
       <Kicker>JOUEUR {n}</Kicker>
       <Field
         label="Licence FFT"
         value={value.licence}
-        onChangeText={set('licence')}
+        onChangeText={setLicence}
         keyboardType="number-pad"
       />
+      {known ? <Meta>Joueur déjà venu au club : fiche remplie, vérifiez-la.</Meta> : null}
       <View style={styles.inline}>
         <View style={styles.grow}>
           <Field
@@ -303,6 +327,7 @@ export default function InscriptionPage() {
                   // biome-ignore lint/suspicious/noArrayIndexKey: joueur 1 et joueur 2
                   key={i}
                   n={i + 1}
+                  code={code}
                   value={p}
                   onChange={(v) =>
                     setPlayers(players.map((x, j) => (j === i ? v : x)) as [Player, Player])

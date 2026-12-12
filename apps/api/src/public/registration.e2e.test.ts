@@ -105,6 +105,28 @@ describe.skipIf(!hasDatabase)('Inscription en ligne (base du seed)', () => {
     expect((await register(pair(0))).status).toBe(409)
   })
 
+  it('licence déjà connue du club : la fiche remplit le formulaire, sans contact ni nom masqué', async () => {
+    // Paire 0 inscrite par le premier test : licence 8600000
+    const known = await get(`/public/tournaments/${code}/players/8600000`)
+    expect(known).toEqual({
+      firstName: 'Paire',
+      lastName: 'EN LIGNE 00',
+      sex: 'M',
+      birthYear: 1990,
+      ranking: 500,
+    })
+    expect((await get(`/public/tournaments/${code}/players/8699999`)).code).toBe('NOT_FOUND')
+    await prisma.player.update({
+      where: { clubId_licence: { clubId: 'club-demo', licence: '8600000' } },
+      data: { hideName: true },
+    })
+    expect((await get(`/public/tournaments/${code}/players/8600000`)).code).toBe('NOT_FOUND')
+    await prisma.player.update({
+      where: { clubId_licence: { clubId: 'club-demo', licence: '8600000' } },
+      data: { hideName: false },
+    })
+  })
+
   it('lien de gestion : voir, modifier le contact, se désister sans compte', async () => {
     const reg = await prisma.registration.findFirstOrThrow({
       where: { eventId, status: 'CONFIRMED', manageToken: { not: null } },

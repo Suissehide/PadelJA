@@ -13,6 +13,8 @@ import { ApiProduces, ApiQuery, ApiTags } from '@nestjs/swagger'
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler'
 import {
   convocationResponseSchema,
+  knownPlayerSchema,
+  licenceSchema,
   managedRegistrationSchema,
   onlineRegistrationResultSchema,
   onlineRegistrationSchema,
@@ -197,6 +199,17 @@ export class PublicController {
   @ZodResponse(registrationPageSchema)
   registrationPage(@Param('code', new ZodValidationPipe(tournamentCodeSchema)) code: string) {
     return this.registration.page(code)
+  }
+
+  /** Joueur déjà connu du club par sa licence, pour pré-remplir le formulaire ; débit limité contre l'énumération. */
+  @Get('tournaments/:code/players/:licence')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @ZodResponse(knownPlayerSchema)
+  knownPlayer(
+    @Param('code', new ZodValidationPipe(tournamentCodeSchema)) code: string,
+    @Param('licence', new ZodValidationPipe(licenceSchema)) licence: string,
+  ) {
+    return this.registration.knownPlayer(code, licence)
   }
 
   /** Inscription d'une paire, sans compte ; 10 envois par minute et par IP au plus. */
