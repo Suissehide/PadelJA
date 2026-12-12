@@ -9,7 +9,7 @@ import {
   useToast,
   useToastError,
 } from '@padelja/design-system'
-import { useLocalSearchParams } from 'expo-router'
+import { type Href, Link, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
 import {
   ActivityIndicator,
@@ -25,6 +25,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { authCallbackURL, authClient } from '@/lib/auth'
 import { setDevUser, useDevUser } from '@/lib/devUser'
 import { cancelLogin, leaveLogin } from '@/lib/loginRedirect'
+import { SITE_URL } from '@/lib/site'
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const CODE_LENGTH = 6
@@ -341,7 +342,19 @@ export default function Connexion() {
               onPress={() => social('apple')}
             />
             <Text style={styles.small}>
-              En continuant, tu acceptes les CGU et la politique de confidentialité.
+              En continuant, tu acceptes les{' '}
+              <Link href={`${SITE_URL}/cgu` as Href} target="_blank" style={styles.legalLink}>
+                conditions d'utilisation
+              </Link>{' '}
+              et la{' '}
+              <Link
+                href={`${SITE_URL}/confidentialite` as Href}
+                target="_blank"
+                style={styles.legalLink}
+              >
+                politique de confidentialité
+              </Link>
+              .
             </Text>
             {devUser.configured && !devUser.active ? (
               <Button
@@ -359,6 +372,7 @@ export default function Connexion() {
 }
 
 const styles = StyleSheet.create({
+  legalLink: { textDecorationLine: 'underline' },
   page: { flex: 1, backgroundColor: colors.papier },
   split: { flexDirection: 'row' },
   brand: { backgroundColor: colors.piste, padding: 20, gap: 16 },

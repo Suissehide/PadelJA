@@ -46,7 +46,9 @@ const FOOTER = [
       { href: '/tarifs', label: 'Tarifs' },
       { href: '/tournois', label: 'Trouver un tournoi' },
       { href: '/robot', label: 'Robot Padel JA' },
-      { href: '/mentions-legales', label: 'CGU · Confidentialité' },
+      { href: '/cgu', label: "Conditions d'utilisation" },
+      { href: '/confidentialite', label: 'Confidentialité' },
+      { href: '/mentions-legales', label: 'Mentions légales' },
     ],
   },
 ] as const
