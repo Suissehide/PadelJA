@@ -11,13 +11,14 @@ import {
   View,
 } from 'react-native'
 import { IconButton, TextLink } from './Button'
+import { ChevronDown, ChevronUp, X } from './Icon'
 import { Tabs } from './Nav'
 import { useTheme } from './theme'
 import { fonts, rules } from './tokens'
 
 /**
  * Panneau latéral PJ-Panneau : s'ouvre par-dessus l'écran, à droite, sur un fond assombri (le menu reste visible).
- * Barre d'outils (↑ ↓ pour passer d'un élément à l'autre, actions, ✕), en-tête blanc, onglets, contenu qui défile.
+ * Barre d'outils (précédent, suivant pour passer d'un élément à l'autre, actions, fermer), en-tête blanc, onglets, contenu qui défile.
  * À placer en dernier enfant d'une vue en `position: relative` qui occupe l'écran ; plein écran sur téléphone.
  * Se ferme au toucher du fond et avec Échap (web). Entre en glissant depuis la droite, fond en fondu,
  * et ressort de même avant de disparaître (pas d'animation si l'appareil demande de réduire les mouvements).
@@ -108,13 +109,13 @@ export function SidePanel<K extends string>({
               {position ? (
                 <>
                   <IconButton
-                    icon="↑"
+                    icon={ChevronUp}
                     label="Précédent"
                     onPress={position.onPrev}
                     disabled={position.index <= 0}
                   />
                   <IconButton
-                    icon="↓"
+                    icon={ChevronDown}
                     label="Suivant"
                     onPress={position.onNext}
                     disabled={position.index >= position.total - 1}
@@ -127,7 +128,7 @@ export function SidePanel<K extends string>({
             </View>
             <View style={styles.row}>
               {actions}
-              <IconButton icon="✕" label="Fermer" variant="noir" onPress={onClose} />
+              <IconButton icon={X} label="Fermer" variant="noir" onPress={onClose} />
             </View>
           </View>
           {head}

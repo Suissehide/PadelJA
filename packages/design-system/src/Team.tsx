@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Pressable, type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native'
 import { Button } from './Button'
+import { Check, Icon, Plus } from './Icon'
 import { useTheme } from './theme'
 import { fonts, rules } from './tokens'
 
@@ -41,10 +42,8 @@ export function RoleChip({
         return [...box, hovered && !on && { backgroundColor: c.blanc }, disabled && styles.off]
       }}
     >
-      <Text style={[styles.chipText, { color: ink }]}>
-        {on ? '✓ ' : '+ '}
-        {label}
-      </Text>
+      <Icon icon={on ? Check : Plus} size={14} color={ink} strokeWidth={2.5} />
+      <Text style={[styles.chipText, { color: ink }]}>{label}</Text>
     </Pressable>
   )
 }
@@ -164,7 +163,9 @@ const styles = StyleSheet.create({
     minHeight: 32,
     paddingHorizontal: 10,
     borderWidth: 1.5,
-    justifyContent: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     alignSelf: 'flex-start',
   },
   chipText: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7 },

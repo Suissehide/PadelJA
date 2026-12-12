@@ -1,4 +1,15 @@
-import { colors, fonts, H2, Kicker, Meta, rules, Title } from '@padelja/design-system'
+import {
+  Check as CheckIcon,
+  colors,
+  fonts,
+  H2,
+  Icon,
+  Kicker,
+  Meta,
+  rules,
+  Title,
+  X,
+} from '@padelja/design-system'
 import { type DrawFormat, generateDraw } from '@padelja/fft-rules'
 import { type DrawProof, drawProofText } from '@padelja/shared'
 import { useLocalSearchParams } from 'expo-router'
@@ -85,9 +96,18 @@ export default function DrawVerification() {
             </Text>
             {checks.map((c) => (
               <View key={c.label} style={styles.check}>
-                <Text style={[styles.mark, c.ok === false && styles.bad]}>
-                  {c.ok === null ? '–' : c.ok ? '✓' : '✗'}
-                </Text>
+                <View style={styles.markBox}>
+                  {c.ok === null ? (
+                    <Text style={styles.mark}>–</Text>
+                  ) : (
+                    <Icon
+                      icon={c.ok ? CheckIcon : X}
+                      size={22}
+                      strokeWidth={2.75}
+                      color={c.ok ? colors.piste : colors.alerte}
+                    />
+                  )}
+                </View>
                 <View style={styles.grow}>
                   <Text style={styles.label}>{c.label}</Text>
                   <Meta>{c.detail}</Meta>
@@ -128,7 +148,8 @@ const styles = StyleSheet.create({
     borderColor: colors.encre,
     paddingVertical: 6,
   },
-  mark: { fontFamily: fonts.monoBold, fontSize: 22, color: colors.piste, width: 28 },
+  mark: { fontFamily: fonts.monoBold, fontSize: 22, color: colors.piste },
+  markBox: { width: 28, alignItems: 'center' },
   bad: { color: colors.alerte, fontFamily: fonts.monoBold },
   grow: { flex: 1 },
   label: { fontFamily: fonts.monoBold, fontSize: 14, color: colors.encre },

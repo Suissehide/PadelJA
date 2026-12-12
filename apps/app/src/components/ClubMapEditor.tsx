@@ -1,14 +1,18 @@
 import {
   Button,
+  Check,
   Choices,
   colors,
   Dialog,
   ErrorText,
   Field,
   fonts,
+  Icon,
   IconButton,
+  Redo2,
   Stepper,
   Switch,
+  Undo2,
 } from '@padelja/design-system'
 import {
   type Court,
@@ -35,6 +39,7 @@ import {
 } from 'react-native'
 import { api, errorMessage } from '@/lib/api'
 import { PlanBoard, PlanCourt, PlanItem } from './ClubPlan'
+import { MAP_ICONS } from './mapIcons'
 
 type Pos = { x: number; y: number; vertical: boolean }
 /** Le plan entier, taille de la grille comprise : annuler / rétablir couvre aussi l'agrandissement. */
@@ -445,8 +450,14 @@ export function ClubMapEditor({
 
   const toolbar = (
     <View style={styles.toolbar}>
-      <IconButton icon="↶" label="Annuler" size={32} onPress={undo} disabled={!past.length} />
-      <IconButton icon="↷" label="Rétablir" size={32} onPress={redo} disabled={!future.length} />
+      <IconButton icon={Undo2} label="Annuler" size={32} onPress={undo} disabled={!past.length} />
+      <IconButton
+        icon={Redo2}
+        label="Rétablir"
+        size={32}
+        onPress={redo}
+        disabled={!future.length}
+      />
       <View style={styles.gap} />
       <IconButton
         icon="−"
@@ -535,7 +546,7 @@ export function ClubMapEditor({
                   {on ? 'Sur le plan' : c.indoor ? 'Intérieur' : 'Extérieur'}
                 </Text>
               </View>
-              {on ? <Text style={styles.check}>✓</Text> : null}
+              {on ? <Icon icon={Check} size={16} color={colors.piste} strokeWidth={2.75} /> : null}
             </View>
           </Draggable>
         )
@@ -570,7 +581,11 @@ export function ClubMapEditor({
                 style={[styles.itemCard, on && styles.cardDone]}
               >
                 <View style={[styles.itemIcon, on && styles.itemIconOff]}>
-                  <Text style={styles.itemIconText}>{MAP_ITEMS[kind].short}</Text>
+                  {MAP_ICONS[kind] ? (
+                    <Icon icon={MAP_ICONS[kind]} size={15} color={colors.blanc} />
+                  ) : (
+                    <Text style={styles.itemIconText}>{MAP_ITEMS[kind].short}</Text>
+                  )}
                 </View>
                 <Text style={[styles.itemName, on && styles.grey]} numberOfLines={1}>
                   {MAP_ITEMS[kind].label}
@@ -631,8 +646,8 @@ export function ClubMapEditor({
                   {dragged.ok
                     ? `Dépose ici · colonnes ${dragged.piece.x + 1}-${dragged.piece.x + footprint(dragged.piece).w}, lignes ${dragged.piece.y + 1}-${dragged.piece.y + footprint(dragged.piece).h}`
                     : dragged.hits.length
-                      ? `⛔ Pas de place : chevauche ${dragged.hits.map(label).join(' et ')}`
-                      : '⛔ Pas de place : sort du plan'}
+                      ? `Pas de place : chevauche ${dragged.hits.map(label).join(' et ')}`
+                      : 'Pas de place : sort du plan'}
                 </Text>
               </>
             ) : null}

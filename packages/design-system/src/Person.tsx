@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { TextLink } from './Button'
+import { Check, Icon, X } from './Icon'
 import { useTheme } from './theme'
 import { fonts, rules } from './tokens'
 
@@ -46,7 +47,7 @@ export function PersonCard({
   facts?: readonly { label: string; value: string }[]
   /** Ligne de données compacte, à la place des colonnes. */
   detail?: string
-  /** Contrôle réussi, en bleu (« ✓ Licence valide »). */
+  /** Contrôle réussi, en bleu, précédé d'une coche (« Licence valide »). */
   check?: string
   active?: boolean
   children?: ReactNode
@@ -81,7 +82,12 @@ export function PersonCard({
       ) : null}
       {facts ? <Facts items={facts} /> : null}
       {detail ? <Text style={[styles.detail, { color: c.grisTexte }]}>{detail}</Text> : null}
-      {check ? <Text style={[styles.check, { color: c.piste }]}>{check}</Text> : null}
+      {check ? (
+        <View style={styles.checkRow}>
+          <Icon icon={Check} size={14} color={c.piste} strokeWidth={2.75} />
+          <Text style={[styles.check, { color: c.piste }]}>{check}</Text>
+        </View>
+      ) : null}
       {children}
     </View>
   )
@@ -156,7 +162,7 @@ export function PickList({
   )
 }
 
-/** Pastille cadrée en mono (« 18h-20h ✕ ») ; avec onRemove, un appui la retire. */
+/** Pastille cadrée en mono (« 18h-20h » et une croix) ; avec onRemove, un appui la retire. */
 export function Chip({
   label,
   onRemove,
@@ -170,11 +176,11 @@ export function Chip({
   const c = useTheme()
   const box = [styles.chip, { borderColor: muted ? c.grisClair : c.encre }]
   const text = (
-    <Text style={[styles.chipText, { color: muted ? c.grisTexte : c.encre }]}>
-      {label}
-      {onRemove ? ' ✕' : ''}
-    </Text>
+    <Text style={[styles.chipText, { color: muted ? c.grisTexte : c.encre }]}>{label}</Text>
   )
+  const remove = onRemove ? (
+    <Icon icon={X} size={13} color={muted ? c.grisTexte : c.encre} strokeWidth={2.5} />
+  ) : null
   if (!onRemove) return <View style={box}>{text}</View>
   return (
     <Pressable
@@ -188,6 +194,7 @@ export function Chip({
       ]}
     >
       {text}
+      {remove}
     </Pressable>
   )
 }
@@ -207,6 +214,7 @@ const styles = StyleSheet.create({
   aside: { fontFamily: fonts.monoBold, fontSize: 12 },
   detail: { fontFamily: fonts.monoMedium, fontSize: 12, lineHeight: 17 },
   check: { fontFamily: fonts.monoBold, fontSize: 12 },
+  checkRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   facts: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   fact: { flex: 1, minWidth: 120, gap: 3 },
   factLabel: { fontFamily: fonts.monoBold, fontSize: 11 },
@@ -240,7 +248,9 @@ const styles = StyleSheet.create({
     minHeight: 30,
     paddingHorizontal: 10,
     borderWidth: rules.ligne,
-    justifyContent: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   chipText: { fontFamily: fonts.monoBold, fontSize: 12 },
 })

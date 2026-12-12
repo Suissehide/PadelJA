@@ -8,14 +8,19 @@ export type MapItemKind = z.infer<typeof mapItemKindSchema>
 
 export const MAP_ITEMS: Record<
   MapItemKind,
-  { label: string; short: string; w: number; h: number }
+  {
+    label: string /** Lettres de repli quand l'élément n'a pas d'icône Lucide. */
+    short: string
+    w: number
+    h: number
+  }
 > = {
   JA: { label: 'Table JA', short: 'JA', w: 2, h: 1 },
-  ENTRANCE: { label: 'Entrée', short: '⇥', w: 1, h: 1 },
-  BAR: { label: 'Buvette', short: '☕', w: 2, h: 1 },
-  TV: { label: 'TV', short: '▭', w: 1, h: 1 },
+  ENTRANCE: { label: 'Entrée', short: 'E', w: 1, h: 1 },
+  BAR: { label: 'Buvette', short: 'B', w: 2, h: 1 },
+  TV: { label: 'TV', short: 'TV', w: 1, h: 1 },
   LOCKERS: { label: 'Vestiaires', short: 'V', w: 1, h: 1 },
-  STAND: { label: 'Tribune', short: '▤', w: 4, h: 1 },
+  STAND: { label: 'Tribune', short: 'T', w: 4, h: 1 },
 }
 
 export const mapItemSchema = z.object({

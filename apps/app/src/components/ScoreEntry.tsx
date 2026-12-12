@@ -3,8 +3,10 @@ import {
   ChoiceList,
   Choices,
   colors,
+  Delete,
   Field,
   fonts,
+  Icon,
   Meta,
   touch,
   useToastError,
@@ -48,7 +50,8 @@ const ENDINGS = [
   },
 ] as const
 
-const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', '+ set']
+/** « del » : effacer le dernier chiffre (icône Lucide). */
+const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', '+ set']
 
 /** Saisie du score final d'un match : une ligne, contrôle FFT côté serveur, correction possible. */
 export function ScoreEntry({ tournamentId, match, teamA, teamB, format, onSaved }: Props) {
@@ -113,7 +116,7 @@ export function ScoreEntry({ tournamentId, match, teamA, teamB, format, onSaved 
       setSets([...next, { a: 0, b: 0 }])
       return setCell({ set: next.length, side: 'a', fresh: true })
     }
-    if (key === '⌫') {
+    if (key === 'del') {
       cur[cell.side] = Math.floor(cur[cell.side] / 10)
       setSets(next)
       return setCell({ ...cell, fresh: false })
@@ -247,8 +250,17 @@ export function ScoreEntry({ tournamentId, match, teamA, teamB, format, onSaved 
           </View>
           <View style={styles.keys}>
             {KEYS.map((k) => (
-              <Pressable key={k} accessibilityLabel={k} onPress={() => press(k)} style={styles.key}>
-                <Text style={k.length > 1 ? styles.keySmall : styles.keyText}>{k}</Text>
+              <Pressable
+                key={k}
+                accessibilityLabel={k === 'del' ? 'Effacer' : k}
+                onPress={() => press(k)}
+                style={styles.key}
+              >
+                {k === 'del' ? (
+                  <Icon icon={Delete} size={22} />
+                ) : (
+                  <Text style={k.length > 1 ? styles.keySmall : styles.keyText}>{k}</Text>
+                )}
               </Pressable>
             ))}
           </View>

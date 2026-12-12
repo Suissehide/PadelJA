@@ -1,4 +1,4 @@
-import { colors, fonts } from '@padelja/design-system'
+import { ArrowRight, ChevronDown, colors, fonts, Icon } from '@padelja/design-system'
 import { LOCALES } from '@padelja/shared'
 import { type Href, Link, router } from 'expo-router'
 import { type ReactNode, useState } from 'react'
@@ -61,7 +61,8 @@ export function PlayerLayout({ route, children }: { route: string; children: Rea
           onPress={() => setLocale(next)}
           style={styles.box}
         >
-          <Text style={styles.boxText}>{t.locale.toUpperCase()} ▾</Text>
+          <Text style={styles.boxText}>{t.locale.toUpperCase()}</Text>
+          <Icon icon={ChevronDown} size={13} color={colors.blanc} />
         </Pressable>
         <Pressable
           accessibilityRole="link"
@@ -70,8 +71,9 @@ export function PlayerLayout({ route, children }: { route: string; children: Rea
           style={[styles.box, styles.avatar]}
         >
           <Text style={styles.avatarText}>
-            {session ? initials(session.user.name || session.user.email) : '→'}
+            {session ? initials(session.user.name || session.user.email) : null}
           </Text>
+          {session ? null : <Icon icon={ArrowRight} size={16} color={colors.blanc} />}
         </Pressable>
       </View>
       <View style={styles.grow}>{children}</View>

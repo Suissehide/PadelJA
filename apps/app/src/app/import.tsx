@@ -6,11 +6,13 @@ import {
   FileDrop,
   fonts,
   Header,
+  Icon,
   Kicker,
   ListRow,
   Meta,
   SectionTitle,
   Title,
+  TriangleAlert,
   useToastError,
 } from '@padelja/design-system'
 import { mojaFileSource, PRISMA_SOURCE } from '@padelja/fft-connectors'
@@ -371,9 +373,10 @@ export default function ImportScreen() {
               Les saisies faites à la main (wild cards, statut, partenaire) ne sont jamais écrasées.
             </Text>
             {parsed?.warnings.map((w) => (
-              <Text key={`${w.code}-${w.row}-${w.message}`} style={styles.warning}>
-                ⚠ {w.message}
-              </Text>
+              <View key={`${w.code}-${w.row}-${w.message}`} style={styles.warningRow}>
+                <Icon icon={TriangleAlert} size={15} color={colors.alerte} />
+                <Text style={styles.warning}>{w.message}</Text>
+              </View>
             ))}
             <View style={styles.grow} />
             <DeskButton
@@ -455,9 +458,10 @@ export default function ImportScreen() {
                 · format {parsed.template}
               </Meta>
               {parsed.warnings.map((w) => (
-                <Text key={`${w.code}-${w.row}-${w.message}`} style={styles.warning}>
-                  ⚠ {w.message}
-                </Text>
+                <View key={`${w.code}-${w.row}-${w.message}`} style={styles.warningRow}>
+                  <Icon icon={TriangleAlert} size={15} color={colors.alerte} />
+                  <Text style={styles.warning}>{w.message}</Text>
+                </View>
               ))}
             </>
           ) : null}
@@ -573,5 +577,6 @@ const styles = StyleSheet.create({
   },
   grow: { flex: 1 },
   text: { fontFamily: fonts.mono, fontSize: 15, color: colors.encre },
-  warning: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
+  warning: { flex: 1, fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
+  warningRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
 })

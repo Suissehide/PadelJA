@@ -1,4 +1,6 @@
 import {
+  ArrowLeft,
+  ArrowUpRight,
   Button,
   CodeInput,
   colors,
@@ -204,7 +206,7 @@ export default function Connexion() {
       >
         {sentTo ? (
           <>
-            <Button label="← Retour" variant="discret" onPress={changeAddress} />
+            <Button label="Retour" icon={ArrowLeft} variant="discret" onPress={changeAddress} />
             <View style={styles.header}>
               <Title>{blocked ? 'NOUVEAU CODE' : 'REGARDE TES E-MAILS'}</Title>
             </View>
@@ -268,7 +270,8 @@ export default function Connexion() {
               />
             ) : mailbox ? (
               <Button
-                label={`Ouvrir ${mailbox[1]} ↗`}
+                label={`Ouvrir ${mailbox[1]}`}
+                iconRight={ArrowUpRight}
                 variant="contour"
                 onPress={() => Linking.openURL(mailbox[2])}
               />

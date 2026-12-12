@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Check, Icon } from './Icon'
 import { useTheme } from './theme'
 import { fonts, touch } from './tokens'
 
@@ -24,7 +25,7 @@ export function Checkbox({ checked, onChange, label, detail, children }: Props) 
       style={styles.row}
     >
       <View style={[styles.box, { borderColor: c.encre }, checked && { backgroundColor: c.encre }]}>
-        {checked ? <Text style={[styles.tick, { color: c.papier }]}>✓</Text> : null}
+        {checked ? <Icon icon={Check} size={16} color={c.papier} strokeWidth={3} /> : null}
       </View>
       <View style={styles.text}>
         {label ? <Text style={[styles.label, { color: c.encre }]}>{label}</Text> : null}

@@ -1,10 +1,15 @@
 import {
   Button,
+  Check,
   Checkbox,
+  ChevronDown,
+  ChevronUp,
   ClubLogo,
   colors,
   Field,
   fonts,
+  Icon,
+  IconButton,
   Meta,
   rules,
   useToastError,
@@ -295,8 +300,10 @@ export default function ScreensScreen() {
                 onPress={() => toggle(i, v)}
                 style={[styles.chip, c.views.includes(v) && styles.chipOn]}
               >
+                {c.views.includes(v) ? (
+                  <Icon icon={Check} size={14} color={colors.blanc} strokeWidth={2.75} />
+                ) : null}
                 <Text style={[styles.chipText, c.views.includes(v) && styles.chipTextOn]}>
-                  {c.views.includes(v) ? '✓ ' : ''}
                   {TV_VIEW_LABELS[v]}
                 </Text>
               </Pressable>
@@ -368,15 +375,15 @@ export default function ScreensScreen() {
             onChangeText={(v) => setSponsor(i, { url: v })}
           />
           <View style={styles.inline}>
-            <Button
-              label="↑"
-              variant="contour"
+            <IconButton
+              icon={ChevronUp}
+              label="Monter"
               onPress={() => moveSponsor(i, i - 1)}
               disabled={i === 0}
             />
-            <Button
-              label="↓"
-              variant="contour"
+            <IconButton
+              icon={ChevronDown}
+              label="Descendre"
               onPress={() => moveSponsor(i, i + 1)}
               disabled={i === sponsors.length - 1}
             />
@@ -487,6 +494,9 @@ const styles = StyleSheet.create({
     borderColor: colors.encre,
     paddingHorizontal: 10,
     paddingVertical: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
   },
   chipOn: { backgroundColor: colors.encre },
   chipText: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.encre },

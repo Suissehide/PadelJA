@@ -37,7 +37,14 @@ const nextConfig: NextConfig = {
   output: 'standalone',
   outputFileTracingRoot: path.join(__dirname, '../../'),
   // Design system et pages en React Native, rendus sur le web par react-native-web
-  transpilePackages: ['@padelja/design-system', '@padelja/api-client', 'react-native-web'],
+  // Icônes Lucide : lucide-react-native dessine en SVG via react-native-svg
+  transpilePackages: [
+    '@padelja/design-system',
+    '@padelja/api-client',
+    'react-native-web',
+    'react-native-svg',
+    'lucide-react-native',
+  ],
   redirects: async () => [
     {
       source: `/:segment(${APP_SEGMENTS})/:rest*`,
