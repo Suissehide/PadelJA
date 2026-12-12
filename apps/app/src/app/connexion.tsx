@@ -9,7 +9,7 @@ import {
   useToast,
   useToastError,
 } from '@padelja/design-system'
-import { router, useLocalSearchParams } from 'expo-router'
+import { useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
 import {
   ActivityIndicator,
@@ -24,6 +24,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { authCallbackURL, authClient } from '@/lib/auth'
 import { setDevUser, useDevUser } from '@/lib/devUser'
+import { cancelLogin, leaveLogin } from '@/lib/loginRedirect'
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const CODE_LENGTH = 6
@@ -123,7 +124,7 @@ export default function Connexion() {
     setChecking(true)
     const { error: failure } = await authClient.signIn.emailOtp({ email: sentTo, otp: value })
     setChecking(false)
-    if (!failure) return router.replace('/')
+    if (!failure) return leaveLogin()
     const count = failures + 1
     setFailures(count)
     setProblem(codeProblem(failure.code, count))
@@ -167,7 +168,7 @@ export default function Connexion() {
       callbackURL: authCallbackURL(),
     })
     if (failure) setFailure(failure.message ?? 'Connexion impossible')
-    else router.replace('/')
+    else leaveLogin()
   }
 
   const mailbox = sentTo ? mailboxFor(sentTo) : undefined
@@ -346,10 +347,10 @@ export default function Connexion() {
               <Button
                 label="Dev : reprendre le compte du seed"
                 variant="discret"
-                onPress={() => setDevUser(true).then(() => router.replace('/'))}
+                onPress={() => setDevUser(true).then(leaveLogin)}
               />
             ) : null}
-            <Button label="Retour" variant="discret" onPress={() => router.replace('/')} />
+            <Button label="Retour" variant="discret" onPress={cancelLogin} />
           </>
         )}
       </ScrollView>

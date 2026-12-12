@@ -4,6 +4,7 @@ import { eventFor, track } from './analytics'
 import { API_URL, authHeaders } from './auth'
 import { devUserId } from './devUser'
 import { impersonation } from './impersonation'
+import { requireLogin } from './loginRedirect'
 import { offlineMiddleware } from './offline'
 
 export const api = createApiClient(API_URL)
@@ -24,6 +25,13 @@ api.use({
     if (name) track(name)
     if (response.status === 410 || response.status === 404)
       await openGone(request.method, request.url, response.clone())
+    if (response.status === 401) {
+      const body = (await response
+        .clone()
+        .json()
+        .catch(() => null)) as { code?: string } | null
+      if (body?.code === 'AUTH_REQUIRED') await requireLogin()
+    }
   },
 })
 api.use(
