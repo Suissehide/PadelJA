@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { StyleSheet, Text, TextInput, type TextInputProps, View } from 'react-native'
-import { useTheme } from './theme'
+import { focusRing, useTheme } from './theme'
 import { fonts } from './tokens'
 
 type Props = TextInputProps & {
@@ -34,7 +34,7 @@ export function Field({ label, error, hint, style, onFocus, onBlur, ...input }: 
           styles.input,
           input.multiline && styles.area,
           { borderColor: error ? c.alerte : c.encre, backgroundColor: c.blanc, color: c.encre },
-          focus && { outlineColor: c.piste, outlineWidth: 3, outlineStyle: 'solid' },
+          focus && focusRing(c.piste),
           style,
         ]}
         onFocus={(e) => {

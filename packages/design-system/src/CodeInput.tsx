@@ -1,6 +1,6 @@
 import { type ComponentRef, useRef, useState } from 'react'
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
-import { useTheme } from './theme'
+import { focusRing, useTheme } from './theme'
 import { fonts } from './tokens'
 
 /** Clés stables des cases (au plus 10 chiffres). */
@@ -62,7 +62,7 @@ export function CodeInput({
                     borderColor: error ? c.alerte : disabled ? c.grisClair : c.encre,
                     backgroundColor: disabled ? c.grisFond : c.blanc,
                   },
-                  active && { outlineColor: c.piste, outlineWidth: 3, outlineStyle: 'solid' },
+                  active && focusRing(c.piste),
                 ]}
               >
                 <Text
