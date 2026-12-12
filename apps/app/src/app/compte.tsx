@@ -2,7 +2,6 @@ import {
   Button,
   Choices,
   colors,
-  ErrorText,
   Field,
   fonts,
   Header,
@@ -10,6 +9,8 @@ import {
   ListRow,
   rules,
   Title,
+  useToastError,
+  useToastSuccess,
 } from '@padelja/design-system'
 import type { JapLevel, Me } from '@padelja/shared'
 import { router } from 'expo-router'
@@ -33,8 +34,8 @@ export default function Compte() {
   const [licence, setLicence] = useState('')
   const [level, setLevel] = useState<JapLevel | null>(null)
   const [sessions, setSessions] = useState<Session[]>([])
-  const [message, setMessage] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [, setMessage] = useToastSuccess()
+  const [, setError] = useToastError()
 
   const load = useCallback(async () => {
     const { data, error: failure } = await api.GET('/me')
@@ -111,8 +112,6 @@ export default function Compte() {
           <Title style={desktop && deskScreen.title}>MON COMPTE</Title>
         </Header>
         <DeskBody desktop={desktop}>
-          {error ? <ErrorText>{error}</ErrorText> : null}
-
           <Text style={styles.section}>PROFIL JA</Text>
           <Field label="Nom" value={name} onChangeText={setName} />
           <Field
@@ -129,7 +128,6 @@ export default function Compte() {
             onChange={(l) => setLevel(level === l ? null : l)}
           />
           <Button label="Enregistrer" onPress={save} />
-          {message ? <Text style={styles.text}>{message}</Text> : null}
 
           <Text style={styles.section}>APPAREILS CONNECTÉS</Text>
           {sessions.map((s) => (

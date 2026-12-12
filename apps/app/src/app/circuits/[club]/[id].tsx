@@ -1,4 +1,4 @@
-import { Button, ErrorText, Field, H2, Header, Kicker, Title } from '@padelja/design-system'
+import { Button, Field, H2, Header, Kicker, Title, useToastError } from '@padelja/design-system'
 import type { Circuit } from '@padelja/shared'
 import { useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
@@ -14,7 +14,7 @@ export default function CircuitScreen() {
   const { club, id } = useLocalSearchParams<{ club: string; id: string }>()
   const [c, setC] = useState<Circuit | null>(null)
   const [code, setCode] = useState('')
-  const [error, setError] = useState<string | null>(null)
+  const [, setError] = useToastError()
   const path = { clubId: club, id }
   const done = useCallback((res: { data?: Circuit; error?: unknown }) => {
     if (res.data) {
@@ -35,12 +35,7 @@ export default function CircuitScreen() {
     setCode('')
   }
 
-  if (!c)
-    return (
-      <SafeAreaView style={styles.page}>
-        {error ? <ErrorText>{error}</ErrorText> : null}
-      </SafeAreaView>
-    )
+  if (!c) return <SafeAreaView style={styles.page}></SafeAreaView>
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
@@ -70,7 +65,6 @@ export default function CircuitScreen() {
           </View>
         </View>
         <Button label="Ajouter l'étape" onPress={add} disabled={code.trim().length < 4} />
-        {error ? <ErrorText>{error}</ErrorText> : null}
         <CircuitStandings c={c} />
         {c.stages.map((s) => (
           <Button

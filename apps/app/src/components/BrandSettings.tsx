@@ -10,6 +10,7 @@ import {
   FileDrop,
   fonts,
   Swatches,
+  useToast,
 } from '@padelja/design-system'
 import type { MyClub } from '@padelja/shared'
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator'
@@ -29,7 +30,7 @@ export function BrandSettings({ club, desktop }: { club: MyClub; desktop?: boole
   const [subdomain, setSubdomain] = useState(club.subdomain ?? '')
   const [customDomain, setCustomDomain] = useState(club.customDomain ?? '')
   const [hide, setHide] = useState(club.hidePoweredBy ?? false)
-  const [msg, setMsg] = useState<string | null>(null)
+  const toast = useToast()
   const valid = /^#[0-9a-fA-F]{6}$/.test(color)
   const used = valid ? clubPalette(colors, color).piste : colors.piste
   const adjusted = valid && used.toLowerCase() !== color.toLowerCase()
@@ -61,7 +62,8 @@ export function BrandSettings({ club, desktop }: { club: MyClub; desktop?: boole
         hidePoweredBy: hide,
       },
     })
-    setMsg(res.data ? 'Enregistré.' : errorMessage(res.error))
+    if (res.data) toast.success('Réglages enregistrés')
+    else toast.error(errorMessage(res.error))
   }
 
   const logoBlock = (
@@ -171,7 +173,6 @@ export function BrandSettings({ club, desktop }: { club: MyClub; desktop?: boole
               <Text style={styles.tvClub}>{club.name}</Text>
             </View>
           </View>
-          {msg ? <Text style={styles.note}>{msg}</Text> : null}
           <DeskButton label="Enregistrer →" onPress={save} />
         </View>
       </View>
@@ -195,7 +196,6 @@ export function BrandSettings({ club, desktop }: { club: MyClub; desktop?: boole
         onChange={(v) => setHide(v === 'hide')}
       />
 
-      {msg ? <Text style={styles.note}>{msg}</Text> : null}
       <Button label="Enregistrer" onPress={save} />
     </View>
   )

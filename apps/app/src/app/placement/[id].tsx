@@ -1,13 +1,13 @@
 import {
   Button,
   colors,
-  ErrorText,
   fonts,
   Header,
   Kicker,
   Meta,
   rules,
   Title,
+  useToastError,
 } from '@padelja/design-system'
 import type { DrawMoveResult } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -43,7 +43,7 @@ export default function PlacementScreen() {
   const [pick, setPick] = useState<Pick>(null)
   const [pending, setPending] = useState<Move | null>(null)
   const [warnings, setWarnings] = useState<string[]>([])
-  const [error, setError] = useState<string | null>(null)
+  const [, setError] = useToastError()
 
   const load = useCallback(async () => {
     const p = { params: { path: { tournamentId, eventId: id } } }
@@ -113,7 +113,6 @@ export default function PlacementScreen() {
           </Meta>
         </Header>
         <DeskBody desktop={desktop}>
-          {error ? <ErrorText>{error}</ErrorText> : null}
           {pending ? (
             <Button
               label="Confirmer le déplacement malgré le match lancé"

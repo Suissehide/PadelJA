@@ -9,6 +9,7 @@ import {
   ResultRow,
   rules,
   Title,
+  useToast,
 } from '@padelja/design-system'
 import { useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
@@ -25,6 +26,7 @@ export default function PodiumScreen() {
   const { code, event } = useLocalSearchParams<{ code: string; event?: string }>()
   const [format, setFormat] = useState<'square' | 'story'>('square')
   const [message, setMessage] = useState<string | null>(null)
+  const toast = useToast()
   const [eventId, setEventId] = useState<string | null>(null)
   const desktop = useDesktop()
   const { view, error } = usePublicLive(desktop ? code : undefined)
@@ -45,7 +47,7 @@ export default function PodiumScreen() {
       a.href = URL.createObjectURL(file)
       a.download = fileName
       a.click()
-      setMessage('Image téléchargée : publie-la depuis ton téléphone ou ton ordinateur.')
+      toast.success('Image téléchargée : publie-la depuis ton téléphone ou ton ordinateur.')
     }
   }
 

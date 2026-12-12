@@ -2,7 +2,6 @@ import {
   Button,
   Card,
   colors,
-  ErrorText,
   Field,
   H2,
   Header,
@@ -10,6 +9,7 @@ import {
   Label,
   Meta,
   Title,
+  useToastError,
 } from '@padelja/design-system'
 import { ANIMATION_FORMAT_LABELS, type Animation } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -36,7 +36,7 @@ export default function AnimationScreen() {
   const { id, club } = useLocalSearchParams<{ id: string; club: string }>()
   const [a, setA] = useState<Animation | null>(null)
   const [draft, setDraft] = useState<Record<number, { a: string; b: string }>>({})
-  const [error, setError] = useState<string | null>(null)
+  const [, setError] = useToastError()
   const path = { clubId: club, id }
   const apply = (res: { data?: Animation; error?: unknown }) => {
     if (res.data) {
@@ -75,12 +75,7 @@ export default function AnimationScreen() {
     apply(await api.POST('/clubs/{clubId}/animations/{id}/finish', { params: { path } }))
   }
 
-  if (!a)
-    return (
-      <SafeAreaView style={styles.page}>
-        {error ? <ErrorText>{error}</ErrorText> : null}
-      </SafeAreaView>
-    )
+  if (!a) return <SafeAreaView style={styles.page}></SafeAreaView>
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
@@ -91,7 +86,6 @@ export default function AnimationScreen() {
           </Kicker>
           <Title>{a.name}</Title>
         </Header>
-        {error ? <ErrorText>{error}</ErrorText> : null}
         <View style={styles.inline}>
           {a.finished ? null : (
             <Button

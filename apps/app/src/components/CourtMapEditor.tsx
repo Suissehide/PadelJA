@@ -1,4 +1,4 @@
-import { colors, ErrorText, fonts, Meta } from '@padelja/design-system'
+import { colors, fonts, Meta, useToastError } from '@padelja/design-system'
 import type { Court } from '@padelja/shared'
 import { useRef, useState } from 'react'
 import { PanResponder, Pressable, StyleSheet, Text, View } from 'react-native'
@@ -26,7 +26,7 @@ export function CourtMapEditor({
 }) {
   const [cell, setCell] = useState(40)
   const [pending, setPending] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [, setError] = useToastError()
   const placed = courts.filter((c) => c.mapX !== null && c.mapY !== null)
   const waiting = courts.filter((c) => c.mapX === null || c.mapY === null)
 
@@ -107,7 +107,6 @@ export function CourtMapEditor({
           ))}
         </View>
       ) : null}
-      {error ? <ErrorText>{error}</ErrorText> : null}
     </View>
   )
 }

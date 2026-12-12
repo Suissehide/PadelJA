@@ -2,7 +2,6 @@ import {
   Button,
   Card,
   colors,
-  ErrorText,
   Field,
   fonts,
   H2,
@@ -12,6 +11,7 @@ import {
   Meta,
   rules,
   Title,
+  useToastError,
 } from '@padelja/design-system'
 import type { Organization } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -35,7 +35,7 @@ export default function NetworkScreen() {
   const [siteName, setSiteName] = useState('')
   const [siteCity, setSiteCity] = useState('')
   const [existing, setExisting] = useState('')
-  const [error, setError] = useState<string | null>(null)
+  const [, setError] = useToastError()
   const path = { clubId: club }
 
   const load = useCallback(async () => {
@@ -99,7 +99,6 @@ export default function NetworkScreen() {
           <Kicker>MULTI-SITES</Kicker>
           <Title>{org?.name ?? network?.name ?? 'Réseau de clubs'}</Title>
         </Header>
-        {error ? <ErrorText>{error}</ErrorText> : null}
         {network && network.mainClubId !== club ? (
           <>
             <Label>Ce club est un site du réseau « {network.name} ».</Label>

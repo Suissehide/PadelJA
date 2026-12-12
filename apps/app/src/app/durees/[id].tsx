@@ -2,7 +2,6 @@ import {
   Button,
   Card,
   colors,
-  ErrorText,
   Field,
   fonts,
   Header,
@@ -10,6 +9,7 @@ import {
   Label,
   Meta,
   Title,
+  useToastError,
 } from '@padelja/design-system'
 import type { ScheduleView } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -37,7 +37,7 @@ export default function DurationsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const [view, setView] = useState<ScheduleView | null>(null)
   const [edit, setEdit] = useState<Record<string, { start: string; end: string }>>({})
-  const [error, setError] = useState<string | null>(null)
+  const [, setError] = useToastError()
 
   const load = useCallback(async () => {
     const res = await api.GET('/tournaments/{tournamentId}/schedule', {
@@ -79,7 +79,6 @@ export default function DurationsScreen() {
           <Title style={desktop && deskScreen.title}>Durées réelles</Title>
         </Header>
         <DeskBody desktop={desktop}>
-          {error ? <ErrorText>{error}</ErrorText> : null}
           {view?.durations.map((d) => (
             <Card key={d.format}>
               <Text style={styles.name}>Format {d.format}</Text>

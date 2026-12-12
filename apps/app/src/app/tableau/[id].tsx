@@ -2,7 +2,6 @@ import {
   Button,
   Choices,
   colors,
-  ErrorText,
   fonts,
   Header,
   Kicker,
@@ -11,6 +10,7 @@ import {
   rules,
   SectionTitle,
   Title,
+  useToastError,
 } from '@padelja/design-system'
 import type { DrawMatch, DrawView } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -52,7 +52,7 @@ export default function DrawScreen() {
   const [view, setView] = useState<DrawView | null>(null)
   const [format, setFormat] = useState<Format>('TMC')
   const [open, setOpen] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [, setError] = useToastError()
   const desktop = useDesktop()
   const tournament = useTournamentDetail(desktop ? tournamentId : undefined)
 
@@ -113,7 +113,6 @@ export default function DrawScreen() {
         Têtes de série et exempts placés selon l’ordre d’entrée. Impossible dès qu’un match est
         joué.
       </Meta>
-      {error ? <ErrorText>{error}</ErrorText> : null}
       <Button
         label={view ? 'Régénérer le tableau' : 'Générer le tableau'}
         arrow

@@ -10,6 +10,7 @@ import {
   NextMatchCard,
   ResultRow,
   Title,
+  useToastError,
 } from '@padelja/design-system'
 import type { PublicConvocation } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -32,7 +33,7 @@ const paris = { timeZone: 'Europe/Paris' } as const
 export default function MaPairePage() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const [c, setC] = useState<PublicConvocation | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [, setError] = useToastError()
   const [pushOn, setPushOn] = useState(false)
   /** Réponse à la convocation (PJA-120), vue du JA en direct. */
   const respond = async (response: 'CONFIRMED' | 'DECLINED') => {
@@ -89,7 +90,6 @@ export default function MaPairePage() {
         {view ? <PublicBand view={view} tab={null} /> : null}
         <View style={desk.columns}>
           <View style={[desk.main, styles.deskMain]}>
-            {error ? <ErrorText>{error}</ErrorText> : null}
             <Kicker>
               MA PAIRE · {c.eventLabel} · {c.tournament.toUpperCase()}
             </Kicker>
@@ -159,7 +159,6 @@ export default function MaPairePage() {
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
-        {error ? <ErrorText>{error}</ErrorText> : null}
         {c ? (
           <>
             <View style={styles.head}>

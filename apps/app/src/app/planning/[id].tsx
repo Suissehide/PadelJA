@@ -11,6 +11,8 @@ import {
   rules,
   Title,
   touch,
+  useToast,
+  useToastError,
 } from '@padelja/design-system'
 import {
   checkSchedule,
@@ -76,9 +78,10 @@ export default function PlanningScreen() {
   const [selected, setSelected] = useState<string | null>(null)
   const [dayIndex, setDayIndex] = useState(0)
   const [target, setTarget] = useState({ courtId: '', time: '' })
-  const [error, setError] = useState<string | null>(null)
+  const [, setError] = useToastError()
   const desktop = useDesktop()
   const [saved, setSaved] = useState(false)
+  const toast = useToast()
   /** Pistes fermées pendant la journée (pluie, panne d'éclairage). */
   const [closed, setClosed] = useState<{ courtId: string; from: number; to: number }[]>([])
   const [closure, setClosure] = useState({ courtId: '', minutes: '60' })
@@ -311,15 +314,11 @@ export default function PlanningScreen() {
       return false
     }
     setSaved(true)
+    toast.success('Planning enregistré')
     return true
   }
 
-  if (!view || !input)
-    return (
-      <SafeAreaView style={styles.page}>
-        {error ? <ErrorText>{error}</ErrorText> : null}
-      </SafeAreaView>
-    )
+  if (!view || !input) return <SafeAreaView style={styles.page}></SafeAreaView>
 
   const day = input.days[dayIndex] ?? { from: 0, to: 0 }
   const byMatch = new Map(view.matches.map((m) => [m.id, m]))
@@ -491,7 +490,6 @@ export default function PlanningScreen() {
           onChange={(v) => setDayIndex(Number(v))}
         />
       ) : null}
-      {error ? <ErrorText>{error}</ErrorText> : null}
       {alerts.length ? (
         <ErrorText>
           {alerts.length} alerte{alerts.length > 1 ? 's' : ''} :{' '}

@@ -2,7 +2,6 @@ import {
   Button,
   Choices,
   colors,
-  ErrorText,
   Field,
   fonts,
   H2,
@@ -10,6 +9,7 @@ import {
   Kicker,
   Meta,
   Title,
+  useToastError,
 } from '@padelja/design-system'
 import { type JaReport, jaExpensesHtml, jaReportHtml } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -39,7 +39,7 @@ export default function ReportScreen() {
   const [kind, setKind] = useState<'INCIDENT' | 'DISPUTE'>('INCIDENT')
   const [text, setText] = useState('')
   const [lines, setLines] = useState<Line[]>([])
-  const [error, setError] = useState<string | null>(null)
+  const [, setError] = useToastError()
   const path = { tournamentId: id }
 
   const load = useCallback(async () => {
@@ -159,7 +159,6 @@ export default function ReportScreen() {
                 {f.reason ? ` · ${f.reason}` : ''}
               </Text>
             ))}
-            {error ? <ErrorText>{error}</ErrorText> : null}
           </ScrollView>
           <View style={desk.side}>
             <ScrollView contentContainerStyle={styles.sideContent}>
@@ -237,8 +236,6 @@ export default function ReportScreen() {
           <Title style={desktop && deskScreen.title}>Rapport du JA</Title>
         </Header>
         <DeskBody desktop={desktop}>
-          {error ? <ErrorText>{error}</ErrorText> : null}
-
           <H2>INCIDENTS ET LITIGES</H2>
           <Choices<'INCIDENT' | 'DISPUTE'>
             options={[

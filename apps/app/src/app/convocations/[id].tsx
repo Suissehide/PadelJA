@@ -10,6 +10,8 @@ import {
   Meta,
   rules,
   Title,
+  useToastError,
+  useToastSuccess,
 } from '@padelja/design-system'
 import { type Convocations, type ConvocationTeam, convocationText } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -82,8 +84,8 @@ export default function ConvocationsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const [teams, setTeams] = useState<ConvocationTeam[]>([])
   const [sms, setSms] = useState<Convocations['sms'] | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [info, setInfo] = useState<string | null>(null)
+  const [, setError] = useToastError()
+  const [, setInfo] = useToastSuccess()
   const [filter, setFilter] = useState<keyof typeof FILTERS>('ALL')
   const [edit, setEdit] = useState<(Edit & { teamId: string }) | null>(null)
   const desktop = useDesktop()
@@ -311,8 +313,6 @@ export default function ConvocationsScreen() {
                   Appel SMS au lancement : {sms.matchCalls ? 'oui' : 'non'}
                 </Text>
               ) : null}
-              {error ? <ErrorText>{error}</ErrorText> : null}
-              {info ? <Text style={desk.body}>{info}</Text> : null}
               <View style={styles.sideActions}>
                 <DeskButton
                   label={`Envoyer par e-mail (${todo.length}) →`}
@@ -395,8 +395,6 @@ export default function ConvocationsScreen() {
             />
           </View>
         ) : null}
-        {error ? <ErrorText>{error}</ErrorText> : null}
-        {info ? <Meta>{info}</Meta> : null}
         {declined.map((t) => (
           <View key={`refus-${t.teamId}`} style={styles.alert}>
             <ErrorText style={styles.grow}>

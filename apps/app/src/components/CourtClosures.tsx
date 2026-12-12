@@ -1,4 +1,4 @@
-import { Button, Choices, colors, ErrorText, Field, fonts } from '@padelja/design-system'
+import { Button, Choices, colors, Field, fonts, useToastError } from '@padelja/design-system'
 import type { CourtClosure, ScheduleView } from '@padelja/shared'
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
@@ -25,7 +25,7 @@ export function CourtClosures({
     to: '14:00',
     all: 'no',
   })
-  const [error, setError] = useState<string | null>(null)
+  const [, setError] = useToastError()
   const court = (id: string) => view.courts.find((c) => c.id === id)?.name ?? id
 
   async function save(closures: CourtClosure[]) {
@@ -103,7 +103,6 @@ export function CourtClosures({
           onChange={(all) => setForm({ ...form, all })}
         />
       ) : null}
-      {error ? <ErrorText>{error}</ErrorText> : null}
       <Button label="Ajouter l’indisponibilité" variant="contour" onPress={add} />
     </View>
   )

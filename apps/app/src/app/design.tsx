@@ -39,10 +39,12 @@ import {
   Switch,
   ThemeProvider,
   Title,
+  Toast,
   TournamentCard,
   TournamentHero,
   typeTV,
   useTheme,
+  useToast,
 } from '@padelja/design-system'
 import { useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -87,6 +89,7 @@ function Catalog(p: {
   const [check, setCheck] = useState(true)
   const [on, setOn] = useState(true)
   const [nav, setNav] = useState('Ma paire')
+  const toast = useToast()
   const [choice, setChoice] = useState('ab')
   const [step, setStep] = useState(0)
   const [swatch, setSwatch] = useState<string>('#00603a')
@@ -269,6 +272,20 @@ function Catalog(p: {
           <Banner tone="alerte" text="Hors ligne · 2 saisies en attente" action="Synchro auto" />
           <Banner tone="info" text="Match appelé sur P3" action="Il y a 2 min" />
           <Banner tone="encre" text="Tournoi terminé" action="Voir le classement" />
+        </View>
+        {h('PJ-TOAST')}
+        <View style={[styles.phone, styles.stack]}>
+          <Toast tone="succes" text="Profil enregistré" />
+          <Toast tone="info" text="3 e-mail(s) envoyé(s)" />
+          <Toast tone="erreur" text="Connexion impossible, réessaie dans un instant" />
+          <View style={styles.row}>
+            <Button label="Succès" onPress={() => toast.success('Profil enregistré')} />
+            <Button
+              label="Erreur"
+              variant="contour"
+              onPress={() => toast.error('Connexion impossible, réessaie dans un instant')}
+            />
+          </View>
         </View>
         {h('PJ-CHOIX')}
         <View style={styles.phone}>
@@ -510,6 +527,7 @@ const styles = StyleSheet.create({
   bleed: { marginHorizontal: -20 },
   phone: { width: 370, maxWidth: '100%', borderWidth: 1.5 },
   stack: { gap: 12, borderWidth: 0 },
+  row: { flexDirection: 'row', gap: 12 },
   tv: { paddingHorizontal: 32, maxWidth: 640 },
   bracket: { width: 340, maxWidth: '100%' },
   header: { borderBottomWidth: rules.section, paddingBottom: 12, gap: 6 },

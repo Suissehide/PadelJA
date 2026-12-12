@@ -1,4 +1,4 @@
-import { Button, colors, ErrorText, Field, fonts, Meta, rules } from '@padelja/design-system'
+import { Button, colors, Field, fonts, Meta, rules, useToastError } from '@padelja/design-system'
 import type { SponsorStats } from '@padelja/shared'
 import { useCallback, useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
@@ -35,7 +35,7 @@ export function SponsorAudience({ clubId }: { clubId: string }) {
   const [from, setFrom] = useState(iso(new Date(Date.now() - 30 * 86_400_000)))
   const [to, setTo] = useState(iso(new Date()))
   const [stats, setStats] = useState<SponsorStats | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [, setError] = useToastError()
 
   const load = useCallback(async () => {
     const res = await api.GET('/clubs/{clubId}/sponsor-stats', {
@@ -92,7 +92,6 @@ export function SponsorAudience({ clubId }: { clubId: string }) {
         Sans cookie ni donnée personnelle : pas de bandeau de consentement. Chiffres à jour en
         continu.
       </Meta>
-      {error ? <ErrorText>{error}</ErrorText> : null}
     </View>
   )
 }

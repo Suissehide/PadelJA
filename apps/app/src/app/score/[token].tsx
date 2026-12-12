@@ -7,6 +7,8 @@ import {
   Meta,
   rules,
   Title,
+  useToastError,
+  useToastSuccess,
 } from '@padelja/design-system'
 import { isMatchFormat, validateScore } from '@padelja/fft-rules'
 import type { MatchScore, playerScoreViewSchema } from '@padelja/shared'
@@ -29,8 +31,8 @@ export default function PlayerScorePage() {
   const [m, setM] = useState<View_ | null>(null)
   const [side, setSide] = useState<'A' | 'B' | null>(null)
   const [sets, setSets] = useState([{ a: '', b: '' }])
-  const [error, setError] = useState<string | null>(null)
-  const [info, setInfo] = useState<string | null>(null)
+  const [, setError] = useToastError()
+  const [, setInfo] = useToastSuccess()
 
   const load = useCallback(async () => {
     const res = await api.GET('/public/scores/{token}', { params: { path: { token } } })
@@ -70,7 +72,6 @@ export default function PlayerScorePage() {
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
-        {error ? <ErrorText>{error}</ErrorText> : null}
         {m ? (
           <>
             <Text style={styles.kicker}>
@@ -157,7 +158,6 @@ export default function PlayerScorePage() {
                 ) : null}
               </>
             )}
-            {info ? <Text style={styles.big}>{info}</Text> : null}
           </>
         ) : null}
       </ScrollView>

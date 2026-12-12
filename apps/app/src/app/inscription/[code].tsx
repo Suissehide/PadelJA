@@ -13,6 +13,7 @@ import {
   Meta,
   rules,
   Steps,
+  useToastError,
 } from '@padelja/design-system'
 import type { AvailabilitySlots, RegistrationPage } from '@padelja/shared'
 import { Link, useLocalSearchParams } from 'expo-router'
@@ -156,7 +157,7 @@ export default function InscriptionPage() {
   const [availabilitySlots, setAvailabilitySlots] = useState<AvailabilitySlots>(null)
   const [consent, setConsent] = useState(false)
   const [website, setWebsite] = useState('')
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useToastError()
   const [sending, setSending] = useState(false)
   const [done, setDone] = useState<{
     status: string
@@ -383,7 +384,6 @@ export default function InscriptionPage() {
                   nom.
                 </Meta>
               </Checkbox>
-              {error ? <ErrorText>{error}</ErrorText> : null}
               {desktop ? null : submitButton}
             </>
           ) : null}

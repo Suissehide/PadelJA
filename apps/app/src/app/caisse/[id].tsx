@@ -2,7 +2,6 @@ import {
   Button,
   Choices,
   colors,
-  ErrorText,
   Field,
   fonts,
   Header,
@@ -11,6 +10,7 @@ import {
   PaymentRow,
   rules,
   Title,
+  useToastError,
 } from '@padelja/design-system'
 import { type CashSummary, PAYMENT_METHOD_LABELS } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -58,7 +58,7 @@ function toCsv(s: CashSummary) {
 export default function CashScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const [data, setData] = useState<CashSummary | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [, setError] = useToastError()
   const [open, setOpen] = useState<string | null>(null)
   const [refund, setRefund] = useState({ partial: false, amount: '' })
   const desktop = useDesktop()
@@ -229,7 +229,6 @@ export default function CashScreen() {
                 </Text>
               </>
             )}
-            {error ? <ErrorText>{error}</ErrorText> : null}
             <View style={styles.grow} />
             <View style={[styles.modeRow, styles.disputes]}>
               <Text style={[desk.label, styles.grow]}>Litiges Stripe</Text>
@@ -257,7 +256,6 @@ export default function CashScreen() {
           </Kicker>
           <Title>Caisse</Title>
         </Header>
-        {error ? <ErrorText>{error}</ErrorText> : null}
         <View style={styles.totals}>
           {MODES.map((m) => (
             <View key={m} style={styles.total}>

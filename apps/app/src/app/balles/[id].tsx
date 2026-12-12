@@ -2,7 +2,6 @@ import {
   Button,
   Card,
   colors,
-  ErrorText,
   Field,
   fonts,
   Header,
@@ -10,6 +9,7 @@ import {
   Label,
   Meta,
   Title,
+  useToastError,
 } from '@padelja/design-system'
 import type { BallsView, ScheduleView } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -29,7 +29,7 @@ export default function BallsScreen() {
   const [balls, setBalls] = useState<BallsView | null>(null)
   const [plan, setPlan] = useState<ScheduleView | null>(null)
   const [price, setPrice] = useState('')
-  const [error, setError] = useState<string | null>(null)
+  const [, setError] = useToastError()
   const path = { tournamentId: id }
 
   const load = useCallback(async () => {
@@ -80,7 +80,6 @@ export default function BallsScreen() {
           <Title style={desktop && deskScreen.title}>Balles</Title>
         </Header>
         <DeskBody desktop={desktop}>
-          {error ? <ErrorText>{error}</ErrorText> : null}
           {balls ? (
             <Card>
               <Text style={styles.name}>

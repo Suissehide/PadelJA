@@ -1,4 +1,4 @@
-import { Button, colors, ErrorText, Field, fonts, Meta } from '@padelja/design-system'
+import { Button, colors, Field, fonts, Meta, useToastError } from '@padelja/design-system'
 import { defaultCutDays } from '@padelja/fft-rules'
 import type { CutPreview, EventRegistrations } from '@padelja/shared'
 import { useCallback, useEffect, useState } from 'react'
@@ -29,7 +29,7 @@ export function CutSettings({
   const path = { tournamentId, eventId }
   const [cut, setCut] = useState<CutPreview | null>(null)
   const [value, setValue] = useState('')
-  const [error, setError] = useState<string | null>(null)
+  const [, setError] = useToastError()
   const days = defaultCutDays(category)
 
   const load = useCallback(async () => {
@@ -120,7 +120,6 @@ export function CutSettings({
           ))}
         </>
       ) : null}
-      {error ? <ErrorText>{error}</ErrorText> : null}
     </View>
   )
 }

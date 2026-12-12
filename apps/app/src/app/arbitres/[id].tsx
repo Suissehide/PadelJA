@@ -1,7 +1,6 @@
 import {
   Button,
   colors,
-  ErrorText,
   Field,
   fonts,
   Header,
@@ -9,6 +8,7 @@ import {
   Meta,
   rules,
   Title,
+  useToastError,
 } from '@padelja/design-system'
 import type { RefereesView } from '@padelja/shared'
 import { useLocalSearchParams } from 'expo-router'
@@ -27,7 +27,7 @@ export default function ArbitresScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const [view, setView] = useState<RefereesView>({ referees: [], invitations: [] })
   const [email, setEmail] = useState('')
-  const [error, setError] = useState<string | null>(null)
+  const [, setError] = useToastError()
   const path = { params: { path: { tournamentId: id } } }
 
   const load = useCallback(async () => {
@@ -120,7 +120,6 @@ export default function ArbitresScreen() {
             onPress={invite}
             disabled={!email.includes('@')}
           />
-          {error ? <ErrorText>{error}</ErrorText> : null}
           <Meta>
             L'adjoint reçoit un lien par e-mail et se connecte avec cette adresse. Le journal du
             tournoi trace chaque lancement et chaque score.

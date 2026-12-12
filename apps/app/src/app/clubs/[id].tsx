@@ -2,13 +2,13 @@ import {
   Button,
   Card,
   colors,
-  ErrorText,
   fonts,
   H2,
   Header,
   Kicker,
   Meta,
   Title,
+  useToastError,
 } from '@padelja/design-system'
 import type { PublicClub } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -25,7 +25,7 @@ const date = (d: string) =>
 export default function PublicClubPage() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const [c, setC] = useState<PublicClub | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [, setError] = useToastError()
 
   useEffect(() => {
     api
@@ -51,7 +51,6 @@ export default function PublicClubPage() {
         </Head>
       ) : null}
       <ScrollView contentContainerStyle={styles.content}>
-        {error ? <ErrorText>{error}</ErrorText> : null}
         {c ? (
           <>
             <Header style={c.color ? { borderColor: c.color } : null}>

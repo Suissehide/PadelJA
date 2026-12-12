@@ -1,4 +1,4 @@
-import { Button, colors, ErrorText, Field, fonts, Meta, Switch } from '@padelja/design-system'
+import { Button, colors, Field, fonts, Meta, Switch, useToastError } from '@padelja/design-system'
 import { type MonthlyReport, monthlyReportHtml } from '@padelja/shared'
 import { useCallback, useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
@@ -17,7 +17,7 @@ export function MonthlyReportCard({ clubId }: { clubId: string }) {
   const [month, setMonth] = useState(lastMonth())
   const [report, setReport] = useState<MonthlyReport | null>(null)
   const [enabled, setEnabled] = useState<boolean | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [, setError] = useToastError()
 
   const load = useCallback(async () => {
     const res = await api.GET('/clubs/{clubId}/monthly-report', {
@@ -79,7 +79,6 @@ export function MonthlyReportCard({ clubId }: { clubId: string }) {
           detail="Envoyé aux admins du club"
         />
       ) : null}
-      {error ? <ErrorText>{error}</ErrorText> : null}
     </View>
   )
 }

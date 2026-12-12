@@ -2,13 +2,13 @@ import {
   Button,
   ClubLogo,
   colors,
-  ErrorText,
   Field,
   fonts,
   Header,
   Kicker,
   Meta,
   Title,
+  useToastError,
 } from '@padelja/design-system'
 import type { DeletedTournament } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -38,7 +38,7 @@ export default function DeletedTournamentScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const desktop = useDesktop()
   const [t, setT] = useState<DeletedTournament | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useToastError()
 
   useEffect(() => {
     api
@@ -55,7 +55,7 @@ export default function DeletedTournamentScreen() {
       </SafeAreaView>
     )
   return t.canRestore ? (
-    <ReadOnly t={t} desktop={desktop} error={error} setError={setError} />
+    <ReadOnly t={t} desktop={desktop} setError={setError} />
   ) : (
     <AskRestore t={t} desktop={desktop} />
   )
@@ -64,12 +64,10 @@ export default function DeletedTournamentScreen() {
 function ReadOnly({
   t,
   desktop,
-  error,
   setError,
 }: {
   t: DeletedTournament
   desktop: boolean
-  error: string | null
   setError: (m: string) => void
 }) {
   const line = deletedLine(t)
@@ -94,7 +92,6 @@ function ReadOnly({
             <Title>SUPPRIMÉ</Title>
           </Header>
         )}
-        {error ? <ErrorText>{error}</ErrorText> : null}
         <View style={[styles.columns, !desktop && styles.stack, styles.faded]}>
           <View style={styles.col}>
             <Text style={styles.h2}>Paires · {t.teams.length}</Text>
@@ -131,7 +128,7 @@ function ReadOnly({
 function AskRestore({ t, desktop }: { t: DeletedTournament; desktop: boolean }) {
   const [message, setMessage] = useState('')
   const [sent, setSent] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [, setError] = useToastError()
   const line = deletedLine(t)
   const admin = t.deletedBy ?? 'l’admin du club'
 
@@ -177,7 +174,6 @@ function AskRestore({ t, desktop }: { t: DeletedTournament; desktop: boolean }) 
                   placeholder="Les travaux sont décalés, on peut maintenir la date ?"
                   multiline
                 />
-                {error ? <ErrorText>{error}</ErrorText> : null}
                 <View style={[styles.buttons, !desktop && styles.stack]}>
                   <Button label={`Envoyer à ${admin}`} arrow onPress={send} />
                   <Button

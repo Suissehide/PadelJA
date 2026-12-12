@@ -10,6 +10,7 @@ import {
   Label,
   Meta,
   Title,
+  useToast,
 } from '@padelja/design-system'
 import { LEAGUE_SCORING_LABELS, type PublicLeague } from '@padelja/shared'
 import { useLocalSearchParams } from 'expo-router'
@@ -25,6 +26,7 @@ export default function PublicLeaguePage() {
   const [l, setL] = useState<PublicLeague | null>(null)
   const [draft, setDraft] = useState<Record<string, string>>({})
   const [message, setMessage] = useState<string | null>(null)
+  const toast = useToast()
 
   const load = useCallback(() => {
     api
@@ -36,18 +38,18 @@ export default function PublicLeaguePage() {
   const name = (t: string) => l?.teams.find((x) => x.id === t)?.name ?? t
   async function send(matchId: string, text: string) {
     const sets = parseSets(text)
-    if (!sets || !equipe) return setMessage('Score illisible : écris par exemple 6-4 3-6 7-5')
+    if (!sets || !equipe) return toast.error('Score illisible : écris par exemple 6-4 3-6 7-5')
     const res = await api.POST('/public/leagues/{code}/results', {
       params: { path: { code } },
       body: { token: equipe, matchId, sets },
     })
-    setMessage(
-      res.data
-        ? res.data.status === 'CONFIRMED'
+    if (!res.data) toast.error(errorMessage(res.error))
+    else
+      toast.success(
+        res.data.status === 'CONFIRMED'
           ? 'Résultat confirmé, le classement est à jour.'
-          : 'Résultat envoyé : l’équipe adverse doit le confirmer.'
-        : errorMessage(res.error),
-    )
+          : 'Résultat envoyé : l’équipe adverse doit le confirmer.',
+      )
     load()
   }
 
@@ -69,7 +71,6 @@ export default function PublicLeaguePage() {
             </Kicker>
             <Title>{l.name}</Title>
           </Header>
-          {message ? <Text style={styles.message}>{message}</Text> : null}
           {l.me ? (
             <>
               <H2>MES MATCHS · {name(l.me).toUpperCase()}</H2>

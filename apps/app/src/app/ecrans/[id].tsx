@@ -3,7 +3,6 @@ import {
   Checkbox,
   ClubLogo,
   colors,
-  ErrorText,
   Field,
   fonts,
   H2,
@@ -12,6 +11,8 @@ import {
   Meta,
   rules,
   Title,
+  useToastError,
+  useToastSuccess,
 } from '@padelja/design-system'
 import { type MyClub, TV_VIEW_LABELS, TV_VIEWS, type TvConfig } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -47,8 +48,8 @@ export default function ScreensScreen() {
   const [pro, setPro] = useState<boolean | null>(null)
   const [channels, setChannels] = useState<Channel[]>([])
   const [sponsors, setSponsors] = useState<(Omit<Sponsor, 'seconds'> & { seconds: string })[]>([])
-  const [error, setError] = useState<string | null>(null)
-  const [message, setMessage] = useState<string | null>(null)
+  const [, setError] = useToastError()
+  const [, setMessage] = useToastSuccess()
   const params = { params: { path: { clubId: id } } }
 
   const load = useCallback(async () => {
@@ -131,7 +132,6 @@ export default function ScreensScreen() {
           </ScrollView>
           <ScrollView style={styles.col} contentContainerStyle={styles.colContent}>
             <Text style={desk.h2}>Écran TV</Text>
-            {error ? <ErrorText>{error}</ErrorText> : null}
             {pro === false ? (
               <Text style={desk.body}>
                 En offre de base, le tournoi a son écran {tv ?? '/tv/CODE'} : pistes, matchs à
@@ -188,7 +188,6 @@ export default function ScreensScreen() {
                 </Text>
               </>
             ) : null}
-            {message ? <Text style={desk.body}>{message}</Text> : null}
           </ScrollView>
           <View style={[desk.side, styles.preview]}>
             <Text style={desk.h2}>Aperçu en direct</Text>
@@ -245,7 +244,6 @@ export default function ScreensScreen() {
           <Title style={desktop && deskScreen.title}>Écrans TV</Title>
         </Header>
         <DeskBody desktop={desktop}>
-          {error ? <ErrorText>{error}</ErrorText> : null}
           {pro === false ? (
             <Meta>
               Plusieurs écrans, sponsors et couleurs du club sont réservés à l'abonnement Club Pro.
@@ -399,7 +397,6 @@ export default function ScreensScreen() {
                 }
               />
               <Button label="Enregistrer" onPress={save} />
-              {message ? <Meta>{message}</Meta> : null}
               <SponsorAudience clubId={id} />
             </>
           ) : null}

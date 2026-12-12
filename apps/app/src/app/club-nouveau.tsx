@@ -2,12 +2,12 @@ import {
   Button,
   Checkbox,
   colors,
-  ErrorText,
   Field,
   fonts,
   Header,
   Kicker,
   Title,
+  useToastError,
 } from '@padelja/design-system'
 import { DPA_VERSION } from '@padelja/shared'
 import { router } from 'expo-router'
@@ -30,7 +30,7 @@ export default function NewClub() {
   const [color, setColor] = useState('')
   const [logoUrl, setLogoUrl] = useState('')
   const [dpa, setDpa] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [, setError] = useToastError()
 
   async function create() {
     if (!dpa) return setError('Accepte le contrat de sous-traitance pour créer le club')
@@ -88,7 +88,6 @@ export default function NewClub() {
               club.
             </Text>
           </Checkbox>
-          {error ? <ErrorText>{error}</ErrorText> : null}
           <Button label="Créer le club" arrow onPress={create} disabled={!name.trim()} />
           <Button label="Retour" variant="discret" onPress={() => router.back()} />
         </DeskBody>

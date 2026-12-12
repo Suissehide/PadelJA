@@ -1,4 +1,15 @@
-import { Button, colors, fonts, Header, Kicker, ListRow, Meta, Title } from '@padelja/design-system'
+import {
+  Button,
+  colors,
+  fonts,
+  Header,
+  Kicker,
+  ListRow,
+  Meta,
+  Title,
+  useToast,
+  useToastError,
+} from '@padelja/design-system'
 import type { ScheduleView, TournamentDetail, TournamentRanking } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
@@ -16,8 +27,8 @@ export default function RankingScreen() {
   const desktop = useDesktop()
   const { id } = useLocalSearchParams<{ id: string }>()
   const [data, setData] = useState<TournamentRanking | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [done, setDone] = useState<string | null>(null)
+  const [, setError] = useToastError()
+  const toast = useToast()
   const [tournament, setTournament] = useState<TournamentDetail | null>(null)
   const [matches, setMatches] = useState<ScheduleView['matches']>([])
   const code = tournament?.code ?? null
@@ -57,7 +68,11 @@ export default function RankingScreen() {
       // ponytail: partage du texte CSV ; fichier joint via expo-sharing si MOJA l'exige depuis le téléphone
       await Share.share({ title: fileName, message: content })
     }
-    setDone(fileName)
+    toast.success(
+      Platform.OS === 'web'
+        ? `Fichier ${fileName} téléchargé.`
+        : `Fichier ${fileName} prêt à importer dans MOJA.`,
+    )
     load()
   }
 
@@ -178,8 +193,6 @@ export default function RankingScreen() {
               Le fichier se génère quand tous les points sont réglés. Il s’importe tel quel dans
               MOJA : points par joueur, rang partagé au rang le moins favorable.
             </Text>
-            {error ? <Text style={styles.problem}>{error}</Text> : null}
-            {done ? <Text style={desk.body}>Fichier {done} téléchargé.</Text> : null}
             <View style={styles.grow} />
             <DeskButton
               label={data?.exportedAt ? 'Générer à nouveau' : 'Générer le fichier'}
@@ -241,8 +254,6 @@ export default function RankingScreen() {
               ))}
             </View>
           ))}
-          {error ? <Text style={styles.problem}>{error}</Text> : null}
-          {done ? <Meta>Fichier {done} prêt à importer dans MOJA.</Meta> : null}
           <Button
             label={data?.exportedAt ? 'Réexporter pour MOJA' : 'Exporter pour MOJA'}
             onPress={exportFile}

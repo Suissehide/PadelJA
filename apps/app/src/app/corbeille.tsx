@@ -1,4 +1,4 @@
-import { colors, ErrorText, fonts, Header, Kicker, Meta, Title } from '@padelja/design-system'
+import { colors, fonts, Header, Kicker, Meta, Title, useToastError } from '@padelja/design-system'
 import type { TrashItem } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
@@ -16,7 +16,7 @@ export default function TrashScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>()
   const desktop = useDesktop()
   const [items, setItems] = useState<TrashItem[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [, setError] = useToastError()
 
   const load = useCallback(async () => {
     // Clubs où l'on est admin ou JAP : les autres répondent 403 et sont ignorés
@@ -51,7 +51,6 @@ export default function TrashScreen() {
           </Header>
         )}
         <View style={[styles.body, desktop && styles.bodyDesk]}>
-          {error ? <ErrorText>{error}</ErrorText> : null}
           {opened && line ? (
             <TrashBanner
               kicker="LE LIEN QUE TU AS OUVERT"

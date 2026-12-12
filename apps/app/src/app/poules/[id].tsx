@@ -2,7 +2,6 @@ import {
   Button,
   Choices,
   colors,
-  ErrorText,
   fonts,
   Header,
   Kicker,
@@ -12,6 +11,7 @@ import {
   SectionTitle,
   StandingRow,
   Title,
+  useToastError,
 } from '@padelja/design-system'
 import type { PoolsView } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -43,7 +43,7 @@ export default function PoolsScreen() {
   const [view, setView] = useState<PoolsView | null>(null)
   const [method, setMethod] = useState<'serpentine' | 'byRank' | 'draw'>('serpentine')
   const [picked, setPicked] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [, setError] = useToastError()
   const [open, setOpen] = useState<string | null>(null)
   const path = { tournamentId, eventId: id }
   const desktop = useDesktop()
@@ -109,7 +109,6 @@ export default function PoolsScreen() {
         Poules de 4 et de 3, une tête de série par poule. Placement manuel : touche une paire puis
         une autre pour les échanger. Impossible dès qu’un match de poule est joué.
       </Meta>
-      {error ? <ErrorText>{error}</ErrorText> : null}
       <Button
         label={view ? 'Régénérer les poules' : 'Générer les poules'}
         arrow

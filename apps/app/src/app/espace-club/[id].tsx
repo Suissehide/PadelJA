@@ -2,7 +2,6 @@ import {
   Button,
   Card,
   colors,
-  ErrorText,
   fonts,
   H2,
   Header,
@@ -13,6 +12,7 @@ import {
   rules,
   Title,
   TournamentCard,
+  useToastError,
 } from '@padelja/design-system'
 import { type ClubStats, STATUS_LABEL } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -76,7 +76,7 @@ export default function ClubSpace() {
   const desktop = useDesktop()
   const { id } = useLocalSearchParams<{ id: string }>()
   const [s, setS] = useState<ClubStats | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [, setError] = useToastError()
   const [apiKey, setApiKey] = useState<string | null>(null)
   const origin =
     typeof window === 'undefined' ? 'https://app.padelja.qwetle.fr' : window.location.origin
@@ -174,7 +174,6 @@ export default function ClubSpace() {
         </PageHeader>
         <View style={desk.columns}>
           <ScrollView style={desk.main} contentContainerStyle={styles.deskMain}>
-            {error ? <ErrorText>{error}</ErrorText> : null}
             <Text style={desk.h2}>Calendrier</Text>
             {upcoming.length ? null : <Text style={desk.body}>Aucun tournoi à venir.</Text>}
             <View style={styles.grid}>{upcoming.map(card)}</View>
@@ -286,7 +285,6 @@ export default function ClubSpace() {
           <Title style={desktop && deskScreen.title}>Espace club</Title>
         </Header>
         <DeskBody desktop={desktop}>
-          {error ? <ErrorText>{error}</ErrorText> : null}
           {s ? (
             <>
               <View style={styles.tiles}>

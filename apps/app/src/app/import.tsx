@@ -3,7 +3,6 @@ import {
   Checkbox,
   Choices,
   colors,
-  ErrorText,
   FileDrop,
   fonts,
   Header,
@@ -12,6 +11,7 @@ import {
   Meta,
   SectionTitle,
   Title,
+  useToastError,
 } from '@padelja/design-system'
 import { mojaFileSource, PRISMA_SOURCE } from '@padelja/fft-connectors'
 import { type MojaImport, type Template, UnknownTemplateError } from '@padelja/moja'
@@ -92,7 +92,7 @@ export default function ImportScreen() {
   const [eventId, setEventId] = useState<string | null>(null)
   const [diff, setDiff] = useState<ImportDiff | null>(null)
   const [rejected, setRejected] = useState<string[]>([])
-  const [error, setError] = useState<string | null>(null)
+  const [, setError] = useToastError()
   const [known, setKnown] = useState<Awaited<ReturnType<typeof knownPlayers>>>([])
   const clubId = club?.id ?? tournament?.clubId
 
@@ -374,7 +374,6 @@ export default function ImportScreen() {
                 ⚠ {w.message}
               </Text>
             ))}
-            {error ? <ErrorText>{error}</ErrorText> : null}
             <View style={styles.grow} />
             <DeskButton
               label={
@@ -417,7 +416,6 @@ export default function ImportScreen() {
               onPress={pick}
             />
           )}
-          {error ? <ErrorText>{error}</ErrorText> : null}
 
           {header ? (
             <>
