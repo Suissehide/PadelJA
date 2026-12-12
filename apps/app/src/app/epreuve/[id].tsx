@@ -30,6 +30,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { AvailabilityEditor } from '@/components/AvailabilityEditor'
+import { BackButton } from '@/components/BackButton'
 import { CutSettings } from '@/components/CutSettings'
 import {
   type Column,
@@ -1155,9 +1156,8 @@ export default function EventScreen() {
 
         {addBlock}
         {tailBlock}
-        <Button
+        <BackButton
           label="Retour au tournoi"
-          variant="discret"
           onPress={() =>
             router.replace({ pathname: '/tournoi/[id]', params: { id: tournamentId } })
           }

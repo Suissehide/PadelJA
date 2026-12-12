@@ -16,6 +16,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { BackButton } from '@/components/BackButton'
 import { DeskButton, desk } from '@/components/Desk'
 import { Stat } from '@/components/LiveBoard'
 import { DeskBody, deskScreen, PageHeader, useDesktop } from '@/components/WebShell'
@@ -308,9 +309,8 @@ export default function ReportScreen() {
               if (next) printHtml(jaExpensesHtml(next))
             }}
           />
-          <Button
+          <BackButton
             label="Retour au tournoi"
-            variant="discret"
             onPress={() => router.replace({ pathname: '/tournoi/[id]', params: { id } })}
           />
         </DeskBody>

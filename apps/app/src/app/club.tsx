@@ -20,6 +20,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { BackButton } from '@/components/BackButton'
 import { BrandSettings } from '@/components/BrandSettings'
 import { CourtMapEditor } from '@/components/CourtMapEditor'
 import { DeskButton, desk, Tag } from '@/components/Desk'
@@ -155,7 +156,7 @@ export default function ClubScreen() {
             administrateur.
           </Text>
           <Button label="Créer un club" arrow onPress={() => router.push('/club-nouveau')} />
-          <Button label="Retour" variant="discret" onPress={() => router.replace('/')} />
+          <BackButton onPress={() => router.replace('/')} />
         </View>
       </SafeAreaView>
     )
@@ -626,7 +627,7 @@ export default function ClubScreen() {
             variant="discret"
             onPress={() => router.push('/club-nouveau')}
           />
-          <Button label="Retour" variant="discret" onPress={() => router.replace('/')} />
+          <BackButton onPress={() => router.replace('/')} />
         </DeskBody>
       </ScrollView>
     </SafeAreaView>

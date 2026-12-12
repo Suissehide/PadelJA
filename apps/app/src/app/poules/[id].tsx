@@ -18,6 +18,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { BackButton } from '@/components/BackButton'
 import { type Column, DeskButton, desk, TableHead } from '@/components/Desk'
 import { ScoreEntry } from '@/components/ScoreEntry'
 import { ShareButton } from '@/components/ShareButton'
@@ -387,9 +388,8 @@ export default function PoolsScreen() {
         })}
 
         {controls}
-        <Button
+        <BackButton
           label="Retour à l’épreuve"
-          variant="discret"
           onPress={() =>
             router.replace({ pathname: '/epreuve/[id]', params: { id, tournamentId } })
           }

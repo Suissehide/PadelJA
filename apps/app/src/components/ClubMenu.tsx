@@ -50,7 +50,7 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
     .join('')
   return (
     <View style={styles.menu}>
-      <View style={styles.head}>
+      <View style={club ? styles.headClub : undefined}>
         <Link href="/" style={styles.logo}>
           PADEL JA
         </Link>
@@ -93,26 +93,33 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
           <Text style={styles.ctaLabel}>+ Nouveau tournoi</Text>
         </Pressable>
       </ScrollView>
-      <Link href={me ? '/compte' : '/connexion'} asChild>
-        <Pressable style={styles.user} accessibilityRole="link">
+      <HoverLink
+        href={me ? '/compte' : '/connexion'}
+        role="link"
+        selected={route === 'compte'}
+        style={(hovered) => [styles.user, (hovered || route === 'compte') && styles.userHover]}
+      >
+        {me ? (
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{initials || '→'}</Text>
+            <Text style={styles.avatarText}>{initials}</Text>
           </View>
-          <View style={styles.grow}>
-            <Text style={styles.userName} numberOfLines={1}>
-              {name || 'Se connecter'}
-            </Text>
-            {me ? <Text style={styles.clubInfo}>Juge-arbitre</Text> : null}
-          </View>
-        </Pressable>
-      </Link>
+        ) : null}
+        <View style={styles.grow}>
+          <Text style={styles.userName} numberOfLines={1}>
+            {name || 'Se connecter'}
+          </Text>
+          <Text style={styles.userHint}>{me ? 'Mon compte' : 'Lien reçu par e-mail'}</Text>
+        </View>
+        <View style={styles.chevron} />
+      </HoverLink>
     </View>
   )
 }
 
 const styles = StyleSheet.create({
   menu: { width: MENU_WIDTH, height: '100%', backgroundColor: colors.piste },
-  head: {},
+  // Même hauteur que l'en-tête des pages (166 px) : le club se centre dans la bande sous le logo
+  headClub: { minHeight: 166 },
   logo: {
     fontFamily: fonts.display,
     fontSize: 30,
@@ -164,7 +171,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    paddingVertical: 16,
+    minHeight: 72,
+    paddingVertical: 14,
     paddingHorizontal: 20,
     borderTopWidth: 1.5,
     borderColor: colors.blanc,
@@ -177,5 +185,17 @@ const styles = StyleSheet.create({
     backgroundColor: colors.blanc,
   },
   avatarText: { fontFamily: fonts.display, fontSize: 16, color: colors.encre },
+  userHover: { backgroundColor: RAIL_HOVER },
   userName: { fontFamily: fonts.monoBold, fontSize: 13, color: colors.blanc },
+  userHint: { fontFamily: fonts.monoMedium, fontSize: 12, color: '#D6E6F5', marginTop: 4 },
+  // Chevron dessiné (deux côtés d'un carré tourné) : l'encart mène à une page
+  chevron: {
+    width: 9,
+    height: 9,
+    marginRight: 3,
+    borderTopWidth: 2,
+    borderRightWidth: 2,
+    borderColor: colors.blanc,
+    transform: [{ rotate: '45deg' }],
+  },
 })

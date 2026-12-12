@@ -16,6 +16,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import type { z } from 'zod'
+import { BackButton } from '@/components/BackButton'
 import { LiveBoard } from '@/components/LiveBoard'
 import { operationId } from '@/components/ScoreEntry'
 import { useDesktop } from '@/components/WebShell'
@@ -152,9 +153,8 @@ export default function DayScreen() {
             ))}
           </>
         ) : null}
-        <Button
+        <BackButton
           label="Retour au tournoi"
-          variant="discret"
           onPress={() => router.replace({ pathname: '/tournoi/[id]', params: { id } })}
         />
       </ScrollView>

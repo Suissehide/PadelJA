@@ -16,6 +16,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { BackButton } from '@/components/BackButton'
 import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { useLive } from '@/lib/live'
@@ -130,9 +131,8 @@ export default function BallsScreen() {
               <Button label="+1 boîte" onPress={() => setCount(m.id, (m.ballBoxes ?? 0) + 1)} />
             </Card>
           ))}
-          <Button
+          <BackButton
             label="Retour au planning"
-            variant="discret"
             onPress={() => router.replace({ pathname: '/planning/[id]', params: { id } })}
           />
         </DeskBody>
