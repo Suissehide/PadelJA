@@ -1,5 +1,7 @@
 import {
   Button,
+  Checkbox,
+  ClubLogo,
   colors,
   ErrorText,
   Field,
@@ -11,13 +13,20 @@ import {
   rules,
   Title,
 } from '@padelja/design-system'
-import { TV_VIEW_LABELS, TV_VIEWS, type TvConfig } from '@padelja/shared'
+import { type MyClub, TV_VIEW_LABELS, TV_VIEWS, type TvConfig } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
-import { useCallback, useEffect, useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { createElement, useCallback, useEffect, useState } from 'react'
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { DeskButton, desk } from '@/components/Desk'
 import { SponsorAudience } from '@/components/SponsorAudience'
-import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
+import {
+  DeskBody,
+  deskScreen,
+  PageHeader,
+  useDesktop,
+  useTournamentDetail,
+} from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 
 type View_ = (typeof TV_VIEWS)[number]
@@ -26,8 +35,15 @@ type Sponsor = TvConfig['sponsors'][number]
 
 /** Écrans TV du club (PJA-71, Club Pro) : jusqu'à 8 canaux, chacun avec ses vues, et les sponsors en rotation. */
 export default function ScreensScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>()
+  const { id, tournamentId } = useLocalSearchParams<{ id: string; tournamentId?: string }>()
   const desktop = useDesktop()
+  const tournament = useTournamentDetail(desktop ? tournamentId : undefined)
+  const [club, setClub] = useState<MyClub | null>(null)
+  const [frame, setFrame] = useState(480)
+  useEffect(() => {
+    if (desktop)
+      api.GET('/clubs').then(({ data }) => setClub(data?.find((c) => c.id === id) ?? null))
+  }, [desktop, id])
   const [pro, setPro] = useState<boolean | null>(null)
   const [channels, setChannels] = useState<Channel[]>([])
   const [sponsors, setSponsors] = useState<(Omit<Sponsor, 'seconds'> & { seconds: string })[]>([])
@@ -69,6 +85,154 @@ export default function ScreensScreen() {
     const c = channels[i]
     if (!c) return
     setChannel(i, { views: c.views.includes(v) ? c.views.filter((x) => x !== v) : [...c.views, v] })
+  }
+
+  if (desktop) {
+    const tv = tournament ? `/tv/${tournament.code}` : null
+    const first = channels[0]
+    return (
+      <View style={styles.page}>
+        <PageHeader
+          kicker={`Logo, couleur, écrans TV et sponsors${tournament ? ` · ${tournament.name}` : ''}`}
+          title="Personnaliser"
+        />
+        <View style={desk.columns}>
+          <ScrollView style={styles.col} contentContainerStyle={styles.colContent}>
+            <Text style={desk.h2}>Identité</Text>
+            {club ? (
+              <View style={styles.identity}>
+                <ClubLogo
+                  name={club.name}
+                  image={club.logoUrl}
+                  color={club.color}
+                  size={64}
+                  round
+                />
+                <View style={styles.shrink}>
+                  <Text style={desk.pair}>{club.name}</Text>
+                  <View style={styles.colorRow}>
+                    <View style={[styles.dot, { backgroundColor: club.color ?? colors.piste }]} />
+                    <Text style={desk.body}>{club.color ?? 'Bleu Padel JA'}</Text>
+                  </View>
+                </View>
+              </View>
+            ) : null}
+            <Text style={desk.body}>
+              Le logo et la couleur du club s’affichent en haut de chaque écran, sur la page
+              publique et dans les convocations.
+            </Text>
+            <View style={styles.start}>
+              <DeskButton
+                label="Modifier l’identité"
+                tone="contour"
+                onPress={() => router.push('/club?vue=identite')}
+              />
+            </View>
+          </ScrollView>
+          <ScrollView style={styles.col} contentContainerStyle={styles.colContent}>
+            <Text style={desk.h2}>Écran TV</Text>
+            {error ? <ErrorText>{error}</ErrorText> : null}
+            {pro === false ? (
+              <Text style={desk.body}>
+                En offre de base, le tournoi a son écran {tv ?? '/tv/CODE'} : pistes, matchs à
+                suivre et classements, en rotation. Plusieurs écrans, rotation au choix et sponsors
+                viennent avec l’abonnement Club Pro.
+              </Text>
+            ) : null}
+            {pro && first ? (
+              <>
+                <Text style={desk.label}>Vues en rotation · {first.name}</Text>
+                {TV_VIEWS.map((v) => (
+                  <View key={v} style={styles.viewRow}>
+                    <Checkbox
+                      checked={first.views.includes(v)}
+                      onChange={() => toggle(0, v)}
+                      label={TV_VIEW_LABELS[v]}
+                    />
+                  </View>
+                ))}
+                <Field
+                  label="Durée de chaque vue (s)"
+                  value={String(first.rotateSec)}
+                  keyboardType="number-pad"
+                  onChangeText={(v) => setChannel(0, { rotateSec: Number(v) || 0 })}
+                />
+                <Text style={[desk.label, styles.gapTop]}>Sponsors</Text>
+                {sponsors.map((x, i) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: lignes éditées sur place
+                  <View key={i} style={styles.sponsor}>
+                    <View style={styles.badge}>
+                      <Text style={styles.badgeText}>
+                        {x.name
+                          .split(/\s+/)
+                          .map((w) => w[0])
+                          .join('')
+                          .slice(0, 2)
+                          .toUpperCase() || '?'}
+                      </Text>
+                    </View>
+                    <Text style={[desk.pair, styles.grow]} numberOfLines={2}>
+                      {x.name || 'Sans nom'}
+                    </Text>
+                    <Text
+                      style={[desk.label, styles.link]}
+                      onPress={() => setSponsors(sponsors.filter((_, j) => j !== i))}
+                    >
+                      Retirer
+                    </Text>
+                  </View>
+                ))}
+                <Text style={desk.body}>
+                  Pour ajouter un sponsor ou un autre écran, ouvrez la page complète des écrans du
+                  club.
+                </Text>
+              </>
+            ) : null}
+            {message ? <Text style={desk.body}>{message}</Text> : null}
+          </ScrollView>
+          <View style={[desk.side, styles.preview]}>
+            <Text style={desk.h2}>Aperçu en direct</Text>
+            {tv && Platform.OS === 'web' ? (
+              <View style={styles.frame} onLayout={(e) => setFrame(e.nativeEvent.layout.width)}>
+                {/* L'écran TV s'adapte à la taille de sa fenêtre : rendu en 1280 × 720 puis réduit */}
+                {createElement('iframe', {
+                  src: tv,
+                  title: 'Aperçu de l’écran TV',
+                  style: {
+                    width: 1280,
+                    height: 720,
+                    flexShrink: 0,
+                    border: 0,
+                    transform: `scale(${frame / 1280})`,
+                    transformOrigin: '0 0',
+                  },
+                })}
+              </View>
+            ) : (
+              <Text style={desk.body}>Ouvrez un tournoi pour voir son écran.</Text>
+            )}
+            <Text style={desk.body}>L’écran se met à jour tout seul après l’enregistrement.</Text>
+            <View style={styles.grow} />
+            <View style={styles.actions}>
+              {tv && Platform.OS === 'web' ? (
+                <View style={styles.grow}>
+                  <DeskButton
+                    label="Ouvrir sur la TV"
+                    tone="contour"
+                    onPress={() => window.open(tv, '_blank')}
+                  />
+                </View>
+              ) : null}
+              {pro ? (
+                <View style={styles.grow}>
+                  <DeskButton label="Enregistrer" onPress={save} />
+                </View>
+              ) : null}
+            </View>
+          </View>
+        </View>
+      </View>
+    )
   }
 
   return (
@@ -267,4 +431,48 @@ const styles = StyleSheet.create({
   chipOn: { backgroundColor: colors.encre },
   chipText: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.encre },
   chipTextOn: { color: colors.papier },
+  shrink: { flex: 1, minWidth: 0, gap: 4 },
+  col: { flex: 1, borderRightWidth: 1.5, borderColor: colors.encre },
+  colContent: { padding: 32, gap: 14 },
+  identity: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+    padding: 16,
+    borderWidth: 1.5,
+    borderColor: colors.encre,
+    backgroundColor: colors.blanc,
+  },
+  colorRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  dot: { width: 20, height: 20, borderWidth: 1.5, borderColor: colors.encre },
+  start: { alignItems: 'flex-start' },
+  viewRow: { borderBottomWidth: 1.5, borderColor: colors.encre, paddingVertical: 6 },
+  gapTop: { marginTop: 12 },
+  sponsor: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 8,
+    borderBottomWidth: 1.5,
+    borderColor: colors.encre,
+  },
+  badge: {
+    width: 44,
+    height: 44,
+    backgroundColor: colors.encre,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: { fontFamily: fonts.display, fontSize: 20, color: colors.blanc },
+  link: { textDecorationLine: 'underline' },
+  preview: { width: 560, backgroundColor: colors.grisFond },
+  frame: {
+    width: '100%',
+    aspectRatio: 16 / 9,
+    borderWidth: 6,
+    borderColor: colors.encre,
+    overflow: 'hidden',
+    backgroundColor: colors.encre,
+  },
+  actions: { flexDirection: 'row', gap: 12 },
 })
