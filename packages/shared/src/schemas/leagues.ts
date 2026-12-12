@@ -92,6 +92,16 @@ export const leagueListSchema = z.array(
     name: z.string(),
     level: z.string(),
     startsOn: z.string(),
+    /** Nombre de journées et dernière journée commencée (0 avant la 1re). */
+    weeks: z.number().int(),
+    currentWeek: z.number().int(),
+    /** Équipes en lice (retraits exclus). */
+    teams: z.number().int(),
+    /** Date du prochain match pas encore joué, null s'il n'y en a plus. */
+    nextDate: z.string().nullable(),
+    closed: z.boolean(),
+    /** Équipe en tête du classement. */
+    leader: z.string().nullable(),
   }),
 )
 export const leagueResultSchema = z.object({

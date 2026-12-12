@@ -267,6 +267,12 @@ const GENERAL = new Set([
   'compte',
   'espace-club',
   'statistiques',
+  // Outils du club, ouverts depuis la page Club (Écrans TV hors tournoi)
+  'ligues',
+  'circuits',
+  'animations',
+  'reseau',
+  'ecrans',
   'corbeille',
   'abonnement',
   'introuvable',
@@ -352,22 +358,48 @@ function TournamentRail({
 export function PageHeader({
   kicker,
   title,
+  back,
   children,
 }: {
   kicker?: string
   title: string
+  /** Bouton retour en tête (« ← Club ») : pages ouvertes depuis une autre page, hors menu. */
+  back?: { label: string; onPress: () => void }
   children?: ReactNode
 }) {
   return (
     <View style={styles.header}>
-      <View style={styles.headerText}>
-        {kicker ? <Text style={styles.kicker}>{kicker}</Text> : null}
+      <View style={[styles.headerText, back && styles.headerTextBack]}>
+        {back ? (
+          <View style={styles.kickerRow}>
+            <BackLink label={back.label} onPress={back.onPress} />
+            {kicker ? <Text style={[styles.kicker, styles.shrink]}>{kicker}</Text> : null}
+          </View>
+        ) : kicker ? (
+          <Text style={styles.kicker}>{kicker}</Text>
+        ) : null}
         <Text style={styles.title} numberOfLines={2}>
           {title}
         </Text>
       </View>
       {children ? <View style={styles.headerActions}>{children}</View> : null}
     </View>
+  )
+}
+
+/** Bouton retour encadré (« ← Club »), en tête de page, sur ordinateur comme sur téléphone. */
+export function BackLink({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={`Retour : ${label}`}
+      onPress={onPress}
+      style={({ hovered }) => [styles.back, hovered && styles.backHover]}
+    >
+      {({ hovered }) => (
+        <Text style={[styles.backText, hovered && styles.backTextHover]}>← {label}</Text>
+      )}
+    </Pressable>
   )
 }
 
@@ -477,6 +509,22 @@ const styles = StyleSheet.create({
   },
   // Espace pour les accents des capitales (É, È) au-dessus du titre
   headerText: { flex: 1, minWidth: 0, gap: 24 },
+  headerTextBack: { gap: 14 },
+  kickerRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  shrink: { flexShrink: 1 },
+  back: {
+    height: 30,
+    paddingLeft: 8,
+    paddingRight: 12,
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderColor: colors.encre,
+    backgroundColor: colors.blanc,
+    alignSelf: 'flex-start',
+  },
+  backHover: { backgroundColor: colors.encre },
+  backText: { fontFamily: fonts.monoBold, fontSize: 13, color: colors.encre },
+  backTextHover: { color: colors.blanc },
   kicker: {
     fontFamily: fonts.monoBold,
     fontSize: 13,

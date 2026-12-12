@@ -55,14 +55,21 @@ export const animationSchema = z.object({
   ),
 })
 export const animationListSchema = z.array(
-  animationSchema.pick({
-    id: true,
-    code: true,
-    name: true,
-    date: true,
-    format: true,
-    finished: true,
-  }),
+  animationSchema
+    .pick({
+      id: true,
+      code: true,
+      name: true,
+      date: true,
+      format: true,
+      finished: true,
+      teams: true,
+      courts: true,
+    })
+    .extend({
+      /** Joueurs (ou équipes en mode équipes) inscrits. */
+      size: z.number().int(),
+    }),
 )
 export const animationScoreSchema = z.object({
   round: z.number().int().min(0),

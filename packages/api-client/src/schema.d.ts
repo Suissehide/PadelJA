@@ -2776,6 +2776,9 @@ export interface operations {
                         /** @enum {string} */
                         format: "AMERICANO" | "MEXICANO" | "MIX" | "MONTANTE";
                         finished: boolean;
+                        teams: boolean;
+                        courts: number;
+                        size: number;
                     }[];
                 };
             };
@@ -3162,6 +3165,12 @@ export interface operations {
                         name: string;
                         level: string;
                         startsOn: string;
+                        weeks: number;
+                        currentWeek: number;
+                        teams: number;
+                        nextDate: string | null;
+                        closed: boolean;
+                        leader: string | null;
                     }[];
                 };
             };
@@ -3843,6 +3852,8 @@ export interface operations {
                         code: string;
                         name: string;
                         stages: number;
+                        played: number;
+                        qualifiers: number;
                     }[];
                 };
             };

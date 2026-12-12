@@ -48,5 +48,13 @@ export const circuitSchema = z.object({
 })
 export type Circuit = z.infer<typeof circuitSchema>
 export const circuitListSchema = z.array(
-  z.object({ id: z.string(), code: z.string(), name: z.string(), stages: z.number().int() }),
+  z.object({
+    id: z.string(),
+    code: z.string(),
+    name: z.string(),
+    stages: z.number().int(),
+    /** Étapes terminées (tournoi fini). */
+    played: z.number().int(),
+    qualifiers: z.number().int(),
+  }),
 )

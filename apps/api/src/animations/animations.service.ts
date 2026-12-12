@@ -51,7 +51,7 @@ export class AnimationsService {
   list(clubId: string) {
     return this.prisma.animation
       .findMany({ where: { clubId }, orderBy: { date: 'desc' }, take: 100 })
-      .then((rows) => rows.map((a) => this.view(a)))
+      .then((rows) => rows.map((a) => ({ ...this.view(a), size: (a.units as unknown[]).length })))
   }
 
   async create(clubId: string, input: AnimationInput) {

@@ -207,18 +207,35 @@ export class LeaguesService implements OnModuleInit {
     return l
   }
 
-  list(clubId: string) {
-    return this.prisma.league
-      .findMany({ where: { clubId }, orderBy: { startsOn: 'desc' } })
-      .then((rows) =>
-        rows.map((l) => ({
-          id: l.id,
-          code: l.code,
-          name: l.name,
-          level: l.level,
-          startsOn: ymd(l.startsOn),
-        })),
-      )
+  /** Ligues du club, avec de quoi dire où chacune en est (journée, prochain match, tête du classement). */
+  async list(clubId: string) {
+    const rows = await this.prisma.league.findMany({
+      where: { clubId },
+      include: { club: true },
+      orderBy: { startsOn: 'desc' },
+    })
+    const today = ymd(new Date())
+    return rows.map((l) => {
+      const v = this.publicView(l, null)
+      const open = v.matches.filter((m) => !m.sets && !m.forfeit)
+      return {
+        id: l.id,
+        code: l.code,
+        name: l.name,
+        level: l.level,
+        startsOn: v.startsOn,
+        weeks: l.weeks,
+        currentWeek: Math.max(0, ...v.matches.filter((m) => m.date <= today).map((m) => m.week)),
+        teams: v.teams.filter((t) => !t.withdrawn).length,
+        nextDate:
+          open
+            .map((m) => m.date)
+            .filter((d) => d >= today)
+            .sort()[0] ?? null,
+        closed: v.closed,
+        leader: v.standings[0]?.played ? (v.standings[0]?.name ?? null) : null,
+      }
+    })
   }
 
   async create(clubId: string, input: LeagueInput) {
