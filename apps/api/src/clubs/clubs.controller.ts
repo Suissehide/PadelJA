@@ -30,6 +30,8 @@ import {
   createInvitationSchema,
   createOrganizationSchema,
   invitationSchema,
+  type MemberRolesInput,
+  memberRolesSchema,
   memberSchema,
   monthlyReportSchema,
   myClubSchema,
@@ -203,15 +205,41 @@ export class ClubsController {
     return this.clubs.members(clubId)
   }
 
+  /** Rôles d'un membre : l'API applique les règles d'« Équipe et rôles » (voir checkTeamChange). */
+  @Put(':clubId/members/:userId')
+  @ClubRoles('ADMIN', 'JAP', 'ASSISTANT')
+  @ZodResponse(z.array(memberSchema))
+  setMemberRoles(
+    @Param('clubId') clubId: string,
+    @Param('userId') userId: string,
+    @CurrentUser() user: AuthUser,
+    @ZodBody(memberRolesSchema) body: MemberRolesInput,
+  ) {
+    return this.clubs.setMemberRoles(clubId, user, userId, body.roles)
+  }
+
+  /** Retire un membre du club, ou le quitter soi-même. */
+  @Delete(':clubId/members/:userId')
+  @ClubRoles('ADMIN', 'JAP', 'ASSISTANT')
+  @ZodResponse(z.array(memberSchema))
+  removeFromClub(
+    @Param('clubId') clubId: string,
+    @Param('userId') userId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.clubs.setMemberRoles(clubId, user, userId, [])
+  }
+
   @Delete(':clubId/members/:userId/:role')
-  @ClubRoles('ADMIN')
+  @ClubRoles('ADMIN', 'JAP', 'ASSISTANT')
   @HttpCode(204)
   async removeMember(
     @Param('clubId') clubId: string,
     @Param('userId') userId: string,
     @Param('role') role: string,
+    @CurrentUser() user: AuthUser,
   ) {
-    await this.clubs.removeMember(clubId, userId, clubRoleSchema.parse(role))
+    await this.clubs.removeMember(clubId, user, userId, clubRoleSchema.parse(role))
   }
 
   /** Invitations en attente. */

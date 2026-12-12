@@ -132,4 +132,31 @@ describe.skipIf(!hasDatabase)('Clubs, pistes, invitations (base du seed)', () =>
     const res = await call(`/clubs/${clubId}/members/autre-demo/ADMIN`, 'autre-demo', 'DELETE')
     expect(res.status).toBe(400)
   })
+  it('équipe : chacun gère selon son rôle, l’API refuse le reste', async () => {
+    const roles = (body: unknown) => body as { userId: string; role: string }[]
+    // Le JAP ne se donne pas de rôle et ne touche pas à l'admin
+    const selfPromo = await call(`/clubs/${clubId}/members/jap-demo`, 'jap-demo', 'PUT', {
+      roles: ['JAP', 'ADMIN'],
+    })
+    expect(selfPromo.status).toBe(403)
+    expect((await call(`/clubs/${clubId}/members/autre-demo`, 'jap-demo', 'DELETE')).status).toBe(
+      403,
+    )
+    // L'admin ajoute un rôle à un membre
+    const granted = await call(`/clubs/${clubId}/members/jap-demo`, 'autre-demo', 'PUT', {
+      roles: ['JAP', 'ASSISTANT'],
+    })
+    expect(granted.status).toBe(200)
+    const team = roles(await granted.json()).filter((m) => m.userId === 'jap-demo')
+    expect(team.map((m) => m.role).sort()).toEqual(['ASSISTANT', 'JAP'])
+    // Le dernier admin ne lâche pas son rôle d'admin
+    const drop = await call(`/clubs/${clubId}/members/autre-demo`, 'autre-demo', 'PUT', {
+      roles: ['JAP'],
+    })
+    expect(drop.status).toBe(400)
+    // Un membre peut quitter le club
+    const left = await call(`/clubs/${clubId}/members/jap-demo`, 'jap-demo', 'DELETE')
+    expect(left.status).toBe(200)
+    expect(roles(await left.json()).some((m) => m.userId === 'jap-demo')).toBe(false)
+  })
 })

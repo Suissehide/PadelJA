@@ -79,6 +79,10 @@ export const memberSchema = z.object({
   role: clubRoleSchema,
 })
 
+/** Rôles voulus pour un membre (PUT) ; pour le retirer du club, DELETE. */
+export const memberRolesSchema = z.object({ roles: z.array(clubRoleSchema).min(1).max(3) })
+export type MemberRolesInput = z.infer<typeof memberRolesSchema>
+
 export const createInvitationSchema = z.object({
   email: z.email().transform((e) => e.toLowerCase()),
   role: clubRoleSchema,

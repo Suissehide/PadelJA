@@ -15,24 +15,19 @@ import {
   useToastError,
   useToastSuccess,
 } from '@padelja/design-system'
-import type { ClubPayments, ClubRole, Court, Invitation, Member, MyClub } from '@padelja/shared'
+import type { ClubPayments, Court, MyClub } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { BackButton } from '@/components/BackButton'
 import { BrandSettings } from '@/components/BrandSettings'
+import { useClubTeam } from '@/components/ClubTeam'
 import { CourtMapEditor } from '@/components/CourtMapEditor'
 import { DeskButton, desk, Tag } from '@/components/Desk'
 import { DeskBody, deskScreen, PageHeader, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { CURRENT_CLUB, storage } from '@/lib/storage'
-
-const ROLE_LABEL: Record<ClubRole, string> = {
-  ADMIN: 'ADMIN CLUB',
-  JAP: 'JAP',
-  ASSISTANT: 'ADJOINT',
-}
 
 function courtDetail(c: Court) {
   return [c.indoor ? 'Indoor' : 'Extérieur', c.lighting && 'éclairée', c.isCentral && 'centrale']
@@ -46,11 +41,7 @@ export default function ClubScreen() {
   const [clubs, setClubs] = useState<MyClub[] | null>(null)
   const [clubId, setClubId] = useState<string | null>(null)
   const [courts, setCourts] = useState<Court[]>([])
-  const [members, setMembers] = useState<Member[]>([])
-  const [invitations, setInvitations] = useState<Invitation[]>([])
   const [courtName, setCourtName] = useState('')
-  const [email, setEmail] = useState('')
-  const [role, setRole] = useState<ClubRole>('ASSISTANT')
   const [, setError] = useToastError()
   const [, setMessage] = useToastSuccess()
   const [payments, setPayments] = useState<ClubPayments | null>(null)
@@ -62,23 +53,25 @@ export default function ClubScreen() {
   const isAdmin = club?.roles.includes('ADMIN') ?? false
   const canEdit = isAdmin || (club?.roles.includes('JAP') ?? false)
 
-  useEffect(() => {
-    ;(async () => {
-      const { data, error: failure } = await api.GET('/clubs')
-      if (!data) return setError(errorMessage(failure))
-      setClubs(data)
-      const saved = await storage.get(CURRENT_CLUB)
-      setClubId(data.find((c) => c.id === saved)?.id ?? data[0]?.id ?? null)
-    })()
+  const loadClubs = useCallback(async () => {
+    const { data, error: failure } = await api.GET('/clubs')
+    if (!data) return setError(errorMessage(failure))
+    setClubs(data)
+    const saved = await storage.get(CURRENT_CLUB)
+    setClubId(data.find((c) => c.id === saved)?.id ?? data[0]?.id ?? null)
   }, [])
+
+  useEffect(() => {
+    loadClubs()
+  }, [loadClubs])
+
+  // Mes rôles changent quand je lâche un rôle ou quitte le club : la liste des clubs est rechargée
+  const team = useClubTeam({ club, desktop, onMineChanged: loadClubs })
 
   const load = useCallback(async () => {
     if (!clubId || !club) return
     const params = { path: { clubId } }
-    const [c, m] = await Promise.all([
-      api.GET('/clubs/{clubId}/courts', { params }),
-      api.GET('/clubs/{clubId}/members', { params }),
-    ])
+    const c = await api.GET('/clubs/{clubId}/courts', { params })
     if (club.roles.some((r) => r !== 'ASSISTANT')) {
       const p = (await api.GET('/clubs/{clubId}/payments', { params })).data ?? null
       setPayments(p)
@@ -86,11 +79,6 @@ export default function ClubScreen() {
       setRetained(p?.refundRetainedCents ? String(p.refundRetainedCents / 100) : '')
     }
     setCourts(c.data ?? [])
-    setMembers(m.data ?? [])
-    const canInvite = club.roles.some((r) => r !== 'ASSISTANT')
-    setInvitations(
-      canInvite ? ((await api.GET('/clubs/{clubId}/invitations', { params })).data ?? []) : [],
-    )
   }, [clubId, club])
 
   useEffect(() => {
@@ -124,28 +112,6 @@ export default function ClubScreen() {
     load()
   }
 
-  async function invite() {
-    if (!clubId) return
-    setMessage(null)
-    const { data, error: failure } = await api.POST('/clubs/{clubId}/invitations', {
-      params: { path: { clubId } },
-      body: { email: email.trim(), role },
-    })
-    if (!data) return setError(errorMessage(failure))
-    setError(null)
-    setEmail('')
-    setMessage(`Invitation envoyée à ${data.email}`)
-    load()
-  }
-
-  async function revoke(id: string) {
-    if (!clubId) return
-    await api.DELETE('/clubs/{clubId}/invitations/{invitationId}', {
-      params: { path: { clubId, invitationId: id } },
-    })
-    load()
-  }
-
   if (clubs && clubs.length === 0)
     return (
       <SafeAreaView style={styles.page}>
@@ -160,10 +126,6 @@ export default function ClubScreen() {
         </View>
       </SafeAreaView>
     )
-
-  const roleOptions = (
-    isAdmin ? (['ASSISTANT', 'JAP', 'ADMIN'] as const) : (['ASSISTANT'] as const)
-  ).map((r) => ({ value: r, label: ROLE_LABEL[r] }))
 
   if (vue === 'identite' && club && desktop)
     return (
@@ -201,11 +163,6 @@ export default function ClubScreen() {
     )
 
   if (desktop && club) {
-    // Un même membre peut cumuler plusieurs rôles : une ligne par personne
-    const people = [...new Set(members.map((m) => m.userId))].map((id) => {
-      const rows = members.filter((m) => m.userId === id)
-      return { m: rows[0] as Member, roles: rows.map((r) => r.role) }
-    })
     const links = [
       { label: 'Espace club : calendrier et statistiques', path: '/espace-club/[id]', key: 'id' },
       { label: 'Ligues du club', path: '/ligues/[club]', key: 'club' },
@@ -221,7 +178,7 @@ export default function ClubScreen() {
     return (
       <View style={styles.page}>
         <PageHeader
-          kicker={`${club.name} · ${courts.length} piste${courts.length > 1 ? 's' : ''} · ${people.length} membre${people.length > 1 ? 's' : ''}`}
+          kicker={`${club.name} · ${courts.length} piste${courts.length > 1 ? 's' : ''} · ${team.count} membre${team.count > 1 ? 's' : ''}`}
           title="Club"
         >
           {clubs && clubs.length > 1 ? (
@@ -316,65 +273,9 @@ export default function ClubScreen() {
           <View style={styles.team}>
             <ScrollView style={styles.grow}>
               <Text style={styles.band}>Équipe et rôles</Text>
-              {people.map(({ m, roles }) => (
-                <View key={m.userId} style={styles.deskRow}>
-                  <View style={styles.rowText}>
-                    <Text style={desk.pair} numberOfLines={1}>
-                      {m.name || m.email}
-                    </Text>
-                    <Text style={desk.body}>{m.email}</Text>
-                  </View>
-                  {roles.map((r) => (
-                    <Tag key={r} label={ROLE_LABEL[r]} tone="called" />
-                  ))}
-                </View>
-              ))}
-              {invitations.map((i) => (
-                <View key={i.id} style={styles.deskRow}>
-                  <View style={styles.rowText}>
-                    <Text style={desk.pair} numberOfLines={1}>
-                      {i.email}
-                    </Text>
-                    <Text style={desk.body}>
-                      Invité comme {ROLE_LABEL[i.role].toLowerCase()} · expire le{' '}
-                      {new Date(i.expiresAt).toLocaleDateString('fr-FR')} ·{' '}
-                      <Text style={styles.underline} onPress={() => revoke(i.id)}>
-                        Révoquer
-                      </Text>
-                    </Text>
-                  </View>
-                  <Tag label="Invitation envoyée" tone="late" />
-                </View>
-              ))}
+              {team.list}
             </ScrollView>
-            {canEdit ? (
-              <View style={styles.invite}>
-                <Text style={desk.h2}>Inviter</Text>
-                <View style={styles.inline}>
-                  <View style={styles.grow}>
-                    <Field
-                      label="E-mail"
-                      value={email}
-                      onChangeText={setEmail}
-                      placeholder="adjoint@club.fr"
-                      keyboardType="email-address"
-                      autoCapitalize="none"
-                    />
-                  </View>
-                  <DeskButton
-                    label={`Inviter ${ROLE_LABEL[role].toLowerCase()}`}
-                    onPress={invite}
-                  />
-                </View>
-                {roleOptions.length > 1 ? (
-                  <Choices options={roleOptions} value={role} onChange={setRole} />
-                ) : null}
-                <Text style={desk.body}>
-                  Un adjoint saisit les scores et appelle les matchs. Il ne modifie ni les pistes,
-                  ni les tableaux, ni les inscriptions.
-                </Text>
-              </View>
-            ) : null}
+            {team.form}
           </View>
         </View>
       </View>
@@ -387,7 +288,7 @@ export default function ClubScreen() {
         <Header style={desktop && deskScreen.header}>
           <Kicker style={desktop && deskScreen.kicker}>
             {club
-              ? `${club.name.toUpperCase()} · ${courts.length} PISTES · ${members.length} MEMBRES`
+              ? `${club.name.toUpperCase()} · ${courts.length} PISTES · ${team.count} MEMBRES`
               : ' '}
           </Kicker>
           <Title style={desktop && deskScreen.title}>CLUB</Title>
@@ -579,48 +480,8 @@ export default function ClubScreen() {
           ) : null}
 
           <Text style={styles.section}>ÉQUIPE ET RÔLES</Text>
-          {members.map((m) => (
-            <ListRow key={`${m.userId}-${m.role}`}>
-              <View style={styles.rowText}>
-                <Text style={styles.rowTitle}>{m.name || m.email}</Text>
-                <Meta>{m.email}</Meta>
-              </View>
-              <Status status="appele" label={ROLE_LABEL[m.role]} />
-            </ListRow>
-          ))}
-          {invitations.map((i) => (
-            <ListRow key={i.id}>
-              <View style={styles.rowText}>
-                <Text style={styles.rowTitle}>{i.email}</Text>
-                <Meta>
-                  Invité comme {ROLE_LABEL[i.role].toLowerCase()} · expire le{' '}
-                  {new Date(i.expiresAt).toLocaleDateString('fr-FR')}
-                </Meta>
-              </View>
-              <Status status="forfait" label="INVITATION ENVOYÉE" />
-              <Button label="Révoquer" variant="discret" onPress={() => revoke(i.id)} />
-            </ListRow>
-          ))}
-
-          {canEdit ? (
-            <>
-              <Text style={styles.section}>INVITER</Text>
-              <Field
-                label="E-mail"
-                value={email}
-                onChangeText={setEmail}
-                placeholder="adjoint@club.fr"
-                keyboardType="email-address"
-                autoCapitalize="none"
-              />
-              <Choices options={roleOptions} value={role} onChange={setRole} />
-              <Button label={`Inviter ${ROLE_LABEL[role].toLowerCase()}`} onPress={invite} />
-              <Meta>
-                Un adjoint saisit les scores et appelle les matchs. Il ne modifie ni les pistes, ni
-                les tableaux, ni les inscriptions.
-              </Meta>
-            </>
-          ) : null}
+          {team.list}
+          {team.form}
 
           <Button
             label="Créer un autre club"
@@ -690,6 +551,4 @@ const styles = StyleSheet.create({
   },
   hover: { backgroundColor: colors.blanc },
   team: { width: 540, borderLeftWidth: 1.5, borderColor: colors.encre },
-  invite: { padding: 32, gap: 12, borderTopWidth: 1.5, borderColor: colors.encre },
-  underline: { textDecorationLine: 'underline' },
 })

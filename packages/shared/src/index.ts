@@ -1,3 +1,4 @@
+export * from './club-team'
 export * from './i18n'
 export * from './monthly-report'
 export * from './print'

@@ -10,6 +10,7 @@ import {
   type CreateClubInput,
   type CreateCourtInput,
   type CreateInvitationInput,
+  checkTeamChange,
   DPA_VERSION,
   type TvConfig,
   tvConfigSchema,
@@ -266,17 +267,53 @@ export class ClubsService {
     }))
   }
 
-  async removeMember(clubId: string, userId: string, role: ClubRole) {
-    if (role === 'ADMIN') {
-      const admins = await this.prisma.membership.count({ where: { clubId, role: 'ADMIN' } })
-      if (admins <= 1)
-        throw new BadRequestException({
-          code: 'LAST_ADMIN',
-          message: 'Le club doit garder au moins un administrateur',
-        })
-    }
-    const { count } = await this.prisma.membership.deleteMany({ where: { clubId, userId, role } })
-    if (!count) throw notFound('Membre introuvable')
+  /**
+   * Change les rôles d'un membre (vide = il quitte le club), selon les règles partagées de
+   * « Équipe et rôles » : l'admin gère tout, le JAP les adjoints, personne ne se donne de rôle,
+   * le club garde un administrateur. Renvoie l'équipe à jour.
+   */
+  async setMemberRoles(clubId: string, actor: AuthUser, userId: string, roles: ClubRole[]) {
+    const actorRoles = await clubRolesOf(this.prisma, actor.id, clubId)
+    const after = [...new Set(roles)]
+    await this.prisma.$transaction(async (tx) => {
+      const rows = await tx.membership.findMany({
+        where: { clubId, userId },
+        select: { role: true },
+      })
+      if (!rows.length) throw notFound('Membre introuvable')
+      const before = rows.map((r) => r.role)
+      const adminCount = await tx.membership.count({ where: { clubId, role: 'ADMIN' } })
+      const refusal = checkTeamChange({
+        actorRoles,
+        self: actor.id === userId,
+        before,
+        after,
+        adminCount,
+      })
+      if (refusal)
+        throw refusal.code === 'LAST_ADMIN'
+          ? new BadRequestException(refusal)
+          : new ForbiddenException(refusal)
+      const removed = before.filter((r) => !after.includes(r))
+      const added = after.filter((r) => !before.includes(r))
+      if (removed.length)
+        await tx.membership.deleteMany({ where: { clubId, userId, role: { in: removed } } })
+      if (added.length)
+        await tx.membership.createMany({ data: added.map((role) => ({ clubId, userId, role })) })
+    })
+    return this.members(clubId)
+  }
+
+  /** Retire un seul rôle (ancienne route, mêmes règles). */
+  async removeMember(clubId: string, actor: AuthUser, userId: string, role: ClubRole) {
+    const rows = await this.prisma.membership.findMany({ where: { clubId, userId } })
+    if (!rows.some((r) => r.role === role)) throw notFound('Membre introuvable')
+    await this.setMemberRoles(
+      clubId,
+      actor,
+      userId,
+      rows.map((r) => r.role).filter((r) => r !== role),
+    )
   }
 
   // ---------- Invitations ----------
