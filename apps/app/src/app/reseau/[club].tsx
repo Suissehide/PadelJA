@@ -163,10 +163,10 @@ export default function NetworkScreen() {
                 </Meta>
                 <View style={styles.inline}>
                   <Button
-                    label="Espace du site"
+                    label="Statistiques du site"
                     variant="contour"
                     onPress={() =>
-                      router.push({ pathname: '/espace-club/[id]', params: { id: s.id } })
+                      router.push({ pathname: '/statistiques/[id]', params: { id: s.id } })
                     }
                   />
                   {s.main ? null : (
