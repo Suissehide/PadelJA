@@ -22,8 +22,11 @@ import {
   publicLiveSchema,
   publicTournamentSchema,
   publicTournamentStateSchema,
+  redirectUrlSchema,
   registrationPageSchema,
+  shareCheckoutSchema,
   shareKindSchema,
+  sharePageSchema,
   shareSchema,
   tournamentCodeSchema,
   tournamentSearchQuerySchema,
@@ -257,5 +260,22 @@ export class PublicController {
   @ZodResponse(managedRegistrationSchema, 201)
   withdrawManaged(@Param('token') token: string) {
     return this.registration.withdraw(token)
+  }
+
+  /** Lien de paiement d'un joueur (paiement par joueur) : sa part et celle du partenaire. */
+  @Get('shares/:payToken')
+  @ZodResponse(sharePageSchema)
+  sharePage(@Param('payToken') payToken: string) {
+    return this.registration.sharePage(payToken)
+  }
+
+  /** Paiement en ligne de sa part, ou des deux parts. */
+  @Post('shares/:payToken/checkout')
+  @ZodResponse(redirectUrlSchema, 201)
+  shareCheckout(
+    @Param('payToken') payToken: string,
+    @ZodBody(shareCheckoutSchema) body: z.infer<typeof shareCheckoutSchema>,
+  ) {
+    return this.registration.shareCheckout(payToken, body.both)
   }
 }

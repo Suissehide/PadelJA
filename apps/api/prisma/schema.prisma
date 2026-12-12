@@ -396,7 +396,7 @@ model Event {
   /// Graine du dernier calcul d'ordre et de têtes de série : rejouable et contrôlable.
   drawSeed             String?
   seededAt             DateTime?
-  /// Prix d'inscription par paire, en centimes.
+  /// Prix d'inscription PAR JOUEUR (plein tarif), en centimes ; chaque joueur paie sa part.
   priceCents           Int        @default(0)
   /// Date limite des inscriptions en ligne (PJA-53) ; au-delà, le formulaire est fermé.
   registrationClosesAt DateTime?
@@ -416,6 +416,7 @@ model Event {
 
   registrations Registration[]
   stages        Stage[]
+  rates         EventRate[]
 
   @@index([tournamentId])
 }
@@ -453,6 +454,7 @@ model Player {
   updatedAt DateTime   @updatedAt
 
   teamMembers TeamMember[]
+  shares      RegistrationShare[]
 
   @@unique([clubId, licence])
 }
@@ -489,6 +491,8 @@ enum RegistrationStatus {
   WITHDRAWN
   WILDCARD
   PENDING_VALIDATION
+  /// Joueur inscrit seul : il attend que le JA lui trouve un partenaire et ne prend pas de place.
+  SOLO
 }
 
 model Registration {
@@ -532,6 +536,7 @@ model Registration {
   updatedAt         DateTime           @updatedAt
 
   payments Payment[]
+  shares   RegistrationShare[]
 
   @@unique([eventId, teamId])
   @@index([eventId, status])
@@ -735,8 +740,56 @@ model Payment {
   clientRef               String?       @unique
   /// Motif saisi par le JAP (offert, correction, remboursement sur place).
   note                    String?
+  /// Part d'un joueur réglée par ce paiement ; null = pour la paire entière (ou les deux parts).
+  shareId                 String?
+  share                   RegistrationShare? @relation(fields: [shareId], references: [id], onDelete: SetNull)
   createdAt               DateTime      @default(now())
   updatedAt               DateTime      @updatedAt
+}
+
+/// Tarif réduit d'une épreuve, par joueur (le plein tarif est Event.priceCents).
+model EventRate {
+  id         String              @id @default(cuid())
+  eventId    String
+  event      Event               @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  label      String
+  kind       RateKind            @default(OTHER)
+  priceCents Int
+  position   Int                 @default(0)
+  shares     RegistrationShare[]
+
+  @@index([eventId])
+}
+
+/// MEMBER : licencié au club organisateur ; YOUTH : moins de 18 ans dans l'année sportive (appliqués d'office) ; OTHER : choisi par le JAP.
+enum RateKind {
+  MEMBER
+  YOUTH
+  OTHER
+}
+
+/// Part d'un joueur dans une inscription : son tarif et son propre lien de paiement.
+model RegistrationShare {
+  id             String       @id @default(cuid())
+  registrationId String
+  registration   Registration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  playerId       String
+  player         Player       @relation(fields: [playerId], references: [id], onDelete: Restrict)
+  rateId         String?
+  rate           EventRate?   @relation(fields: [rateId], references: [id], onDelete: SetNull)
+  /// Tarif choisi par le JAP : plus recalculé d'office.
+  rateManual     Boolean      @default(false)
+  priceCents     Int
+  /// Contact du joueur pour son lien de paiement (sinon celui de l'inscription).
+  email          String?
+  payToken       String       @unique
+  /// Relance envoyée au partenaire pour payer le reste (délai dépassé).
+  remindedAt     DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  payments       Payment[]
+
+  @@unique([registrationId, playerId])
 }
 
 /// Jeton d'appareil (push natif). Sans compte : lié à une paire suivie, purgé à la fin du tournoi.

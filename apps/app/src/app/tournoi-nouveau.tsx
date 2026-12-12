@@ -196,7 +196,7 @@ export default function NewTournament() {
         </View>
         <View style={styles.grow}>
           <Field
-            label="Prix par paire (€)"
+            label="Prix par joueur (€)"
             value={price}
             onChangeText={setPrice}
             keyboardType="decimal-pad"
@@ -295,7 +295,7 @@ export default function NewTournament() {
                     </Text>
                     <Text style={desk.body}>
                       {e.maxTeams} paires max · format {e.matchFormat}
-                      {e.priceCents ? ` · ${e.priceCents / 100} € / paire` : ''}
+                      {e.priceCents ? ` · ${e.priceCents / 100} € / joueur` : ''}
                     </Text>
                   </View>
                   <Text

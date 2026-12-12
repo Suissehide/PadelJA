@@ -48,6 +48,7 @@ const STATUS_LABEL: Record<RegistrationDetail['status'], string> = {
   WAITLIST: 'Attente',
   WITHDRAWN: 'Désistée',
   PENDING_VALIDATION: 'À valider',
+  SOLO: 'Seul',
 }
 const NAME_SHOWN: { value: 'show' | 'hide'; label: string }[] = [
   { value: 'show', label: 'Affiché' },
@@ -83,6 +84,8 @@ export type PairActions = {
   withdraw: () => Promise<boolean>
   forfeit: (justified: boolean, reason: string) => Promise<boolean>
   refund: (paymentId: string, cents?: number) => Promise<boolean>
+  /** Tarif d'un joueur : un tarif de l'épreuve, BASE (plein tarif) ou null (d'office). */
+  setRate: (shareId: string, rateId: string | null) => Promise<boolean>
 }
 
 type Ask =
@@ -90,6 +93,21 @@ type Ask =
   | { kind: 'withdraw' }
   | { kind: 'forfeit'; justified: boolean }
   | { kind: 'refund'; paymentId: string; left: number }
+
+type Share = RegistrationDetail['shares'][number]
+/** Tarif et règlement d'un joueur, sur sa fiche. */
+const shareFacts = (s?: Share) =>
+  s
+    ? [
+        {
+          label: 'Tarif',
+          value: `${euros(s.priceCents)}${s.rateLabel ? ` (${s.rateLabel})` : ''} · ${
+            s.paidCents >= s.priceCents ? 'réglé' : `reste ${euros(s.priceCents - s.paidCents)}`
+          }`,
+        },
+      ]
+    : []
+const rateChoice = (s?: Share) => (!s?.rateManual ? 'AUTO' : (s.rateId ?? 'BASE'))
 
 /** Poids d'une paire : somme des classements, joueuse convertie en épreuve Messieurs ; null si un NC. */
 function weightOf(players: { ranking: number | null; sex: 'M' | 'F' }[], men: boolean) {
@@ -117,6 +135,7 @@ export function PairPanel({
   due,
   book,
   nextWaiting,
+  rates = [],
   actions,
 }: {
   /** Panneau ouvert ; fermé, il garde la dernière paire le temps de son animation de sortie. */
@@ -134,6 +153,8 @@ export function PairPanel({
   book: ClubPlayer[]
   /** Première paire en attente, à qui la place est proposée en cas de désistement. */
   nextWaiting?: string
+  /** Tarifs réduits de l'épreuve (par joueur). */
+  rates?: { id: string; label: string; priceCents: number }[]
   actions: PairActions
 }) {
   const c = useTheme()
@@ -330,8 +351,26 @@ export function PairPanel({
                     { label: 'Licence', value: p.licence },
                     { label: 'E-mail', value: p.email ?? '' },
                     { label: 'Mobile', value: p.phone ?? '' },
+                    ...shareFacts(r.shares.find((x) => x.playerId === p.id)),
                   ]}
                 >
+                  {rates.length && r.shares.some((x) => x.playerId === p.id) ? (
+                    <CardSetting label="Tarif">
+                      <Choices
+                        size="petit"
+                        options={[
+                          { value: 'AUTO', label: 'D’office' },
+                          { value: 'BASE', label: 'Plein' },
+                          ...rates.map((x) => ({ value: x.id, label: x.label })),
+                        ]}
+                        value={rateChoice(r.shares.find((x) => x.playerId === p.id))}
+                        onChange={(v) => {
+                          const share = r.shares.find((x) => x.playerId === p.id)
+                          if (share) actions.setRate(share.id, v === 'AUTO' ? null : v)
+                        }}
+                      />
+                    </CardSetting>
+                  ) : null}
                   <CardSetting label="Nom affiché en public">
                     <Choices
                       size="petit"

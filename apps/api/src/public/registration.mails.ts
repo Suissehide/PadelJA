@@ -4,33 +4,39 @@ import type { MailContent } from '../mail/mail.service'
 const { b, board, button, esc, list, mailPage, note, p, quote } = mailKit
 
 const stateOf = (status: string, rank: number | null) =>
-  status === 'WAITLIST'
-    ? `en liste d'attente (n° ${rank ?? '?'}) : tu seras prévenu si une place se libère`
-    : status === 'PENDING_VALIDATION'
-      ? 'en attente de validation par le juge-arbitre'
-      : status === 'WITHDRAWN'
-        ? 'refusée par le juge-arbitre'
-        : 'enregistrée'
+  status === 'SOLO'
+    ? 'enregistrée seule : le juge-arbitre te trouvera un partenaire et tu seras prévenu'
+    : status === 'WAITLIST'
+      ? `en liste d'attente (n° ${rank ?? '?'}) : tu seras prévenu si une place se libère`
+      : status === 'PENDING_VALIDATION'
+        ? 'en attente de validation par le juge-arbitre'
+        : status === 'WITHDRAWN'
+          ? 'refusée par le juge-arbitre'
+          : 'enregistrée'
 
 /** L'état en deux ou trois mots, pour le panneau. */
 const boardOf = (status: string, rank: number | null) =>
-  status === 'WAITLIST'
-    ? `Attente n° ${rank ?? '?'}`
-    : status === 'PENDING_VALIDATION'
-      ? 'À valider'
-      : status === 'WITHDRAWN'
-        ? 'Refusée'
-        : 'Inscrite'
+  status === 'SOLO'
+    ? 'Seul'
+    : status === 'WAITLIST'
+      ? `Attente n° ${rank ?? '?'}`
+      : status === 'PENDING_VALIDATION'
+        ? 'À valider'
+        : status === 'WITHDRAWN'
+          ? 'Refusée'
+          : 'Inscrite'
 
 /** La conséquence pour le joueur, sous le panneau. */
 const nextOf = (status: string) =>
-  status === 'WAITLIST'
-    ? 'Tu seras prévenu si une place se libère'
-    : status === 'PENDING_VALIDATION'
-      ? 'Le juge-arbitre doit encore la valider'
-      : status === 'WITHDRAWN'
-        ? 'Inscription refusée par le juge-arbitre'
-        : 'Ta place est réservée'
+  status === 'SOLO'
+    ? 'Le juge-arbitre te cherche un partenaire'
+    : status === 'WAITLIST'
+      ? 'Tu seras prévenu si une place se libère'
+      : status === 'PENDING_VALIDATION'
+        ? 'Le juge-arbitre doit encore la valider'
+        : status === 'WITHDRAWN'
+          ? 'Inscription refusée par le juge-arbitre'
+          : 'Ta place est réservée'
 
 const paris = (d: Date, o: Intl.DateTimeFormatOptions) =>
   d.toLocaleString('fr-FR', { timeZone: 'Europe/Paris', ...o })
@@ -197,6 +203,63 @@ ${r.payBefore ? deadline(r.payBefore, 'À régler', 'alerte') : board(boardOf(r.
 ${r.payBefore ? p('Sans paiement à temps, la place passe à la paire suivante.') : ''}
 ${button(r.url, 'Gérer mon inscription')}
 ${note('Ce lien permet de modifier ton contact ou de te désister, sans compte.')}`,
+      footer: PLAYER_FOOTER,
+    }),
+  }
+}
+
+const longDate = (d: Date) =>
+  d.toLocaleString('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'full', timeStyle: 'short' })
+const euro = (c: number) => `${(c / 100).toFixed(2).replace('.', ',')} €`
+
+const SHARE_TEXT = {
+  /** Inscription faite par le partenaire : chacun paie sa part. */
+  PAY: 'Ta paire est inscrite. Chaque joueur règle sa part : voici la tienne.',
+  /** Le JA a formé la paire avec deux joueurs inscrits seuls. */
+  PAIRED: 'Le juge-arbitre t’a trouvé un partenaire.',
+  /** Le partenaire a payé : il reste ta part pour confirmer la place. */
+  PARTNER_PAID: 'Ton partenaire a réglé sa part. Il reste la tienne pour confirmer la place.',
+  /** Délai passé sans la part du partenaire : le joueur qui a payé peut régler le reste. */
+  REMINDER:
+    'Ton partenaire n’a pas encore réglé sa part. Tu peux payer le reste pour garder la place.',
+}
+
+/** Lien de paiement d'une part (paiement par joueur) ou relance pour payer le reste. */
+export function shareMail(
+  to: string,
+  r: {
+    kind: keyof typeof SHARE_TEXT
+    tournament: string
+    event: string
+    players: string[]
+    /** Montant à régler par ce lien (part du joueur, ou le reste de la paire pour une relance). */
+    amountCents: number | null
+    payBefore: Date | null
+    status: string
+    url: string
+  },
+): MailContent {
+  const line = SHARE_TEXT[r.kind]
+  const pair = r.players.join(' / ')
+  const pay = r.amountCents && r.payBefore
+  return {
+    to,
+    subject: `${r.kind === 'REMINDER' ? 'Paiement en attente' : r.kind === 'PAIRED' ? 'Partenaire trouvé' : 'Ta part à régler'} · ${r.tournament} · ${r.event}`,
+    text: `${r.tournament} (${r.event}) : ${line}\nPaire : ${pair}${pay ? `\nÀ régler : ${euro(r.amountCents ?? 0)} avant le ${longDate(r.payBefore as Date)}` : ''}\n\n${r.url}`,
+    html: mailPage({
+      title:
+        r.kind === 'REMINDER'
+          ? 'Il manque une part'
+          : r.kind === 'PAIRED'
+            ? 'Partenaire trouvé'
+            : 'Ta part à régler',
+      context: r.tournament,
+      preheader: line,
+      body: `${p(`${b(r.tournament)}, ${esc(r.event)}<br>Paire ${b(pair)}`)}
+${p(esc(line))}
+${pay ? deadline(r.payBefore as Date, `${euro(r.amountCents ?? 0)} à régler`, 'alerte') : board(boardOf(r.status, null), nextOf(r.status))}
+${pay ? p('La place est confirmée quand les deux parts sont réglées.') : ''}
+${button(r.url, pay ? (r.kind === 'REMINDER' ? 'Payer le reste' : 'Payer ma part') : 'Voir mon inscription')}`,
       footer: PLAYER_FOOTER,
     }),
   }

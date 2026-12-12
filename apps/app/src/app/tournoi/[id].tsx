@@ -203,7 +203,7 @@ export default function TournamentScreen() {
               <Meta style={styles.grow}>
                 {e.ageGroup === 'SENIOR' ? '' : `${e.ageGroup} · `}Format {e.matchFormat} ·{' '}
                 {e.maxTeams} paires
-                {e.priceCents ? ` · ${e.priceCents / 100} €` : ''}
+                {e.priceCents ? ` · ${e.priceCents / 100} € / joueur` : ''}
                 {e.blockedSpots ? ` · ${e.blockedSpots} bloquées` : ''} · paires →
               </Meta>
               {canEditEvents(t.status) && t.events.length > 1 ? (

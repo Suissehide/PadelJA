@@ -21,6 +21,7 @@ import {
 } from '@padelja/shared'
 import type { Event, Prisma, Tournament } from '../generated/prisma/client'
 import { PrismaService } from '../prisma/prisma.service'
+import { SharesService } from '../registrations/shares.service'
 
 const isoDay = (d: Date) => d.toISOString().slice(0, 10)
 const day = (iso: string) => new Date(`${iso}T00:00:00.000Z`)
@@ -66,7 +67,10 @@ const locked = (message: string) => new ConflictException({ code: 'TOURNAMENT_LO
 
 @Injectable()
 export class TournamentsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly shares: SharesService,
+  ) {}
 
   async get(id: string) {
     const t = await this.prisma.tournament.findUnique({
@@ -202,6 +206,9 @@ export class TournamentsService {
       data: { ...input, ...(input.cutAt !== undefined ? { cutDoneAt: null } : {}) },
     })
     await this.log(id, userId, 'event.updated', { eventId, fields: Object.keys(input) })
+    // Nouveau prix par joueur : les parts pas encore réglées suivent
+    if (input.priceCents !== undefined && input.priceCents !== event.priceCents)
+      await this.shares.syncEvent(eventId)
     return toEventDto(updated)
   }
 

@@ -66,7 +66,7 @@ describe.skipIf(!hasDatabase)('Bilan mensuel du club (base du seed)', () => {
         endsOn: '2027-03-13',
         courtIds: [],
         events: [
-          { category: 'P100', gender: 'MEN', matchFormat: 'D2', maxTeams: 4, priceCents: 2000 },
+          { category: 'P100', gender: 'MEN', matchFormat: 'D2', maxTeams: 4, priceCents: 1000 },
         ],
       })
     ).body

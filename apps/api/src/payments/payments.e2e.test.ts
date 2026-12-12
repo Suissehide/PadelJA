@@ -39,8 +39,8 @@ describe.skipIf(!hasDatabase)('Paiement des inscriptions (base du seed)', () => 
       id: 'cs_test_e2e',
       payment_status: 'paid',
       payment_intent: 'pi_test_e2e',
-      amount_total: 2100,
-      metadata: { registrationId },
+      amount_total: 2200,
+      metadata: { registrationId, shareId: '', fee: '200' },
     })
 
   beforeAll(async () => {
@@ -70,7 +70,7 @@ describe.skipIf(!hasDatabase)('Paiement des inscriptions (base du seed)', () => 
         endsOn: '2027-03-06',
         courtIds: [],
         events: [
-          { category: 'P100', gender: 'MEN', matchFormat: 'D2', maxTeams: 4, priceCents: 2000 },
+          { category: 'P100', gender: 'MEN', matchFormat: 'D2', maxTeams: 4, priceCents: 1000 },
         ],
       }),
     })
@@ -115,7 +115,7 @@ describe.skipIf(!hasDatabase)('Paiement des inscriptions (base du seed)', () => 
     expect(r.body).toMatchObject({ status: 'CONFIRMED', paymentDue: true })
     token = String(r.body.manageUrl).split('/').pop() ?? ''
     registrationId = (await prisma.registration.findFirstOrThrow({ where: { eventId } })).id
-    expect(await managed()).toMatchObject({ amountDueCents: 2100, paid: false })
+    expect(await managed()).toMatchObject({ amountDueCents: 2200, paid: false })
     expect((await post(`/public/registrations/${token}/confirm`)).body.code).toBe(
       'PAYMENT_REQUIRED',
     )
@@ -131,7 +131,7 @@ describe.skipIf(!hasDatabase)('Paiement des inscriptions (base du seed)', () => 
     await payments.handle(session())
     const rows = await prisma.payment.findMany({ where: { registrationId } })
     expect(rows).toHaveLength(1)
-    expect(rows[0]).toMatchObject({ status: 'SUCCEEDED', amountCents: 2100, feeCents: 100 })
+    expect(rows[0]).toMatchObject({ status: 'SUCCEEDED', amountCents: 2200, feeCents: 200 })
     expect(await managed()).toMatchObject({
       paid: true,
       amountDueCents: null,
@@ -187,15 +187,15 @@ describe.skipIf(!hasDatabase)('Paiement des inscriptions (base du seed)', () => 
         id: 'cs_test_e2e_2',
         payment_status: 'paid',
         payment_intent: 'pi_test_e2e_2',
-        amount_total: 2100,
-        metadata: { registrationId: secondId },
+        amount_total: 2200,
+        metadata: { registrationId: secondId, shareId: '', fee: '200' },
       }),
     )
     const secondToken = String(second.body.manageUrl).split('/').pop()
     expect((await post(`/public/registrations/${secondToken}/withdraw`)).body.status).toBe(
       'WITHDRAWN',
     )
-    expect(refunds[1]).toMatchObject({ amount: 2000 })
+    expect(refunds[1]).toMatchObject({ amount: 2100 })
 
     // Annulation : le reste de la première paire est rendu, commission comprise
     const cancel = await fetch(`${base}/tournaments/${tournamentId}/events/${eventId}/cancel`, {
@@ -203,10 +203,10 @@ describe.skipIf(!hasDatabase)('Paiement des inscriptions (base du seed)', () => 
       headers: jap,
     })
     expect(await cancel.json()).toEqual({ withdrawn: 1, refunded: 1 })
-    expect(refunds[2]).toMatchObject({ amount: 1600, refund_application_fee: true })
+    expect(refunds[2]).toMatchObject({ amount: 1700, refund_application_fee: true })
     expect(await prisma.payment.findUniqueOrThrow({ where: { id: payment.id } })).toMatchObject({
       status: 'REFUNDED',
-      refundedCents: 2100,
+      refundedCents: 2200,
     })
   })
 

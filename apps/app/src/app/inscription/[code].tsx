@@ -16,7 +16,7 @@ import {
   useToastError,
 } from '@padelja/design-system'
 import type { AvailabilitySlots, RegistrationPage } from '@padelja/shared'
-import { Link, useLocalSearchParams } from 'expo-router'
+import { Link, router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -26,7 +26,6 @@ import { desk } from '@/components/Desk'
 import { TournamentGone, useTournamentGone } from '@/components/TournamentGone'
 import { useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
-import { payOnline } from '@/lib/payments'
 
 type Sex = 'M' | 'F'
 type Player = {
@@ -49,8 +48,13 @@ const empty = (sex: Sex): Player => ({
   ranking: '',
   sex,
 })
-const euros = (cents: number) =>
-  cents ? `${(cents / 100).toLocaleString('fr-FR', { minimumFractionDigits: 0 })} € par paire` : ''
+const amount = (cents: number) =>
+  `${(cents / 100).toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} €`
+const euros = (cents: number) => (cents ? `${amount(cents)} par joueur` : '')
+const MODES: { value: 'PAIR' | 'SOLO'; label: string }[] = [
+  { value: 'PAIR', label: 'Avec un partenaire' },
+  { value: 'SOLO', label: 'Seul, le JA me trouve un partenaire' },
+]
 const day = (iso: string) =>
   new Date(iso).toLocaleString('fr-FR', {
     timeZone: 'Europe/Paris',
@@ -151,6 +155,8 @@ export default function InscriptionPage() {
   const [page, setPage] = useState<RegistrationPage | null>(null)
   const [eventId, setEventId] = useState<string | null>(null)
   const [players, setPlayers] = useState<[Player, Player]>([empty('M'), empty('M')])
+  const [mode, setMode] = useState<'PAIR' | 'SOLO'>('PAIR')
+  const [partnerEmail, setPartnerEmail] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
   const [availability, setAvailability] = useState('')
@@ -185,6 +191,7 @@ export default function InscriptionPage() {
   const gone = useTournamentGone(code, !page && !!error)
   if (gone) return <TournamentGone gone={gone} />
 
+  const solo = mode === 'SOLO'
   async function submit() {
     if (!event) return
     setError(null)
@@ -192,7 +199,7 @@ export default function InscriptionPage() {
     const res = await api.POST('/public/events/{eventId}/registrations', {
       params: { path: { eventId: event.id } },
       body: {
-        players: players.map((p) => ({
+        players: (solo ? players.slice(0, 1) : players).map((p) => ({
           licence: p.licence,
           lastName: p.lastName,
           firstName: p.firstName,
@@ -201,6 +208,7 @@ export default function InscriptionPage() {
           ranking: p.ranking ? Number(p.ranking) : null,
         })) as never,
         email: email.trim(),
+        partnerEmail: solo ? undefined : partnerEmail.trim() || undefined,
         phone: phone.trim(),
         availability,
         availabilitySlots,
@@ -238,7 +246,11 @@ export default function InscriptionPage() {
             {page.tournament.name.toUpperCase()} · {page.tournament.clubName.toUpperCase()}
           </Kicker>
           <Text style={styles.title}>
-            {done?.status === 'WAITLIST' ? 'En liste d’attente' : 'S’inscrire'}
+            {done?.status === 'WAITLIST'
+              ? 'En liste d’attente'
+              : done?.status === 'SOLO'
+                ? 'Inscrit seul'
+                : 'S’inscrire'}
           </Text>
         </>
       ) : null}
@@ -255,20 +267,29 @@ export default function InscriptionPage() {
               </Text>
             </View>
           ) : (
-            <Text style={styles.bigTitle}>Inscription enregistrée</Text>
+            <Text style={styles.bigTitle}>
+              {done.status === 'SOLO' ? 'En attente d’un partenaire' : 'Inscription enregistrée'}
+            </Text>
           )}
           <Meta>
             {done.status === 'WAITLIST'
               ? 'L’épreuve est complète : tu seras prévenu si une place se libère.'
-              : done.paymentDue
-                ? 'Ta place est réservée : règle l’inscription pour la garder.'
-                : 'Un e-mail de confirmation part au capitaine.'}{' '}
+              : done.status === 'SOLO'
+                ? 'Le juge-arbitre forme les paires avec les joueurs inscrits seuls. Tu reçois un e-mail dès que ton partenaire est trouvé, avec le lien pour payer ta part.'
+                : done.paymentDue
+                  ? 'Ta place est réservée. Chaque joueur règle sa part (ou tu paies pour les deux) : la place est confirmée quand les deux parts sont payées.'
+                  : 'Un e-mail de confirmation part au capitaine.'}{' '}
             Garde ce lien pour modifier ton contact ou te désister :
           </Meta>
           {done.paymentDue ? (
             <Button
-              label="Payer l’inscription →"
-              onPress={() => payOnline(done.manageUrl.split('/').pop() ?? '', setError)}
+              label="Payer ma part →"
+              onPress={() =>
+                router.push({
+                  pathname: '/inscription/gerer/[token]',
+                  params: { token: done.manageUrl.split('/').pop() ?? '' },
+                })
+              }
             />
           ) : null}
           <Link
@@ -326,7 +347,25 @@ export default function InscriptionPage() {
 
           {event ? (
             <>
-              {players.map((p, i) => (
+              <Text style={styles.section}>INSCRIPTION</Text>
+              <Choices options={MODES} value={mode} onChange={setMode} />
+              {event.solos ? (
+                <Meta>
+                  {event.solos} joueur{event.solos > 1 ? 's' : ''} inscrit
+                  {event.solos > 1 ? 's' : ''} seul{event.solos > 1 ? 's' : ''} cherche
+                  {event.solos > 1 ? 'nt' : ''} un partenaire.
+                </Meta>
+              ) : null}
+              {event.priceCents ? (
+                <Meta>
+                  {euros(event.priceCents)}
+                  {event.rates.length
+                    ? ` · ${event.rates.map((r) => `${r.label} ${amount(r.priceCents)}`).join(' · ')} (appliqué selon la licence, vérifié par le JA)`
+                    : ''}
+                  . Chaque joueur paie sa part.
+                </Meta>
+              ) : null}
+              {(solo ? players.slice(0, 1) : players).map((p, i) => (
                 <PlayerFields
                   // biome-ignore lint/suspicious/noArrayIndexKey: joueur 1 et joueur 2
                   key={i}
@@ -339,7 +378,7 @@ export default function InscriptionPage() {
                 />
               ))}
               <View style={styles.block}>
-                <Kicker>CAPITAINE</Kicker>
+                <Kicker>{solo ? 'CONTACT' : 'CAPITAINE'}</Kicker>
                 <Field
                   label="E-mail"
                   value={email}
@@ -347,6 +386,16 @@ export default function InscriptionPage() {
                   keyboardType="email-address"
                   autoCapitalize="none"
                 />
+                {solo ? null : (
+                  <Field
+                    label="E-mail du joueur 2 (facultatif)"
+                    value={partnerEmail}
+                    onChangeText={setPartnerEmail}
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    placeholder="Il reçoit le lien pour payer sa part"
+                  />
+                )}
                 <Field
                   label="Mobile"
                   value={phone}
@@ -396,7 +445,7 @@ export default function InscriptionPage() {
   )
 
   if (desktop) {
-    const fee = event?.priceCents ?? 0
+    const fee = (event?.priceCents ?? 0) * (solo ? 1 : 2)
     return (
       <View style={desk.columns}>
         <ScrollView
@@ -405,7 +454,7 @@ export default function InscriptionPage() {
           keyboardShouldPersistTaps="handled"
         >
           <Steps
-            items={['Paire', 'Paiement', 'Confirmation']}
+            items={[solo ? 'Joueur' : 'Paire', 'Paiement', 'Confirmation']}
             active={done ? (done.paymentDue ? 1 : 2) : 0}
           />
           {body}
@@ -414,7 +463,9 @@ export default function InscriptionPage() {
           <Text style={desk.h2}>Récapitulatif</Text>
           <ListRow>
             <Label style={styles.grow}>
-              {event ? `Inscription ${event.label}` : 'Choisis une épreuve'}
+              {event
+                ? `Inscription ${event.label}${event.priceCents ? ` · ${solo ? '1' : '2'} × ${amount(event.priceCents)}` : ''}`
+                : 'Choisis une épreuve'}
             </Label>
             <Label>
               {fee ? `${(fee / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2 })} €` : '—'}
@@ -428,6 +479,12 @@ export default function InscriptionPage() {
                 : 'Gratuit'}
             </Text>
           </View>
+          {fee ? (
+            <Meta>
+              Prix de base par joueur, hors frais de service. Un tarif réduit (membre du club,
+              jeune) s’applique à la part du joueur concerné.
+            </Meta>
+          ) : null}
           {page?.tournament.refundPolicy ? <Meta>{page.tournament.refundPolicy}</Meta> : null}
           <View style={styles.grow} />
           {done ? null : submitButton}

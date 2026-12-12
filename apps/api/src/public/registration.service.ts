@@ -20,10 +20,11 @@ import { brandOf } from '../clubs/clubs.service'
 import { loadEnv } from '../config/env'
 import { type Event, Prisma, type Tournament } from '../generated/prisma/client'
 import { MailService } from '../mail/mail.service'
-import { amountDue, isPayable, payHours } from '../payments/payable'
+import { isPayable, payHours } from '../payments/payable'
 import { PaymentsService } from '../payments/payments.service'
 import { PrismaService } from '../prisma/prisma.service'
 import { RegistrationsService } from '../registrations/registrations.service'
+import { SharesService } from '../registrations/shares.service'
 import { eventLabel, pendingMail, registrationMail } from './registration.mails'
 
 const MAIN = ['CONFIRMED', 'WILDCARD'] as const
@@ -50,6 +51,7 @@ export class RegistrationService {
     private readonly registrations: RegistrationsService,
     private readonly mail: MailService,
     private readonly payments: PaymentsService,
+    private readonly shares: SharesService,
   ) {}
 
   /**
@@ -83,7 +85,10 @@ export class RegistrationService {
         club: true,
         events: {
           orderBy: { createdAt: 'asc' },
-          include: { registrations: { select: { status: true } } },
+          include: {
+            registrations: { select: { status: true } },
+            rates: { orderBy: { position: 'asc' } },
+          },
         },
       },
     })
@@ -135,7 +140,10 @@ export class RegistrationService {
         events: {
           where: eventFilter,
           orderBy: { createdAt: 'asc' },
-          include: { registrations: { select: { status: true } } },
+          include: {
+            registrations: { select: { status: true } },
+            rates: { orderBy: { position: 'asc' } },
+          },
         },
       },
     })
@@ -243,7 +251,8 @@ export class RegistrationService {
     if (event.tournament.deletedAt || !isOpen(event.tournament, event))
       throw conflict('REGISTRATION_CLOSED', 'Les inscriptions de cette épreuve sont closes')
     const [a, b] = input.players
-    if (a.licence === b.licence)
+    const solo = !b
+    if (b && a.licence === b.licence)
       throw new BadRequestException({
         code: 'VALIDATION_ERROR',
         message: 'Les deux joueurs ont la même licence',
@@ -261,26 +270,29 @@ export class RegistrationService {
           }),
       ),
     )
-    // Contrôles (PJA-54) : une paire hors catégorie n'entre pas sans la validation du JAP
-    const reasons = entryIssues(
-      {
-        gender: event.gender,
-        ageGroup: event.ageGroup as AgeGroup,
-        sportingYear: sportingYearOf(event.tournament.startsOn),
-        minPairWeight: event.minPairWeight,
-      },
-      players.map((pl, i) => {
-        const p = input.players[i as 0 | 1]
-        return {
-          name: `${pl.firstName} ${pl.lastName}`,
-          sex: pl.sex,
-          birthYear: pl.birthYear ?? p.birthYear ?? null,
-          declaredRanking: p.ranking ?? null,
-          knownRanking: pl.source === 'MOJA' ? pl.ranking : null,
-        }
-      }) as [EntryPlayer, EntryPlayer],
-      event.tournament.rulesVersion,
-    )
+    // Contrôles (PJA-54) : une paire hors catégorie n'entre pas sans la validation du JAP.
+    // Inscription seule : contrôlée quand le JA forme la paire.
+    const reasons = solo
+      ? []
+      : entryIssues(
+          {
+            gender: event.gender,
+            ageGroup: event.ageGroup as AgeGroup,
+            sportingYear: sportingYearOf(event.tournament.startsOn),
+            minPairWeight: event.minPairWeight,
+          },
+          players.map((pl, i) => {
+            const p = input.players[i] ?? a
+            return {
+              name: `${pl.firstName} ${pl.lastName}`,
+              sex: pl.sex,
+              birthYear: pl.birthYear ?? p.birthYear ?? null,
+              declaredRanking: p.ranking ?? null,
+              knownRanking: pl.source === 'MOJA' ? pl.ranking : null,
+            }
+          }) as [EntryPlayer, EntryPlayer],
+          event.tournament.rulesVersion,
+        )
     const manageToken = randomBytes(24).toString('base64url')
     // Verrou par épreuve : deux paires sur la dernière place, une seule l'obtient (l'autre en attente)
     const reg = await this.prisma.$transaction(async (tx) => {
@@ -298,14 +310,21 @@ export class RegistrationService {
         where: { eventId, status: { in: [...MAIN] } },
       })
       const full = inMain >= event.maxTeams - event.blockedSpots
-      const status = reasons.length ? 'PENDING_VALIDATION' : full ? 'WAITLIST' : 'CONFIRMED'
+      // Seul : ne prend pas de place tant que le JA ne l'a pas associé
+      const status = solo
+        ? 'SOLO'
+        : reasons.length
+          ? 'PENDING_VALIDATION'
+          : full
+            ? 'WAITLIST'
+            : 'CONFIRMED'
       return tx.registration.create({
         data: {
           event: { connect: { id: eventId } },
           status,
           validationReasons: reasons,
           waitlistRank: status === 'WAITLIST' ? 1e6 : null,
-          weight: pairWeight(players.map((p) => p.ranking)),
+          weight: solo ? null : pairWeight(players.map((p) => p.ranking)),
           source: 'ONLINE',
           manageToken,
           contactEmail: input.email,
@@ -320,6 +339,15 @@ export class RegistrationService {
         },
       })
     })
+    // Une part par joueur ; chacun reçoit le lien de la sienne à son adresse
+    await this.shares.sync(reg.id)
+    const emails = [input.email, input.partnerEmail]
+    for (const [i, player] of players.entries())
+      if (emails[i])
+        await this.prisma.registrationShare.updateMany({
+          where: { registrationId: reg.id, playerId: player.id },
+          data: { email: emails[i] },
+        })
     await this.registrations.renumber(eventId)
     await this.registrations.log(event.tournamentId, null, 'registration.online', {
       registrationId: reg.id,
@@ -347,6 +375,10 @@ export class RegistrationService {
       )
       // L'inscription est faite : un e-mail perdu ne doit pas la faire échouer (le lien est aussi affiché)
       .catch((error) => this.logger.error('E-mail de confirmation non envoyé', error))
+    // Le partenaire reçoit le lien de sa part (paiement par joueur)
+    const partner = players[1]
+    if (input.partnerEmail && partner)
+      await this.shares.notify(reg.id, 'PAY', (x) => x.playerId === partner.id)
     return {
       status: saved.status,
       waitlistRank: saved.waitlistRank,
@@ -384,7 +416,11 @@ export class RegistrationService {
 
   async managed(token: string) {
     const reg = await this.byToken(token)
-    const paid = reg.payments.some((p) => p.status === 'SUCCEEDED')
+    const club = reg.event.tournament.club
+    const shares = await this.shares.balances(reg.id)
+    const fee = club.feePaidByPlayer ? loadEnv().PLATFORM_FEE_CENTS : 0
+    const unpaid = shares.filter((x) => x.remainingCents > 0)
+    const paid = shares.length > 0 && !unpaid.length
     return {
       tournament: reg.event.tournament.name,
       code: reg.event.tournament.code,
@@ -402,10 +438,12 @@ export class RegistrationService {
       availabilitySlots: reg.availabilitySlots as AvailabilitySlots,
       offerExpiresAt: reg.offerExpiresAt?.toISOString() ?? null,
       amountDueCents:
-        reg.offerExpiresAt && !paid && isPayable(reg.event, reg.event.tournament.club)
-          ? amountDue(reg.event, reg.event.tournament.club, loadEnv().PLATFORM_FEE_CENTS)
+        reg.offerExpiresAt && !paid && isPayable(reg.event, club)
+          ? unpaid.reduce((n, x) => n + x.remainingCents + fee, 0)
           : null,
       paid,
+      shares: shares.map((x) => this.publicShare(x)),
+      feeCents: fee,
       canChange: reg.status !== 'WITHDRAWN' && canEditEvents(reg.event.tournament.status),
     }
   }
@@ -460,6 +498,74 @@ export class RegistrationService {
     return this.managed(token)
   }
 
+  private publicShare(x: Awaited<ReturnType<SharesService['balances']>>[number]) {
+    return {
+      id: x.id,
+      player: `${x.player.firstName} ${x.player.lastName}`,
+      rateLabel: x.rate?.label ?? null,
+      priceCents: x.priceCents,
+      remainingCents: x.remainingCents,
+      payUrl: `${this.appUrl}/inscription/payer/${x.payToken}`,
+    }
+  }
+
+  /** Page du lien de paiement d'un joueur : sa part, celle du partenaire, le délai. */
+  async sharePage(payToken: string) {
+    const share = await this.shareByToken(payToken)
+    const reg = share.registration
+    const club = reg.event.tournament.club
+    const shares = await this.shares.balances(reg.id)
+    const payable =
+      isPayable(reg.event, club) &&
+      reg.status === 'CONFIRMED' &&
+      !!reg.offerExpiresAt &&
+      shares.some((x) => x.remainingCents > 0)
+    return {
+      tournament: reg.event.tournament.name,
+      code: reg.event.tournament.code,
+      eventLabel: label(reg.event),
+      status: reg.status,
+      shareId: share.id,
+      shares: shares.map(({ id, player, rate, priceCents, remainingCents }) => ({
+        id,
+        player: `${player.firstName} ${player.lastName}`,
+        rateLabel: rate?.label ?? null,
+        priceCents,
+        remainingCents,
+      })),
+      feeCents: club.feePaidByPlayer ? loadEnv().PLATFORM_FEE_CENTS : 0,
+      payBefore: reg.offerExpiresAt?.toISOString() ?? null,
+      payable,
+    }
+  }
+
+  /** Paiement de sa part, ou des deux parts, depuis le lien du joueur. */
+  async shareCheckout(payToken: string, both: boolean) {
+    const share = await this.shareByToken(payToken)
+    return this.payments.checkout(share.registration.manageToken ?? '', {
+      shareIds: both ? undefined : [share.id],
+      back: `${this.appUrl}/inscription/payer/${payToken}`,
+      registrationId: share.registrationId,
+    })
+  }
+
+  private async shareByToken(payToken: string) {
+    const parsed = z.string().min(20).max(80).safeParse(payToken)
+    const share = parsed.success
+      ? await this.prisma.registrationShare.findUnique({
+          where: { payToken: parsed.data },
+          include: {
+            registration: {
+              include: { event: { include: { tournament: { include: { club: true } } } } },
+            },
+          },
+        })
+      : null
+    if (!share)
+      throw new NotFoundException({ code: 'NOT_FOUND', message: 'Lien de paiement inconnu' })
+    return share
+  }
+
   private async byToken(token: string) {
     const parsed = z.string().min(20).max(64).safeParse(token)
     const reg = parsed.success
@@ -501,19 +607,29 @@ export function oneEditApart(a: string, b: string): boolean {
 
 function eventView(
   t: Pick<Tournament, 'status'>,
-  e: Event & { registrations: { status: string }[] },
+  e: Event & {
+    registrations: { status: string }[]
+    rates: { label: string; kind: string; priceCents: number }[]
+  },
 ) {
   const inMain = e.registrations.filter((r) =>
     (MAIN as readonly string[]).includes(r.status),
   ).length
+  const solos = e.registrations.filter((r) => r.status === 'SOLO').length
   return {
     id: e.id,
     label: label(e),
     gender: e.gender,
     priceCents: e.priceCents,
+    /** Tarifs réduits par joueur (le JA donne les tarifs « au choix » : pas affichés). */
+    rates: e.rates
+      .filter((r) => r.kind !== 'OTHER')
+      .map((r) => ({ label: r.label, priceCents: r.priceCents })),
     maxTeams: e.maxTeams,
     freeSpots: Math.max(0, e.maxTeams - e.blockedSpots - inMain),
     waitlist: e.registrations.filter((r) => r.status === 'WAITLIST').length,
+    /** Joueurs inscrits seuls qui attendent un partenaire. */
+    solos,
     closesAt: e.registrationClosesAt?.toISOString() ?? null,
     cutAt: e.cutDoneAt ? null : (e.cutAt?.toISOString() ?? null),
     open: isOpen(t, e),

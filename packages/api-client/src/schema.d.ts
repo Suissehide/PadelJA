@@ -2132,6 +2132,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tournaments/{tournamentId}/events/{eventId}/registrations/pair": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RegistrationsController_pair"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tournaments/{tournamentId}/events/{eventId}/registrations/{registrationId}/shares/{shareId}/rate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["RegistrationsController_shareRate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tournaments/{tournamentId}/events/{eventId}/registrations": {
         parameters: {
             query?: never;
@@ -2302,6 +2334,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["RegistrationsController_withdraw"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tournaments/{tournamentId}/events/{eventId}/rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RatesController_list"];
+        put: operations["RatesController_set"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2638,6 +2686,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["PublicController_withdrawManaged"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/shares/{payToken}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicController_sharePage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/shares/{payToken}/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicController_shareCheckout"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10056,6 +10136,7 @@ export interface operations {
                     amountCents?: number;
                     clientRef: string;
                     note?: string;
+                    shareId?: string;
                 };
             };
         };
@@ -10099,6 +10180,14 @@ export interface operations {
                             waivedCents: number;
                             remainingCents: number;
                             refundedCents: number;
+                            shares: {
+                                id: string;
+                                player: string;
+                                rateLabel: string | null;
+                                priceCents: number;
+                                paidCents: number;
+                                remainingCents: number;
+                            }[];
                             payments: {
                                 id: string;
                                 method: string;
@@ -10108,6 +10197,7 @@ export interface operations {
                                 refundedCents: number;
                                 stripe: boolean;
                                 note: string | null;
+                                shareId: string | null;
                                 at: string;
                             }[];
                         }[];
@@ -10161,7 +10251,7 @@ export interface operations {
             };
         };
     };
-    RegistrationsController_list: {
+    RegistrationsController_pair: {
         parameters: {
             query?: never;
             header?: never;
@@ -10171,9 +10261,15 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    registrationIds: (string)[];
+                };
+            };
+        };
         responses: {
-            200: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -10188,7 +10284,7 @@ export interface operations {
                         registrations: {
                             id: string;
                             /** @enum {string} */
-                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION" | "SOLO";
                             weight: number | null;
                             wildcardNumber: number | null;
                             waitlistRank: number | null;
@@ -10220,6 +10316,208 @@ export interface operations {
                                 email: string | null;
                                 phone: string | null;
                                 hideName: boolean;
+                            }[];
+                            shares: {
+                                id: string;
+                                playerId: string;
+                                rateId: string | null;
+                                rateLabel: string | null;
+                                rateManual: boolean;
+                                priceCents: number;
+                                paidCents: number;
+                            }[];
+                            contactEmail: string | null;
+                            contactPhone: string | null;
+                            availability: string | null;
+                            availabilitySlots: {
+                                week: {
+                                    from: string;
+                                    to: string;
+                                }[][];
+                                exceptions: {
+                                    date: string;
+                                    slots: {
+                                        from: string;
+                                        to: string;
+                                    }[];
+                                }[];
+                            } | null;
+                            validationReasons: string[];
+                            offerExpiresAt: string | null;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    RegistrationsController_shareRate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                eventId: string;
+                shareId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    rateId: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        eventId: string;
+                        maxTeams: number;
+                        blockedSpots: number;
+                        freeSpots: number;
+                        drawSeed: string | null;
+                        seededAt: string | null;
+                        registrations: {
+                            id: string;
+                            /** @enum {string} */
+                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION" | "SOLO";
+                            weight: number | null;
+                            wildcardNumber: number | null;
+                            waitlistRank: number | null;
+                            seed: number | null;
+                            /** @enum {string} */
+                            source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE" | "EXTENSION";
+                            teamId: string;
+                            forfeited: boolean;
+                            tags: {
+                                /** @enum {string} */
+                                color: "rouge" | "orange" | "jaune" | "vert" | "bleu" | "violet";
+                                label: string;
+                            }[];
+                            payments: {
+                                id: string;
+                                amountCents: number;
+                                refundedCents: number;
+                                status: string;
+                            }[];
+                            players: {
+                                id: string;
+                                licence: string;
+                                firstName: string;
+                                lastName: string;
+                                /** @enum {string} */
+                                sex: "M" | "F";
+                                birthYear: number | null;
+                                ranking: number | null;
+                                email: string | null;
+                                phone: string | null;
+                                hideName: boolean;
+                            }[];
+                            shares: {
+                                id: string;
+                                playerId: string;
+                                rateId: string | null;
+                                rateLabel: string | null;
+                                rateManual: boolean;
+                                priceCents: number;
+                                paidCents: number;
+                            }[];
+                            contactEmail: string | null;
+                            contactPhone: string | null;
+                            availability: string | null;
+                            availabilitySlots: {
+                                week: {
+                                    from: string;
+                                    to: string;
+                                }[][];
+                                exceptions: {
+                                    date: string;
+                                    slots: {
+                                        from: string;
+                                        to: string;
+                                    }[];
+                                }[];
+                            } | null;
+                            validationReasons: string[];
+                            offerExpiresAt: string | null;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    RegistrationsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        eventId: string;
+                        maxTeams: number;
+                        blockedSpots: number;
+                        freeSpots: number;
+                        drawSeed: string | null;
+                        seededAt: string | null;
+                        registrations: {
+                            id: string;
+                            /** @enum {string} */
+                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION" | "SOLO";
+                            weight: number | null;
+                            wildcardNumber: number | null;
+                            waitlistRank: number | null;
+                            seed: number | null;
+                            /** @enum {string} */
+                            source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE" | "EXTENSION";
+                            teamId: string;
+                            forfeited: boolean;
+                            tags: {
+                                /** @enum {string} */
+                                color: "rouge" | "orange" | "jaune" | "vert" | "bleu" | "violet";
+                                label: string;
+                            }[];
+                            payments: {
+                                id: string;
+                                amountCents: number;
+                                refundedCents: number;
+                                status: string;
+                            }[];
+                            players: {
+                                id: string;
+                                licence: string;
+                                firstName: string;
+                                lastName: string;
+                                /** @enum {string} */
+                                sex: "M" | "F";
+                                birthYear: number | null;
+                                ranking: number | null;
+                                email: string | null;
+                                phone: string | null;
+                                hideName: boolean;
+                            }[];
+                            shares: {
+                                id: string;
+                                playerId: string;
+                                rateId: string | null;
+                                rateLabel: string | null;
+                                rateManual: boolean;
+                                priceCents: number;
+                                paidCents: number;
                             }[];
                             contactEmail: string | null;
                             contactPhone: string | null;
@@ -10317,7 +10615,7 @@ export interface operations {
                         registrations: {
                             id: string;
                             /** @enum {string} */
-                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION" | "SOLO";
                             weight: number | null;
                             wildcardNumber: number | null;
                             waitlistRank: number | null;
@@ -10349,6 +10647,15 @@ export interface operations {
                                 email: string | null;
                                 phone: string | null;
                                 hideName: boolean;
+                            }[];
+                            shares: {
+                                id: string;
+                                playerId: string;
+                                rateId: string | null;
+                                rateLabel: string | null;
+                                rateManual: boolean;
+                                priceCents: number;
+                                paidCents: number;
                             }[];
                             contactEmail: string | null;
                             contactPhone: string | null;
@@ -10463,7 +10770,7 @@ export interface operations {
                         registrations: {
                             id: string;
                             /** @enum {string} */
-                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION" | "SOLO";
                             weight: number | null;
                             wildcardNumber: number | null;
                             waitlistRank: number | null;
@@ -10495,6 +10802,15 @@ export interface operations {
                                 email: string | null;
                                 phone: string | null;
                                 hideName: boolean;
+                            }[];
+                            shares: {
+                                id: string;
+                                playerId: string;
+                                rateId: string | null;
+                                rateLabel: string | null;
+                                rateManual: boolean;
+                                priceCents: number;
+                                paidCents: number;
                             }[];
                             contactEmail: string | null;
                             contactPhone: string | null;
@@ -10555,7 +10871,7 @@ export interface operations {
                         registrations: {
                             id: string;
                             /** @enum {string} */
-                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION" | "SOLO";
                             weight: number | null;
                             wildcardNumber: number | null;
                             waitlistRank: number | null;
@@ -10587,6 +10903,15 @@ export interface operations {
                                 email: string | null;
                                 phone: string | null;
                                 hideName: boolean;
+                            }[];
+                            shares: {
+                                id: string;
+                                playerId: string;
+                                rateId: string | null;
+                                rateLabel: string | null;
+                                rateManual: boolean;
+                                priceCents: number;
+                                paidCents: number;
                             }[];
                             contactEmail: string | null;
                             contactPhone: string | null;
@@ -10647,7 +10972,7 @@ export interface operations {
                         registrations: {
                             id: string;
                             /** @enum {string} */
-                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION" | "SOLO";
                             weight: number | null;
                             wildcardNumber: number | null;
                             waitlistRank: number | null;
@@ -10679,6 +11004,15 @@ export interface operations {
                                 email: string | null;
                                 phone: string | null;
                                 hideName: boolean;
+                            }[];
+                            shares: {
+                                id: string;
+                                playerId: string;
+                                rateId: string | null;
+                                rateLabel: string | null;
+                                rateManual: boolean;
+                                priceCents: number;
+                                paidCents: number;
                             }[];
                             contactEmail: string | null;
                             contactPhone: string | null;
@@ -10750,7 +11084,7 @@ export interface operations {
                         registrations: {
                             id: string;
                             /** @enum {string} */
-                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION" | "SOLO";
                             weight: number | null;
                             wildcardNumber: number | null;
                             waitlistRank: number | null;
@@ -10782,6 +11116,15 @@ export interface operations {
                                 email: string | null;
                                 phone: string | null;
                                 hideName: boolean;
+                            }[];
+                            shares: {
+                                id: string;
+                                playerId: string;
+                                rateId: string | null;
+                                rateLabel: string | null;
+                                rateManual: boolean;
+                                priceCents: number;
+                                paidCents: number;
                             }[];
                             contactEmail: string | null;
                             contactPhone: string | null;
@@ -10845,7 +11188,7 @@ export interface operations {
                         registrations: {
                             id: string;
                             /** @enum {string} */
-                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION" | "SOLO";
                             weight: number | null;
                             wildcardNumber: number | null;
                             waitlistRank: number | null;
@@ -10877,6 +11220,15 @@ export interface operations {
                                 email: string | null;
                                 phone: string | null;
                                 hideName: boolean;
+                            }[];
+                            shares: {
+                                id: string;
+                                playerId: string;
+                                rateId: string | null;
+                                rateLabel: string | null;
+                                rateManual: boolean;
+                                priceCents: number;
+                                paidCents: number;
                             }[];
                             contactEmail: string | null;
                             contactPhone: string | null;
@@ -10952,7 +11304,7 @@ export interface operations {
                         registrations: {
                             id: string;
                             /** @enum {string} */
-                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION" | "SOLO";
                             weight: number | null;
                             wildcardNumber: number | null;
                             waitlistRank: number | null;
@@ -10984,6 +11336,15 @@ export interface operations {
                                 email: string | null;
                                 phone: string | null;
                                 hideName: boolean;
+                            }[];
+                            shares: {
+                                id: string;
+                                playerId: string;
+                                rateId: string | null;
+                                rateLabel: string | null;
+                                rateManual: boolean;
+                                priceCents: number;
+                                paidCents: number;
                             }[];
                             contactEmail: string | null;
                             contactPhone: string | null;
@@ -11044,7 +11405,7 @@ export interface operations {
                         registrations: {
                             id: string;
                             /** @enum {string} */
-                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION" | "SOLO";
                             weight: number | null;
                             wildcardNumber: number | null;
                             waitlistRank: number | null;
@@ -11076,6 +11437,15 @@ export interface operations {
                                 email: string | null;
                                 phone: string | null;
                                 hideName: boolean;
+                            }[];
+                            shares: {
+                                id: string;
+                                playerId: string;
+                                rateId: string | null;
+                                rateLabel: string | null;
+                                rateManual: boolean;
+                                priceCents: number;
+                                paidCents: number;
                             }[];
                             contactEmail: string | null;
                             contactPhone: string | null;
@@ -11137,7 +11507,7 @@ export interface operations {
                         registrations: {
                             id: string;
                             /** @enum {string} */
-                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION" | "SOLO";
                             weight: number | null;
                             wildcardNumber: number | null;
                             waitlistRank: number | null;
@@ -11169,6 +11539,15 @@ export interface operations {
                                 email: string | null;
                                 phone: string | null;
                                 hideName: boolean;
+                            }[];
+                            shares: {
+                                id: string;
+                                playerId: string;
+                                rateId: string | null;
+                                rateLabel: string | null;
+                                rateManual: boolean;
+                                priceCents: number;
+                                paidCents: number;
                             }[];
                             contactEmail: string | null;
                             contactPhone: string | null;
@@ -11229,7 +11608,7 @@ export interface operations {
                         registrations: {
                             id: string;
                             /** @enum {string} */
-                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION" | "SOLO";
                             weight: number | null;
                             wildcardNumber: number | null;
                             waitlistRank: number | null;
@@ -11262,6 +11641,15 @@ export interface operations {
                                 phone: string | null;
                                 hideName: boolean;
                             }[];
+                            shares: {
+                                id: string;
+                                playerId: string;
+                                rateId: string | null;
+                                rateLabel: string | null;
+                                rateManual: boolean;
+                                priceCents: number;
+                                paidCents: number;
+                            }[];
                             contactEmail: string | null;
                             contactPhone: string | null;
                             availability: string | null;
@@ -11282,6 +11670,74 @@ export interface operations {
                             offerExpiresAt: string | null;
                         }[];
                     };
+                };
+            };
+        };
+    };
+    RatesController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        label: string;
+                        /** @enum {string} */
+                        kind: "MEMBER" | "YOUTH" | "OTHER";
+                        priceCents: number;
+                    }[];
+                };
+            };
+        };
+    };
+    RatesController_set: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    rates: {
+                        id?: string;
+                        label: string;
+                        /** @enum {string} */
+                        kind: "MEMBER" | "YOUTH" | "OTHER";
+                        priceCents: number;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        label: string;
+                        /** @enum {string} */
+                        kind: "MEMBER" | "YOUTH" | "OTHER";
+                        priceCents: number;
+                    }[];
                 };
             };
         };
@@ -11338,26 +11794,26 @@ export interface operations {
                             key: string;
                             label: string;
                             /** @enum {string} */
-                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION" | "SOLO";
                         }[];
                         removed: {
                             key: string;
                             label: string;
                             /** @enum {string} */
-                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION" | "SOLO";
                         }[];
                         changed: {
                             key: string;
                             label: string;
                             /** @enum {string} */
-                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION" | "SOLO";
                             changes: string[];
                         }[];
                         conflicts: {
                             key: string;
                             label: string;
                             /** @enum {string} */
-                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                            status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION" | "SOLO";
                             reason: string;
                         }[];
                         unchanged: number;
@@ -11425,26 +11881,26 @@ export interface operations {
                                     key: string;
                                     label: string;
                                     /** @enum {string} */
-                                    status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                                    status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION" | "SOLO";
                                 }[];
                                 removed: {
                                     key: string;
                                     label: string;
                                     /** @enum {string} */
-                                    status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                                    status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION" | "SOLO";
                                 }[];
                                 changed: {
                                     key: string;
                                     label: string;
                                     /** @enum {string} */
-                                    status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                                    status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION" | "SOLO";
                                     changes: string[];
                                 }[];
                                 conflicts: {
                                     key: string;
                                     label: string;
                                     /** @enum {string} */
-                                    status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                                    status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION" | "SOLO";
                                     reason: string;
                                 }[];
                                 unchanged: number;
@@ -11455,26 +11911,26 @@ export interface operations {
                                 key: string;
                                 label: string;
                                 /** @enum {string} */
-                                status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                                status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION" | "SOLO";
                             }[];
                             removed: {
                                 key: string;
                                 label: string;
                                 /** @enum {string} */
-                                status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                                status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION" | "SOLO";
                             }[];
                             changed: {
                                 key: string;
                                 label: string;
                                 /** @enum {string} */
-                                status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                                status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION" | "SOLO";
                                 changes: string[];
                             }[];
                             conflicts: {
                                 key: string;
                                 label: string;
                                 /** @enum {string} */
-                                status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                                status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION" | "SOLO";
                                 reason: string;
                             }[];
                             unchanged: number;
@@ -11511,26 +11967,26 @@ export interface operations {
                                 key: string;
                                 label: string;
                                 /** @enum {string} */
-                                status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                                status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION" | "SOLO";
                             }[];
                             removed: {
                                 key: string;
                                 label: string;
                                 /** @enum {string} */
-                                status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                                status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION" | "SOLO";
                             }[];
                             changed: {
                                 key: string;
                                 label: string;
                                 /** @enum {string} */
-                                status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                                status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION" | "SOLO";
                                 changes: string[];
                             }[];
                             conflicts: {
                                 key: string;
                                 label: string;
                                 /** @enum {string} */
-                                status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                                status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION" | "SOLO";
                                 reason: string;
                             }[];
                             unchanged: number;
@@ -11692,9 +12148,16 @@ export interface operations {
                             /** @enum {string} */
                             gender: "MEN" | "WOMEN" | "MIXED";
                             priceCents: number;
+                            /** @default [] */
+                            rates: {
+                                label: string;
+                                priceCents: number;
+                            }[];
                             maxTeams: number;
                             freeSpots: number;
                             waitlist: number;
+                            /** @default 0 */
+                            solos: number;
                             closesAt: string | null;
                             cutAt?: string | null;
                             open: boolean;
@@ -11770,9 +12233,16 @@ export interface operations {
                                 /** @enum {string} */
                                 gender: "MEN" | "WOMEN" | "MIXED";
                                 priceCents: number;
+                                /** @default [] */
+                                rates: {
+                                    label: string;
+                                    priceCents: number;
+                                }[];
                                 maxTeams: number;
                                 freeSpots: number;
                                 waitlist: number;
+                                /** @default 0 */
+                                solos: number;
                                 closesAt: string | null;
                                 cutAt?: string | null;
                                 open: boolean;
@@ -12159,9 +12629,16 @@ export interface operations {
                             /** @enum {string} */
                             gender: "MEN" | "WOMEN" | "MIXED";
                             priceCents: number;
+                            /** @default [] */
+                            rates: {
+                                label: string;
+                                priceCents: number;
+                            }[];
                             maxTeams: number;
                             freeSpots: number;
                             waitlist: number;
+                            /** @default 0 */
+                            solos: number;
                             closesAt: string | null;
                             cutAt?: string | null;
                             open: boolean;
@@ -12241,7 +12718,19 @@ export interface operations {
                         birthYear?: number | null;
                         /** @default null */
                         ranking?: number | null;
-                    })[];
+                    })[] | {
+                        licence: string;
+                        firstName: string;
+                        lastName: string;
+                        /** @enum {string} */
+                        sex: "M" | "F";
+                        /** @default null */
+                        birthYear?: number | null;
+                        /** @default null */
+                        ranking?: number | null;
+                    }[];
+                    /** Format: email */
+                    partnerEmail?: string;
                     /** Format: email */
                     email: string;
                     phone: string;
@@ -12277,7 +12766,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                        status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION" | "SOLO";
                         waitlistRank: number | null;
                         manageUrl: string;
                         paymentDue: boolean;
@@ -12307,13 +12796,22 @@ export interface operations {
                         code: string;
                         eventLabel: string;
                         /** @enum {string} */
-                        status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                        status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION" | "SOLO";
                         waitlistRank: number | null;
                         players: {
                             firstName: string;
                             lastName: string;
                             licence: string;
                         }[];
+                        shares: {
+                            id: string;
+                            player: string;
+                            rateLabel: string | null;
+                            priceCents: number;
+                            remainingCents: number;
+                            payUrl: string;
+                        }[];
+                        feeCents: number;
                         email: string | null;
                         phone: string | null;
                         availability: string | null;
@@ -12384,13 +12882,22 @@ export interface operations {
                         code: string;
                         eventLabel: string;
                         /** @enum {string} */
-                        status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                        status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION" | "SOLO";
                         waitlistRank: number | null;
                         players: {
                             firstName: string;
                             lastName: string;
                             licence: string;
                         }[];
+                        shares: {
+                            id: string;
+                            player: string;
+                            rateLabel: string | null;
+                            priceCents: number;
+                            remainingCents: number;
+                            payUrl: string;
+                        }[];
+                        feeCents: number;
                         email: string | null;
                         phone: string | null;
                         availability: string | null;
@@ -12437,13 +12944,22 @@ export interface operations {
                         code: string;
                         eventLabel: string;
                         /** @enum {string} */
-                        status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                        status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION" | "SOLO";
                         waitlistRank: number | null;
                         players: {
                             firstName: string;
                             lastName: string;
                             licence: string;
                         }[];
+                        shares: {
+                            id: string;
+                            player: string;
+                            rateLabel: string | null;
+                            priceCents: number;
+                            remainingCents: number;
+                            payUrl: string;
+                        }[];
+                        feeCents: number;
                         email: string | null;
                         phone: string | null;
                         availability: string | null;
@@ -12490,13 +13006,22 @@ export interface operations {
                         code: string;
                         eventLabel: string;
                         /** @enum {string} */
-                        status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION";
+                        status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION" | "SOLO";
                         waitlistRank: number | null;
                         players: {
                             firstName: string;
                             lastName: string;
                             licence: string;
                         }[];
+                        shares: {
+                            id: string;
+                            player: string;
+                            rateLabel: string | null;
+                            priceCents: number;
+                            remainingCents: number;
+                            payUrl: string;
+                        }[];
+                        feeCents: number;
                         email: string | null;
                         phone: string | null;
                         availability: string | null;
@@ -12517,6 +13042,74 @@ export interface operations {
                         amountDueCents: number | null;
                         paid: boolean;
                         canChange: boolean;
+                    };
+                };
+            };
+        };
+    };
+    PublicController_sharePage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payToken: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        tournament: string;
+                        code: string;
+                        eventLabel: string;
+                        /** @enum {string} */
+                        status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION" | "SOLO";
+                        shareId: string;
+                        shares: {
+                            id: string;
+                            player: string;
+                            rateLabel: string | null;
+                            priceCents: number;
+                            remainingCents: number;
+                        }[];
+                        feeCents: number;
+                        payBefore: string | null;
+                        payable: boolean;
+                    };
+                };
+            };
+        };
+    };
+    PublicController_shareCheckout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payToken: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @default false */
+                    both?: boolean;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        url: string;
                     };
                 };
             };

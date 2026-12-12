@@ -30,7 +30,7 @@ describe.skipIf(!hasDatabase)('Espace club (base du seed)', () => {
         endsOn: startsOn,
         courtIds: [],
         events: [
-          { category: 'P100', gender: 'MEN', matchFormat: 'D2', maxTeams: 4, priceCents: 2000 },
+          { category: 'P100', gender: 'MEN', matchFormat: 'D2', maxTeams: 4, priceCents: 1000 },
         ],
       })
     ).body

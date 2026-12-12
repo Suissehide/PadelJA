@@ -4,8 +4,8 @@ import { loadEnv } from '../config/env'
 import { JobsService } from '../jobs/jobs.service'
 import { LiveGateway } from '../live/live.gateway'
 import { MailService } from '../mail/mail.service'
-import { creditedCents } from '../payments/payable'
 import { PrismaService } from '../prisma/prisma.service'
+import { shareBalances } from '../registrations/shares'
 import { SmsService } from '../sms/sms.service'
 import { convocationMail } from './convocations.mails'
 import { ScheduleService } from './schedule.service'
@@ -111,8 +111,8 @@ export class ConvocationsService implements OnModuleInit {
         select: {
           teamId: true,
           checkedInAt: true,
-          event: { select: { priceCents: true } },
           payments: true,
+          shares: { select: { id: true, priceCents: true } },
         },
       }),
     ])
@@ -120,11 +120,7 @@ export class ConvocationsService implements OnModuleInit {
     const due = new Map(
       regs.map((r) => [
         r.teamId,
-        Math.max(
-          0,
-          r.event.priceCents -
-            r.payments.reduce((sum, p) => sum + creditedCents(p, r.event.priceCents), 0),
-        ),
+        shareBalances(r.shares, r.payments).reduce((sum, x) => sum + x.remainingCents, 0),
       ]),
     )
     const last = new Map(convs.map((c) => [c.teamId, c]))
