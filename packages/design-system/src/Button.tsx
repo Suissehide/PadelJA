@@ -1,4 +1,5 @@
-import { Pressable, type PressableProps, StyleSheet, Text } from 'react-native'
+import { Pressable, type PressableProps, StyleSheet, Text, View } from 'react-native'
+import { ArrowRight, GLYPH_ICONS, Icon, type LucideIcon } from './Icon'
 import { useTheme } from './theme'
 import { fonts, touch } from './tokens'
 
@@ -12,8 +13,12 @@ type Props = {
   label: string
   onPress?: () => void
   variant?: ButtonVariant
-  /** Ajoute « → » après le libellé. */
+  /** Ajoute une flèche Lucide après le libellé. */
   arrow?: boolean
+  /** Icône Lucide avant le libellé (« ← Retour », « Verrouiller »). */
+  icon?: LucideIcon
+  /** Icône Lucide après le libellé (lien externe, menu déroulant). */
+  iconRight?: LucideIcon
   disabled?: boolean
 } & Omit<PressableProps, 'style' | 'children' | 'onPress' | 'disabled'>
 
@@ -22,7 +27,16 @@ type Props = {
  * Les autres props vont au Pressable : dans <Link href asChild>, le bouton devient un vrai lien
  * (adresse au survol, ouverture dans un nouvel onglet).
  */
-export function Button({ label, onPress, variant = 'noir', arrow, disabled, ...rest }: Props) {
+export function Button({
+  label,
+  onPress,
+  variant = 'noir',
+  arrow,
+  icon,
+  iconRight,
+  disabled,
+  ...rest
+}: Props) {
   const c = useTheme()
   // Texte sur aplat : couleur du fond (blanc cassé le jour, noir la nuit)
   const fill = {
@@ -59,16 +73,23 @@ export function Button({ label, onPress, variant = 'noir', arrow, disabled, ...r
       {(state) => {
         const { hovered } = state as typeof state & { hovered?: boolean }
         const inverted = variant === 'contour' && (hovered || state.pressed)
+        const ink = (fill && variant !== 'blanc') || inverted ? c.papier : c.encre
+        const size = variant === 'discret' ? 15 : 19
+        const after = iconRight ?? (arrow ? ArrowRight : undefined)
         return (
-          <Text
-            style={[
-              styles.label,
-              variant === 'discret' ? styles.labelDiscret : null,
-              { color: (fill && variant !== 'blanc') || inverted ? c.papier : c.encre },
-            ]}
-          >
-            {arrow ? `${label}  →` : label}
-          </Text>
+          <View style={styles.inner}>
+            {icon ? <Icon icon={icon} size={size} color={ink} /> : null}
+            <Text
+              style={[
+                styles.label,
+                variant === 'discret' ? styles.labelDiscret : null,
+                { color: ink },
+              ]}
+            >
+              {label}
+            </Text>
+            {after ? <Icon icon={after} size={size} color={ink} /> : null}
+          </View>
         )
       }}
     </Pressable>
@@ -95,6 +116,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.4,
     textTransform: 'uppercase',
   },
+  inner: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   icon: { borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   iconText: { fontFamily: fonts.monoBold, fontSize: 14 },
   link: { fontFamily: fonts.monoBold, fontSize: 12, textDecorationLine: 'underline' },
@@ -107,7 +129,8 @@ const styles = StyleSheet.create({
 })
 
 /**
- * Bouton carré à symbole (↑ ↓ ✕) : 34 px cadré, ou plein à l'encre pour fermer.
+ * Bouton carré à icône Lucide (précédent, suivant, fermer) : 34 px cadré, ou plein à l'encre pour fermer.
+ * Un ancien symbole texte (« ↑ », « ✕ ») est remplacé par son icône.
  * Le libellé accessible est obligatoire, le symbole seul ne dit rien à un lecteur d'écran.
  */
 export function IconButton({
@@ -118,7 +141,7 @@ export function IconButton({
   size = 34,
   disabled,
 }: {
-  icon: string
+  icon: LucideIcon | string
   label: string
   onPress: () => void
   variant?: 'contour' | 'noir'
@@ -127,6 +150,7 @@ export function IconButton({
 }) {
   const c = useTheme()
   const full = variant === 'noir'
+  const glyph = typeof icon === 'string' ? GLYPH_ICONS[icon] : icon
   return (
     <Pressable
       accessibilityRole="button"
@@ -145,7 +169,13 @@ export function IconButton({
         ]
       }}
     >
-      <Text style={[styles.iconText, { color: full ? c.papier : c.encre }]}>{icon}</Text>
+      {glyph ? (
+        <Icon icon={glyph} size={Math.round(size * 0.5)} color={full ? c.papier : c.encre} />
+      ) : (
+        <Text style={[styles.iconText, { color: full ? c.papier : c.encre }]}>
+          {icon as string}
+        </Text>
+      )}
     </Pressable>
   )
 }

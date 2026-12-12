@@ -1,4 +1,5 @@
 import {
+  ArrowUpRight,
   Button,
   ConfirmDialog,
   colors,
@@ -306,7 +307,8 @@ export default function LeagueAdmin() {
         <>
           {l.closed ? <Tag label="Saison terminée" tone="done" /> : null}
           <Button
-            label="Page publique ↗"
+            label="Page publique"
+            iconRight={ArrowUpRight}
             variant="contour"
             onPress={() => router.push({ pathname: '/ligue/[code]', params: { code: l.code } })}
           />

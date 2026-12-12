@@ -1,4 +1,4 @@
-import { colors, fonts } from '@padelja/design-system'
+import { ArrowLeft, colors, fonts, Icon } from '@padelja/design-system'
 import { type Href, Link } from 'expo-router'
 import { type ReactNode, useState } from 'react'
 import {
@@ -51,7 +51,8 @@ export function Rail({
             selected={false}
             style={(hovered) => [styles.back, hovered && styles.itemHover]}
           >
-            <Text style={styles.backLabel}>← Tous les tournois</Text>
+            <Icon icon={ArrowLeft} size={15} color={colors.blanc} />
+            <Text style={styles.backLabel}>Tous les tournois</Text>
           </HoverLink>
         </View>
         {titleHref ? (
@@ -140,6 +141,8 @@ const styles = StyleSheet.create({
   backWrap: { padding: 12 },
   back: {
     height: 40,
+    flexDirection: 'row',
+    gap: 6,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.5,

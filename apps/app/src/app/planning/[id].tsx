@@ -7,13 +7,19 @@ import {
   Field,
   fonts,
   Header,
+  Icon,
+  IconButton,
   Kicker,
+  Lock,
+  LockOpen,
   Meta,
   rules,
+  Star,
   Title,
   touch,
   useToast,
   useToastError,
+  X,
 } from '@padelja/design-system'
 import {
   checkSchedule,
@@ -400,7 +406,8 @@ export default function PlanningScreen() {
         ]}
       >
         <Text style={styles.blockText} numberOfLines={wide ? 3 : 2}>
-          {p.locked ? '🔒 ' : ''}
+          {p.locked ? <Icon icon={Lock} size={11} color={colors.blanc} /> : null}
+          {p.locked ? ' ' : ''}
           {clock(p.start % 1440)} · {m.eventLabel} · {m.label}
         </Text>
         <Text style={styles.blockText} numberOfLines={1}>
@@ -415,7 +422,13 @@ export default function PlanningScreen() {
     if (m.status === 'CALLED') return <Tag label="Appelé" tone="called" />
     if (m.status === 'FINISHED' || m.status === 'WALKOVER' || m.status === 'NOT_PLAYED')
       return <Tag label={m.status === 'FINISHED' ? 'Terminé' : 'Forfait'} tone="done" />
-    if (plan.get(m.id)?.locked) return <Tag label={`🔒 ${clock(start % 1440)}`} tone="plain" />
+    if (plan.get(m.id)?.locked)
+      return (
+        <View style={styles.lockedTag}>
+          <Icon icon={Lock} size={13} />
+          <Tag label={clock(start % 1440)} tone="plain" />
+        </View>
+      )
     const lateMin = m.scheduledAt
       ? Math.floor((Date.now() - Date.parse(m.scheduledAt)) / 60_000)
       : 0
@@ -592,7 +605,8 @@ export default function PlanningScreen() {
           <View key={c.id} style={styles.column}>
             <Text style={styles.courtName}>
               {c.name}
-              {c.central ? ' ★' : ''}
+              {c.central ? ' ' : ''}
+              {c.central ? <Icon icon={Star} size={12} fill={colors.encre} /> : null}
             </Text>
             <View>
               {rows.map((t) => (
@@ -626,9 +640,7 @@ export default function PlanningScreen() {
     <View style={styles.side}>
       <View style={styles.between}>
         <Text style={styles.sideKicker}>MATCH SÉLECTIONNÉ</Text>
-        <Text style={styles.close} accessibilityRole="button" onPress={() => setSelected(null)}>
-          ✕
-        </Text>
+        <IconButton icon={X} label="Fermer" size={30} onPress={() => setSelected(null)} />
       </View>
       <Text style={styles.sideTitle}>
         {sel.teamA ?? '?'}
@@ -686,7 +698,8 @@ export default function PlanningScreen() {
       />
       {plan.has(sel.id) ? (
         <Button
-          label={plan.get(sel.id)?.locked ? '🔓 Déverrouiller' : '🔒 Verrouiller ce créneau'}
+          label={plan.get(sel.id)?.locked ? 'Déverrouiller' : 'Verrouiller ce créneau'}
+          icon={plan.get(sel.id)?.locked ? LockOpen : Lock}
           variant="discret"
           onPress={() => toggleLock(sel.id)}
         />
@@ -971,7 +984,7 @@ const styles = StyleSheet.create({
     color: colors.encre,
     textTransform: 'uppercase',
   },
-  close: { fontFamily: fonts.monoBold, fontSize: 16, color: colors.encre, padding: 4 },
+  lockedTag: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   cellTarget: { backgroundColor: 'rgba(0,104,173,0.12)' },
   move: {
     flexDirection: 'row',

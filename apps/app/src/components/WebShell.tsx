@@ -1,4 +1,4 @@
-import { colors, fonts } from '@padelja/design-system'
+import { ArrowLeft, colors, fonts, Icon } from '@padelja/design-system'
 import { type Dashboard, dashboard } from '@padelja/scheduler'
 import { STATUS_LABEL, type TournamentDetail } from '@padelja/shared'
 import { type Href, useGlobalSearchParams, usePathname } from 'expo-router'
@@ -479,7 +479,10 @@ export function BackLink({ label, onPress }: { label: string; onPress: () => voi
       style={({ hovered }) => [styles.back, hovered && styles.backHover]}
     >
       {({ hovered }) => (
-        <Text style={[styles.backText, hovered && styles.backTextHover]}>← {label}</Text>
+        <>
+          <Icon icon={ArrowLeft} size={15} color={hovered ? colors.blanc : colors.encre} />
+          <Text style={[styles.backText, hovered && styles.backTextHover]}>{label}</Text>
+        </>
       )}
     </Pressable>
   )
@@ -631,7 +634,9 @@ const styles = StyleSheet.create({
     height: 30,
     paddingLeft: 8,
     paddingRight: 12,
-    justifyContent: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     borderWidth: 1.5,
     borderColor: colors.encre,
     backgroundColor: colors.blanc,

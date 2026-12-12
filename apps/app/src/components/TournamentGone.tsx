@@ -1,4 +1,12 @@
-import { Button, ClubLogo, colors, fonts, TournamentCard } from '@padelja/design-system'
+import {
+  Button,
+  ClubLogo,
+  colors,
+  fonts,
+  Icon,
+  TournamentCard,
+  TriangleAlert,
+} from '@padelja/design-system'
 import type { PublicTournamentState } from '@padelja/shared'
 import { type Href, Link, router } from 'expo-router'
 import { useEffect, useState } from 'react'
@@ -44,7 +52,8 @@ function Banner({ desktop }: { desktop: boolean }) {
   const tr = useT()
   return (
     <View style={[styles.banner, desktop && styles.bannerDesk]}>
-      <Text style={styles.bannerText}>⚠ {tr('gone.banner')}</Text>
+      <Icon icon={TriangleAlert} size={18} color={colors.blanc} />
+      <Text style={styles.bannerText}>{tr('gone.banner')}</Text>
     </View>
   )
 }
@@ -237,9 +246,16 @@ const styles = StyleSheet.create({
   },
   side: { padding: 20, gap: 14 },
   sideDesk: { width: 520, paddingVertical: 48, paddingHorizontal: 40 },
-  banner: { backgroundColor: colors.alerte, paddingVertical: 12, paddingHorizontal: 20 },
+  banner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: colors.alerte,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+  },
   bannerDesk: { paddingVertical: 16, paddingHorizontal: 32 },
-  bannerText: { fontFamily: fonts.monoBold, fontSize: 15, color: colors.blanc },
+  bannerText: { flex: 1, fontFamily: fonts.monoBold, fontSize: 15, color: colors.blanc },
   kicker: { fontFamily: fonts.monoBold, fontSize: 13, lineHeight: 20, color: colors.grisTexte },
   title: { fontFamily: fonts.display, fontSize: 52, lineHeight: 60, color: colors.encre },
   titleDesk: { fontSize: 104, lineHeight: 118, maxWidth: 900 },

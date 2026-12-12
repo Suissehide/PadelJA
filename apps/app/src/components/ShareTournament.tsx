@@ -1,4 +1,13 @@
-import { Button, colors, Dialog, fonts, Meta, rules } from '@padelja/design-system'
+import {
+  ArrowUpRight,
+  Button,
+  ChevronDown,
+  colors,
+  Dialog,
+  fonts,
+  Meta,
+  rules,
+} from '@padelja/design-system'
 import { router } from 'expo-router'
 import { useState } from 'react'
 import { Image, Platform, Share, StyleSheet, Text, View } from 'react-native'
@@ -17,7 +26,16 @@ export function publicTournamentUrl(code: string) {
  * « Partager » du tournoi : QR et lien de la page publique (les joueurs qui suivent leur paire
  * reçoivent l'appel de leurs matchs), écran TV et affiche d'annonce. Bouton + fenêtre.
  */
-export function ShareTournament({ code, label = 'Partager' }: { code: string; label?: string }) {
+export function ShareTournament({
+  code,
+  label = 'Partager',
+  menu,
+}: {
+  code: string
+  label?: string
+  /** Chevron après le libellé (bouton qui ouvre la fenêtre de partage). */
+  menu?: boolean
+}) {
   const [open, setOpen] = useState(false)
   const [copied, setCopied] = useState(false)
   const url = publicTournamentUrl(code)
@@ -31,7 +49,12 @@ export function ShareTournament({ code, label = 'Partager' }: { code: string; la
 
   return (
     <>
-      <Button label={label} variant="contour" onPress={() => setOpen(true)} />
+      <Button
+        label={label}
+        iconRight={menu ? ChevronDown : undefined}
+        variant="contour"
+        onPress={() => setOpen(true)}
+      />
       <Dialog open={open} title="Partager le tournoi" onClose={() => setOpen(false)} width={520}>
         <View style={styles.qrRow}>
           <Image
@@ -58,7 +81,8 @@ export function ShareTournament({ code, label = 'Partager' }: { code: string; la
         <View style={styles.row}>
           <View style={styles.grow}>
             <Button
-              label="Écran TV ↗"
+              label="Écran TV"
+              iconRight={ArrowUpRight}
               variant="contour"
               onPress={() => {
                 setOpen(false)
@@ -68,7 +92,8 @@ export function ShareTournament({ code, label = 'Partager' }: { code: string; la
           </View>
           <View style={styles.grow}>
             <Button
-              label="Affiche ↗"
+              label="Affiche"
+              iconRight={ArrowUpRight}
               variant="contour"
               onPress={() => {
                 setOpen(false)

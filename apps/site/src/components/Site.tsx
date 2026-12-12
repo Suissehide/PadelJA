@@ -1,6 +1,15 @@
 'use client'
 
-import { colors, fonts, rules } from '@padelja/design-system'
+import {
+  ChevronDown,
+  ChevronUp,
+  colors,
+  fonts,
+  Icon,
+  MenuIcon,
+  rules,
+  X,
+} from '@padelja/design-system'
 import { type Href, Link, router, usePathname } from 'expo-router'
 import Head from 'expo-router/head'
 import { useEffect, useRef, useState } from 'react'
@@ -143,9 +152,10 @@ function Header({ menu, onMenu }: { menu: boolean; onMenu: () => void }) {
       accessibilityState={{ expanded: open === key }}
       {...hover('u')}
     >
-      <Text style={[styles.navLink, open === key && styles.navActive]}>
-        {label} {open === key ? '▴' : '▾'}
-      </Text>
+      <View style={styles.navRow}>
+        <Text style={[styles.navLink, open === key && styles.navActive]}>{label}</Text>
+        <Icon icon={open === key ? ChevronUp : ChevronDown} size={14} />
+      </View>
     </Pressable>
   )
   return (
@@ -176,7 +186,7 @@ function Header({ menu, onMenu }: { menu: boolean; onMenu: () => void }) {
           style={styles.burger}
           {...hover('tab')}
         >
-          <Text style={styles.burgerText}>{menu ? '✕' : '☰'}</Text>
+          <Icon icon={menu ? X : MenuIcon} size={22} />
         </Pressable>
       ) : (
         <View style={styles.headerRight}>
@@ -250,10 +260,8 @@ function MobileMenu() {
       style={styles.mItem}
       {...hover('dim')}
     >
-      <Text style={styles.mText}>
-        {label} {sub === key ? '▴' : '▾'}
-      </Text>
-      <Text style={styles.mArrow}>{sub === key ? '↓' : '→'}</Text>
+      <Text style={styles.mText}>{label}</Text>
+      <Icon icon={sub === key ? ChevronUp : ChevronDown} size={18} />
     </Pressable>
   )
   const link = (label: string, href: Href) => (
@@ -694,6 +702,7 @@ const styles = StyleSheet.create({
   logo: { fontFamily: fonts.display, fontSize: 34, color: colors.encre },
   nav: { flexDirection: 'row', gap: 28 },
   navLink: { fontFamily: fonts.monoBold, fontSize: 15, color: colors.encre },
+  navRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   navActive: { textDecorationLine: 'underline', color: colors.pisteHover },
   whoItem: { paddingHorizontal: 8 },
   burger: {
@@ -704,7 +713,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  burgerText: { fontFamily: fonts.monoBold, fontSize: 22, color: colors.encre },
   mega: {
     position: 'absolute',
     top: '100%',

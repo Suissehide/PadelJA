@@ -6,9 +6,11 @@ import {
   Field,
   FieldLabel,
   fonts,
+  Icon,
   Meta,
   rules,
   useToastError,
+  X,
 } from '@padelja/design-system'
 import { LEAGUE_SCORING_LABELS, LEAGUE_SCORINGS } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -263,7 +265,8 @@ function NewLeague({
               onPress={() => setBreaks(breaks.filter((x) => x !== b))}
               style={styles.chip}
             >
-              <Text style={styles.chipText}>{dayMonth(b)} ✕</Text>
+              <Text style={styles.chipText}>{dayMonth(b)}</Text>
+              <Icon icon={X} size={13} strokeWidth={2.5} />
             </Pressable>
           ))}
         </View>
@@ -333,7 +336,9 @@ const styles = StyleSheet.create({
   chip: {
     height: 32,
     paddingHorizontal: 10,
-    justifyContent: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     borderWidth: rules.ligne,
     borderColor: colors.encre,
     backgroundColor: colors.blanc,

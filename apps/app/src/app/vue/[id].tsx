@@ -237,7 +237,7 @@ function Overview({ data: { t, regs, view, d, pending, convocations, payments } 
         kicker={`${t.name} · ${today} · ${hhmm(new Date().toISOString())}`}
         title="Vue d'ensemble"
       >
-        <ShareTournament code={t.code} label="Partager ▾" />
+        <ShareTournament code={t.code} menu />
         <KeyFigures
           items={[
             { label: 'Paires', value: `${confirmed.length} / ${capacity}` },

@@ -5,10 +5,12 @@ import {
   Field,
   fonts,
   Header,
+  Icon,
   KeyFigures,
   Kicker,
   Meta,
   rules,
+  Star,
   Title,
   useToast,
   useToastError,
@@ -540,7 +542,15 @@ export default function CourtsScreen() {
                 >
                   <Text style={[styles.court, m && styles.onDark]}>
                     {c.name}
-                    {c.central ? ' ★' : ''}
+                    {c.central ? ' ' : ''}
+                    {c.central ? (
+                      <Icon
+                        icon={Star}
+                        size={13}
+                        color={m ? colors.blanc : colors.encre}
+                        fill={m ? colors.blanc : colors.encre}
+                      />
+                    ) : null}
                   </Text>
                   {m ? (
                     <>

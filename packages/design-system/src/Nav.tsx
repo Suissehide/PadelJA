@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Check, Icon } from './Icon'
 import { useTheme } from './theme'
 import { fonts, rules } from './tokens'
 
@@ -286,9 +287,13 @@ export function Timeline({
                   { backgroundColor: bg, borderColor: current ? c.piste : c.encre },
                 ]}
               >
-                <Text style={[styles.tlMark, { color: done || current ? c.blanc : c.encre }]}>
-                  {done ? '✓' : current ? '●' : i + 1}
-                </Text>
+                {done ? (
+                  <Icon icon={Check} size={14} color={c.blanc} strokeWidth={3} />
+                ) : (
+                  <Text style={[styles.tlMark, { color: current ? c.blanc : c.encre }]}>
+                    {current ? '●' : i + 1}
+                  </Text>
+                )}
               </View>
               <View
                 style={[

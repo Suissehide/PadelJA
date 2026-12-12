@@ -1,4 +1,14 @@
-import { colors, fonts, rules } from '@padelja/design-system'
+import {
+  Check,
+  colors,
+  Ellipsis,
+  fonts,
+  Icon,
+  LayoutGrid,
+  ListOrdered,
+  type LucideIcon,
+  rules,
+} from '@padelja/design-system'
 import { type Href, router } from 'expo-router'
 import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
@@ -7,29 +17,29 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 /** Écrans du jour J qui gardent la barre du bas sur téléphone (« tournoi » = menu du tournoi). */
 export const DAY_ROUTES = new Set(['pointage', 'terrains', 'planning', 'tournoi'])
 
-const TABS: { route: string; label: string; icon: string; href: (id: string) => Href }[] = [
+const TABS: { route: string; label: string; icon: LucideIcon; href: (id: string) => Href }[] = [
   {
     route: 'pointage',
     label: 'Pointage',
-    icon: '✓',
+    icon: Check,
     href: (id) => ({ pathname: '/pointage/[id]', params: { id } }),
   },
   {
     route: 'terrains',
     label: 'Terrains',
-    icon: '▦',
+    icon: LayoutGrid,
     href: (id) => ({ pathname: '/terrains/[id]', params: { id } }),
   },
   {
     route: 'planning',
     label: 'Planning',
-    icon: '≡',
+    icon: ListOrdered,
     href: (id) => ({ pathname: '/planning/[id]', params: { id } }),
   },
   {
     route: 'tournoi',
     label: 'Menu',
-    icon: '···',
+    icon: Ellipsis,
     href: (id) => ({ pathname: '/tournoi/[id]', params: { id } }),
   },
 ]
@@ -66,7 +76,7 @@ export function DayLayout({
               onPress={() => (on ? null : router.replace(t.href(tournamentId)))}
               style={[styles.tab, on && styles.tabOn]}
             >
-              <Text style={[styles.icon, on && styles.textOn]}>{t.icon}</Text>
+              <Icon icon={t.icon} size={20} color={on ? colors.blanc : colors.encre} />
               <Text style={[styles.label, on && styles.textOn]}>{t.label}</Text>
             </Pressable>
           )
@@ -87,7 +97,6 @@ const styles = StyleSheet.create({
   },
   tab: { flex: 1, minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: 3 },
   tabOn: { backgroundColor: colors.piste },
-  icon: { fontFamily: fonts.monoBold, fontSize: 17, color: colors.encre },
   label: {
     fontFamily: fonts.display,
     fontSize: 15,

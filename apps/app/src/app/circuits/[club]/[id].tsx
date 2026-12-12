@@ -1,4 +1,13 @@
-import { Button, colors, Field, fonts, Meta, rules, useToastError } from '@padelja/design-system'
+import {
+  ArrowUpRight,
+  Button,
+  colors,
+  Field,
+  fonts,
+  Meta,
+  rules,
+  useToastError,
+} from '@padelja/design-system'
 import type { Circuit } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
@@ -134,7 +143,8 @@ export default function CircuitScreen() {
       title={c.name}
       actions={
         <Button
-          label="Page publique ↗"
+          label="Page publique"
+          iconRight={ArrowUpRight}
           variant="contour"
           onPress={() => Linking.openURL(`${SITE_URL}/circuit/${c.code}`)}
         />

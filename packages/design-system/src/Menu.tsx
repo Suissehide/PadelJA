@@ -1,5 +1,6 @@
 import { type ComponentRef, useRef, useState } from 'react'
 import { Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
+import { ChevronDown, Icon } from './Icon'
 import { useTheme } from './theme'
 import { fonts, rules } from './tokens'
 
@@ -13,7 +14,7 @@ export type MenuItem = {
 }
 
 /**
- * Menu d'actions PJ-Menu : bouton « Actions ▾ » qui ouvre une liste sous lui, ombre pleine.
+ * Menu d'actions PJ-Menu : bouton « Actions » à chevron qui ouvre une liste sous lui, ombre pleine.
  * Range les actions rares ou irréversibles hors de la vue ; chacune ouvre ensuite sa confirmation.
  */
 export function Menu({
@@ -52,7 +53,8 @@ export function Menu({
           ]
         }}
       >
-        <Text style={[styles.buttonText, { color: c.encre }]}>{label} ▾</Text>
+        <Text style={[styles.buttonText, { color: c.encre }]}>{label}</Text>
+        <Icon icon={ChevronDown} size={15} />
       </Pressable>
       <Modal visible={!!at} transparent animationType="none" onRequestClose={close}>
         <Pressable accessibilityLabel="Fermer le menu" style={styles.fill} onPress={close} />
@@ -103,7 +105,14 @@ export function Menu({
 }
 
 const styles = StyleSheet.create({
-  button: { height: 34, paddingHorizontal: 12, borderWidth: rules.ligne, justifyContent: 'center' },
+  button: {
+    height: 34,
+    paddingHorizontal: 12,
+    borderWidth: rules.ligne,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
   buttonText: { fontFamily: fonts.monoBold, fontSize: 13 },
   fill: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
   list: {

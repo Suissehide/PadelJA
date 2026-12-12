@@ -1,6 +1,7 @@
-import { colors, fonts } from '@padelja/design-system'
+import { colors, fonts, Icon } from '@padelja/design-system'
 import { footprint, MAP_ITEMS, type MapItem } from '@padelja/shared'
 import { Platform, StyleSheet, Text, View, type ViewStyle } from 'react-native'
+import { MAP_ICONS } from './mapIcons'
 
 /** État d'une piste sur le plan : en jeu (bleu), appelée (noir), libre (blanc), fermée (hachurée). */
 export type CourtTone = 'plan' | 'free' | 'playing' | 'called' | 'closed'
@@ -86,7 +87,11 @@ export function PlanItem({
   const small = w * h === 1
   return (
     <View style={[styles.item, { width: w * cell, height: h * cell }, style]}>
-      <Text style={[styles.itemIcon, { fontSize: Math.max(10, cell * 0.3) }]}>{meta.short}</Text>
+      {MAP_ICONS[item.kind] ? (
+        <Icon icon={MAP_ICONS[item.kind]} size={Math.max(11, cell * 0.34)} color={colors.blanc} />
+      ) : (
+        <Text style={[styles.itemIcon, { fontSize: Math.max(10, cell * 0.3) }]}>{meta.short}</Text>
+      )}
       <Text
         style={[styles.itemLabel, { fontSize: Math.max(7, cell * (small ? 0.18 : 0.2)) }]}
         numberOfLines={1}

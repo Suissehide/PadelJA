@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Button } from './Button'
+import { Icon, X } from './Icon'
 import { useTheme } from './theme'
 import { fonts, rules } from './tokens'
 
@@ -59,7 +60,7 @@ export function Dialog({
               onPress={onClose}
               style={[styles.close, { backgroundColor: c.encre }]}
             >
-              <Text style={[styles.closeText, { color: c.papier }]}>✕</Text>
+              <Icon icon={X} size={18} color={c.papier} strokeWidth={2.5} />
             </Pressable>
           </View>
           <ScrollView contentContainerStyle={styles.body}>{children}</ScrollView>

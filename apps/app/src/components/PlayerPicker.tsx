@@ -189,7 +189,7 @@ export function PlayerSlot({
         ]
           .filter(Boolean)
           .join(' · ')}
-        check={book.some((b) => b.licence === value.licence) ? '✓ Déjà venu au club' : undefined}
+        check={book.some((b) => b.licence === value.licence) ? 'Déjà venu au club' : undefined}
       />
     )
 

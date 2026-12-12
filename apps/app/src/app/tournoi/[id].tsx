@@ -1,9 +1,11 @@
 import {
+  ArrowLeft,
   Button,
   colors,
   Field,
   fonts,
   Header,
+  Icon,
   Kicker,
   Meta,
   rules,
@@ -123,8 +125,13 @@ export default function TournamentScreen() {
       <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
         {desktop ? null : (
           <View style={styles.mHead}>
-            <Pressable accessibilityRole="link" onPress={() => router.replace('/')}>
-              <Text style={styles.mBack}>← Tous les tournois</Text>
+            <Pressable
+              accessibilityRole="link"
+              onPress={() => router.replace('/')}
+              style={styles.mBackRow}
+            >
+              <Icon icon={ArrowLeft} size={15} color={colors.blanc} />
+              <Text style={styles.mBack}>Tous les tournois</Text>
             </Pressable>
             <Text style={styles.mTitle}>{t.name}</Text>
             <Text style={styles.mBack}>
@@ -291,6 +298,7 @@ const styles = StyleSheet.create({
   },
   mShare: { alignItems: 'flex-start', marginTop: 8 },
   mBack: { fontFamily: fonts.monoBold, fontSize: 13, color: colors.blanc },
+  mBackRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   mTitle: {
     fontFamily: fonts.display,
     fontSize: 36,

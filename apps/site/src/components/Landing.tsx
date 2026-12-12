@@ -1,6 +1,6 @@
 'use client'
 
-import { colors, fonts } from '@padelja/design-system'
+import { Check, colors, fonts, Icon } from '@padelja/design-system'
 import Head from 'expo-router/head'
 import { useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
@@ -112,9 +112,10 @@ export function Landing() {
           'iPhone · Android · Web',
           'Marche hors ligne',
         ].map((t) => (
-          <Text key={t} style={styles.trustText}>
-            ✓ {t}
-          </Text>
+          <View key={t} style={styles.trustRow}>
+            <Icon icon={Check} size={14} strokeWidth={2.75} />
+            <Text style={styles.trustText}>{t}</Text>
+          </View>
         ))}
       </View>
 
@@ -257,7 +258,10 @@ function ScorePhone() {
       ))}
       <View style={[styles.phResult, { borderBottomWidth: 0 }]}>
         <Text style={styles.phSmall}>Adversaire</Text>
-        <Text style={[styles.phSmall, { color: colors.pisteHover }]}>✓ CONFIRMÉ</Text>
+        <View style={styles.trustRow}>
+          <Icon icon={Check} size={12} color={colors.pisteHover} strokeWidth={2.75} />
+          <Text style={[styles.phSmall, { color: colors.pisteHover }]}>CONFIRMÉ</Text>
+        </View>
       </View>
       <Text style={[styles.phSmall, { paddingHorizontal: 16 }]}>
         Le JA valide avant la publication.
@@ -282,6 +286,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.papier,
   },
   trustText: { fontFamily: fonts.monoBold, fontSize: 15, color: colors.encre },
+  trustRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   tabs: {
     flexDirection: 'row',
     flexWrap: 'wrap',
