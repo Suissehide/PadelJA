@@ -4,19 +4,25 @@ import {
   BracketMatch,
   Button,
   Card,
+  CardSetting,
   Checkbox,
+  Chip,
   ChoiceList,
   Choices,
   ClubLogo,
   ColorPicker,
+  ConfirmDialog,
   CourtTV,
+  Dialog,
   ErrorText,
+  Facts,
   Field,
   FileDrop,
   fonts,
   H2,
   Header,
   HeaderTV,
+  IconButton,
   KeyFigures,
   Kicker,
   Label,
@@ -24,21 +30,28 @@ import {
   MatchCard,
   MatchLine,
   MemberRow,
+  Menu,
   Meta,
   NextMatchCard,
   NextTV,
   PaymentRow,
+  PersonCard,
+  PickList,
   PoolGrid,
   ResultRow,
   RoleChip,
   rules,
   ScorePad,
   SectionTitle,
+  SidePanel,
   SponsorTV,
   StandingRow,
+  StateTile,
   Status,
   Steps,
   Switch,
+  Tabs,
+  TextLink,
   ThemeProvider,
   Title,
   Toast,
@@ -95,6 +108,10 @@ function Catalog(p: {
   const [choice, setChoice] = useState('ab')
   const [step, setStep] = useState(0)
   const [swatch, setSwatch] = useState<string>('#00603a')
+  const [panel, setPanel] = useState(false)
+  const [panelTab, setPanelTab] = useState<'joueurs' | 'dispos' | 'notes'>('joueurs')
+  const [popup, setPopup] = useState<'form' | 'confirm' | null>(null)
+  const [shown, setShown] = useState<'show' | 'hide'>('show')
   const h = (t: string) => <Text style={[styles.kicker, { color: c.grisTexte }]}>{t}</Text>
   return (
     <SafeAreaView style={[styles.page, { backgroundColor: c.papier }]}>
@@ -551,6 +568,161 @@ function Catalog(p: {
         />
         <ResultRow mark="V" win title="Mercier / Noël" meta="Poule A" value="6-3 6-4" />
         <ResultRow mark="D" title="Roux / Lambert" meta="Quart de finale" value="4-6 2-6" />
+        {h('PANNEAU LATÉRAL, MENU ET POPUPS')}
+        {h('BOUTONS À SYMBOLE, LIENS, BOUTON ALERTE')}
+        <View style={styles.inline}>
+          <IconButton icon="↑" label="Précédent" onPress={() => {}} />
+          <IconButton icon="↓" label="Suivant" onPress={() => {}} />
+          <IconButton icon="✕" label="Fermer" variant="noir" onPress={() => {}} />
+          <TextLink label="Remplacer le joueur" onPress={() => {}} />
+          <TextLink label="Annuler l’épreuve" tone="alerte" onPress={() => {}} />
+          <Button label="Désister la paire" variant="alerte" />
+        </View>
+        {h('ONGLETS DE SECTION')}
+        <Tabs
+          items={[
+            { key: 'joueurs', label: 'Joueurs' },
+            { key: 'dispos', label: 'Disponibilités' },
+            { key: 'notes', label: 'Notes' },
+          ]}
+          active={panelTab}
+          onSelect={setPanelTab}
+        />
+        {h('CASES D’ÉTAT')}
+        <View style={styles.inline}>
+          <StateTile text="○ ABSENTE" tone="alerte" action="Marquer présente" onAction={() => {}} />
+          <StateTile text="À PAYER SUR PLACE · 30 €" action="Encaisser" onAction={() => {}} />
+        </View>
+        {h('CARTE JOUEUR, DONNÉES, PASTILLES')}
+        <View style={styles.panelDemo}>
+          <PersonCard
+            kicker="JOUEUR 1"
+            name="Durand Gabriel"
+            aside="H · 1 840e"
+            action="Remplacer le joueur"
+            onAction={() => {}}
+            facts={[
+              { label: 'Licence', value: '6100003' },
+              { label: 'E-mail', value: 'g.durand@mail.fr' },
+              { label: 'Mobile', value: '06 12 34 56 78' },
+            ]}
+          >
+            <CardSetting label="Nom affiché en public">
+              <Choices
+                size="petit"
+                options={[
+                  { value: 'show', label: 'Affiché' },
+                  { value: 'hide', label: 'Masqué' },
+                ]}
+                value={shown}
+                onChange={setShown}
+              />
+            </CardSetting>
+          </PersonCard>
+          <PersonCard kicker="JOUEUR 2" active action="Annuler" onAction={() => {}}>
+            <Field label="Carnet du club (nom ou licence)" value="Pet" onChangeText={() => {}} />
+            <PickList
+              items={[
+                { key: 'a', title: 'PETIT Antoine · 6100088', detail: '1 650e · H' },
+                { key: 'b', title: 'PETITJEAN Marc · 6100131', detail: '720e · H' },
+              ]}
+              onPick={() => {}}
+              extra={{ label: '+ Saisir à la main (hors carnet)', onPress: () => {} }}
+            />
+          </PersonCard>
+          <Facts
+            items={[
+              { label: 'Poids', value: '4 670' },
+              { label: 'Épreuve', value: 'P250 M' },
+            ]}
+          />
+          <View style={styles.inline}>
+            <Chip label="18h-20h" onRemove={() => {}} />
+            <Chip label="9h-12h" onRemove={() => {}} />
+            <Chip label="Indisponible" muted />
+          </View>
+        </View>
+        {h('MENU D’ACTIONS')}
+        <View style={styles.inline}>
+          <Menu
+            items={[
+              {
+                label: 'Échanger le n° avec une autre paire',
+                detail: 'Motif obligatoire, noté au journal',
+                onPress: () => toast.info('Échange'),
+              },
+              {
+                label: 'Désister la paire',
+                detail: 'Libère la place',
+                danger: true,
+                onPress: () => setPopup('confirm'),
+              },
+            ]}
+          />
+        </View>
+        {h('POPUP ET CONFIRMATION')}
+        <View style={styles.inline}>
+          <Button label="Ouvrir une popup" variant="contour" onPress={() => setPopup('form')} />
+          <Button
+            label="Confirmer une action"
+            variant="contour"
+            onPress={() => setPopup('confirm')}
+          />
+          <Button label="Ouvrir le panneau" variant="contour" onPress={() => setPanel(true)} />
+        </View>
+        <Dialog
+          open={popup === 'form'}
+          title="Ajouter une paire · P250 M"
+          onClose={() => setPopup(null)}
+          width={760}
+          footnote="7 places libres · poids estimé 3 770"
+          actions={
+            <>
+              <Button label="Annuler" variant="contour" onPress={() => setPopup(null)} />
+              <Button label="Ajouter la paire" arrow onPress={() => setPopup(null)} />
+            </>
+          }
+        >
+          <Meta>Contenu du formulaire.</Meta>
+        </Dialog>
+        <ConfirmDialog
+          open={popup === 'confirm'}
+          title="Désister Durand / Lefebvre ?"
+          message="La place n° 02 est libérée et proposée à Dupont / Lambert, première paire en attente."
+          confirmLabel="Désister la paire"
+          onConfirm={() => {
+            setPopup(null)
+            toast.success('Durand / Lefebvre désistée')
+          }}
+          onClose={() => setPopup(null)}
+        />
+        {h('PANNEAU LATÉRAL (DANS UN CADRE)')}
+        <View style={[styles.panelFrame, { borderColor: c.encre }]}>
+          <Meta style={styles.panelHint}>
+            Le panneau s’ouvre par-dessus la vue qui le contient. « Ouvrir le panneau » ci-dessus.
+          </Meta>
+          <SidePanel
+            open={panel}
+            onClose={() => setPanel(false)}
+            label="Détail de la paire"
+            width={460}
+            position={{ index: 1, total: 9, onPrev: () => {}, onNext: () => {} }}
+            actions={
+              <Menu items={[{ label: 'Forfait justifié', danger: true, onPress: () => {} }]} />
+            }
+            head={<Text style={[styles.panelTitle, { color: c.encre }]}>Durand / Lefebvre</Text>}
+            tabs={{
+              items: [
+                { key: 'joueurs', label: 'Joueurs' },
+                { key: 'notes', label: 'Notes' },
+              ],
+              active: panelTab === 'notes' ? 'notes' : 'joueurs',
+              onSelect: (k) => setPanelTab(k),
+            }}
+          >
+            <PersonCard kicker="JOUEUR 1" name="Durand Gabriel" aside="H · 1 840e" />
+          </SidePanel>
+        </View>
         {h('THÈME TV (10 M)')}
         <Text style={{ fontFamily: fonts.display, fontSize: typeTV.paire, color: c.encre }}>
           Roux / Lambert
@@ -580,4 +752,8 @@ const styles = StyleSheet.create({
   swatch: { width: 150, gap: 4 },
   chip: { height: 40, borderWidth: 1 },
   meta: { fontFamily: fonts.mono, fontSize: 11 },
+  panelDemo: { gap: 12, maxWidth: 600 },
+  panelFrame: { height: 520, borderWidth: 1.5, overflow: 'hidden' },
+  panelHint: { padding: 16 },
+  panelTitle: { fontFamily: fonts.display, fontSize: 34, textTransform: 'uppercase' },
 })

@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react'
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Button } from './Button'
 import { useTheme } from './theme'
 import { fonts, rules } from './tokens'
 
 /**
- * Popup PJ-Popup : fond assombri, panneau papier à angles droits, titre en Anton, actions en bas.
+ * Popup PJ-Popup : fond assombri, panneau papier à angles droits et ombre pleine, titre en Anton, actions en bas.
  * Se ferme au toucher du fond et avec la touche retour (Android) ou Échap (web).
  */
 export function Dialog({
@@ -13,6 +14,8 @@ export function Dialog({
   onClose,
   children,
   actions,
+  footnote,
+  width = 420,
 }: {
   open: boolean
   title: string
@@ -20,6 +23,10 @@ export function Dialog({
   children: ReactNode
   /** Boutons en pied de popup (Valider, Annuler…). */
   actions?: ReactNode
+  /** Rappel à gauche des boutons (« 7 places libres · poids estimé 3 770 »). */
+  footnote?: string
+  /** Largeur maximale : 420 pour un réglage, 520 pour une confirmation, 760 pour un formulaire. */
+  width?: number
 }) {
   const c = useTheme()
   return (
@@ -28,39 +35,145 @@ export function Dialog({
         <Pressable
           accessibilityLabel="Fermer"
           onPress={onClose}
-          style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.5)' }]}
+          style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(17,17,17,0.55)' }]}
         />
         <View
           accessibilityViewIsModal
-          style={[styles.panel, { backgroundColor: c.papier, borderColor: c.encre }]}
+          accessibilityLabel={title}
+          role="dialog"
+          style={[
+            styles.panel,
+            {
+              maxWidth: width,
+              backgroundColor: c.papier,
+              borderColor: c.encre,
+              shadowColor: c.encre,
+            },
+          ]}
         >
           <View style={[styles.head, { borderColor: c.encre }]}>
             <Text style={[styles.title, { color: c.encre }]}>{title}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Fermer" onPress={onClose}>
-              <Text style={[styles.close, { color: c.encre }]}>×</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Fermer"
+              onPress={onClose}
+              style={[styles.close, { backgroundColor: c.encre }]}
+            >
+              <Text style={[styles.closeText, { color: c.papier }]}>✕</Text>
             </Pressable>
           </View>
           <ScrollView contentContainerStyle={styles.body}>{children}</ScrollView>
-          {actions ? <View style={styles.actions}>{actions}</View> : null}
+          {actions || footnote ? (
+            <View style={[styles.actions, { borderColor: c.encre }]}>
+              {footnote ? (
+                <Text style={[styles.footnote, { color: c.grisTexte }]}>{footnote}</Text>
+              ) : (
+                <View style={styles.grow} />
+              )}
+              {actions}
+            </View>
+          ) : null}
         </View>
       </View>
     </Modal>
   )
 }
 
+/**
+ * Confirmation avant une action qu'on ne peut pas défaire (désister, déclarer forfait, rembourser) :
+ * conséquence dite en clair, bouton orange qui nomme l'action. Les champs utiles (motif) vont en enfants.
+ */
+export function ConfirmDialog({
+  open,
+  title,
+  message,
+  confirmLabel,
+  onConfirm,
+  onClose,
+  children,
+  danger = true,
+  disabled,
+}: {
+  open: boolean
+  title: string
+  message?: ReactNode
+  confirmLabel: string
+  onConfirm: () => void
+  onClose: () => void
+  children?: ReactNode
+  /** Action destructrice : bouton orange (par défaut). Sinon bouton noir. */
+  danger?: boolean
+  disabled?: boolean
+}) {
+  const c = useTheme()
+  return (
+    <Dialog
+      open={open}
+      title={title}
+      onClose={onClose}
+      width={520}
+      actions={
+        <>
+          <Button label="Annuler" variant="contour" onPress={onClose} />
+          <Button
+            label={confirmLabel}
+            variant={danger ? 'alerte' : 'noir'}
+            onPress={onConfirm}
+            disabled={disabled}
+          />
+        </>
+      }
+    >
+      {typeof message === 'string' ? (
+        <Text style={[styles.message, { color: c.encre }]}>{message}</Text>
+      ) : (
+        message
+      )}
+      {children}
+    </Dialog>
+  )
+}
+
 const styles = StyleSheet.create({
   backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16 },
-  panel: { width: '100%', maxWidth: 420, maxHeight: '90%', borderWidth: 2 },
+  panel: {
+    width: '100%',
+    maxHeight: '90%',
+    borderWidth: 3,
+    shadowOffset: { width: 12, height: 12 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    elevation: 12,
+  },
   head: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    gap: 16,
+    paddingHorizontal: 24,
+    paddingVertical: 16,
     borderBottomWidth: rules.section,
   },
-  title: { fontFamily: fonts.display, fontSize: 24, textTransform: 'uppercase' },
-  close: { fontFamily: fonts.monoBold, fontSize: 28, lineHeight: 28, paddingHorizontal: 4 },
-  body: { padding: 16, gap: 12 },
-  actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, padding: 16, paddingTop: 0 },
+  title: {
+    flex: 1,
+    fontFamily: fonts.display,
+    fontSize: 28,
+    lineHeight: 32,
+    textTransform: 'uppercase',
+  },
+  close: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
+  closeText: { fontFamily: fonts.monoBold, fontSize: 15 },
+  body: { padding: 24, gap: 14 },
+  actions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 10,
+    paddingHorizontal: 24,
+    paddingVertical: 16,
+    borderTopWidth: rules.ligne,
+  },
+  footnote: { flex: 1, fontFamily: fonts.monoBold, fontSize: 12 },
+  grow: { flex: 1 },
+  message: { fontFamily: fonts.monoMedium, fontSize: 14, lineHeight: 20 },
 })

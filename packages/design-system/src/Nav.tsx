@@ -168,8 +168,57 @@ export function KeyFigures({ items }: { items: readonly { label: string; value: 
   )
 }
 
+/**
+ * Onglets de section PJ-Onglets-Section (Joueurs · Disponibilités · Notes) : Anton en capitales,
+ * l'onglet ouvert sur fond papier avec un trait de 3 px dessous.
+ */
+export function Tabs<K extends string>({
+  items,
+  active,
+  onSelect,
+}: {
+  items: readonly { key: K; label: string }[]
+  active: K
+  onSelect: (key: K) => void
+}) {
+  const c = useTheme()
+  return (
+    <View
+      accessibilityRole="tablist"
+      style={[styles.tabs, { backgroundColor: c.blanc, borderColor: c.encre }]}
+    >
+      {items.map((t) => {
+        const on = t.key === active
+        return (
+          <Pressable
+            key={t.key}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            onPress={() => onSelect(t.key)}
+            style={(state) => [
+              styles.tab,
+              ((state as Hover).hovered || on) && { backgroundColor: c.papier },
+              on && { borderBottomColor: c.encre },
+            ]}
+          >
+            <Text style={[styles.tabText, { color: c.encre }]}>{t.label}</Text>
+          </Pressable>
+        )
+      })}
+    </View>
+  )
+}
+
 const styles = StyleSheet.create({
   grow: { flex: 1 },
+  tabs: { flexDirection: 'row', gap: 4, paddingHorizontal: 24, borderBottomWidth: rules.ligne },
+  tab: {
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderBottomWidth: 3,
+    borderBottomColor: 'transparent',
+  },
+  tabText: { fontFamily: fonts.display, fontSize: 17, textTransform: 'uppercase' },
   timeline: { flexDirection: 'row' },
   tlStep: { flex: 1, minWidth: 0, gap: 10 },
   tlTrack: { flexDirection: 'row', alignItems: 'center' },
