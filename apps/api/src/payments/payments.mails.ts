@@ -1,7 +1,8 @@
+import { mailKit } from '@padelja/shared'
 import type { MailContent } from '../mail/mail.service'
 
-const esc = (s: string) =>
-  s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? c)
+const { b, board, esc, mailPage, note, p, rows } = mailKit
+
 const euros = (cents: number) =>
   (cents / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })
 
@@ -25,21 +26,24 @@ export function receiptMail(
     [r.club.address, r.club.city].filter(Boolean).join(', '),
     r.club.fftNumber ? `Affiliation FFT ${r.club.fftNumber}` : '',
   ].filter(Boolean)
-  const lines = [
-    `Inscription ${r.tournament} · ${r.event} : ${euros(r.amountCents - r.feeCents)}`,
-    ...(r.feeCents ? [`Frais de service Padel JA : ${euros(r.feeCents)}`] : []),
-    `Total payé : ${euros(r.amountCents)}`,
+  const lines: [string, string][] = [
+    [`Inscription ${r.event}`, euros(r.amountCents - r.feeCents)],
+    ...(r.feeCents ? [['Frais de service Padel JA', euros(r.feeCents)] as [string, string]] : []),
+    ['Total payé', euros(r.amountCents)],
   ]
   return {
     to,
     subject: `Reçu d'inscription · ${r.tournament}`,
-    text: `Reçu du ${date}\nPaire : ${r.players.join(' / ')}\n${lines.join('\n')}\n\nVendeur : ${seller.join(' · ')}\nPaiement traité par Stripe pour le compte du club.`,
-    html: `<div style="font-family:'IBM Plex Mono',monospace;background:#F2EFE8;padding:32px;color:#111">
-<p style="font:400 32px/1 Anton,Impact,sans-serif;text-transform:uppercase;margin:0 0 16px;border-bottom:4px solid #111;padding-bottom:12px">Reçu d'inscription</p>
-<p>Le ${esc(date)} · paire ${esc(r.players.join(' / '))}</p>
-${lines.map((l) => `<p>${esc(l)}</p>`).join('')}
-<p style="color:#555;font-size:12px">Vendeur : ${esc(seller.join(' · '))}. Paiement traité par Stripe pour le compte du club.</p>
-</div>`,
+    text: `Reçu du ${date}\nPaire : ${r.players.join(' / ')}\n${lines.map(([l, v]) => `${l} : ${v}`).join('\n')}\n\nVendeur : ${seller.join(' · ')}\nPaiement traité par Stripe pour le compte du club.`,
+    html: mailPage({
+      title: 'Reçu d’inscription',
+      context: r.club.name,
+      preheader: `${euros(r.amountCents)} payés pour ${r.tournament}.`,
+      body: `${p(`${b(r.tournament)}, ${esc(r.event)}<br>Paire ${b(r.players.join(' / '))}`)}
+${board(euros(r.amountCents), `Payé le ${r.paidAt.toLocaleString('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'long', timeStyle: 'short' })}`)}
+${rows(lines, { total: true })}
+${note(`Vendeur : ${seller.map(esc).join(', ')}.<br>Paiement traité par Stripe pour le compte du club. Garde cet e-mail comme justificatif.`)}`,
+    }),
   }
 }
 
@@ -53,11 +57,15 @@ export function refundMail(
     to,
     subject: `Remboursement · ${r.tournament}`,
     text: `${line}.\nMotif : ${r.reason}\nLe montant revient sur ta carte sous 5 à 10 jours.\nVendeur : ${r.club}`,
-    html: `<div style="font-family:'IBM Plex Mono',monospace;background:#F2EFE8;padding:32px;color:#111">
-<p style="font:400 32px/1 Anton,Impact,sans-serif;text-transform:uppercase;margin:0 0 16px;border-bottom:4px solid #111;padding-bottom:12px">Remboursement</p>
-<p>${esc(line)}.</p><p>Motif : ${esc(r.reason)}</p>
-<p style="color:#555;font-size:12px">Le montant revient sur ta carte sous 5 à 10 jours. Vendeur : ${esc(r.club)}.</p>
-</div>`,
+    html: mailPage({
+      title: 'Remboursement',
+      context: r.club,
+      preheader: `${euros(r.amountCents)} reviennent sur ta carte sous 5 à 10 jours.`,
+      body: `${p(`Ton inscription au tournoi ${b(r.tournament)} (${esc(r.event)}) est remboursée.`)}
+${board(euros(r.amountCents), 'Sur ta carte sous 5 à 10 jours')}
+${rows([['Motif', r.reason]])}
+${note(`Vendeur : ${esc(r.club)}. Le délai dépend de ta banque.`)}`,
+    }),
   }
 }
 
@@ -70,6 +78,14 @@ export function disputeMail(
     to: to.join(', '),
     subject: `Litige sur un paiement · ${r.tournament}`,
     text: `Un joueur conteste un paiement de ${euros(r.amountCents)} (${r.tournament}), motif Stripe : ${r.reason}.\nRéponds depuis le tableau de bord Stripe du club avant l'échéance indiquée.`,
-    html: `<p>Un joueur conteste un paiement de <b>${esc(euros(r.amountCents))}</b> (${esc(r.tournament)}), motif Stripe : ${esc(r.reason)}.</p><p>Réponds depuis le tableau de bord Stripe du club avant l'échéance indiquée.</p>`,
+    html: mailPage({
+      title: 'Paiement contesté',
+      context: r.tournament,
+      preheader: 'Réponds depuis Stripe avant l’échéance.',
+      body: `${p(`Un joueur conteste un paiement du tournoi ${b(r.tournament)}.`)}
+${board(euros(r.amountCents), `Motif Stripe : ${r.reason}`, { tone: 'alerte' })}
+${p('Réponds depuis le tableau de bord Stripe du club avant l’échéance indiquée. Sans réponse, le montant est rendu au joueur.')}`,
+      footer: 'Tu reçois cet e-mail parce que tu es administrateur du club.',
+    }),
   }
 }

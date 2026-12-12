@@ -7,6 +7,7 @@ import { MailService } from '../mail/mail.service'
 import { creditedCents } from '../payments/payable'
 import { PrismaService } from '../prisma/prisma.service'
 import { SmsService } from '../sms/sms.service'
+import { convocationMail } from './convocations.mails'
 import { ScheduleService } from './schedule.service'
 
 const TO_PLAY = new Set(['PENDING', 'READY', 'CALLED'])
@@ -212,12 +213,9 @@ export class ConvocationsService implements OnModuleInit {
       let emails = 0
       if (channel === 'EMAIL')
         for (const to of tm.emails) {
-          await this.mail.send({
-            to,
-            subject: `Convocation ${tournament} : ${m.label}`,
-            text,
-            html: `<p>${text.replaceAll('\n', '<br>').replace(url, `<a href="${url}">${url}</a>`)}</p>`,
-          })
+          await this.mail.send(
+            convocationMail(to, { tournament, eventLabel: tm.eventLabel, ...m, url, text }),
+          )
           emails++
         }
       let sms = 0

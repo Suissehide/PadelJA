@@ -1,6 +1,12 @@
+import { mailKit } from '@padelja/shared'
 import type { MailContent } from '../mail/mail.service'
 
+const { b, button, esc, mailPage, note, p } = mailKit
+
 const ROLE_LABEL = { ADMIN: 'administrateur', JAP: 'juge-arbitre', ASSISTANT: 'adjoint' } as const
+
+const accept = (to: string) =>
+  note(`Lien valable 7 jours. Connecte-toi avec cette adresse : ${esc(to)}.`)
 
 /** Invitation à rejoindre un club : un bouton, valable 7 jours. */
 export function invitationMail(
@@ -14,12 +20,15 @@ export function invitationMail(
     to,
     subject: `Invitation : ${clubName} sur Padel JA`,
     text: `Tu es invité comme ${label} du club ${clubName} sur Padel JA.\nPour accepter, ouvre ce lien (valable 7 jours) :\n${url}\n\nConnecte-toi avec cette adresse e-mail (${to}).`,
-    html: `<div style="font-family:'IBM Plex Mono',monospace;background:#F2EFE8;padding:32px;color:#111">
-<p style="font:400 32px/1 Anton,Impact,sans-serif;text-transform:uppercase;margin:0 0 16px;border-bottom:4px solid #111;padding-bottom:12px">Padel JA</p>
-<p>Tu es invité comme <b>${label}</b> du club <b>${clubName}</b>.</p>
-<p><a href="${url}" style="display:inline-block;background:#111;color:#fff;padding:16px 22px;text-decoration:none;font:400 20px/1 Anton,Impact,sans-serif;text-transform:uppercase">Rejoindre le club →</a></p>
-<p style="color:#555;font-size:12px">Lien valable 7 jours. Connecte-toi avec cette adresse : ${to}.</p>
-</div>`,
+    html: mailPage({
+      title: `Rejoins ${clubName}`,
+      context: clubName,
+      preheader: `Tu es invité comme ${label} du club.`,
+      body: `${p(`Tu es invité comme ${b(label)} du club ${b(clubName)} sur Padel JA.`)}
+${button(url, 'Rejoindre le club')}
+${accept(to)}`,
+      footer: `Un membre de ${esc(clubName)} t’a invité. Si tu ne t’y attendais pas, ignore cet e-mail : rien ne change sans ton accord.`,
+    }),
   }
 }
 
@@ -33,11 +42,14 @@ export function refereeInvitationMail(
     to,
     subject: `Arbitre adjoint : ${tournament}`,
     text: `Tu es invité comme arbitre adjoint du tournoi ${tournament} (${clubName}) sur Padel JA : lancer les matchs et saisir les scores.\nPour accepter, ouvre ce lien (valable 7 jours) :\n${url}\n\nConnecte-toi avec cette adresse e-mail (${to}).`,
-    html: `<div style="font-family:'IBM Plex Mono',monospace;background:#F2EFE8;padding:32px;color:#111">
-<p style="font:400 32px/1 Anton,Impact,sans-serif;text-transform:uppercase;margin:0 0 16px;border-bottom:4px solid #111;padding-bottom:12px">Padel JA</p>
-<p>Tu es invité comme <b>arbitre adjoint</b> du tournoi <b>${tournament}</b> (${clubName}) : lancer les matchs et saisir les scores.</p>
-<p><a href="${url}" style="display:inline-block;background:#111;color:#fff;padding:16px 22px;text-decoration:none;font:400 20px/1 Anton,Impact,sans-serif;text-transform:uppercase">Rejoindre le tournoi →</a></p>
-<p style="color:#555;font-size:12px">Lien valable 7 jours. Connecte-toi avec cette adresse : ${to}.</p>
-</div>`,
+    html: mailPage({
+      title: 'Arbitre adjoint',
+      context: clubName,
+      preheader: `${tournament} : lancer les matchs et saisir les scores.`,
+      body: `${p(`Tu es invité comme ${b('arbitre adjoint')} du tournoi ${b(tournament)}. Tu pourras lancer les matchs et saisir les scores.`)}
+${button(url, 'Rejoindre le tournoi')}
+${accept(to)}`,
+      footer: `Le juge-arbitre de ${esc(clubName)} t’a invité. Si tu ne t’y attendais pas, ignore cet e-mail.`,
+    }),
   }
 }

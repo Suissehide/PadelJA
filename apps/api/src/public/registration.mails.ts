@@ -1,7 +1,7 @@
+import { mailKit } from '@padelja/shared'
 import type { MailContent } from '../mail/mail.service'
 
-const esc = (s: string) =>
-  s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? c)
+const { b, board, button, esc, list, mailPage, note, p, quote } = mailKit
 
 const stateOf = (status: string, rank: number | null) =>
   status === 'WAITLIST'
@@ -12,12 +12,39 @@ const stateOf = (status: string, rank: number | null) =>
         ? 'refusée par le juge-arbitre'
         : 'enregistrée'
 
-const frame = (
-  body: string,
-) => `<div style="font-family:'IBM Plex Mono',monospace;background:#F2EFE8;padding:32px;color:#111">
-<p style="font:400 32px/1 Anton,Impact,sans-serif;text-transform:uppercase;margin:0 0 16px;border-bottom:4px solid #111;padding-bottom:12px">Padel JA</p>
-${body}
-</div>`
+/** L'état en deux ou trois mots, pour le panneau. */
+const boardOf = (status: string, rank: number | null) =>
+  status === 'WAITLIST'
+    ? `Attente n° ${rank ?? '?'}`
+    : status === 'PENDING_VALIDATION'
+      ? 'À valider'
+      : status === 'WITHDRAWN'
+        ? 'Refusée'
+        : 'Inscrite'
+
+/** La conséquence pour le joueur, sous le panneau. */
+const nextOf = (status: string) =>
+  status === 'WAITLIST'
+    ? 'Tu seras prévenu si une place se libère'
+    : status === 'PENDING_VALIDATION'
+      ? 'Le juge-arbitre doit encore la valider'
+      : status === 'WITHDRAWN'
+        ? 'Inscription refusée par le juge-arbitre'
+        : 'Ta place est réservée'
+
+const paris = (d: Date, o: Intl.DateTimeFormatOptions) =>
+  d.toLocaleString('fr-FR', { timeZone: 'Europe/Paris', ...o })
+
+/** Échéance au panneau : l'heure en grand, le jour dessous. */
+const deadline = (d: Date, verb: string, tone?: 'alerte') =>
+  board(
+    paris(d, { hour: '2-digit', minute: '2-digit' }).replace(':', 'h'),
+    `${verb} avant le ${paris(d, { weekday: 'long', day: 'numeric', month: 'long' })}`,
+    { tone },
+  )
+
+const PLAYER_FOOTER =
+  'Tu reçois cet e-mail parce que ta paire est inscrite à ce tournoi sur Padel JA. Le lien de gestion est personnel : ne le transfère pas.'
 
 const GENDER = { MEN: 'Messieurs', WOMEN: 'Dames', MIXED: 'Mixte' } as const
 /** « P100 Messieurs » */
@@ -34,6 +61,15 @@ const WAITLIST_TEXT = {
   CUT_IN: () => 'Le cut est passé : ta paire est retenue dans le tableau.',
   CUT_OUT: () =>
     'Le cut est passé : ta paire est en liste d’attente, au poids. Tu seras prévenu si une place se libère.',
+}
+
+const WAITLIST_TITLE = {
+  OFFER: 'Une place se libère',
+  PROMOTED: 'Ta paire est titulaire',
+  PAY: 'Une place t’attend',
+  EXPIRED: 'Place expirée',
+  CUT_IN: 'Retenus au cut',
+  CUT_OUT: 'En liste d’attente',
 }
 
 /** Liste d'attente (PJA-55) : place offerte à confirmer, promotion directe, offre expirée. */
@@ -56,21 +92,24 @@ export function waitlistMail(
   const line = WAITLIST_TEXT[r.kind](until)
   const action =
     r.kind === 'OFFER'
-      ? 'Confirmer ma place →'
+      ? 'Confirmer ma place'
       : r.kind === 'PAY'
-        ? 'Payer mon inscription →'
-        : 'Gérer mon inscription →'
+        ? 'Payer mon inscription'
+        : 'Gérer mon inscription'
   return {
     to,
     subject: `${r.kind === 'OFFER' || r.kind === 'PAY' ? 'Place libérée' : r.kind === 'CUT_IN' || r.kind === 'CUT_OUT' ? 'Résultat du cut' : 'Liste d’attente'} · ${r.tournament} · ${r.event}`,
     text: `${r.tournament} (${r.event}) : ${line}${r.url ? `\n\n${r.url}` : ''}`,
-    html: frame(
-      `<p><b>${esc(r.tournament)}</b> (${esc(r.event)})</p><p>${esc(line)}</p>${
-        r.url && r.kind !== 'EXPIRED'
-          ? `<p><a href="${r.url}" style="display:inline-block;background:#111;color:#fff;padding:16px 22px;text-decoration:none;font:400 20px/1 Anton,Impact,sans-serif;text-transform:uppercase">${action}</a></p>`
-          : ''
-      }`,
-    ),
+    html: mailPage({
+      title: WAITLIST_TITLE[r.kind],
+      context: r.tournament,
+      preheader: line,
+      body: `${p(`${b(r.tournament)}, ${esc(r.event)}`)}
+${p(esc(line))}
+${r.expiresAt && (r.kind === 'OFFER' || r.kind === 'PAY') ? deadline(r.expiresAt, r.kind === 'PAY' ? 'À régler' : 'À confirmer', 'alerte') : ''}
+${r.url && r.kind !== 'EXPIRED' ? button(r.url, action) : ''}`,
+      footer: PLAYER_FOOTER,
+    }),
   }
 }
 
@@ -93,8 +132,15 @@ export function decisionMail(
     to,
     subject: `Inscription ${r.tournament} · ${r.event}`,
     text: `Ton inscription au tournoi ${r.tournament} (${r.event}) est ${state}.\nPaire : ${pair}${note}`,
-    html: frame(`<p>Ton inscription au tournoi <b>${esc(r.tournament)}</b> (${esc(r.event)}) est <b>${esc(state)}</b>.</p>
-<p>Paire : ${esc(pair)}</p>${r.message ? `<p>Message du juge-arbitre : ${esc(r.message)}</p>` : ''}`),
+    html: mailPage({
+      title: 'Décision du juge-arbitre',
+      context: r.tournament,
+      preheader: `Ton inscription est ${state}.`,
+      body: `${p(`${b(r.tournament)}, ${esc(r.event)}<br>Paire ${b(pair)}`)}
+${board(boardOf(r.status, r.waitlistRank), nextOf(r.status), { tone: r.status === 'WITHDRAWN' ? 'alerte' : undefined })}
+${r.message ? quote(r.message, 'Le juge-arbitre') : ''}`,
+      footer: PLAYER_FOOTER,
+    }),
   }
 }
 
@@ -108,9 +154,15 @@ export function pendingMail(
     to: to.join(', '),
     subject: `À valider · ${r.tournament} · ${r.event}`,
     text: `Inscription en ligne à valider : ${pair}\n${r.reasons.map((x) => `- ${x}`).join('\n')}\n\n${r.url}`,
-    html: frame(`<p>Inscription en ligne à valider : <b>${esc(pair)}</b> (${esc(r.event)})</p>
-<ul>${r.reasons.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
-<p><a href="${r.url}">Ouvrir l'épreuve →</a></p>`),
+    html: mailPage({
+      title: 'Inscription à valider',
+      context: r.tournament,
+      preheader: `${pair} (${r.event}) attend ta décision.`,
+      body: `${p(`La paire ${b(pair)} s’est inscrite en ligne en ${b(r.event)}. L’inscription attend ta décision :`)}
+${list(r.reasons)}
+${button(r.url, 'Ouvrir l’épreuve')}`,
+      footer: 'Tu reçois cet e-mail parce que tu es juge-arbitre de ce tournoi.',
+    }),
   }
 }
 
@@ -136,12 +188,16 @@ export function registrationMail(
     to,
     subject: `Inscription ${r.tournament} · ${r.event}`,
     text: `Ton inscription au tournoi ${r.tournament} (${r.event}) est ${state}.\nPaire : ${pair}\n\nModifier ton contact ou te désister :\n${r.url}`,
-    html: `<div style="font-family:'IBM Plex Mono',monospace;background:#F2EFE8;padding:32px;color:#111">
-<p style="font:400 32px/1 Anton,Impact,sans-serif;text-transform:uppercase;margin:0 0 16px;border-bottom:4px solid #111;padding-bottom:12px">Padel JA</p>
-<p>Ton inscription au tournoi <b>${esc(r.tournament)}</b> (${esc(r.event)}) est <b>${esc(state)}</b>.</p>
-<p>Paire : ${esc(pair)}</p>
-<p><a href="${r.url}" style="display:inline-block;background:#111;color:#fff;padding:16px 22px;text-decoration:none;font:400 20px/1 Anton,Impact,sans-serif;text-transform:uppercase">Gérer mon inscription →</a></p>
-<p style="color:#555;font-size:12px">Ce lien permet de modifier ton contact ou de te désister, sans compte. Ne le partage pas.</p>
-</div>`,
+    html: mailPage({
+      title: 'Inscription reçue',
+      context: r.tournament,
+      preheader: `Ton inscription en ${r.event} est ${r.payBefore ? 'réservée' : stateOf(r.status, r.waitlistRank)}.`,
+      body: `${p(`${b(r.tournament)}, ${esc(r.event)}<br>Paire ${b(pair)}`)}
+${r.payBefore ? deadline(r.payBefore, 'À régler', 'alerte') : board(boardOf(r.status, r.waitlistRank), nextOf(r.status))}
+${r.payBefore ? p('Sans paiement à temps, la place passe à la paire suivante.') : ''}
+${button(r.url, 'Gérer mon inscription')}
+${note('Ce lien permet de modifier ton contact ou de te désister, sans compte.')}`,
+      footer: PLAYER_FOOTER,
+    }),
   }
 }

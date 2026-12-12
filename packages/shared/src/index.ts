@@ -1,5 +1,6 @@
 export * from './club-team'
 export * from './i18n'
+export * as mailKit from './mail'
 export * from './monthly-report'
 export * from './print'
 export * from './remote'

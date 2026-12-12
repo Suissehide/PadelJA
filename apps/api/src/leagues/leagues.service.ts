@@ -20,6 +20,7 @@ import {
   type League,
   type LeagueInput,
   type leagueMatchUpdateSchema,
+  mailKit,
   type PublicLeague,
 } from '@padelja/shared'
 import type { z } from 'zod'
@@ -347,7 +348,16 @@ export class LeaguesService implements OnModuleInit {
             to: t.email,
             subject: `${l.name} : journée ${m.week} demain`,
             text: `Demain, journée ${m.week} de ${l.name} (${l.club.name}) contre ${vs}. Saisis le résultat ici : ${link}`,
-            html: `<p>Demain, journée ${m.week} de <b>${l.name}</b> (${l.club.name}) contre <b>${vs}</b>.</p><p><a href="${link}">Saisir le résultat</a></p>`,
+            html: mailKit.mailPage({
+              title: 'Match demain',
+              context: l.club.name,
+              preheader: `Journée ${m.week} de ${l.name} contre ${vs}.`,
+              body: `${mailKit.p(`${mailKit.b(l.name)} : ton équipe joue demain.`)}
+${mailKit.board(`Journée ${m.week}`, `Contre ${vs}`)}
+${mailKit.p('Après le match, une des deux équipes saisit le score depuis ce lien.')}
+${mailKit.button(link, 'Saisir le résultat')}`,
+              footer: `Tu reçois ce rappel parce que ton équipe joue la ligue ${mailKit.esc(l.name)} de ${mailKit.esc(l.club.name)}.`,
+            }),
           })
           sent++
         }
