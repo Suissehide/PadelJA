@@ -1,11 +1,11 @@
 import { expo } from '@better-auth/expo'
 import { betterAuth } from 'better-auth'
 import { prismaAdapter } from 'better-auth/adapters/prisma'
-import { magicLink } from 'better-auth/plugins'
+import { emailOTP, magicLink } from 'better-auth/plugins'
 import type { Env } from '../config/env'
 import type { PrismaClient } from '../generated/prisma/client'
 import type { MailContent } from '../mail/mail.service'
-import { MAGIC_LINK_EXPIRES_SEC, magicLinkMail } from './auth.mails'
+import { MAGIC_LINK_EXPIRES_SEC, magicLinkMail, signInCodeMail } from './auth.mails'
 
 const DAY = 24 * 60 * 60
 
@@ -16,6 +16,8 @@ function provider(clientId?: string, clientSecret?: string) {
 
 /**
  * Better Auth (PJA-13) : lien magique, Google, Apple ; sessions stockées dans Postgres.
+ * L'e-mail du lien magique porte aussi un code à 6 chiffres (plugin emailOTP) : sur téléphone, le lien
+ * s'ouvre parfois dans un autre navigateur que celui de la demande ; le code se tape sur /connexion.
  * Session de 30 jours prolongée à chaque usage (au plus une fois par jour) : le JAP ne se reconnecte pas le jour J.
  * Sur téléphone, le cookie de session vit dans le stockage sécurisé (plugin expo) ; sur le web, cookie du navigateur.
  */
@@ -24,7 +26,12 @@ export function createAuth(
   env: Env,
   sendMail: (mail: MailContent) => Promise<unknown>,
 ) {
-  return betterAuth({
+  // Le code est créé par le plugin emailOTP (stocké haché, 3 essais) : l'instance n'existe qu'après betterAuth()
+  let createSignInCode: (email: string) => Promise<string> = async () => {
+    throw new Error('auth non initialisée')
+  }
+
+  const auth = betterAuth({
     baseURL: env.BETTER_AUTH_URL,
     secret: env.BETTER_AUTH_SECRET,
     database: prismaAdapter(prisma, { provider: 'postgresql' }),
@@ -48,16 +55,32 @@ export function createAuth(
       },
     },
     plugins: [
-      // Jeton à usage unique (consommé atomiquement à la vérification), valable 15 minutes
+      // Jeton à usage unique (consommé atomiquement à la vérification), valable 15 minutes, et code à 6 chiffres
       magicLink({
         expiresIn: MAGIC_LINK_EXPIRES_SEC,
         sendMagicLink: async ({ email, url }) => {
-          await sendMail(magicLinkMail(email, url))
+          const code = await createSignInCode(email)
+          await sendMail(magicLinkMail(email, url, code))
+        },
+      }),
+      // Même durée que le lien ; « Renvoyer un code » passe par sendVerificationOTP (e-mail avec le code seul)
+      emailOTP({
+        otpLength: 6,
+        expiresIn: MAGIC_LINK_EXPIRES_SEC,
+        storeOTP: 'hashed',
+        allowedAttempts: 3,
+        sendVerificationOTP: async ({ email, otp, type }) => {
+          if (type === 'sign-in') await sendMail(signInCodeMail(email, otp))
         },
       }),
       expo(),
     ],
   })
+
+  createSignInCode = (email) =>
+    auth.api.createVerificationOTP({ body: { email: email.toLowerCase(), type: 'sign-in' } })
+
+  return auth
 }
 
 export type Auth = ReturnType<typeof createAuth>

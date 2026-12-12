@@ -1,5 +1,5 @@
 import { expoClient, getSetCookie } from '@better-auth/expo/client'
-import { magicLinkClient } from 'better-auth/client/plugins'
+import { emailOTPClient, magicLinkClient } from 'better-auth/client/plugins'
 import { createAuthClient } from 'better-auth/react'
 import * as Linking from 'expo-linking'
 import * as SecureStore from 'expo-secure-store'
@@ -18,6 +18,7 @@ export const authClient = createAuthClient({
   plugins: [
     expoClient({ scheme: 'padelja', storagePrefix: STORAGE_PREFIX, storage: SecureStore }),
     magicLinkClient(),
+    emailOTPClient(),
   ],
 })
 

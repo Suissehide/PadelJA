@@ -22,6 +22,19 @@ describe.skipIf(!hasDatabase)('authentification : lien magique et sessions (base
     return new URL(url).searchParams.get('token') as string
   }
 
+  /** Demande un lien : un seul e-mail part, avec le lien et le code à 6 chiffres. */
+  async function requestCode() {
+    const before = sent.length
+    await requestLink()
+    expect(sent.length).toBe(before + 1)
+    const code = sent.at(-1)?.match(/code[^:\n]*: (\d{6})/)?.[1]
+    if (!code) throw new Error('code absent')
+    return code
+  }
+
+  const signInWithCode = (otp: string) =>
+    auth.api.signInEmailOTP({ body: { email, otp }, headers: new Headers(), asResponse: true })
+
   const verify = (token: string) =>
     auth.api.magicLinkVerify({ query: { token }, headers: new Headers(), asResponse: true })
 
@@ -66,5 +79,43 @@ describe.skipIf(!hasDatabase)('authentification : lien magique et sessions (base
     const session = await auth.api.getSession({ headers })
     await auth.api.revokeSession({ body: { token: session!.session.token }, headers })
     expect(await auth.api.getSession({ headers })).toBeNull()
+  })
+
+  it("le code de l'e-mail ouvre une session, puis il est refusé une seconde fois", async () => {
+    const code = await requestCode()
+    const first = await signInWithCode(code)
+    expect(sessionCookie(first)).toContain('session_token')
+    const session = await auth.api.getSession({
+      headers: new Headers({ cookie: sessionCookie(first) }),
+    })
+    expect(session?.user.email).toBe(email)
+
+    const second = await signInWithCode(code)
+    expect(second.status).toBe(400)
+    expect(sessionCookie(second)).not.toContain('session_token')
+  })
+
+  it('le lien du même e-mail marche toujours quand le code existe', async () => {
+    await requestCode()
+    const url = sent.at(-1)?.match(/https?:\/\/\S+/)?.[0] as string
+    const response = await verify(new URL(url).searchParams.get('token') as string)
+    expect(sessionCookie(response)).toContain('session_token')
+  })
+
+  it('après 3 codes faux, même le bon code est refusé', async () => {
+    const code = await requestCode()
+    const wrong = code === '000000' ? '111111' : '000000'
+    for (let i = 0; i < 3; i++)
+      expect((await signInWithCode(wrong)).status).toBeGreaterThanOrEqual(400)
+    expect(sessionCookie(await signInWithCode(code))).not.toContain('session_token')
+  })
+
+  it('un code de plus de 15 minutes est refusé', async () => {
+    const code = await requestCode()
+    await prisma.verification.updateMany({
+      where: { identifier: `sign-in-otp-${email}` },
+      data: { expiresAt: new Date(Date.now() - 1000) },
+    })
+    expect(sessionCookie(await signInWithCode(code))).not.toContain('session_token')
   })
 })
