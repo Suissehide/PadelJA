@@ -36,6 +36,7 @@ import {
   NextTV,
   OffCourt,
   PaymentRow,
+  PaymentTag,
   PersonCard,
   PickList,
   PoolGrid,
@@ -484,6 +485,22 @@ function Catalog(p: {
             mode="En ligne"
             state="rembourse"
           />
+        </View>
+        <View style={styles.inline}>
+          {(
+            [
+              'paye',
+              'du',
+              'partiel',
+              'offert',
+              'rembourse',
+              'litige',
+              'echec',
+              'trop_percu',
+            ] as const
+          ).map((state) => (
+            <PaymentTag key={state} state={state} />
+          ))}
         </View>
         {h('PJ-CARTE-TOURNOI')}
         <View style={styles.inline}>

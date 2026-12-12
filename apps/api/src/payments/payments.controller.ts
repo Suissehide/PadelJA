@@ -5,6 +5,7 @@ import {
   Headers,
   HttpCode,
   Param,
+  Patch,
   Post,
   Put,
   type RawBodyRequest,
@@ -17,9 +18,11 @@ import {
   clubPaymentsSchema,
   onSitePaymentSchema,
   paymentPolicySchema,
+  paymentSyncSchema,
   redirectUrlSchema,
   refundResultSchema,
   refundSchema,
+  updatePaymentSchema,
 } from '@padelja/shared'
 import type { Request } from 'express'
 import type { z } from 'zod'
@@ -68,7 +71,29 @@ export class PaymentsController {
     @ZodBody(refundSchema) body: z.infer<typeof refundSchema>,
   ) {
     await this.payments.assertInTournament(paymentId, tournamentId)
-    return this.payments.refund(paymentId, body, user.id)
+    // En ligne : remboursé par Stripe. Sur place : l'argent rendu à la main est noté.
+    return this.payments.refund(paymentId, { ...body, manual: true }, user.id)
+  }
+
+  /** Relit un paiement en ligne sur Stripe (remboursement ou litige fait hors de Padel JA). */
+  @Post('tournaments/:tournamentId/payments/:paymentId/sync')
+  @TournamentRoles('JAP')
+  @ZodResponse(paymentSyncSchema, 201)
+  sync(@Param('tournamentId') tournamentId: string, @Param('paymentId') paymentId: string) {
+    return this.payments.syncFromStripe(tournamentId, paymentId)
+  }
+
+  /** Correction d'un encaissement saisi à la main (mode, montant, annulé, rendu). */
+  @Patch('tournaments/:tournamentId/payments/:paymentId')
+  @TournamentRoles('JAP')
+  @HttpCode(204)
+  async update(
+    @Param('tournamentId') tournamentId: string,
+    @Param('paymentId') paymentId: string,
+    @CurrentUser() user: AuthUser,
+    @ZodBody(updatePaymentSchema) body: z.infer<typeof updatePaymentSchema>,
+  ) {
+    await this.payments.updateManual(tournamentId, paymentId, body, user.id)
   }
 
   @Post('tournaments/:tournamentId/events/:eventId/cancel')

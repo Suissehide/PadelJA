@@ -70,7 +70,7 @@ export class MonthlyReportService implements OnModuleInit {
     for (const p of payments) {
       const cents = creditedCents(p, p.registration.event.priceCents)
       if (p.method === 'ONLINE') online += cents
-      else onSite += cents
+      else if (p.method !== 'WAIVED') onSite += cents
     }
     return {
       events,

@@ -33,6 +33,8 @@ export const refundSchema = z.object({
   reason: z.string().trim().min(3).max(200),
 })
 export const refundResultSchema = z.object({ refundedCents: z.number().int(), status: z.string() })
+/** Paiement en ligne relu sur Stripe : remboursements et litiges faits hors de Padel JA. */
+export const paymentSyncSchema = refundResultSchema
 export const cancelEventResultSchema = z.object({
   withdrawn: z.number().int(),
   refunded: z.number().int(),
@@ -54,44 +56,106 @@ export type ClubPayments = z.infer<typeof clubPaymentsSchema>
 // ---------- Encaissements sur place (PJA-58) ----------
 
 export const ON_SITE_METHODS = ['CASH', 'CARD_ON_SITE', 'CHECK', 'TRANSFER'] as const
+/** Saisies du JAP dans la caisse : les modes sur place, plus « offert » (exonération, sans argent). */
+export const MANUAL_METHODS = [...ON_SITE_METHODS, 'WAIVED'] as const
 export const PAYMENT_METHOD_LABELS: Record<string, string> = {
   ONLINE: 'En ligne',
   CASH: 'Espèces',
   CARD_ON_SITE: 'CB',
   CHECK: 'Chèque',
   TRANSFER: 'Virement',
+  WAIVED: 'Offert',
 }
+/** État d'un paiement, tel que la caisse l'affiche. */
+export const PAYMENT_STATUS_LABELS: Record<string, string> = {
+  PENDING: 'En attente',
+  SUCCEEDED: 'Encaissé',
+  FAILED: 'Échec',
+  REFUNDED: 'Remboursé',
+  PARTIALLY_REFUNDED: 'Remboursé en partie',
+  DISPUTED: 'Litige en cours',
+  DISPUTE_LOST: 'Litige perdu',
+  CANCELLED: 'Annulé',
+}
+/**
+ * État d'une paire dans la caisse : à régler, payée en partie, payée, offerte, remboursée,
+ * en litige, paiement en ligne en échec, ou trop-perçu (paire retirée ou payée deux fois).
+ */
+export const PAIR_PAYMENT_STATES = [
+  'du',
+  'partiel',
+  'paye',
+  'offert',
+  'rembourse',
+  'litige',
+  'echec',
+  'trop_percu',
+] as const
+export type PairPaymentState = (typeof PAIR_PAYMENT_STATES)[number]
+
 export const onSitePaymentSchema = z.object({
   teamId: z.string(),
-  method: z.enum(ON_SITE_METHODS),
+  method: z.enum(MANUAL_METHODS),
   /** Absent = tout le reste dû. */
   amountCents: z.number().int().positive().optional(),
   /** Référence de l'appareil : un rejeu hors ligne n'encaisse pas deux fois. */
   clientRef: z.string().min(8).max(64),
+  /** Motif (offert : wild card, organisateur…). */
+  note: z.string().trim().max(200).optional(),
+})
+/**
+ * Correction d'un encaissement saisi à la main (jamais un paiement en ligne, que Stripe tient) :
+ * mode, montant, part rendue à la paire, annulation ou rétablissement.
+ */
+export const updatePaymentSchema = z.object({
+  method: z.enum(MANUAL_METHODS).optional(),
+  amountCents: z.number().int().positive().max(1_000_000).optional(),
+  /** Part rendue à la paire de la main à la main ; 0 annule un remboursement sur place. */
+  refundedCents: z.number().int().min(0).optional(),
+  /** CANCELLED annule la saisie, SUCCEEDED la rétablit. */
+  status: z.enum(['SUCCEEDED', 'CANCELLED']).optional(),
+  note: z.string().trim().max(200).nullable().optional(),
 })
 export const cashSummarySchema = z.object({
   pairs: z.array(
     z.object({
       registrationId: z.string(),
+      teamId: z.string(),
       team: z.string(),
       event: z.string(),
+      /** Paire retirée (désistée, épreuve annulée) : elle ne doit plus rien. */
+      withdrawn: z.boolean(),
+      state: z.enum(PAIR_PAYMENT_STATES),
       dueCents: z.number().int(),
       onlineCents: z.number().int(),
       onSiteCents: z.number().int(),
+      /** Part offerte par l'organisateur. */
+      waivedCents: z.number().int(),
       remainingCents: z.number().int(),
-      /** Déjà remboursé à la paire (en ligne). */
+      /** Déjà remboursé à la paire (en ligne et sur place). */
       refundedCents: z.number().int(),
+      /** Tous les paiements, annulés et en échec compris, pour l'historique et les corrections. */
       payments: z.array(
         z.object({
           id: z.string(),
           method: z.string(),
+          status: z.string(),
+          /** Part du prix réglée par ce paiement, nette des remboursements (0 s'il ne compte pas). */
           amountCents: z.number().int(),
+          /** Montant reçu à l'origine (frais de service compris en ligne). */
+          grossCents: z.number().int(),
+          refundedCents: z.number().int(),
+          /** Tenu par Stripe : remboursement par Stripe seulement, pas de correction à la main. */
+          stripe: z.boolean(),
+          note: z.string().nullable(),
           at: z.string(),
         }),
       ),
     }),
   ),
-  /** Total par mode (ONLINE, CASH, CARD_ON_SITE, CHECK, TRANSFER), sur place, reste dû, remboursé, litiges (nombre). */
+  /** Total par mode (ONLINE, CASH, CARD_ON_SITE, CHECK, TRANSFER, WAIVED), sur place, reste dû, remboursé, litiges (nombre), trop-perçu. */
   totals: z.record(z.string(), z.number().int()),
 })
 export type CashSummary = z.infer<typeof cashSummarySchema>
+export type CashPair = CashSummary['pairs'][number]
+export type CashPayment = CashPair['payments'][number]

@@ -153,4 +153,95 @@ describe.skipIf(!hasDatabase)('Encaissements sur place (base du seed)', () => {
       1000,
     )
   })
+
+  it('états changés à la main : offert, mode corrigé, rendu sur place, annulé, Stripe intouchable', async () => {
+    const path = `/tournaments/${tournamentId}/payments`
+    const pair = async (registrationId: string) =>
+      (await call('GET', `${path}/summary`)).body.pairs.find(
+        (p: AnyBody) => p.registrationId === registrationId,
+      )
+
+    // Offert par l'organisateur : soldé sans argent, hors du total sur place
+    const offered = await register(3)
+    expect(
+      (
+        await call('POST', `${path}/on-site`, {
+          teamId: offered.teamId,
+          method: 'WAIVED',
+          clientRef: 'e2e-caisse-offert',
+          note: 'Wild card',
+        })
+      ).status,
+    ).toBe(204)
+    let p = await pair(offered.id)
+    expect(p).toMatchObject({ state: 'offert', waivedCents: 2000, remainingCents: 0 })
+    expect(p.payments[0]).toMatchObject({ method: 'WAIVED', note: 'Wild card', stripe: false })
+
+    // Espèces saisies en chèque par erreur : le mode se corrige
+    const cash = await register(4)
+    await call('POST', `${path}/on-site`, {
+      teamId: cash.teamId,
+      method: 'CASH',
+      clientRef: 'e2e-caisse-4',
+    })
+    const id = (await pair(cash.id)).payments[0].id
+    expect((await call('PATCH', `${path}/${id}`, { method: 'CHECK' })).status).toBe(204)
+    expect((await pair(cash.id)).payments[0].method).toBe('CHECK')
+
+    // 5 € rendus de la main à la main : payée en partie, puis remboursement annulé
+    expect(
+      (await call('POST', `${path}/${id}/refund`, { amountCents: 500, reason: 'Trop perçu' })).body,
+    ).toMatchObject({ refundedCents: 500, status: 'PARTIALLY_REFUNDED' })
+    p = await pair(cash.id)
+    expect(p).toMatchObject({ state: 'partiel', remainingCents: 500, refundedCents: 500 })
+    expect((await call('PATCH', `${path}/${id}`, { refundedCents: 0 })).status).toBe(204)
+    expect((await pair(cash.id)).state).toBe('paye')
+    expect((await call('PATCH', `${path}/${id}`, { refundedCents: 5000 })).body.code).toBe(
+      'REFUND_TOO_HIGH',
+    )
+
+    // Annulé puis rétabli : la saisie reste visible
+    await call('PATCH', `${path}/${id}`, { status: 'CANCELLED' })
+    p = await pair(cash.id)
+    expect(p).toMatchObject({ state: 'du', remainingCents: 2000 })
+    expect(p.payments[0].status).toBe('CANCELLED')
+    await call('PATCH', `${path}/${id}`, { status: 'SUCCEEDED' })
+    expect((await pair(cash.id)).state).toBe('paye')
+
+    // En ligne : Stripe fait foi, aucune correction à la main
+    const online = await register(5)
+    const stripe = await prisma.payment.create({
+      data: {
+        registrationId: online.id,
+        amountCents: 2000,
+        method: 'ONLINE',
+        status: 'SUCCEEDED',
+        stripePaymentIntentId: 'pi_e2e_caisse',
+      },
+    })
+    expect((await call('PATCH', `${path}/${stripe.id}`, { status: 'CANCELLED' })).body.code).toBe(
+      'STRIPE_MANAGED',
+    )
+    expect((await call('DELETE', `${path}/${stripe.id}`)).body.code).toBe('STRIPE_MANAGED')
+
+    // Remboursement fait dans le tableau de bord Stripe : repris par le webhook
+    const { PaymentsService } = await import('./payments.service.js')
+    const service = app.get(PaymentsService)
+    await service.handle({
+      type: 'charge.refunded',
+      data: { object: { payment_intent: 'pi_e2e_caisse', amount_refunded: 800 } },
+    } as AnyBody)
+    expect(await prisma.payment.findUniqueOrThrow({ where: { id: stripe.id } })).toMatchObject({
+      refundedCents: 800,
+      status: 'PARTIALLY_REFUNDED',
+    })
+    // Litige perdu : la paire doit de nouveau son inscription
+    await service.handle({
+      type: 'charge.dispute.closed',
+      data: { object: { payment_intent: 'pi_e2e_caisse', status: 'lost' } },
+    } as AnyBody)
+    p = await pair(online.id)
+    expect(p.payments[0].status).toBe('DISPUTE_LOST')
+    expect(p).toMatchObject({ state: 'du', remainingCents: 2000 })
+  })
 })
