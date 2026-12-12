@@ -15,7 +15,9 @@ import { PrismaClient } from '../src/generated/prisma/client'
  *  - un tournoi terminé il y a trois semaines (résultats, bilan, statistiques des joueurs) ;
  *  - un tournoi en cours aujourd'hui (matchs joués, en jeu, convocations confirmées ou refusées) ;
  *  - un tournoi à venir aux inscriptions ouvertes (paires inscrites, paiements sur place) ;
- *  - une ligue d'hiver à mi-saison.
+ *  - une ligue d'hiver à mi-saison, un circuit, un americano, un brouillon ;
+ *  - un club Pro : couleur, écrans TV, sponsors, audience, invitation en attente ;
+ *  - jour J complet : balles, incidents, forfait, remboursement, note de frais, export MOJA.
  * Chaque relance supprime d'abord ces seules données (noms ci-dessous, licences 61…, préfixe qu'aucun test n'utilise).
  */
 
@@ -25,8 +27,12 @@ const NAMES = {
   past: 'Open d’automne du Lac',
   live: 'Tournoi de Noël',
   next: 'Open de printemps',
+  draft: 'Nocturne du club',
   league: 'Ligue d’hiver du Lac',
+  animation: 'Americano du vendredi',
+  circuit: 'Circuit du Lac',
 }
+const INVITED = 'nathan.roux@example.test'
 
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
@@ -35,11 +41,11 @@ const prisma = new PrismaClient({
 // biome-ignore lint/suspicious/noExplicitAny: réponses de plusieurs formes selon la route
 type Any = any
 let base = ''
-async function call(path: string, method = 'GET', body?: unknown): Promise<Any> {
+async function call(path: string, method = 'GET', body?: unknown, user = JAP): Promise<Any> {
   const res = await fetch(`${base}${path}`, {
     method,
     body: body === undefined ? undefined : JSON.stringify(body),
-    headers: { 'content-type': 'application/json', 'x-dev-user-id': JAP },
+    headers: { 'content-type': 'application/json', 'x-dev-user-id': user },
   })
   const text = await res.text()
   if (!res.ok) throw new Error(`${method} ${path} → ${res.status} ${text}`)
@@ -227,9 +233,64 @@ async function play(tid: string, limit = Number.POSITIVE_INFINITY) {
   }
 }
 
+/** Boîtes de balles ouvertes sur les matchs joués : une par match, deux pour un match en trois sets. */
+async function balls(tid: string) {
+  const v: ScheduleView = await call(`/tournaments/${tid}/schedule`)
+  for (const m of v.matches.filter((x) => x.status === 'FINISHED'))
+    await call(`/tournaments/${tid}/matches/${m.id}/balls`, 'PUT', {
+      count: (m.score?.length ?? 2) > 2 ? 2 : 1,
+    })
+}
+
+/** Audience de la page publique et affichages des sponsors (statistiques Club Pro), jour par jour. */
+async function audience(tid: string, from: number, days: number, visitors: number) {
+  for (let d = 0; d < days; d++) {
+    const day = new Date(`${iso(from + d)}T00:00:00Z`)
+    await prisma.audienceDay.create({
+      data: { tournamentId: tid, day, visitors: Math.round(visitors * (1 - d * 0.2)) },
+    })
+    for (const [i, sponsor] of SPONSORS.entries())
+      await prisma.sponsorStat.create({
+        data: {
+          clubId: CLUB,
+          tournamentId: tid,
+          sponsor: sponsor.name,
+          day,
+          views: Math.round(visitors * (0.9 - i * 0.2)),
+          tvSeconds: 1800 - i * 400,
+          clicks: 12 - i * 4,
+        },
+      })
+  }
+}
+
+/** Paire inscrite par le formulaire public, comme le ferait un joueur sur son téléphone. */
+const online = (eventId: string, players: [Player, Player], birthYear = 1992) =>
+  call(`/public/events/${eventId}/registrations`, 'POST', {
+    players: players.map((p) => ({ ...p, birthYear })),
+    email: `${p0(players)}@example.test`,
+    phone: '0612345678',
+    availability: 'Pas avant 10 h le samedi',
+    consent: true,
+    website: '',
+    elapsedMs: 45_000,
+  })
+const p0 = (players: [Player, Player]) =>
+  players[0].firstName
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[^a-z]/g, '')
+
+const APP_URL = process.env.APP_URL ?? 'https://app.padelja.localhost'
+const SPONSORS = [
+  { name: 'Boulangerie du Lac', file: 'boulangerie-du-lac', seconds: 10 },
+  { name: 'Garage Martin', file: 'garage-martin', seconds: 8 },
+  { name: 'Cave des Chartrons', file: 'cave-des-chartrons', seconds: 8 },
+]
+
 async function clean() {
   const old = await prisma.tournament.findMany({
-    where: { clubId: CLUB, name: { in: [NAMES.past, NAMES.live, NAMES.next] } },
+    where: { clubId: CLUB, name: { in: [NAMES.past, NAMES.live, NAMES.next, NAMES.draft] } },
     select: { id: true },
   })
   for (const { id } of old) {
@@ -239,6 +300,9 @@ async function clean() {
     await prisma.tournament.deleteMany({ where: { id: String(id) } })
   }
   await prisma.league.deleteMany({ where: { clubId: CLUB, name: NAMES.league } })
+  await prisma.animation.deleteMany({ where: { clubId: CLUB, name: NAMES.animation } })
+  await prisma.circuit.deleteMany({ where: { clubId: CLUB, name: NAMES.circuit } })
+  await prisma.invitation.deleteMany({ where: { clubId: CLUB, email: INVITED } })
   await prisma.team.deleteMany({
     where: { members: { some: { player: { licence: { startsWith: '61' } } } } },
   })
@@ -253,6 +317,33 @@ async function main() {
   const app = moduleRef.createNestApplication({ logger: ['error'] })
   await app.listen(0)
   base = await app.getUrl()
+
+  // 0. Club Pro (posé par la plateforme) : couleur, adresse des pages, écrans TV et sponsors
+  await prisma.club.update({ where: { id: CLUB }, data: { pro: true } })
+  await call(
+    `/clubs/${CLUB}`,
+    'PATCH',
+    { color: '#1B6B45', subdomain: 'padel-lac', monthlyReport: true },
+    'admin-demo',
+  )
+  await call(
+    `/clubs/${CLUB}/tv`,
+    'PUT',
+    {
+      channels: [
+        { id: 'accueil', name: 'Accueil', views: ['COURTS', 'NEXT', 'SPONSORS'], rotateSec: 15 },
+        { id: 'bar', name: 'Bar', views: ['RESULTS', 'MAP', 'SPONSORS'], rotateSec: 20 },
+      ],
+      sponsors: SPONSORS.map((x) => ({
+        name: x.name,
+        logoUrl: `${APP_URL}/demo/${x.file}.svg`,
+        seconds: x.seconds,
+      })),
+    },
+    'admin-demo',
+  )
+  // Invitation d'adjoint en attente
+  await call(`/clubs/${CLUB}/invitations`, 'POST', { email: INVITED, role: 'ASSISTANT' })
 
   // 1. Tournoi terminé il y a trois semaines
   const past = await createTournament(NAMES.past, iso(-21), iso(-20), [
@@ -273,7 +364,23 @@ async function main() {
   await status(past.id, 'DRAWS_PUBLISHED')
   await status(past.id, 'IN_PROGRESS')
   await play(past.id)
+  await call(`/tournaments/${past.id}/balls/price`, 'PUT', { priceCents: 700 })
+  await balls(past.id)
   await status(past.id, 'FINISHED')
+  // Rapport du JA : incidents, note de frais ; puis export MOJA
+  await call(`/tournaments/${past.id}/incidents`, 'POST', {
+    kind: 'INCIDENT',
+    text: 'Vitre de la piste P3 fêlée au 2e tour, match déplacé sur le Central.',
+  })
+  await call(`/tournaments/${past.id}/ja-expenses`, 'PUT', {
+    lines: [
+      { label: 'Indemnité journalière', quantity: 2, unitCents: 6000 },
+      { label: 'Déplacement (km)', quantity: 64, unitCents: 32 },
+      { label: 'Repas', quantity: 2, unitCents: 1500 },
+    ],
+  })
+  await call(`/tournaments/${past.id}/ranking/export`, 'POST')
+  await audience(past.id, -22, 3, 340)
 
   // 2. Tournoi en cours aujourd'hui : TMC messieurs, poules dames
   const live = await createTournament(NAMES.live, iso(0), iso(1), [
@@ -340,6 +447,54 @@ async function main() {
     })
   }
 
+  // Jour J : balles, incidents, un forfait en poule, un arbitre invité, un remboursement partiel
+  await call(`/tournaments/${live.id}/balls/price`, 'PUT', { priceCents: 750 })
+  await balls(live.id)
+  const now: ScheduleView = await call(`/tournaments/${live.id}/schedule`)
+  const played = now.matches.find((m) => m.status === 'FINISHED')
+  await call(`/tournaments/${live.id}/incidents`, 'POST', {
+    kind: 'DISPUTE',
+    text: 'Balle litigieuse sur la vitre à 5-5 : point rejoué après accord des deux paires.',
+    matchId: played?.id,
+  })
+  await call(`/tournaments/${live.id}/incidents`, 'POST', {
+    kind: 'INCIDENT',
+    text: 'Éclairage de la P2 coupé 10 min, reprise à 15 h 20.',
+  })
+  const poolMatch = now.matches
+    .filter(
+      (m) =>
+        m.eventId === lw?.id &&
+        m.teamAId &&
+        m.teamBId &&
+        (m.status === 'PENDING' || m.status === 'READY'),
+    )
+    .at(-1)
+  if (poolMatch)
+    await call(`/tournaments/${live.id}/matches/${poolMatch.id}/walkover`, 'POST', {
+      version: poolMatch.version,
+      operationId: `demo-wo-${poolMatch.id}`,
+      winner: 'a',
+      kind: 'WALKOVER',
+      justified: true,
+      reason: 'Certificat médical présenté',
+    })
+  await call(`/tournaments/${live.id}/ja-expenses`, 'PUT', {
+    lines: [
+      { label: 'Indemnité journalière', quantity: 2, unitCents: 6000 },
+      { label: 'Déplacement (km)', quantity: 48, unitCents: 32 },
+    ],
+  })
+  await call(`/tournaments/${live.id}/referees`, 'POST', { email: 'arbitre.adjoint@example.test' })
+  const cash = await call(`/tournaments/${live.id}/payments`)
+  const paid = cash.pairs?.flatMap((p: Any) => p.payments ?? []).find((x: Any) => x.id)
+  if (paid)
+    await call(`/tournaments/${live.id}/payments/${paid.id}/refund`, 'POST', {
+      amountCents: 1000,
+      reason: 'Repas non pris, remboursé à la demande du joueur',
+    })
+  await audience(live.id, -1, 2, 520)
+
   // 3. Tournoi à venir, inscriptions ouvertes
   const next = await createTournament(NAMES.next, iso(30), iso(31), [
     { category: 'P250', gender: 'MEN', maxTeams: 16, priceCents: 5000 },
@@ -354,8 +509,64 @@ async function main() {
     Array.from({ length: 5 }, (_, i) => [men[i + 6], women[i + 3]] as [Player, Player]),
     100,
   )
+  // Dames P25 complète en ligne : liste d'attente, une paire à valider (joueuse trop jeune), un désistement
+  const ladies = await call(`/tournaments/${next.id}/events`, 'POST', {
+    category: 'P25',
+    gender: 'WOMEN',
+    matchFormat: 'A1',
+    maxTeams: 4,
+    priceCents: 3000,
+  })
+  const ladyPairs = pairs(women, 6, 1)
+  for (const pair of ladyPairs.slice(0, 5)) await online(ladies.id, pair)
+  await online(ladies.id, [women[0], women[15]] as [Player, Player], 2015)
+  const men10 = await call(`/tournaments/${next.id}/events/${nm?.id}/registrations`)
+  const leaving = men10.registrations.find((r: Any) => r.status === 'CONFIRMED')
+  if (leaving)
+    await call(
+      `/tournaments/${next.id}/events/${nm?.id}/registrations/${leaving.id}/withdraw`,
+      'POST',
+      { promote: false },
+    )
 
-  // 4. Ligue d'hiver, aller simple, à mi-saison
+  // 4. Brouillon, pas encore ouvert
+  await createTournament(NAMES.draft, iso(45), iso(45), [
+    { category: 'P25', gender: 'MEN', maxTeams: 12, priceCents: 2500 },
+    { category: 'P25', gender: 'WOMEN', maxTeams: 8, priceCents: 2500 },
+  ])
+
+  // 5. Circuit du club : trois étapes
+  const circuit = await call(`/clubs/${CLUB}/circuits`, 'POST', {
+    name: NAMES.circuit,
+    scale: [100, 70, 50, 50, 35, 35, 35, 35],
+    participation: 10,
+    qualifiers: 8,
+  })
+  for (const t of [past, live, next])
+    await call(`/clubs/${CLUB}/circuits/${circuit.id}/stages`, 'POST', { code: t.code })
+
+  // 6. Americano du vendredi soir : deux tours joués
+  let anim = await call(`/clubs/${CLUB}/animations`, 'POST', {
+    name: NAMES.animation,
+    date: iso(-2),
+    format: 'AMERICANO',
+    teams: false,
+    courts: 2,
+    names: [...men.slice(0, 4), ...women.slice(0, 4)].map((p) => `${p.firstName} ${p.lastName}`),
+  })
+  for (let round = 0; round < 2; round++) {
+    if (anim.rounds.length <= round)
+      anim = await call(`/clubs/${CLUB}/animations/${anim.id}/rounds`, 'POST')
+    for (const [court, m] of anim.rounds[round].matches.entries())
+      anim = await call(`/clubs/${CLUB}/animations/${anim.id}/score`, 'PUT', {
+        round,
+        court: m.court ?? court,
+        scoreA: 13 + ((round + court) % 3),
+        scoreB: 11 - ((round + court) % 3),
+      })
+  }
+
+  // 7. Ligue d'hiver, aller simple, à mi-saison
   const league = await call(`/clubs/${CLUB}/leagues`, 'POST', {
     name: NAMES.league,
     level: 'P100',
@@ -384,8 +595,11 @@ async function main() {
       'Démo prête (club-demo, connexion jap-demo) :',
       `  ${NAMES.past} (${past.code}) : terminé, résultats complets`,
       `  ${NAMES.live} (${live.code}) : en cours, 7 matchs joués, 2 en jeu, convocations`,
-      `  ${NAMES.next} (${next.code}) : inscriptions ouvertes, 15 paires`,
-      `  ${NAMES.league} : ligue à mi-saison`,
+      `  ${NAMES.next} (${next.code}) : inscriptions ouvertes, attente, à valider, désistement`,
+      `  ${NAMES.draft} : brouillon`,
+      `  ${NAMES.league}, ${NAMES.circuit}, ${NAMES.animation}`,
+      '  Club Pro : couleur, écrans TV, sponsors, invitation en attente',
+      `  Licence à essayer dans le formulaire public : ${men[0]?.licence}`,
     ].join('\n'),
   )
 }
