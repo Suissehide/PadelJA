@@ -4,6 +4,7 @@ import { createAuthClient } from 'better-auth/react'
 import * as Linking from 'expo-linking'
 import * as SecureStore from 'expo-secure-store'
 import { Platform } from 'react-native'
+import { setDevUser } from './devUser'
 
 export const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000'
 export const STORAGE_PREFIX = 'padelja'
@@ -43,4 +44,18 @@ export async function storeSessionFromDeepLink(setCookie: string) {
   const previous = (await SecureStore.getItemAsync(key)) ?? undefined
   await SecureStore.setItemAsync(key, getSetCookie(setCookie, previous))
   await authClient.getSession({ query: { disableCookieCache: true } })
+}
+
+/**
+ * Fin de session (déconnexion, compte supprimé) : session et cookie effacés côté serveur, cookie et
+ * cache de session effacés sur le téléphone même si l'API ne répond pas, compte de dev coupé.
+ */
+export async function endSession() {
+  await setDevUser(false)
+  await authClient.signOut().catch(() => null)
+  if (Platform.OS !== 'web') {
+    await SecureStore.deleteItemAsync(`${STORAGE_PREFIX}_cookie`)
+    await SecureStore.deleteItemAsync(`${STORAGE_PREFIX}_session_data`)
+  }
+  await authClient.getSession({ query: { disableCookieCache: true } }).catch(() => null)
 }

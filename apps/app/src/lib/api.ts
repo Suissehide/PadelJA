@@ -2,11 +2,9 @@ import { createApiClient } from '@padelja/api-client'
 import { router } from 'expo-router'
 import { eventFor, track } from './analytics'
 import { API_URL, authHeaders } from './auth'
+import { devUserId } from './devUser'
 import { impersonation } from './impersonation'
 import { offlineMiddleware } from './offline'
-
-/** Dev : compte du seed utilisé comme connexion quand aucune session n'existe. */
-const devUserId = process.env.EXPO_PUBLIC_DEV_USER_ID
 
 export const api = createApiClient(API_URL)
 
@@ -14,7 +12,8 @@ api.use({
   async onRequest({ request }) {
     for (const [name, value] of Object.entries(await authHeaders()))
       request.headers.set(name, value)
-    if (devUserId) request.headers.set('x-dev-user-id', devUserId)
+    const devUser = await devUserId()
+    if (devUser) request.headers.set('x-dev-user-id', devUser)
     request.headers.set('x-sent-at', new Date().toISOString())
     const as = await impersonation()
     if (as) request.headers.set('x-impersonate', as.userId)
@@ -30,7 +29,7 @@ api.use({
 api.use(
   offlineMiddleware(async () => ({
     ...(await authHeaders()),
-    ...(devUserId && { 'x-dev-user-id': devUserId }),
+    ...(await devUserId().then((id) => id && { 'x-dev-user-id': id })),
     ...(await impersonation().then((i) => i && { 'x-impersonate': i.userId })),
   })),
 )

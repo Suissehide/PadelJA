@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { StyleSheet, Text, View } from 'react-native'
 import { api, errorMessage } from '@/lib/api'
 import { authClient } from '@/lib/auth'
+import { useDevUser } from '@/lib/devUser'
 import { CURRENT_CLUB, PENDING_INVITATION, storage } from '@/lib/storage'
 
 /** Lien d'invitation reçu par e-mail (/invitation?token=…) : connexion si besoin, puis on rejoint le club ou le tournoi. */
@@ -10,7 +11,7 @@ export default function InvitationScreen() {
   const { token } = useLocalSearchParams<{ token?: string }>()
   const { data: session, isPending } = authClient.useSession()
   const [, setError] = useToastError()
-  const devUser = Boolean(process.env.EXPO_PUBLIC_DEV_USER_ID)
+  const devUser = useDevUser().active
 
   async function connect() {
     if (token) await storage.set(PENDING_INVITATION, token)
