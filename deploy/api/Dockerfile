@@ -30,5 +30,5 @@ USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
   CMD wget -qO- http://127.0.0.1:${API_PORT:-3000}/health || exit 1
-# Applique les migrations en attente puis démarre l'API
-CMD ["sh", "-c", "npx prisma migrate deploy && node dist/main.js"]
+# Construit l'adresse de la base, applique les migrations en attente puis démarre l'API
+CMD ["node", "scripts/start.mjs"]
