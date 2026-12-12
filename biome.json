@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.5.15/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
   "vcs": {
     "enabled": true,
     "clientKind": "git",
@@ -40,6 +40,8 @@
       "unsafeParameterDecoratorsEnabled": true
     }
   },
+  "yaml": { "formatter": { "enabled": false } },
+  "markdown": { "formatter": { "enabled": false } },
   "linter": {
     "enabled": true,
     "rules": {
@@ -55,7 +57,8 @@
               { "name": "useToast", "stableResult": true }
             ]
           }
-        }
+        },
+        "noReactNativeRawText": "off"
       }
     }
   },

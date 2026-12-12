@@ -30,8 +30,8 @@
     "db:reset": "pnpm --filter @padelja/api db:reset"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.5.15",
-    "@playwright/test": "^1.65.2",
+    "@biomejs/biome": "2.6.10",
+    "@playwright/test": "^1.66.0",
     "lefthook": "^2.1.15",
     "turbo": "^2.11.6",
     "typescript": "~6.0.3"
