@@ -1,22 +1,23 @@
 import {
   Button,
   Choices,
+  ConfirmDialog,
   colors,
   Field,
   FieldLabel,
   fonts,
   Header,
   Kicker,
-  Label,
   ListRow,
   Meta,
   rules,
   SectionTitle,
   Status,
+  TextLink,
   Title,
+  useToast,
   useToastError,
 } from '@padelja/design-system'
-import { womanInMenRanking } from '@padelja/fft-rules'
 import type {
   AgeGroup,
   AvailabilitySlots,
@@ -30,55 +31,18 @@ import { Link, router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { AvailabilityEditor } from '@/components/AvailabilityEditor'
+import { AddPairDialog } from '@/components/AddPairDialog'
 import { BackButton } from '@/components/BackButton'
 import { CutSettings } from '@/components/CutSettings'
-import {
-  type Column,
-  DeskButton,
-  Tag as DeskTag,
-  desk,
-  TableHead,
-  TableRow,
-} from '@/components/Desk'
-import {
-  ColorPicker,
-  type Tag,
-  TagChips,
-  type TagColor,
-  TagEditor,
-} from '@/components/RegistrationTags'
-import { EventSwitch, PageHeader, useDesktop } from '@/components/WebShell'
+import { type Column, DeskButton, desk, TableHead, TableRow } from '@/components/Desk'
+import { euros, PairPanel, pairNames, statusLabel } from '@/components/PairPanel'
+import { type PlayerForm, type Sex, toInput } from '@/components/PlayerPicker'
+import { ColorPicker, type Tag, TagChips, type TagColor } from '@/components/RegistrationTags'
+import { EventSwitch, PageHeader, SwitchBar, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 
-type Sex = 'M' | 'F'
-type PlayerForm = {
-  licence: string
-  lastName: string
-  firstName: string
-  ranking: string
-  email: string
-  phone: string
-  sex: Sex
-}
 const GENDER = { MEN: 'MESSIEURS', WOMEN: 'DAMES', MIXED: 'MIXTE' } as const
-const STATUSES: { value: ManualStatus; label: string }[] = [
-  { value: 'CONFIRMED', label: 'Titulaire' },
-  { value: 'QUALIFYING', label: 'Qualif.' },
-  { value: 'WILDCARD', label: 'WC' },
-  { value: 'WAITLIST', label: 'Attente' },
-]
-const SEXES: { value: Sex; label: string }[] = [
-  { value: 'M', label: 'H' },
-  { value: 'F', label: 'F' },
-]
-const NAME_SHOWN: { value: 'show' | 'hide'; label: string }[] = [
-  { value: 'show', label: 'Affiché' },
-  { value: 'hide', label: 'Joueur masqué' },
-]
-
-const euros = (c: number) =>
-  (c / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })
+const GENDER_SHORT = { MEN: 'M', WOMEN: 'D', MIXED: 'X' } as const
 
 const WAITLIST_ORDERS: { value: 'DATE' | 'WEIGHT'; label: string }[] = [
   { value: 'DATE', label: 'Date d’inscription' },
@@ -90,180 +54,18 @@ const WAITLIST_HINT = {
   WEIGHT: 'Une place libérée revient à la paire la plus forte (poids le plus faible).',
 } as const
 
-const tag = (r: RegistrationDetail) =>
-  r.status === 'WILDCARD'
-    ? `WC${r.wildcardNumber ?? ''}`
-    : r.status === 'WAITLIST'
-      ? `LA${r.waitlistRank ?? ''}`
-      : r.status === 'QUALIFYING'
-        ? 'Q'
-        : r.status === 'WITHDRAWN'
-          ? 'DÉS.'
-          : r.status === 'PENDING_VALIDATION'
-            ? 'À VAL.'
-            : r.offerExpiresAt
-              ? 'OFFRE'
-              : 'TIT.'
+type ListFilter = 'all' | 'in' | 'wait'
+const FILTERS: { value: ListFilter; label: string }[] = [
+  { value: 'all', label: 'Toutes' },
+  { value: 'in', label: 'Titulaires' },
+  { value: 'wait', label: 'Attente' },
+]
 
-const empty = (sex: Sex): PlayerForm => ({
-  licence: '',
-  lastName: '',
-  firstName: '',
-  ranking: '',
-  email: '',
-  phone: '',
-  sex,
-})
-const toInput = (p: PlayerForm) => ({
-  licence: p.licence,
-  lastName: p.lastName,
-  firstName: p.firstName,
-  sex: p.sex,
-  ranking: p.ranking ? Number(p.ranking) : null,
-  email: p.email.trim() || null,
-  phone: p.phone.trim() || null,
-})
-
-/** Joueurs du carnet du club dont le nom, le prénom ou la licence contient la recherche. */
-function searchBook(book: ClubPlayer[], query: string) {
-  const q = query
-    .trim()
+const fold = (x: string) =>
+  x
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-  if (q.length < 2) return []
-  const norm = (x: string) =>
-    x
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-  return book
-    .filter((p) =>
-      q.split(/\s+/).every((w) => norm(`${p.lastName} ${p.firstName} ${p.licence}`).includes(w)),
-    )
-    .slice(0, 5)
-}
-
-const fromBook = (p: ClubPlayer, licence = p.licence): PlayerForm => ({
-  licence,
-  lastName: p.lastName,
-  firstName: p.firstName,
-  ranking: p.ranking ? String(p.ranking) : '',
-  email: p.email ?? '',
-  phone: p.phone ?? '',
-  sex: p.sex,
-})
-
-function PlayerFields({
-  title,
-  value,
-  onChange,
-  book,
-}: {
-  title: string
-  value: PlayerForm
-  onChange: (p: PlayerForm) => void
-  book: ClubPlayer[]
-}) {
-  const set = (k: keyof PlayerForm) => (v: string) => onChange({ ...value, [k]: v })
-  const [query, setQuery] = useState('')
-  const found = searchBook(book, query)
-  return (
-    <View style={styles.playerForm}>
-      <Meta>{title}</Meta>
-      {book.length ? (
-        <>
-          <Field
-            label="Carnet du club (nom ou licence)"
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Ex. Mercier ou 1234567"
-            autoCorrect={false}
-          />
-          {found.map((p) => (
-            <Pressable
-              key={p.licence}
-              accessibilityRole="button"
-              onPress={() => {
-                onChange(fromBook(p))
-                setQuery('')
-              }}
-              style={styles.bookRow}
-            >
-              <Label style={styles.grow}>
-                {p.lastName.toUpperCase()} {p.firstName}
-              </Label>
-              <Meta>
-                {p.licence}
-                {p.ranking ? ` · ${p.ranking}e` : ' · NC'}
-              </Meta>
-            </Pressable>
-          ))}
-          {query.trim().length >= 2 && !found.length ? (
-            <Meta>Personne dans le carnet : saisis le joueur ci-dessous.</Meta>
-          ) : null}
-        </>
-      ) : null}
-      <View style={styles.inline}>
-        <View style={styles.grow}>
-          <Field
-            label="Licence"
-            value={value.licence}
-            onChangeText={(licence) => {
-              // Licence déjà au carnet (joueur déjà venu au club) : la fiche se remplit d'elle-même
-              const digits = licence.replace(/\D/g, '')
-              const p = digits.length >= 7 && book.find((b) => b.licence.endsWith(digits))
-              onChange(p ? fromBook(p, licence) : { ...value, licence })
-            }}
-            keyboardType="number-pad"
-          />
-        </View>
-        <View style={styles.grow}>
-          <Field
-            label="Classement"
-            value={value.ranking}
-            onChangeText={set('ranking')}
-            keyboardType="number-pad"
-            placeholder="NC"
-          />
-        </View>
-      </View>
-      <View style={styles.inline}>
-        <View style={styles.grow}>
-          <Field
-            label="Nom"
-            value={value.lastName}
-            onChangeText={set('lastName')}
-            autoCapitalize="characters"
-          />
-        </View>
-        <View style={styles.grow}>
-          <Field label="Prénom" value={value.firstName} onChangeText={set('firstName')} />
-        </View>
-      </View>
-      <View style={styles.inline}>
-        <View style={styles.grow}>
-          <Field
-            label="E-mail (convocations)"
-            value={value.email}
-            onChangeText={set('email')}
-            keyboardType="email-address"
-            autoCapitalize="none"
-          />
-        </View>
-        <View style={styles.grow}>
-          <Field
-            label="Mobile"
-            value={value.phone}
-            onChangeText={set('phone')}
-            keyboardType="phone-pad"
-          />
-        </View>
-      </View>
-      <Choices options={SEXES} value={value.sex} onChange={(sex) => onChange({ ...value, sex })} />
-    </View>
-  )
-}
 
 /** Paires d'une épreuve : ajout, WC numérotées, attente, places bloquées, désistement, liste imprimable. */
 export default function EventScreen() {
@@ -274,20 +76,21 @@ export default function EventScreen() {
   }>()
   const [tournament, setTournament] = useState<TournamentDetail | null>(null)
   const [list, setList] = useState<EventRegistrations | null>(null)
+  // Paire ouverte dans le panneau latéral, fenêtre d'ajout, paire tout juste ajoutée (en bleu)
   const [open, setOpen] = useState<string | null>(null)
+  const [adding, setAdding] = useState(false)
+  const [fresh, setFresh] = useState<string | null>(null)
   const [tagFilter, setTagFilter] = useState<TagColor | null>(null)
-  const [edit, setEdit] = useState<PlayerForm[]>([])
-  const [status, setStatus] = useState<ManualStatus>('CONFIRMED')
-  const [pair, setPair] = useState<PlayerForm[]>([empty('M'), empty('M')])
+  const [query, setQuery] = useState('')
+  const [filter, setFilter] = useState<ListFilter>('all')
+  const toast = useToast()
   const [book, setBook] = useState<ClubPlayer[]>([])
   const [error, setError] = useToastError()
   const [nc, setNc] = useState({ men: '', women: '' })
-  const [swap, setSwap] = useState({ with: '', reason: '' })
   const [deadline, setDeadline] = useState('')
   const [minWeight, setMinWeight] = useState('')
   const [offerHours, setOfferHours] = useState('24')
   const [refusal, setRefusal] = useState('')
-  const [refundAmount, setRefundAmount] = useState('')
   const [cancelling, setCancelling] = useState(false)
   const [refusing, setRefusing] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
@@ -335,8 +138,6 @@ export default function EventScreen() {
     setDeadline(at ? at.toLocaleString('sv-SE').slice(0, 16) : '')
     setMinWeight(event.minPairWeight ? String(event.minPairWeight) : '')
     setOfferHours(String(event.offerHours))
-    const s: Sex = event.gender === 'WOMEN' ? 'F' : 'M'
-    setPair([empty(s), empty(event.gender === 'MIXED' ? 'F' : s)])
   }, [event])
 
   /** Chaque action renvoie la liste à jour, ou une erreur affichée telle quelle. */
@@ -350,29 +151,25 @@ export default function EventScreen() {
     return false
   }
 
-  async function add() {
-    const ok = apply(
-      await api.POST('/tournaments/{tournamentId}/events/{eventId}/registrations', {
-        params: { path },
-        body: { status, players: [toInput(pair[0] as PlayerForm), toInput(pair[1] as PlayerForm)] },
-      }),
+  /** Paire ajoutée : toast, mise en évidence quelques secondes dans la liste. */
+  async function add(status: ManualStatus, players: [PlayerForm, PlayerForm]) {
+    const res = await api.POST('/tournaments/{tournamentId}/events/{eventId}/registrations', {
+      params: { path },
+      body: { status, players: [toInput(players[0]), toInput(players[1])] },
+    })
+    if (!apply(res) || !res.data) return false
+    const licences = players.map((p) => p.licence.trim())
+    const added = res.data.registrations.find((r) =>
+      r.players.every((p) => licences.includes(p.licence)),
     )
-    if (ok && event) setPair(pair.map((p) => empty(p.sex)))
-  }
-
-  const toggle = (r: RegistrationDetail) => {
-    setOpen(open === r.id ? null : r.id)
-    setEdit(
-      r.players.map((p) => ({
-        licence: p.licence,
-        lastName: p.lastName,
-        firstName: p.firstName,
-        ranking: p.ranking ? String(p.ranking) : '',
-        email: p.email ?? '',
-        phone: p.phone ?? '',
-        sex: p.sex,
-      })),
+    if (added) {
+      setFresh(added.id)
+      setTimeout(() => setFresh((f) => (f === added.id ? null : f)), 6000)
+    }
+    toast.success(
+      `${added ? pairNames(added) : 'Paire'} ajoutée${added?.seed ? ` en n° ${added.seed}` : ''} · ${res.data.freeSpots} place${res.data.freeSpots > 1 ? 's' : ''} libre${res.data.freeSpots > 1 ? 's' : ''}`,
     )
+    return true
   }
 
   const setRegStatus = async (registrationId: string, s: ManualStatus) =>
@@ -400,22 +197,22 @@ export default function EventScreen() {
     setRefusal('')
   }
 
-  /** Remboursement en un clic (total), ou partiel si un montant est saisi (PJA-57). */
-  const refund = async (paymentId: string) => {
-    const cents = Math.round(Number(refundAmount.replace(',', '.')) * 100)
+  /** Remboursement total, ou partiel si un montant est donné (PJA-57). */
+  const refund = async (paymentId: string, cents?: number) => {
     const { error: failure } = await api.POST(
       '/tournaments/{tournamentId}/payments/{paymentId}/refund',
       {
         params: { path: { tournamentId, paymentId } },
-        body: {
-          amountCents: cents > 0 ? cents : undefined,
-          reason: 'Remboursement par le juge-arbitre',
-        },
+        body: { amountCents: cents, reason: 'Remboursement par le juge-arbitre' },
       },
     )
-    setError(failure ? errorMessage(failure) : null)
-    setRefundAmount('')
+    if (failure) {
+      setError(errorMessage(failure))
+      return false
+    }
+    toast.success(cents ? `${euros(cents)} remboursés` : 'Paiement remboursé')
     load()
+    return true
   }
 
   /** Annulation de l'épreuve : toutes les paires retirées, remboursées et prévenues. */
@@ -425,22 +222,42 @@ export default function EventScreen() {
       { params: { path } },
     )
     setCancelling(false)
-    setError(failure ? errorMessage(failure) : null)
+    if (failure) setError(errorMessage(failure))
     if (data)
-      setError(`Épreuve annulée : ${data.withdrawn} paires retirées, ${data.refunded} remboursées`)
+      toast.success(
+        `Épreuve annulée : ${data.withdrawn} paires retirées, ${data.refunded} remboursées`,
+      )
     load()
   }
 
-  const withdraw = async (registrationId: string) =>
-    apply(
+  const withdraw = async (r: RegistrationDetail) => {
+    const ok = apply(
       await api.POST(
         '/tournaments/{tournamentId}/events/{eventId}/registrations/{registrationId}/withdraw',
-        {
-          params: { path: { ...path, registrationId } },
-          body: { promote: true },
-        },
+        { params: { path: { ...path, registrationId: r.id } }, body: { promote: true } },
       ),
     )
+    if (ok) {
+      toast.success(`${pairNames(r)} désistée`)
+      setOpen(null)
+    }
+    return ok
+  }
+
+  /** Pointage de la paire depuis le panneau (même pointage que l'écran du jour J). */
+  const checkIn = async (r: RegistrationDetail, present: boolean) => {
+    const res = await api.POST('/tournaments/{tournamentId}/convocations/check-in', {
+      params: { path: { tournamentId } },
+      body: { teamId: r.teamId, present },
+    })
+    if (!res.response.ok) {
+      setError(errorMessage(res.error))
+      return false
+    }
+    setPresence((m) => new Map(m).set(r.teamId, present))
+    toast.success(`${pairNames(r)} ${present ? 'présente' : 'remise absente'}`)
+    return true
+  }
 
   /** Opposition du joueur à l'affichage public de son nom, à tout moment (page publique, TV, impressions). */
   const setHideName = async (registrationId: string, position: 1 | 2, hideName: boolean) =>
@@ -478,25 +295,33 @@ export default function EventScreen() {
       ),
     )
 
-  const savePlayer = async (registrationId: string, position: 1 | 2) =>
-    apply(
+  /** Changement de partenaire : le joueur à cette place est remplacé par un autre. */
+  const replacePlayer = async (r: RegistrationDetail, position: 1 | 2, player: PlayerForm) => {
+    const ok = apply(
       await api.PUT(
         '/tournaments/{tournamentId}/events/{eventId}/registrations/{registrationId}/players/{position}',
         {
-          params: { path: { ...path, registrationId, position } },
-          body: toInput(edit[position - 1] as PlayerForm),
+          params: { path: { ...path, registrationId: r.id, position } },
+          body: toInput(player),
         },
       ),
     )
+    if (ok) toast.success(`Joueur ${position} remplacé par ${player.firstName} ${player.lastName}`)
+    return ok
+  }
 
-  async function forfeit(teamId: string, justified: boolean) {
+  async function forfeit(r: RegistrationDetail, justified: boolean, reason: string) {
     const res = await api.POST('/tournaments/{tournamentId}/events/{eventId}/draw/forfeit', {
       params: { path },
-      body: { teamId, justified },
+      body: { teamId: r.teamId, justified, ...(reason ? { reason } : {}) },
     })
-    if (!res.data) return setError(errorMessage(res.error))
-    setError(null)
+    if (!res.data) {
+      setError(errorMessage(res.error))
+      return false
+    }
+    toast.success(`Forfait ${justified ? 'justifié' : 'non justifié'} déclaré pour ${pairNames(r)}`)
     load()
+    return true
   }
 
   async function seed() {
@@ -508,16 +333,20 @@ export default function EventScreen() {
     )
   }
 
-  async function swapWith(r: RegistrationDetail) {
-    const other = list?.registrations.find((x) => x.seed === Number(swap.with))
-    if (!other) return setError(`Aucune paire au rang ${swap.with}`)
+  async function swapWith(r: RegistrationDetail, seed: number, reason: string) {
+    const other = list?.registrations.find((x) => x.seed === seed)
+    if (!other) {
+      setError(`Aucune paire au n° ${seed}`)
+      return false
+    }
     const ok = apply(
       await api.POST('/tournaments/{tournamentId}/events/{eventId}/registrations/seeding/swap', {
         params: { path },
-        body: { a: r.id, b: other.id, reason: swap.reason },
+        body: { a: r.id, b: other.id, reason },
       }),
     )
-    if (ok) setSwap({ with: '', reason: '' })
+    if (ok) toast.success(`N° échangés : ${pairNames(r)} ↔ ${pairNames(other)}`)
+    return ok
   }
 
   /** Date limite des inscriptions en ligne, saisie à l'heure du téléphone (« 2027-03-01 23:59 »). */
@@ -555,119 +384,88 @@ export default function EventScreen() {
       </SafeAreaView>
     )
 
-  const active = list.registrations.filter(
+  const registered = list.registrations.filter(
+    (r) => r.status !== 'WITHDRAWN' && r.status !== 'PENDING_VALIDATION',
+  )
+  const q = fold(query.trim())
+  // Liste affichée : recherche (nom ou licence), filtre titulaires / attente, étiquette
+  const active = registered.filter(
     (r) =>
-      r.status !== 'WITHDRAWN' &&
-      r.status !== 'PENDING_VALIDATION' &&
-      (!tagFilter || r.tags.some((t) => t.color === tagFilter)),
+      (!tagFilter || r.tags.some((t) => t.color === tagFilter)) &&
+      (filter === 'all' || (filter === 'wait') === (r.status === 'WAITLIST')) &&
+      (!q || r.players.some((p) => fold(`${p.lastName} ${p.firstName} ${p.licence}`).includes(q))),
   )
   const pending = list.registrations.filter((r) => r.status === 'PENDING_VALIDATION')
   const withdrawn = list.registrations.filter((r) => r.status === 'WITHDRAWN')
-  const count = (s: string) => active.filter((r) => r.status === s).length
+  const count = (s: string) => registered.filter((r) => r.status === s).length
+  const waiting = registered
+    .filter((r) => r.status === 'WAITLIST')
+    .sort((a, b) => (a.waitlistRank ?? 0) - (b.waitlistRank ?? 0))
 
-  const panel = (r: RegistrationDetail) => (
-    <View style={styles.panel}>
-      <TagEditor tags={r.tags} onChange={(tags) => setTags(r.id, tags)} />
-      <AvailabilityEditor value={r.availabilitySlots} onChange={(v) => setSlots(r.id, v)} />
-      <Choices
-        options={STATUSES}
-        value={r.status as ManualStatus}
-        onChange={(s) => setRegStatus(r.id, s)}
-      />
-      {r.contactEmail || r.contactPhone ? (
-        <Meta>
-          Inscrite en ligne · capitaine {r.contactEmail ?? ''} {r.contactPhone ?? ''}
-          {r.availability ? ` · ${r.availability}` : ''}
-        </Meta>
-      ) : null}
-      {r.players.map((p, i) => (
-        <View key={`${p.id}-name`} style={styles.inline}>
-          <Meta style={styles.grow}>
-            {p.lastName} {p.firstName} : nom en public
-          </Meta>
-          <Choices
-            options={NAME_SHOWN}
-            value={p.hideName ? 'hide' : 'show'}
-            onChange={(v) => setHideName(r.id, i === 0 ? 1 : 2, v === 'hide')}
-          />
-        </View>
-      ))}
-      {edit.map((p, i) => (
-        <View key={`${r.id}-${i === 0 ? 'a' : 'b'}`}>
-          <PlayerFields
-            title={`JOUEUR ${i + 1} (une autre licence = changement de partenaire)`}
-            book={book}
-            value={p}
-            onChange={(v) => setEdit(edit.map((x, j) => (j === i ? v : x)))}
-          />
-          <Button
-            label={`Enregistrer le joueur ${i + 1}`}
-            variant="contour"
-            onPress={() => savePlayer(r.id, i === 0 ? 1 : 2)}
-          />
-        </View>
-      ))}
-      {r.seed ? (
-        <View style={styles.inline}>
-          <View style={styles.small}>
-            <Field
-              label="Échanger avec le n°"
-              value={swap.with}
-              onChangeText={(v) => setSwap({ ...swap, with: v })}
-              keyboardType="number-pad"
-            />
-          </View>
-          <View style={styles.grow}>
-            <Field
-              label="Motif"
-              value={swap.reason}
-              onChangeText={(v) => setSwap({ ...swap, reason: v })}
-            />
-          </View>
-          <Button label="Échanger" variant="contour" onPress={() => swapWith(r)} />
-        </View>
-      ) : null}
-      {r.payments.map((pay) => (
-        <View key={pay.id} style={styles.inline}>
-          <Meta style={styles.grow}>
-            Payé en ligne {euros(pay.amountCents)}
-            {pay.refundedCents ? ` · remboursé ${euros(pay.refundedCents)}` : ''}
-            {pay.status === 'DISPUTED' ? ' · LITIGE' : ''}
-          </Meta>
-          {pay.refundedCents < pay.amountCents && pay.status !== 'DISPUTED' ? (
-            <>
-              <View style={styles.small}>
-                <Field
-                  label="Montant (vide = tout)"
-                  value={refundAmount}
-                  onChangeText={setRefundAmount}
-                  keyboardType="decimal-pad"
-                />
-              </View>
-              <Button label="Rembourser" variant="contour" onPress={() => refund(pay.id)} />
-            </>
-          ) : null}
-        </View>
-      ))}
-      <Button label="Désister la paire" variant="discret" onPress={() => withdraw(r.id)} />
-      {r.forfeited ? (
-        <Meta>Forfait déclaré : W.O. sur la suite de l’épreuve.</Meta>
-      ) : (
-        <View style={styles.inline}>
-          <Button
-            label="Forfait justifié"
-            variant="discret"
-            onPress={() => forfeit(r.teamId, true)}
-          />
-          <Button
-            label="Forfait non justifié"
-            variant="discret"
-            onPress={() => forfeit(r.teamId, false)}
-          />
-        </View>
-      )}
-    </View>
+  const short = `${event.category} ${GENDER_SHORT[event.gender]}`
+  const sexes: [Sex, Sex] =
+    event.gender === 'WOMEN' ? ['F', 'F'] : event.gender === 'MIXED' ? ['M', 'F'] : ['M', 'M']
+  const openReg = registered.find((r) => r.id === open) ?? null
+  const openIndex = openReg ? active.findIndex((r) => r.id === openReg.id) : -1
+  const go = (step: number) => {
+    const next = active[openIndex + step]
+    if (next) setOpen(next.id)
+  }
+  const sidePanel = openReg ? (
+    <PairPanel
+      key={openReg.id}
+      reg={openReg}
+      eventLabel={short}
+      men={event.gender === 'MEN'}
+      position={{
+        index: Math.max(0, openIndex),
+        total: active.length,
+        onPrev: () => go(-1),
+        onNext: () => go(1),
+      }}
+      onClose={() => setOpen(null)}
+      present={presence.get(openReg.teamId)}
+      due={due.get(openReg.id)}
+      book={book}
+      nextWaiting={waiting[0] && waiting[0].id !== openReg.id ? pairNames(waiting[0]) : undefined}
+      actions={{
+        setStatus: (s) => setRegStatus(openReg.id, s),
+        setHideName: (pos, hide) => setHideName(openReg.id, pos, hide),
+        setSlots: (v) => setSlots(openReg.id, v),
+        setTags: (tags) => setTags(openReg.id, tags),
+        replacePlayer: (pos, player) => replacePlayer(openReg, pos, player),
+        checkIn: (present) => checkIn(openReg, present),
+        cash: () => router.push({ pathname: '/caisse/[id]', params: { id: tournamentId } }),
+        swap: (seed, reason) => swapWith(openReg, seed, reason),
+        withdraw: () => withdraw(openReg),
+        forfeit: (justified, reason) => forfeit(openReg, justified, reason),
+        refund,
+      }}
+    />
+  ) : null
+  const addDialog = (
+    <AddPairDialog
+      open={adding}
+      onClose={() => setAdding(false)}
+      title={`Ajouter une paire · ${short}`}
+      sexes={sexes}
+      men={event.gender === 'MEN'}
+      freeSpots={list.freeSpots}
+      book={book}
+      onAdd={add}
+    />
   )
+  const cancelDialog = (
+    <ConfirmDialog
+      open={cancelling}
+      title={`Annuler l’épreuve ${short} ?`}
+      message={`Les ${registered.length} paires sont retirées, remboursées si elles ont payé en ligne, et prévenues. On ne peut pas revenir en arrière.`}
+      confirmLabel="Annuler l’épreuve"
+      onConfirm={cancelEvent}
+      onClose={() => setCancelling(false)}
+    />
+  )
+
   const settings = (
     <>
       <View style={styles.inline}>
@@ -817,43 +615,6 @@ export default function EventScreen() {
       ))}
     </>
   )
-  const addBlock = (
-    <>
-      {desktop ? (
-        <Text style={desk.h2}>Ajouter une paire</Text>
-      ) : (
-        <SectionTitle>AJOUTER UNE PAIRE</SectionTitle>
-      )}
-      <Choices options={STATUSES} value={status} onChange={setStatus} />
-      {pair.map((p, i) => (
-        <PlayerFields
-          key={i === 0 ? 'a' : 'b'}
-          title={`JOUEUR ${i + 1}`}
-          book={book}
-          value={p}
-          onChange={(v) => setPair(pair.map((x, j) => (j === i ? v : x)))}
-        />
-      ))}
-      <Button label="Ajouter la paire" arrow onPress={add} />
-    </>
-  )
-  const tailBlock = (
-    <>
-      {Platform.OS === 'web' ? (
-        <Button label="Imprimer la liste" variant="contour" onPress={() => window.print()} />
-      ) : null}
-      {cancelling ? (
-        <View style={styles.inline}>
-          <Button label="Confirmer l’annulation et rembourser" onPress={cancelEvent} />
-          <Button label="Garder l’épreuve" variant="discret" onPress={() => setCancelling(false)} />
-        </View>
-      ) : (
-        <Button label="Annuler l’épreuve" variant="discret" onPress={() => setCancelling(true)} />
-      )}
-    </>
-  )
-
-  const short = `${event.category} ${GENDER[event.gender]}`
   const switcher = (v?: string) =>
     tournament ? (
       <EventSwitch
@@ -862,7 +623,7 @@ export default function EventScreen() {
         href={(e) => ({ pathname: '/epreuve/[id]', params: { id: e, tournamentId, vue: v } })}
       />
     ) : null
-  const names = (r: RegistrationDetail) => r.players.map((p) => p.lastName).join(' / ')
+  const names = pairNames
 
   if (desktop && vue === 'inscriptions') {
     const waitlist = active
@@ -1006,70 +767,106 @@ export default function EventScreen() {
     )
   }
 
+  const toolbar = (
+    <View style={styles.toolbar}>
+      <View style={styles.search}>
+        <Field
+          label="Rechercher"
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Nom ou licence"
+          autoCorrect={false}
+        />
+      </View>
+      <SwitchBar options={FILTERS} value={filter} onChange={setFilter} />
+      {list.registrations.some((r) => r.tags.length) ? (
+        <ColorPicker
+          selected={tagFilter}
+          onPick={(c) => setTagFilter(tagFilter === c ? null : c)}
+        />
+      ) : null}
+      <View style={styles.grow} />
+      {Platform.OS === 'web' ? (
+        <DeskButton label="Imprimer" tone="contour" onPress={() => window.print()} />
+      ) : null}
+      <DeskButton label="+ Ajouter une paire" onPress={() => setAdding(true)} />
+    </View>
+  )
+  const summary = `${registered.length - count('WAITLIST')} paires · ${list.freeSpots} place${list.freeSpots > 1 ? 's' : ''} libre${list.freeSpots > 1 ? 's' : ''} · ${count('WAITLIST')} en attente${list.blockedSpots ? ` · ${list.blockedSpots} bloquée${list.blockedSpots > 1 ? 's' : ''}` : ''}`
+  const empty = (
+    <Text style={[desk.body, styles.deskNote]}>
+      {registered.length
+        ? 'Aucune paire ne correspond à la recherche.'
+        : 'Aucune paire inscrite pour l’instant.'}
+    </Text>
+  )
+
   if (desktop)
     return (
       <View style={styles.page}>
         <PageHeader
-          kicker={`${short} · ${active.length} inscrites · ${list.freeSpots} places libres sur ${list.maxTeams}`}
+          kicker={`${short} · ${registered.length} inscrites · ${list.freeSpots} places libres sur ${list.maxTeams}`}
           title="Paires"
         >
           {switcher()}
         </PageHeader>
-        <View style={desk.columns}>
-          <ScrollView style={desk.main}>
-            <TableHead columns={PAIR_COLUMNS} />
-            {active.map((r) => {
-              const here = presence.get(r.teamId)
-              const left = due.get(r.id)
-              return (
-                <View key={r.id}>
-                  <TableRow columns={PAIR_COLUMNS} onPress={() => toggle(r)}>
-                    <Text style={desk.bigPiste}>
-                      {r.seed ? String(r.seed).padStart(2, '0') : '—'}
-                    </Text>
-                    <View>
-                      <Text style={desk.pair} numberOfLines={2}>
-                        {names(r)}
-                      </Text>
-                      {r.tags.length ? <TagChips tags={r.tags} /> : null}
-                    </View>
-                    <Text style={desk.data}>{r.weight ?? '—'}</Text>
-                    <Text style={desk.small} numberOfLines={1}>
-                      {r.players.map((p) => p.licence).join(' · ')}
-                    </Text>
-                    {r.forfeited || r.status !== 'CONFIRMED' ? (
-                      <DeskTag
-                        label={r.forfeited ? 'Forfait' : tag(r)}
-                        tone={r.forfeited ? 'late' : 'ok'}
-                      />
-                    ) : (
-                      <Text style={[styles.presence, !here && styles.absent]}>
-                        {here ? '● PRÉSENTE' : '○ ABSENTE'}
-                      </Text>
-                    )}
-                    <Text style={styles.payState}>
-                      {left === undefined ? '—' : left > 0 ? 'SUR PLACE' : 'PAYÉ'}
-                    </Text>
-                  </TableRow>
-                  {open === r.id ? <View style={styles.deskPanel}>{panel(r)}</View> : null}
+        {toolbar}
+        <ScrollView style={desk.main}>
+          <TableHead columns={PAIR_COLUMNS} />
+          {active.map((r) => {
+            const here = presence.get(r.teamId)
+            const left = due.get(r.id)
+            const on = r.id === open || r.id === fresh
+            const waitlisted = r.status === 'WAITLIST'
+            return (
+              <TableRow key={r.id} columns={PAIR_COLUMNS} live={on} onPress={() => setOpen(r.id)}>
+                <Text style={[desk.bigPiste, on && desk.onLive]}>
+                  {r.seed ? String(r.seed).padStart(2, '0') : '—'}
+                </Text>
+                <View style={styles.pairCell}>
+                  <Text style={[desk.pair, on && desk.onLive]} numberOfLines={2}>
+                    {names(r)}
+                  </Text>
+                  {r.tags.length ? <TagChips tags={r.tags} /> : null}
                 </View>
-              )
-            })}
-            <View style={styles.deskNote}>{tailBlock}</View>
-          </ScrollView>
-          <View style={[desk.side, styles.deskSide]}>
-            <ScrollView contentContainerStyle={styles.deskSideContent}>
-              {addBlock}
-              {Platform.OS === 'web' ? (
-                <DeskButton
-                  label="Imprimer la liste"
-                  tone="contour"
-                  onPress={() => window.print()}
-                />
-              ) : null}
-            </ScrollView>
+                <Text style={[desk.data, on && desk.onLive, r.forfeited && styles.absent]}>
+                  {statusLabel(r)}
+                </Text>
+                <Text style={[desk.data, on && desk.onLive]}>
+                  {r.weight?.toLocaleString('fr-FR') ?? '—'}
+                </Text>
+                <Text
+                  style={[
+                    styles.presence,
+                    !here && styles.absent,
+                    on && desk.onLive,
+                    waitlisted && styles.muted,
+                  ]}
+                >
+                  {waitlisted ? '—' : here ? '● PRÉSENTE' : '○ ABSENTE'}
+                </Text>
+                <Text style={[styles.payState, on && desk.onLive]}>
+                  {waitlisted || left === undefined
+                    ? '—'
+                    : left > 0
+                      ? 'SUR PLACE'
+                      : r.payments.length
+                        ? 'PAYÉ'
+                        : 'OFFERT'}
+                </Text>
+                <Text style={[styles.chevron, on && desk.onLive]}>›</Text>
+              </TableRow>
+            )
+          })}
+          {active.length ? null : empty}
+          <View style={[desk.footer, styles.footer]}>
+            <Text style={[desk.small, styles.grow]}>{summary}</Text>
+            <TextLink label="Annuler l’épreuve" tone="alerte" onPress={() => setCancelling(true)} />
           </View>
-        </View>
+        </ScrollView>
+        {sidePanel}
+        {addDialog}
+        {cancelDialog}
       </View>
     )
 
@@ -1091,6 +888,15 @@ export default function EventScreen() {
         {pendingBlock}
 
         <SectionTitle>INSCRITS</SectionTitle>
+        <Button label="+ Ajouter une paire" onPress={() => setAdding(true)} />
+        <Field
+          label="Rechercher"
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Nom ou licence"
+          autoCorrect={false}
+        />
+        <Choices size="petit" options={FILTERS} value={filter} onChange={setFilter} />
         {list.registrations.some((r) => r.tags.length) ? (
           <View style={styles.inline}>
             <Meta>Filtrer par étiquette</Meta>
@@ -1101,33 +907,30 @@ export default function EventScreen() {
           </View>
         ) : null}
         {active.map((r) => (
-          <View key={r.id}>
-            <Pressable accessibilityRole="button" onPress={() => toggle(r)} style={styles.row}>
-              <Text style={[styles.tag, r.status === 'WILDCARD' && styles.tagWc]}>
-                {r.forfeited ? 'FORF.' : tag(r)}
-              </Text>
-              <View style={styles.grow}>
-                {r.players.map((p) => (
-                  <Text key={p.id} style={styles.name}>
-                    {p.lastName} {p.firstName}{' '}
-                    <Meta>
-                      · {p.ranking ?? 'NC'}
-                      {event.gender === 'MEN' && p.sex === 'F'
-                        ? ` → ${womanInMenRanking(p.ranking) ?? 'NC'} Messieurs (joueuse)`
-                        : ''}
-                    </Meta>
-                  </Text>
-                ))}
-              </View>
-              <View style={styles.right}>
-                <Text style={styles.weight}>{r.weight ?? '—'}</Text>
-                {r.seed ? <Meta>n° {r.seed}</Meta> : null}
-              </View>
-            </Pressable>
-            {r.tags.length ? <TagChips tags={r.tags} /> : null}
-            {open === r.id ? panel(r) : null}
-          </View>
+          <Pressable
+            key={r.id}
+            accessibilityRole="button"
+            onPress={() => setOpen(r.id)}
+            style={[styles.row, r.id === fresh && styles.rowFresh]}
+          >
+            <Text style={styles.tag}>{r.seed ? String(r.seed).padStart(2, '0') : '—'}</Text>
+            <View style={styles.grow}>
+              <Text style={styles.name}>{names(r)}</Text>
+              <Meta>
+                {statusLabel(r)} · poids {r.weight?.toLocaleString('fr-FR') ?? '—'}
+              </Meta>
+              {r.tags.length ? <TagChips tags={r.tags} /> : null}
+            </View>
+            <Text style={styles.chevron}>›</Text>
+          </Pressable>
         ))}
+        {active.length ? null : (
+          <Meta>
+            {registered.length
+              ? 'Aucune paire ne correspond à la recherche.'
+              : 'Aucune paire inscrite pour l’instant.'}
+          </Meta>
+        )}
         {list.blockedSpots ? (
           <ListRow>
             <Text style={styles.tag}>BLOQ.</Text>
@@ -1137,15 +940,12 @@ export default function EventScreen() {
             </Meta>
           </ListRow>
         ) : null}
-        {withdrawn.length ? (
-          <Meta>
-            Désistées :{' '}
-            {withdrawn.map((r) => r.players.map((p) => p.lastName).join(' / ')).join(', ')}
-          </Meta>
+        {withdrawn.length ? <Meta>Désistées : {withdrawn.map(names).join(', ')}</Meta> : null}
+        <Meta>{summary}</Meta>
+        {Platform.OS === 'web' ? (
+          <Button label="Imprimer la liste" variant="contour" onPress={() => window.print()} />
         ) : null}
-
-        {addBlock}
-        {tailBlock}
+        <Button label="Annuler l’épreuve" variant="discret" onPress={() => setCancelling(true)} />
         <BackButton
           label="Retour au tournoi"
           onPress={() =>
@@ -1153,6 +953,9 @@ export default function EventScreen() {
           }
         />
       </ScrollView>
+      {sidePanel}
+      {addDialog}
+      {cancelDialog}
     </SafeAreaView>
   )
 }
@@ -1160,10 +963,11 @@ export default function EventScreen() {
 const PAIR_COLUMNS: Column[] = [
   { label: 'N°', width: 64 },
   { label: 'Paire', flex: 1 },
-  { label: 'Poids', width: 70 },
-  { label: 'Licences', width: 170 },
-  { label: 'Présence', width: 110 },
-  { label: 'Paiement', width: 90 },
+  { label: 'Statut', width: 110 },
+  { label: 'Poids', width: 80 },
+  { label: 'Présence', width: 120 },
+  { label: 'Paiement', width: 100 },
+  { label: '', width: 24 },
 ]
 const GENDER_LONG = { MEN: 'Messieurs', WOMEN: 'Dames', MIXED: 'Mixte' } as const
 const AGE_LABEL: Record<AgeGroup, string> = {
@@ -1179,23 +983,6 @@ const AGE_LABEL: Record<AgeGroup, string> = {
 
 const styles = StyleSheet.create({
   field: { gap: 8 },
-  bookRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    minHeight: 44,
-    paddingHorizontal: 12,
-    borderWidth: 1.5,
-    borderColor: colors.encre,
-    backgroundColor: colors.blanc,
-  },
-  deskPanel: {
-    paddingHorizontal: 32,
-    paddingVertical: 16,
-    gap: 12,
-    borderBottomWidth: 1,
-    borderColor: colors.encre,
-  },
   deskNote: { paddingHorizontal: 32, paddingVertical: 12 },
   deskSettings: {
     padding: 32,
@@ -1267,16 +1054,12 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   tag: { fontFamily: fonts.display, fontSize: 22, color: colors.encre, width: 64 },
-  tagWc: { color: colors.piste },
   name: {
     fontFamily: fonts.monoMedium,
     fontSize: 14,
     color: colors.encre,
     textTransform: 'uppercase',
   },
-  weight: { fontFamily: fonts.display, fontSize: 22, color: colors.encre },
-  right: { alignItems: 'flex-end' },
-  small: { width: 140 },
   panel: {
     gap: 10,
     padding: 12,
@@ -1284,7 +1067,22 @@ const styles = StyleSheet.create({
     borderWidth: rules.ligne,
     borderColor: colors.encre,
   },
-  playerForm: { gap: 8 },
   inline: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
   grow: { flex: 1 },
+  toolbar: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'flex-end',
+    gap: 12,
+    paddingHorizontal: 32,
+    paddingVertical: 16,
+    borderBottomWidth: 1.5,
+    borderColor: colors.encre,
+  },
+  search: { width: 320 },
+  pairCell: { gap: 6 },
+  footer: { borderTopWidth: 0 },
+  muted: { color: colors.grisTexte },
+  chevron: { fontFamily: fonts.monoBold, fontSize: 18, color: colors.encre },
+  rowFresh: { backgroundColor: colors.blanc, borderColor: colors.piste, borderBottomWidth: 3 },
 })

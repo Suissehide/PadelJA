@@ -2,7 +2,8 @@ import { Pressable, type PressableProps, StyleSheet, Text } from 'react-native'
 import { useTheme } from './theme'
 import { fonts, touch } from './tokens'
 
-export type ButtonVariant = 'noir' | 'bleu' | 'contour' | 'discret'
+/** « alerte » : action destructrice confirmée (désister, déclarer forfait). */
+export type ButtonVariant = 'noir' | 'bleu' | 'alerte' | 'contour' | 'discret'
 
 type Props = {
   label: string
@@ -21,7 +22,13 @@ type Props = {
 export function Button({ label, onPress, variant = 'noir', arrow, disabled, ...rest }: Props) {
   const c = useTheme()
   // Texte sur aplat : couleur du fond (blanc cassé le jour, noir la nuit)
-  const fill = { noir: c.encre, bleu: c.piste, contour: undefined, discret: undefined }[variant]
+  const fill = {
+    noir: c.encre,
+    bleu: c.piste,
+    alerte: c.alerte,
+    contour: undefined,
+    discret: undefined,
+  }[variant]
   return (
     <Pressable
       accessibilityRole="button"
@@ -38,6 +45,7 @@ export function Button({ label, onPress, variant = 'noir', arrow, disabled, ...r
           variant === 'contour' && { borderColor: c.encre },
           (pressed || hovered) && variant === 'noir' && { backgroundColor: '#333333' },
           (pressed || hovered) && variant === 'bleu' && { backgroundColor: c.pisteHover },
+          (pressed || hovered) && variant === 'alerte' && { opacity: 0.88 },
           (pressed || hovered) && variant === 'contour' && { backgroundColor: c.encre },
           disabled && { opacity: 0.4 },
         ]
@@ -72,6 +80,7 @@ const styles = StyleSheet.create({
   },
   noir: {},
   bleu: {},
+  alerte: {},
   contour: { borderWidth: 2 },
   discret: { paddingHorizontal: 4 },
   label: {
@@ -80,6 +89,9 @@ const styles = StyleSheet.create({
     letterSpacing: 0.4,
     textTransform: 'uppercase',
   },
+  icon: { borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  iconText: { fontFamily: fonts.monoBold, fontSize: 14 },
+  link: { fontFamily: fonts.monoBold, fontSize: 12, textDecorationLine: 'underline' },
   labelDiscret: {
     fontFamily: fonts.monoBold,
     fontSize: 13,
@@ -87,3 +99,86 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
 })
+
+/**
+ * Bouton carré à symbole (↑ ↓ ✕) : 34 px cadré, ou plein à l'encre pour fermer.
+ * Le libellé accessible est obligatoire, le symbole seul ne dit rien à un lecteur d'écran.
+ */
+export function IconButton({
+  icon,
+  label,
+  onPress,
+  variant = 'contour',
+  size = 34,
+  disabled,
+}: {
+  icon: string
+  label: string
+  onPress: () => void
+  variant?: 'contour' | 'noir'
+  size?: number
+  disabled?: boolean
+}) {
+  const c = useTheme()
+  const full = variant === 'noir'
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      disabled={disabled}
+      hitSlop={6}
+      style={(state) => {
+        const { hovered } = state as typeof state & { hovered?: boolean }
+        return [
+          styles.icon,
+          { width: size, height: size, borderColor: c.encre },
+          full ? { backgroundColor: c.encre } : { backgroundColor: hovered ? c.papier : c.blanc },
+          full && hovered && { backgroundColor: '#333333' },
+          disabled && { opacity: 0.35 },
+        ]
+      }}
+    >
+      <Text style={[styles.iconText, { color: full ? c.papier : c.encre }]}>{icon}</Text>
+    </Pressable>
+  )
+}
+
+/** Lien d'action dans un texte ou une carte (« Remplacer le joueur », « Encaisser ») : mono souligné. */
+export function TextLink({
+  label,
+  onPress,
+  tone = 'encre',
+  disabled,
+}: {
+  label: string
+  onPress: () => void
+  tone?: 'encre' | 'piste' | 'alerte'
+  disabled?: boolean
+}) {
+  const c = useTheme()
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      disabled={disabled}
+      hitSlop={10}
+      style={disabled ? { opacity: 0.4 } : null}
+    >
+      {(state) => {
+        const { hovered } = state as typeof state & { hovered?: boolean }
+        return (
+          <Text
+            style={[
+              styles.link,
+              { color: c[tone] },
+              hovered && { textDecorationStyle: 'double' as const },
+            ]}
+          >
+            {label}
+          </Text>
+        )
+      }}
+    </Pressable>
+  )
+}
