@@ -3,6 +3,7 @@ import {
   Choices,
   colors,
   fonts,
+  Kicker,
   MatchLine,
   Meta,
   PoolGrid,
@@ -16,6 +17,8 @@ import { useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { ClubBrandBar, PoweredBy } from '@/components/ClubBrand'
+import { PlanBoard } from '@/components/ClubPlan'
+import { liveCourts } from '@/components/CourtMap'
 import { desk } from '@/components/Desk'
 import { DrawBracket } from '@/components/DrawBracket'
 import { LanguagePicker } from '@/components/LanguagePicker'
@@ -43,6 +46,7 @@ const score = (s: { a: number; b: number }[] | null) =>
 export default function PublicTournamentScreen() {
   const { code, tab: initial } = useLocalSearchParams<{ code: string; tab?: PublicTab }>()
   const { view, error } = usePublicLive(code)
+  const [mapWidth, setMapWidth] = useState(0)
   const [tab, setTab] = useState<PublicTab>(
     initial && PUBLIC_TABS.includes(initial) ? initial : 'live',
   )
@@ -154,6 +158,17 @@ export default function PublicTournamentScreen() {
                     : view.events.find((e) => (tab === 'draws' ? e.draw : e.pools))?.id
                 }
               />
+            </View>
+          ) : null}
+          {tab === 'live' && view?.courtMap?.length ? (
+            <View
+              style={[styles.block, styles.mapBlock]}
+              onLayout={(e) => setMapWidth(e.nativeEvent.layout.width)}
+            >
+              <Kicker>{tr('public.clubMap').toUpperCase()}</Kicker>
+              {mapWidth ? (
+                <PlanBoard courts={liveCourts(view)} items={view.mapItems ?? []} width={mapWidth} />
+              ) : null}
             </View>
           ) : null}
           {tab === 'live'
@@ -362,6 +377,7 @@ const styles = StyleSheet.create({
   timeCol: { width: 78 },
   timeCourt: { fontFamily: fonts.display, fontSize: 22, color: colors.piste },
   block: { gap: 4, marginHorizontal: 20 },
+  mapBlock: { gap: 10, marginBottom: 12 },
   rowIn: { marginHorizontal: 0 },
   share: { marginHorizontal: 20 },
   section: { fontFamily: fonts.display, fontSize: 24, color: colors.encre, marginTop: 8 },

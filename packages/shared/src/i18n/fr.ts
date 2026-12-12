@@ -18,6 +18,7 @@ export const fr = {
   'public.tab.results': 'Résultats',
   'public.played': '{done}/{total} matchs joués',
   'public.courtFree': 'Piste libre',
+  'public.clubMap': 'Plan du club',
   'public.next': 'Ensuite',
   'public.kicker': '{club} · du {from} au {to} · code {code}',
   'public.notFound': 'Tournoi introuvable',

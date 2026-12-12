@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { mapItemSchema } from './clubMap'
 import { publicBrandSchema, tvConfigSchema } from './clubs'
 import { drawViewSchema } from './draws'
 import { matchStatusSchema } from './enums'
@@ -259,6 +260,8 @@ export const publicLiveSchema = z.object({
   courtMap: z
     .array(
       z.object({
+        /** Numéro affiché (P1, P2…) : rang de la piste dans le club. */
+        number: z.number().int(),
         name: z.string(),
         x: z.number().int(),
         y: z.number().int(),
@@ -267,6 +270,8 @@ export const publicLiveSchema = z.object({
       }),
     )
     .optional(),
+  /** Éléments du club sur le plan (table JA, entrée, buvette…). */
+  mapItems: z.array(mapItemSchema).optional(),
   matches: z.array(
     z.object({
       id: z.string(),

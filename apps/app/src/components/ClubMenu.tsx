@@ -21,7 +21,7 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
   const items: { label: string; href: Href; selected: boolean }[] = [
     { label: 'Accueil', href: '/', selected: route === '' },
     { label: 'Tournois', href: '/tournois', selected: route === 'tournois' },
-    { label: 'Club', href: '/club', selected: route === 'club' && !vue },
+    { label: 'Club', href: '/club', selected: (route === 'club' && !vue) || route === 'plan' },
     ...(club
       ? [
           {

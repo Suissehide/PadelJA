@@ -20,7 +20,7 @@ export const courtSchema = z.object({
   lighting: z.boolean(),
   isCentral: z.boolean(),
   active: z.boolean(),
-  /** Plan du club (PJA-105) : grille de 12 × 8 cases, une piste en occupe 2 × 1 (ou 1 × 2 verticale). */
+  /** Plan du club : grille de 12 × 8 cases, une piste en occupe 4 × 2 (ou 2 × 4 verticale). */
   mapX: z.number().int().min(0).max(11).nullable(),
   mapY: z.number().int().min(0).max(7).nullable(),
   mapVertical: z.boolean(),
