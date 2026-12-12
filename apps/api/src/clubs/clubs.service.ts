@@ -12,6 +12,11 @@ import {
   type CreateInvitationInput,
   checkTeamChange,
   DPA_VERSION,
+  fits,
+  type MapItem,
+  mapItemSchema,
+  overlaps,
+  type SaveClubMap,
   type TvConfig,
   tvConfigSchema,
   type UpdateClubInput,
@@ -209,6 +214,47 @@ export class ClubsService {
       select: COURT,
       orderBy: { position: 'asc' },
     })
+  }
+
+  /** Plan du club : les pistes (placées ou non) et les éléments posés. */
+  async map(clubId: string) {
+    const club = await this.prisma.club.findUnique({
+      where: { id: clubId },
+      select: { mapItems: true },
+    })
+    if (!club) throw notFound('Club introuvable')
+    const items = mapItemSchema.array().safeParse(club.mapItems).data ?? []
+    return { courts: await this.courts(clubId), items }
+  }
+
+  /** Enregistre tout le plan d'un coup : chaque pièce dans la grille, aucune sur une autre. */
+  async saveMap(clubId: string, input: SaveClubMap) {
+    const own = new Set((await this.courts(clubId)).map((c) => c.id))
+    if (input.courts.some((c) => !own.has(c.id))) throw notFound('Piste introuvable')
+    const pieces = [
+      ...input.courts.flatMap((c) =>
+        c.mapX === null || c.mapY === null
+          ? []
+          : [{ key: c.id, x: c.mapX, y: c.mapY, vertical: c.mapVertical }],
+      ),
+      ...input.items.map((i: MapItem) => ({ ...i, key: i.kind })),
+    ]
+    const bad = pieces.find((p) => !fits(p) || overlaps(p, pieces).length)
+    if (bad)
+      throw new BadRequestException({
+        code: 'MAP_OVERLAP',
+        message: 'Une pièce du plan sort de la grille ou en chevauche une autre',
+      })
+    await this.prisma.$transaction([
+      ...input.courts.map((c) =>
+        this.prisma.court.update({
+          where: { id: c.id },
+          data: { mapX: c.mapX, mapY: c.mapY, mapVertical: c.mapVertical },
+        }),
+      ),
+      this.prisma.club.update({ where: { id: clubId }, data: { mapItems: input.items } }),
+    ])
+    return this.map(clubId)
   }
 
   async createCourt(clubId: string, input: CreateCourtInput) {

@@ -258,6 +258,7 @@ export function WebShell({ children }: { children: ReactNode }) {
 
 /** Écrans hors tournoi (accueil, création, import, club, compte) : menu noir du club. */
 const GENERAL = new Set([
+  'plan',
   '',
   'tournois',
   'tournoi-nouveau',

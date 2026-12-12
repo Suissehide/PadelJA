@@ -16,6 +16,7 @@ export const es: Messages = {
   'public.tab.results': 'Resultados',
   'public.played': '{done}/{total} partidos jugados',
   'public.courtFree': 'Pista libre',
+  'public.clubMap': 'Plano del club',
   'public.next': 'Después',
   'public.kicker': '{club} · del {from} al {to} · código {code}',
   'public.notFound': 'Torneo no encontrado',

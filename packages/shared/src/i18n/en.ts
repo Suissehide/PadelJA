@@ -16,6 +16,7 @@ export const en: Messages = {
   'public.tab.results': 'Results',
   'public.played': '{done}/{total} matches played',
   'public.courtFree': 'Court free',
+  'public.clubMap': 'Club map',
   'public.next': 'Next',
   'public.kicker': '{club} · {from} to {to} · code {code}',
   'public.notFound': 'Tournament not found',

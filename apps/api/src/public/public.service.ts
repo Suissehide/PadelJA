@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import {
+  mapItemSchema,
   type PublicLive,
   type ShareKind,
   shareLines,
@@ -78,16 +79,24 @@ export class PublicService {
       courts: plan.courts.map((c) => c.name),
       courtMap: (
         await this.prisma.court.findMany({
-          where: { clubId: t.club.id, mapX: { not: null }, mapY: { not: null } },
+          where: { clubId: t.club.id },
           orderBy: { position: 'asc' },
         })
-      ).map((c) => ({
-        name: c.name,
-        x: c.mapX ?? 0,
-        y: c.mapY ?? 0,
-        vertical: c.mapVertical,
-        active: c.active,
-      })),
+      ).flatMap((c, i) =>
+        c.mapX === null || c.mapY === null
+          ? []
+          : [
+              {
+                number: i + 1,
+                name: c.name,
+                x: c.mapX,
+                y: c.mapY,
+                vertical: c.mapVertical,
+                active: c.active,
+              },
+            ],
+      ),
+      mapItems: mapItemSchema.array().safeParse(t.club.mapItems).data ?? [],
       matches: plan.matches
         .filter((m) => m.status !== 'NOT_PLAYED')
         .sort((a, b) => (a.scheduledAt ?? 'z').localeCompare(b.scheduledAt ?? 'z'))

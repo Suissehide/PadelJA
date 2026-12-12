@@ -1,113 +1,114 @@
 import { colors, fonts } from '@padelja/design-system'
 import type { PublicLive } from '@padelja/shared'
+import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
+import { type BoardCourt, type CourtTone, FILL, PlanBoard } from './ClubPlan'
 
-type Map = NonNullable<PublicLive['courtMap']>
-const hour = (iso: string | null) =>
-  iso
-    ? new Date(iso).toLocaleTimeString('fr-FR', {
-        hour: '2-digit',
-        minute: '2-digit',
-        timeZone: 'Europe/Paris',
-      })
-    : ''
+type Match = PublicLive['matches'][number]
+const surnames = (team?: string | null) =>
+  (team ?? '?')
+    .split('/')
+    .map((p) => p.trim().split(' ').at(-1))
+    .join(' / ')
 
-/** Cases occupées par une piste : 2 × 1, ou 1 × 2 si elle est verticale. */
-export const courtSize = (c: { vertical: boolean }) => (c.vertical ? [1, 2] : [2, 1])
+/** Pistes du plan avec leur état en direct : en jeu, appelée, libre ou fermée. */
+export function liveCourts(view: PublicLive): (BoardCourt & { match?: Match })[] {
+  return (view.courtMap ?? []).map((c) => {
+    const playing = view.matches.find((m) => m.court === c.name && m.status === 'IN_PROGRESS')
+    const called = view.matches.find((m) => m.court === c.name && m.status === 'CALLED')
+    const match = playing ?? called
+    const tone: CourtTone = !c.active ? 'closed' : playing ? 'playing' : called ? 'called' : 'free'
+    return {
+      key: c.name,
+      number: c.number,
+      caption: match ? `${c.name} · ${surnames(match.teamA)}` : c.name,
+      x: c.x,
+      y: c.y,
+      vertical: c.vertical,
+      tone,
+      match,
+    }
+  })
+}
+
+const LEGEND: [CourtTone, string][] = [
+  ['playing', 'En jeu'],
+  ['called', 'Appelée'],
+  ['free', 'Libre'],
+  ['closed', 'Fermée'],
+]
 
 /**
- * Vue TV « plan du club » (PJA-105) : chaque piste à sa place, match en cours avec score et
- * chronomètre, match suivant ; une piste indisponible est barrée. Lisible à 5 m en 1080p.
+ * Vue TV « Où jouer ? » : le plan du club avec l'état de chaque piste en direct, les éléments
+ * du club pour se repérer, la légende et les équipes appelées. Lisible à 5 m en 1080p.
  */
 export function CourtMap({ view }: { view: PublicLive }) {
-  const map: Map = view.courtMap ?? []
-  const cols = Math.max(...map.map((c) => c.x + (courtSize(c)[0] ?? 2)))
-  const rows = Math.max(...map.map((c) => c.y + (courtSize(c)[1] ?? 1)))
-  const scores = new Map(
-    view.events.flatMap((e) => [
-      ...(e.draw?.matches ?? []).map((m) => [m.id, m.score] as const),
-      ...(e.pools?.pools ?? []).flatMap((p) => p.matches.map((m) => [m.id, m.score] as const)),
-    ]),
-  )
+  const [size, setSize] = useState({ width: 0, height: 0 })
+  const courts = liveCourts(view)
+  const called = courts.filter((c) => c.tone === 'called' && c.match)
   return (
-    <View style={styles.map}>
-      {map.map((c) => {
-        const [w = 2, h = 1] = courtSize(c)
-        const playing = view.matches.find((m) => m.court === c.name && m.status === 'IN_PROGRESS')
-        const next = view.matches.find(
-          (m) => m.court === c.name && ['PENDING', 'READY', 'CALLED'].includes(m.status),
-        )
-        const score = playing ? scores.get(playing.id) : null
-        return (
-          <View
-            key={c.name}
-            style={[
-              styles.court,
-              {
-                left: `${(c.x / cols) * 100}%`,
-                top: `${(c.y / rows) * 100}%`,
-                width: `${(w / cols) * 100}%`,
-                height: `${(h / rows) * 100}%`,
-              },
-            ]}
-          >
-            <View style={[styles.inner, playing && styles.on, !c.active && styles.off]}>
-              <Text style={[styles.name, playing && styles.ink]} numberOfLines={1}>
-                {c.name}
-              </Text>
-              {!c.active ? (
-                <Text style={styles.state}>INDISPONIBLE</Text>
-              ) : playing ? (
-                <>
-                  <Text style={[styles.teams, styles.ink]} numberOfLines={2}>
-                    {playing.teamA}
-                    {'\n'}
-                    {playing.teamB}
-                  </Text>
-                  <Text style={[styles.meta, styles.ink]} numberOfLines={1}>
-                    {score?.length ? score.map((s) => `${s.a}-${s.b}`).join(' ') : 'EN COURS'}
-                    {playing.startedAt
-                      ? ` · ${Math.max(0, Math.round((Date.now() - Date.parse(playing.startedAt)) / 60_000))} min`
-                      : ''}
-                  </Text>
-                </>
-              ) : (
-                <Text style={styles.state}>LIBRE</Text>
-              )}
-              {c.active && next ? (
-                <Text style={[styles.meta, playing && styles.ink]} numberOfLines={1}>
-                  Ensuite {hour(next.scheduledAt)} · {next.teamA ?? '?'} — {next.teamB ?? '?'}
-                </Text>
-              ) : null}
+    <View style={styles.page}>
+      <View style={styles.head}>
+        <Text style={styles.title}>OÙ JOUER ?</Text>
+        <Text style={styles.club}>{view.tournament.clubName}</Text>
+      </View>
+      <View style={styles.body}>
+        <View style={styles.board} onLayout={(e) => setSize(e.nativeEvent.layout)}>
+          {size.width ? (
+            <PlanBoard
+              courts={courts}
+              items={view.mapItems ?? []}
+              width={size.width}
+              height={size.height}
+            />
+          ) : null}
+        </View>
+        <View style={styles.side}>
+          {LEGEND.map(([tone, label]) => (
+            <View key={tone} style={styles.legend}>
+              <View style={[styles.swatch, { backgroundColor: FILL[tone].bg }]} />
+              <Text style={styles.legendText}>{label}</Text>
             </View>
-          </View>
-        )
-      })}
+          ))}
+          {called.length ? (
+            <View style={styles.called}>
+              <Text style={styles.calledKicker}>APPELÉS</Text>
+              {called.map((c) => (
+                <View key={c.key} style={styles.calledRow}>
+                  <Text style={styles.calledTeams}>
+                    {[c.match?.teamA, c.match?.teamB].map((t) => surnames(t)).join('\n')}
+                  </Text>
+                  <Text style={styles.calledWhere}>Rendez-vous piste {c.number}</Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
+        </View>
+      </View>
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  map: { flex: 1, position: 'relative' },
-  court: { position: 'absolute', padding: 10 },
-  inner: {
-    flex: 1,
-    borderWidth: 4,
-    borderColor: colors.papier,
-    padding: 16,
-    gap: 6,
-    overflow: 'hidden',
-  },
-  on: { backgroundColor: colors.papier },
-  off: { borderStyle: 'dashed', opacity: 0.5 },
-  name: { fontFamily: fonts.display, fontSize: 44, lineHeight: 50, color: colors.papier },
-  teams: {
-    fontFamily: fonts.monoBold,
-    fontSize: 30,
-    color: colors.papier,
+  page: { flex: 1, backgroundColor: colors.papier, padding: 32, gap: 24 },
+  head: { flexDirection: 'row', alignItems: 'baseline', gap: 24 },
+  title: { fontFamily: fonts.display, fontSize: 72, lineHeight: 76, color: colors.encre },
+  club: { fontFamily: fonts.monoBold, fontSize: 26, color: colors.grisTexte },
+  body: { flex: 1, flexDirection: 'row', gap: 32 },
+  board: { flex: 1, alignItems: 'flex-start' },
+  side: { width: 360, gap: 14 },
+  legend: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  swatch: { width: 56, height: 28, borderWidth: 2, borderColor: colors.encre },
+  legendText: { fontFamily: fonts.monoBold, fontSize: 24, color: colors.encre },
+  called: { backgroundColor: colors.encre, padding: 20, gap: 16, marginTop: 16 },
+  calledKicker: { fontFamily: fonts.monoBold, fontSize: 20, color: colors.grisClair },
+  calledRow: { gap: 6 },
+  calledTeams: {
+    fontFamily: fonts.display,
+    fontSize: 34,
+    lineHeight: 38,
+    color: colors.blanc,
     textTransform: 'uppercase',
   },
-  state: { fontFamily: fonts.monoBold, fontSize: 32, color: colors.grisTexte },
-  meta: { fontFamily: fonts.monoMedium, fontSize: 24, color: colors.grisTexte },
-  ink: { color: colors.encre },
+  calledWhere: { fontFamily: fonts.monoBold, fontSize: 20, color: colors.blanc },
 })

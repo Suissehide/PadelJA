@@ -80,7 +80,9 @@ describe.skipIf(!hasDatabase)('Corbeille des tournois (base du seed)', () => {
       reason: 'Travaux sur les pistes',
     })
     expect(del.status).toBe(201)
-    expect(del.body).toMatchObject({ name: 'Corbeille test', deletedBy: 'Juge-arbitre démo' })
+    // Nom du JAP tel qu'en base (renommable depuis « Mon compte »)
+    const jap = await prisma.user.findUniqueOrThrow({ where: { id: 'jap-demo' } })
+    expect(del.body).toMatchObject({ name: 'Corbeille test', deletedBy: jap.name })
 
     // Les routes du tournoi répondent 410 ; le JAP peut restaurer, l'adjoint non
     const asJap = await call(`/tournaments/${t.id}`, 'jap-demo')

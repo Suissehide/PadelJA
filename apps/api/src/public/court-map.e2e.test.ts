@@ -75,10 +75,32 @@ describe.skipIf(!hasDatabase)('Plan du club (base du seed)', () => {
     await prisma.tournament.update({ where: { id: t.id }, data: { status: 'REGISTRATION_OPEN' } })
     const live = (await (await req(`/public/tournaments/${t.code}/live`)).json()) as AnyBody
     expect(live.courtMap).toEqual([
-      { name: 'P1', x: 0, y: 0, vertical: false, active: true },
-      { name: 'P2', x: 2, y: 1, vertical: true, active: false },
+      { number: 1, name: 'P1', x: 0, y: 0, vertical: false, active: true },
+      { number: 2, name: 'P2', x: 2, y: 1, vertical: true, active: false },
     ])
     const qr = await req(`/public/tournaments/${t.code}/qr.png`)
     expect(qr.headers.get('content-type')).toBe('image/png')
+  })
+
+  it('enregistre tout le plan, refuse un chevauchement, sert les éléments du club', async () => {
+    const courts = (await (await req(`/clubs/${CLUB}/map`)).json()) as AnyBody
+    const [p1, p2] = courts.courts
+    const plan = (x2: number) => ({
+      courts: [
+        { id: p1.id, mapX: 1, mapY: 1, mapVertical: false },
+        { id: p2.id, mapX: x2, mapY: 1, mapVertical: false },
+      ],
+      items: [{ kind: 'JA', x: 8, y: 4, vertical: false }],
+    })
+    // P1 occupe les colonnes 1 à 4 : P2 en colonne 3 la chevauche
+    expect((await req(`/clubs/${CLUB}/map`, 'PUT', plan(3))).status).toBe(400)
+    const saved = (await (await req(`/clubs/${CLUB}/map`, 'PUT', plan(6))).json()) as AnyBody
+    expect(saved.items).toEqual([{ kind: 'JA', x: 8, y: 4, vertical: false }])
+    expect(saved.courts.find((c: AnyBody) => c.id === p2.id).mapX).toBe(6)
+    const t = await prisma.tournament.findFirstOrThrow({ where: { clubId: CLUB } })
+    // La vue publique est gardée 2 s
+    await new Promise((resolve) => setTimeout(resolve, 2100))
+    const live = (await (await req(`/public/tournaments/${t.code}/live`)).json()) as AnyBody
+    expect(live.mapItems).toEqual([{ kind: 'JA', x: 8, y: 4, vertical: false }])
   })
 })

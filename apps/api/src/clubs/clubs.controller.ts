@@ -19,6 +19,7 @@ import {
   type CreateCourtInput,
   type CreateInvitationInput,
   clubImportTemplatesSchema,
+  clubMapSchema,
   clubPlayerSchema,
   clubRoleSchema,
   clubSchema,
@@ -39,6 +40,8 @@ import {
   organizationSchema,
   publicBrandSchema,
   publicClubSchema,
+  type SaveClubMap,
+  saveClubMapSchema,
   type TvConfig,
   tvConfigSchema,
   type UpdateClubInput,
@@ -171,6 +174,20 @@ export class ClubsController {
   @ZodResponse(z.array(courtSchema))
   courts(@Param('clubId') clubId: string) {
     return this.clubs.courts(clubId)
+  }
+
+  @Get(':clubId/map')
+  @ClubRoles('ADMIN', 'JAP', 'ASSISTANT')
+  @ZodResponse(clubMapSchema)
+  map(@Param('clubId') clubId: string) {
+    return this.clubs.map(clubId)
+  }
+
+  @Put(':clubId/map')
+  @ClubRoles('ADMIN', 'JAP')
+  @ZodResponse(clubMapSchema)
+  saveMap(@Param('clubId') clubId: string, @ZodBody(saveClubMapSchema) body: SaveClubMap) {
+    return this.clubs.saveMap(clubId, body)
   }
 
   @Post(':clubId/courts')

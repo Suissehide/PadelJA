@@ -1396,6 +1396,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clubs/{clubId}/map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ClubsController_map"];
+        put: operations["ClubsController_saveMap"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/clubs/{clubId}/courts/{courtId}": {
         parameters: {
             query?: never;
@@ -7729,6 +7745,109 @@ export interface operations {
             };
         };
     };
+    ClubsController_map: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        courts: {
+                            id: string;
+                            name: string;
+                            position: number;
+                            indoor: boolean;
+                            lighting: boolean;
+                            isCentral: boolean;
+                            active: boolean;
+                            mapX: number | null;
+                            mapY: number | null;
+                            mapVertical: boolean;
+                        }[];
+                        items: {
+                            /** @enum {string} */
+                            kind: "JA" | "ENTRANCE" | "BAR" | "TV" | "LOCKERS" | "STAND";
+                            x: number;
+                            y: number;
+                            /** @default false */
+                            vertical: boolean;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    ClubsController_saveMap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    courts: {
+                        id: string;
+                        mapX: number | null;
+                        mapY: number | null;
+                        mapVertical: boolean;
+                    }[];
+                    items: {
+                        /** @enum {string} */
+                        kind: "JA" | "ENTRANCE" | "BAR" | "TV" | "LOCKERS" | "STAND";
+                        x: number;
+                        y: number;
+                        /** @default false */
+                        vertical?: boolean;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        courts: {
+                            id: string;
+                            name: string;
+                            position: number;
+                            indoor: boolean;
+                            lighting: boolean;
+                            isCentral: boolean;
+                            active: boolean;
+                            mapX: number | null;
+                            mapY: number | null;
+                            mapVertical: boolean;
+                        }[];
+                        items: {
+                            /** @enum {string} */
+                            kind: "JA" | "ENTRANCE" | "BAR" | "TV" | "LOCKERS" | "STAND";
+                            x: number;
+                            y: number;
+                            /** @default false */
+                            vertical: boolean;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
     ClubsController_deleteCourt: {
         parameters: {
             query?: never;
@@ -11354,11 +11473,20 @@ export interface operations {
                         } | null;
                         courts: string[];
                         courtMap?: {
+                            number: number;
                             name: string;
                             x: number;
                             y: number;
                             vertical: boolean;
                             active: boolean;
+                        }[];
+                        mapItems?: {
+                            /** @enum {string} */
+                            kind: "JA" | "ENTRANCE" | "BAR" | "TV" | "LOCKERS" | "STAND";
+                            x: number;
+                            y: number;
+                            /** @default false */
+                            vertical: boolean;
                         }[];
                         matches: {
                             id: string;
@@ -12067,11 +12195,20 @@ export interface operations {
                         } | null;
                         courts: string[];
                         courtMap?: {
+                            number: number;
                             name: string;
                             x: number;
                             y: number;
                             vertical: boolean;
                             active: boolean;
+                        }[];
+                        mapItems?: {
+                            /** @enum {string} */
+                            kind: "JA" | "ENTRANCE" | "BAR" | "TV" | "LOCKERS" | "STAND";
+                            x: number;
+                            y: number;
+                            /** @default false */
+                            vertical: boolean;
                         }[];
                         matches: {
                             id: string;

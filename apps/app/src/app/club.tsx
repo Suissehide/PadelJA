@@ -23,7 +23,6 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { BackButton } from '@/components/BackButton'
 import { BrandSettings } from '@/components/BrandSettings'
 import { useClubTeam } from '@/components/ClubTeam'
-import { CourtMapEditor } from '@/components/CourtMapEditor'
 import { DeskButton, desk, Tag } from '@/components/Desk'
 import { DeskBody, deskScreen, PageHeader, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
@@ -226,7 +225,7 @@ export default function ClubScreen() {
               <>
                 <Text style={styles.band}>Plan du club (mode TV)</Text>
                 <View style={styles.pad}>
-                  <CourtMapEditor clubId={club.id} courts={courts} onChange={load} />
+                  <DeskButton label="Ouvrir le plan du club" onPress={() => router.push('/plan')} />
                 </View>
               </>
             ) : null}
@@ -475,7 +474,12 @@ export default function ClubScreen() {
           {canEdit && club && courts.length ? (
             <>
               <Text style={styles.section}>PLAN DU CLUB (MODE TV)</Text>
-              <CourtMapEditor clubId={club.id} courts={courts} onChange={load} />
+              <Button
+                label="Ouvrir le plan du club"
+                variant="contour"
+                arrow
+                onPress={() => router.push('/plan')}
+              />
             </>
           ) : null}
 
