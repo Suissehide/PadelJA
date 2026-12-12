@@ -1,23 +1,22 @@
 import {
   Button,
-  Card,
+  ConfirmDialog,
   colors,
+  Dialog,
   Field,
   fonts,
-  H2,
-  Header,
-  Kicker,
-  Label,
+  KeyFigures,
   Meta,
   rules,
-  Title,
   useToastError,
 } from '@padelja/design-system'
 import type { Organization } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { StyleSheet, Text, View } from 'react-native'
+import { Tag } from '@/components/Desk'
+import { cell, ToolPage, ToolTable } from '@/components/ToolPage'
+import { useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 
 const euros = (c: number) => `${(c / 100).toFixed(2).replace('.', ',')} €`
@@ -35,6 +34,9 @@ export default function NetworkScreen() {
   const [siteName, setSiteName] = useState('')
   const [siteCity, setSiteCity] = useState('')
   const [existing, setExisting] = useState('')
+  const [adding, setAdding] = useState(false)
+  const [detaching, setDetaching] = useState<string | null>(null)
+  const desktop = useDesktop()
   const [, setError] = useToastError()
   const path = { clubId: club }
 
@@ -92,17 +94,88 @@ export default function NetworkScreen() {
     )
   }
 
+  const siteForm = (
+    <Dialog
+      open={adding}
+      title="Ajouter un site"
+      onClose={() => setAdding(false)}
+      width={560}
+      actions={<Button label="Fermer" variant="contour" onPress={() => setAdding(false)} />}
+    >
+      <View style={styles.inline}>
+        <View style={styles.grow}>
+          <Field label="Nom du site" value={siteName} onChangeText={setSiteName} />
+        </View>
+        <View style={styles.grow}>
+          <Field label="Ville" value={siteCity} onChangeText={setSiteCity} />
+        </View>
+      </View>
+      <Button
+        label="Créer le site"
+        onPress={async () => {
+          await addNew()
+          setAdding(false)
+        }}
+        disabled={!siteName.trim()}
+      />
+      <View style={styles.or}>
+        <View style={styles.orLine} />
+        <Text style={styles.orText}>OU</Text>
+        <View style={styles.orLine} />
+      </View>
+      <Field
+        label="Rattacher un club existant (son identifiant)"
+        value={existing}
+        autoCapitalize="none"
+        onChangeText={setExisting}
+        hint="Tu dois en être admin."
+      />
+      <Button
+        label="Rattacher"
+        variant="contour"
+        onPress={async () => {
+          await attach()
+          setAdding(false)
+        }}
+        disabled={!existing.trim()}
+      />
+    </Dialog>
+  )
+
+  const totals = org ? (
+    <KeyFigures
+      items={[
+        { label: 'Sites', value: org.sites.length },
+        { label: 'Tournois', value: org.totals.tournaments },
+        { label: 'Paires', value: org.totals.teams },
+        { label: 'Encaissé', value: euros(org.totals.onlineCents + org.totals.onSiteCents) },
+      ]}
+    />
+  ) : null
+
   return (
-    <SafeAreaView style={styles.page}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <Header>
-          <Kicker>MULTI-SITES</Kicker>
-          <Title>{org?.name ?? network?.name ?? 'Réseau de clubs'}</Title>
-        </Header>
-        {network && network.mainClubId !== club ? (
+    <ToolPage
+      back={{ label: 'Club', onPress: () => router.push('/club') }}
+      kicker={
+        org
+          ? 'Admins et JAP du club principal valent sur tous les sites'
+          : 'Plusieurs sites sous un même compte'
+      }
+      title={org?.name ?? network?.name ?? 'Réseau de clubs'}
+      actions={
+        org ? (
           <>
-            <Label>Ce club est un site du réseau « {network.name} ».</Label>
-            {network.admin ? (
+            {desktop ? totals : null}
+            <Button label="+ Ajouter un site" variant="bleu" onPress={() => setAdding(true)} />
+          </>
+        ) : undefined
+      }
+    >
+      {network && network.mainClubId !== club ? (
+        <View style={styles.box}>
+          <Text style={styles.text}>Ce club est un site du réseau « {network.name} ».</Text>
+          {network.admin ? (
+            <View style={styles.start}>
               <Button
                 label="Ouvrir le club principal"
                 variant="contour"
@@ -110,110 +183,114 @@ export default function NetworkScreen() {
                   router.push({ pathname: '/reseau/[club]', params: { club: network.mainClubId } })
                 }
               />
-            ) : (
-              <Meta>Les statistiques consolidées sont réservées aux admins du club principal.</Meta>
-            )}
-          </>
-        ) : null}
-        {!network ? (
-          <>
-            <Meta>
-              Ce club devient le club principal : ses admins et JAP agissent sur tous les sites,
-              chaque site garde ses pistes, son calendrier et sa page publique. Aucune donnée n’est
-              déplacée.
-            </Meta>
-            <Field
-              label="Nom du réseau"
-              value={name}
-              onChangeText={setName}
-              placeholder="Padel Bordeaux Métropole"
-            />
-            <Button label="Créer le réseau" onPress={create} />
-          </>
-        ) : null}
-        {org ? (
-          <>
-            <View style={styles.tiles}>
-              <View style={styles.tile}>
-                <Meta>TOURNOIS</Meta>
-                <Text style={styles.big}>{org.totals.tournaments}</Text>
-              </View>
-              <View style={styles.tile}>
-                <Meta>PAIRES</Meta>
-                <Text style={styles.big}>{org.totals.teams}</Text>
-              </View>
-              <View style={styles.tile}>
-                <Meta>ENCAISSÉ</Meta>
-                <Text style={styles.big}>
-                  {euros(org.totals.onlineCents + org.totals.onSiteCents)}
-                </Text>
-              </View>
             </View>
-            <H2>SITES ({org.sites.length})</H2>
-            {org.sites.map((s) => (
-              <Card key={s.id}>
-                <Text style={styles.name}>
+          ) : (
+            <Meta>Les statistiques consolidées sont réservées aux admins du club principal.</Meta>
+          )}
+        </View>
+      ) : null}
+      {!network ? (
+        <View style={[styles.box, desktop && styles.boxDesk]}>
+          <Text style={styles.h2}>Créer le réseau</Text>
+          <Text style={styles.text}>
+            Ce club devient le club principal : ses admins et JAP agissent sur tous les sites.
+            Chaque site garde ses pistes, son calendrier et sa page publique. Aucune donnée n’est
+            déplacée.
+          </Text>
+          <Field
+            label="Nom du réseau"
+            value={name}
+            onChangeText={setName}
+            placeholder="Padel Bordeaux Métropole"
+          />
+          <View style={styles.start}>
+            <Button label="Créer le réseau" arrow onPress={create} disabled={!name.trim()} />
+          </View>
+        </View>
+      ) : null}
+      {org ? (
+        <>
+          {desktop ? null : totals}
+          <ToolTable
+            columns={[
+              { label: 'Site' },
+              { label: '', width: 150 },
+              { label: 'Ville', width: 120 },
+              { label: 'Activité', width: 220 },
+              { label: 'Encaissé', width: 110 },
+              { label: '', width: 120 },
+            ]}
+            rows={org.sites.map((s) => ({
+              key: s.id,
+              onPress: () => router.push({ pathname: '/statistiques/[id]', params: { id: s.id } }),
+              cells: [
+                <Text key="n" style={cell.name}>
                   {s.name}
-                  {s.main ? ' · principal' : ''}
-                </Text>
-                <Meta>
-                  {s.city ? `${s.city} · ` : ''}
-                  {s.tournaments} tournois · {s.teams} paires ·{' '}
+                </Text>,
+                <View key="m" style={styles.start}>
+                  {s.main ? <Tag label="Club principal" tone="called" /> : null}
+                </View>,
+                <Text key="c" style={cell.data}>
+                  {s.city ?? '—'}
+                </Text>,
+                <Text key="a" style={cell.data}>
+                  {s.tournaments} tournois · {s.teams} paires
+                </Text>,
+                <Text key="e" style={cell.data}>
                   {euros(s.onlineCents + s.onSiteCents)}
-                </Meta>
-                <View style={styles.inline}>
-                  <Button
-                    label="Statistiques du site"
-                    variant="contour"
-                    onPress={() =>
-                      router.push({ pathname: '/statistiques/[id]', params: { id: s.id } })
-                    }
-                  />
-                  {s.main ? null : (
-                    <Button label="Détacher" variant="discret" onPress={() => detach(s.id)} />
-                  )}
-                </View>
-              </Card>
-            ))}
-            <H2>AJOUTER UN SITE</H2>
-            <View style={styles.inline}>
-              <View style={styles.grow}>
-                <Field label="Nom du site" value={siteName} onChangeText={setSiteName} />
-              </View>
-              <View style={styles.grow}>
-                <Field label="Ville" value={siteCity} onChangeText={setSiteCity} />
-              </View>
-            </View>
-            <Button label="Créer le site" onPress={addNew} disabled={!siteName.trim()} />
-            <Field
-              label="Ou rattacher un club existant (identifiant du club, vous devez en être admin)"
-              value={existing}
-              autoCapitalize="none"
-              onChangeText={setExisting}
-            />
-            <Button
-              label="Rattacher"
-              variant="contour"
-              onPress={attach}
-              disabled={!existing.trim()}
-            />
+                </Text>,
+                s.main ? (
+                  <Text key="x" style={cell.data}>
+                    Statistiques →
+                  </Text>
+                ) : (
+                  <Text
+                    key="x"
+                    style={[cell.data, styles.danger]}
+                    accessibilityRole="button"
+                    onPress={() => setDetaching(s.id)}
+                  >
+                    Détacher
+                  </Text>
+                ),
+              ],
+            }))}
+          />
+          <View style={styles.note}>
             <Meta>
-              Facturation unique sur le club principal : avec l’abonnement Club Pro (à venir).
+              Un clic sur un site ouvre ses statistiques. Facturation unique sur le club principal.
             </Meta>
-          </>
-        ) : null}
-      </ScrollView>
-    </SafeAreaView>
+          </View>
+        </>
+      ) : null}
+      {siteForm}
+      <ConfirmDialog
+        open={detaching !== null}
+        title="Détacher ce site ?"
+        message="Le site redevient un club indépendant : il garde ses tournois, ses pistes et sa page publique, mais les admins du réseau n’y ont plus accès."
+        confirmLabel="Détacher le site"
+        onClose={() => setDetaching(null)}
+        onConfirm={async () => {
+          if (detaching) await detach(detaching)
+          setDetaching(null)
+        }}
+      />
+    </ToolPage>
   )
 }
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.papier },
-  content: { padding: 20, gap: 12, maxWidth: 820, width: '100%', alignSelf: 'center' },
-  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  tile: { borderWidth: rules.ligne, borderColor: colors.encre, padding: 12, minWidth: 180, gap: 4 },
-  big: { fontFamily: fonts.display, fontSize: 32, color: colors.encre },
-  name: { fontFamily: fonts.display, fontSize: 22, color: colors.encre },
-  inline: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  inline: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   grow: { flex: 1, minWidth: 160 },
+  start: { alignItems: 'flex-start' },
+  box: { gap: 12, padding: 20 },
+  boxDesk: { maxWidth: 720, padding: 32 },
+  h2: { fontFamily: fonts.display, fontSize: 28, lineHeight: 32, color: colors.encre },
+  text: { fontFamily: fonts.mono, fontSize: 14, lineHeight: 21, color: colors.encre },
+  danger: { color: colors.alerte, textDecorationLine: 'underline' },
+  note: { paddingHorizontal: 32, paddingVertical: 14 },
+  or: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  orLine: { flex: 1, height: rules.ligne, backgroundColor: colors.encre },
+  orText: { fontFamily: fonts.monoBold, fontSize: 12, color: colors.grisTexte },
 })

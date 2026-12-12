@@ -23,7 +23,23 @@ export class CircuitsService {
       where: { clubId },
       orderBy: { createdAt: 'desc' },
     })
-    return list.map((c) => ({ id: c.id, code: c.code, name: c.name, stages: c.stageIds.length }))
+    const done = await this.prisma.tournament.findMany({
+      where: {
+        id: { in: list.flatMap((c) => c.stageIds) },
+        deletedAt: null,
+        status: { in: DONE as ('FINISHED' | 'EXPORTED' | 'ARCHIVED')[] },
+      },
+      select: { id: true },
+    })
+    const finished = new Set(done.map((t) => t.id))
+    return list.map((c) => ({
+      id: c.id,
+      code: c.code,
+      name: c.name,
+      stages: c.stageIds.length,
+      played: c.stageIds.filter((id) => finished.has(id)).length,
+      qualifiers: c.qualifiers,
+    }))
   }
 
   async create(clubId: string, input: z.infer<typeof circuitInputSchema>) {

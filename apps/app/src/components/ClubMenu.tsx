@@ -6,6 +6,17 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { HoverLink, MENU_WIDTH, RAIL_HOVER } from '@/components/Rail'
 import { api } from '@/lib/api'
 
+/** Pages ouvertes depuis la page Club (plan, statistiques, outils) : « Club » reste surligné. */
+const CLUB_PAGES = new Set([
+  'plan',
+  'statistiques',
+  'ligues',
+  'circuits',
+  'animations',
+  'reseau',
+  'ecrans',
+])
+
 /**
  * Menu noir de l'espace club (maquette PJ-Menu-Club) : logo, club, navigation, bouton
  * « Nouveau tournoi » et utilisateur connecté en pied. Écrans hors tournoi.
@@ -24,7 +35,7 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
     {
       label: 'Club',
       href: '/club',
-      selected: (route === 'club' && !vue) || route === 'plan' || route === 'statistiques',
+      selected: (route === 'club' && !vue) || CLUB_PAGES.has(route),
     },
     ...(club
       ? [

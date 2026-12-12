@@ -47,6 +47,19 @@
                       },
                       "finished": {
                         "type": "boolean"
+                      },
+                      "teams": {
+                        "type": "boolean"
+                      },
+                      "courts": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "size": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
                       }
                     },
                     "required": [
@@ -55,7 +68,10 @@
                       "name",
                       "date",
                       "format",
-                      "finished"
+                      "finished",
+                      "teams",
+                      "courts",
+                      "size"
                     ]
                   }
                 }
@@ -1495,6 +1511,32 @@
                       },
                       "startsOn": {
                         "type": "string"
+                      },
+                      "weeks": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "currentWeek": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "teams": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "nextDate": {
+                        "nullable": true,
+                        "type": "string"
+                      },
+                      "closed": {
+                        "type": "boolean"
+                      },
+                      "leader": {
+                        "nullable": true,
+                        "type": "string"
                       }
                     },
                     "required": [
@@ -1502,7 +1544,13 @@
                       "code",
                       "name",
                       "level",
-                      "startsOn"
+                      "startsOn",
+                      "weeks",
+                      "currentWeek",
+                      "teams",
+                      "nextDate",
+                      "closed",
+                      "leader"
                     ]
                   }
                 }
@@ -4169,13 +4217,25 @@
                         "type": "integer",
                         "minimum": -9007199254740991,
                         "maximum": 9007199254740991
+                      },
+                      "played": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "qualifiers": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
                       }
                     },
                     "required": [
                       "id",
                       "code",
                       "name",
-                      "stages"
+                      "stages",
+                      "played",
+                      "qualifiers"
                     ]
                   }
                 }
