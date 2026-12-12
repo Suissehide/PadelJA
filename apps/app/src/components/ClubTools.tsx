@@ -1,10 +1,10 @@
-import { colors, Dialog, fonts, rules } from '@padelja/design-system'
+import { colors, fonts, rules } from '@padelja/design-system'
 import type { ClubPayments, MyClub, ClubTools as Tools } from '@padelja/shared'
 import { type Href, router } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { Tag } from '@/components/Desk'
-import { PaymentSettings } from '@/components/PaymentSettings'
+import { PaymentDialog, paymentsTag } from '@/components/PaymentSettings'
 import { api } from '@/lib/api'
 
 type Tone = 'live' | 'late' | 'plain' | 'called'
@@ -31,7 +31,6 @@ export function ClubTools({
   club,
   payments,
   onPayments,
-  onError,
   desktop,
 }: {
   club: MyClub
@@ -139,17 +138,15 @@ export function ClubTools({
                 title: 'Paiement en ligne',
                 description:
                   'Les inscriptions se règlent en ligne et arrivent sur le compte du club.',
-                ...(!payments.available
-                  ? { status: 'Pas encore ouvert', tone: 'plain' as const, action: 'Voir' }
+                status: paymentsTag(payments).label,
+                tone: paymentsTag(payments).tone,
+                action: !payments.available
+                  ? 'Voir'
                   : payments.chargesEnabled
-                    ? { status: 'Stripe actif', tone: 'live' as const, action: 'Réglages' }
+                    ? 'Réglages'
                     : payments.connected
-                      ? { status: 'À compléter', tone: 'late' as const, action: 'Compléter' }
-                      : {
-                          status: 'À connecter',
-                          tone: 'late' as const,
-                          action: 'Connecter Stripe',
-                        }),
+                      ? 'Compléter'
+                      : 'Connecter Stripe',
                 onPress: () => setPaymentsOpen(true),
               },
             ]
@@ -198,20 +195,14 @@ export function ClubTools({
         </View>
       ))}
       {payments ? (
-        <Dialog
+        <PaymentDialog
           open={paymentsOpen}
-          title="Paiement en ligne"
           onClose={() => setPaymentsOpen(false)}
-          width={760}
-        >
-          <PaymentSettings
-            clubId={club.id}
-            payments={payments}
-            isAdmin={isAdmin}
-            onChange={onPayments}
-            onError={onError}
-          />
-        </Dialog>
+          clubId={club.id}
+          payments={payments}
+          isAdmin={isAdmin}
+          onChange={onPayments}
+        />
       ) : null}
     </View>
   )
