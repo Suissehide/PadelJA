@@ -16,7 +16,7 @@ Même chaîne que Lucko : un serveur Dokploy, un service **Compose** par environ
      - Staging : `staging.padelja.qwetle.fr` (site), `app.staging.padelja.qwetle.fr` (app), `api.staging.padelja.qwetle.fr`.
      - Prod : `padelja.qwetle.fr` (site), `app.padelja.qwetle.fr` (app), `api.padelja.qwetle.fr`.
      - Sous-domaines des clubs en marque blanche (PJA-99) : `<club>.padelja.qwetle.fr` → `app`.
-   - Mettre `POSTGRES_HOST_PORT` à 5434 sur staging et à 5433 sur prod si les deux tournent sur le même serveur.
+   - La base n'est publiée sur aucun port du serveur. Pour une console : `docker exec -it <conteneur postgres> psql -U <POSTGRES_USER> <POSTGRES_DB_NAME>`.
 2. **GitHub › Settings › Environments** : créer `staging` et `production`, chacun avec :
    - variable `DOKPLOY_URL` ;
    - variable `DOKPLOY_COMPOSE_ID` (l'identifiant du service correspondant) ;

@@ -89,9 +89,8 @@ services:
       - POSTGRES_USER=${POSTGRES_USER}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
       - POSTGRES_DB=${POSTGRES_DB_NAME}
-    # Accès par tunnel SSH uniquement : lié à 127.0.0.1. Un port par environnement (staging 5434, prod 5433).
-    ports:
-      - "127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"
+    # Aucun port publié sur l'hôte : l'API la joint par le réseau Docker. Pour une console sur le
+    # serveur : docker exec -it <conteneur postgres> psql -U <POSTGRES_USER> <POSTGRES_DB_NAME>
     volumes:
       - postgres:/var/lib/postgresql/data
     healthcheck:
