@@ -141,7 +141,10 @@ export class PoolsService {
   async view(tournamentId: string, eventId: string, pub = false) {
     const stage = await this.prisma.stage.findFirst({
       where: { eventId, type: 'POOL', event: { tournamentId } },
-      include: { event: true, matches: { orderBy: [{ round: 'asc' }, { order: 'asc' }] } },
+      include: {
+        event: true,
+        matches: { orderBy: [{ round: 'asc' }, { order: 'asc' }], include: { court: true } },
+      },
     })
     if (!stage)
       throw new NotFoundException({
@@ -204,6 +207,8 @@ export class PoolsService {
             winnerId: m.winnerId,
             walkover: walkoverLabel(m.walkoverReason),
             version: m.version,
+            scheduledAt: m.scheduledAt?.toISOString() ?? null,
+            court: m.court?.name ?? null,
           })),
           standings: standings.map(({ team, ...s }) => ({ teamId: team, ...s })),
         }

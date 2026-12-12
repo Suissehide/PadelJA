@@ -132,12 +132,29 @@ export default function PoolsScreen() {
     const name = new Map(pool?.teams.map((t) => [t.teamId, t.label]) ?? [])
     const reg = new Map(pool?.teams.map((t) => [t.teamId, t.registrationId]) ?? [])
     const played = pool?.matches.filter((m) => DONE.has(m.status)).length ?? 0
+    // Sets et jeux gagnés-perdus par paire, à partir des scores (la différence seule est moins lisible)
+    const tally = new Map<string, { sw: number; sl: number; gw: number; gl: number }>()
+    for (const m of pool?.matches ?? [])
+      for (const g of m.score ?? [])
+        for (const [team, mine, other] of [
+          [m.teamAId, g.a, g.b],
+          [m.teamBId, g.b, g.a],
+        ] as const) {
+          const t = tally.get(team) ?? { sw: 0, sl: 0, gw: 0, gl: 0 }
+          t.gw += mine
+          t.gl += other
+          if (mine > other) t.sw++
+          else if (other > mine) t.sl++
+          tally.set(team, t)
+        }
+    const size = Math.max(0, ...(view?.pools.map((p) => p.teams.length) ?? []))
     return (
       <View style={styles.page}>
         <PageHeader
           kicker={[
             event ? eventShortLabel(event) : 'Épreuve',
-            view ? `${view.pools.length} poules` : 'poules à générer',
+            view ? `${view.pools.length} poules de ${size}` : 'poules à générer',
+            view ? '2 qualifiés par poule' : '',
             view ? (METHODS[view.method] ?? view.method) : '',
           ]
             .filter(Boolean)
@@ -173,8 +190,8 @@ export default function PoolsScreen() {
                         team={`${picked === t ? '↔ ' : ''}${name.get(st.teamId) ?? ''}${st.drawn ? ' · tiré au sort' : ''}`}
                         won={st.won}
                         lost={st.played - st.won}
-                        sets={st.setDiff > 0 ? `+${st.setDiff}` : String(st.setDiff)}
-                        games={st.gameDiff > 0 ? `+${st.gameDiff}` : String(st.gameDiff)}
+                        sets={`${tally.get(st.teamId)?.sw ?? 0}-${tally.get(st.teamId)?.sl ?? 0}`}
+                        games={`${tally.get(st.teamId)?.gw ?? 0}-${tally.get(st.teamId)?.gl ?? 0}`}
                         qualified={i < 2 && st.played > 0}
                       />
                     </Pressable>
@@ -213,7 +230,19 @@ export default function PoolsScreen() {
                   >
                     <View style={styles.grow}>
                       <Text style={[desk.small, m.status === 'IN_PROGRESS' && styles.liveText]}>
-                        {m.status === 'IN_PROGRESS' ? '● EN JEU · ' : ''}T{m.round}
+                        {[
+                          m.status === 'IN_PROGRESS'
+                            ? '● En jeu'
+                            : m.scheduledAt
+                              ? new Date(m.scheduledAt).toLocaleTimeString('fr-FR', {
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                })
+                              : `Tour ${m.round}`,
+                          m.court,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
                       </Text>
                       <Text style={[desk.pair, styles.sidePair]}>
                         {name.get(m.teamAId)} × {name.get(m.teamBId)}

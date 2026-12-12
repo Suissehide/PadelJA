@@ -28,7 +28,7 @@ export function StandingRow({
       style={[styles.standing, { borderColor: c.encre }, qualified && { backgroundColor: c.piste }]}
     >
       <Text style={[styles.rank, { color: qualified ? c.blanc : c.piste }]}>{rank}</Text>
-      <Text style={[styles.team, { color: ink }]} numberOfLines={1}>
+      <Text style={[styles.team, { color: ink }]} numberOfLines={2}>
         {team}
       </Text>
       <Text style={[styles.num, { color: ink }]}>{won}</Text>
@@ -108,7 +108,8 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     fontFamily: fonts.display,
-    fontSize: 32,
+    fontSize: 30,
+    lineHeight: 32,
     textTransform: 'uppercase',
   },
   num: { width: 64, fontFamily: fonts.display, fontSize: 32 },

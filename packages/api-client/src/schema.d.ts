@@ -3944,6 +3944,8 @@ export interface operations {
                                 winnerId: string | null;
                                 walkover: string | null;
                                 version: number;
+                                scheduledAt?: string | null;
+                                court?: string | null;
                             }[];
                             standings: {
                                 teamId: string;
@@ -4019,6 +4021,8 @@ export interface operations {
                                 winnerId: string | null;
                                 walkover: string | null;
                                 version: number;
+                                scheduledAt?: string | null;
+                                court?: string | null;
                             }[];
                             standings: {
                                 teamId: string;
@@ -10613,6 +10617,8 @@ export interface operations {
                                         winnerId: string | null;
                                         walkover: string | null;
                                         version: number;
+                                        scheduledAt?: string | null;
+                                        court?: string | null;
                                     }[];
                                     standings: {
                                         teamId: string;
@@ -11291,6 +11297,8 @@ export interface operations {
                                         winnerId: string | null;
                                         walkover: string | null;
                                         version: number;
+                                        scheduledAt?: string | null;
+                                        court?: string | null;
                                     }[];
                                     standings: {
                                         teamId: string;

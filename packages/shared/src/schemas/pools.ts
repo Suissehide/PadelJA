@@ -40,6 +40,9 @@ export const poolsViewSchema = z.object({
           winnerId: z.string().nullable(),
           walkover: z.string().nullable(),
           version: z.number().int(),
+          /** Créneau et piste au planning, s'ils sont fixés. */
+          scheduledAt: z.string().nullable().optional(),
+          court: z.string().nullable().optional(),
         }),
       ),
       standings: z.array(
