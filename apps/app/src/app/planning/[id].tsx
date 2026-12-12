@@ -3,6 +3,7 @@ import {
   Choices,
   colors,
   Dialog,
+  Ellipsis,
   ErrorText,
   Field,
   fonts,
@@ -15,7 +16,9 @@ import {
   Meta,
   rules,
   Star,
+  TextLink,
   Title,
+  TriangleAlert,
   touch,
   useToast,
   useToastError,
@@ -466,8 +469,6 @@ export default function PlanningScreen() {
             onChange={setOnly}
           />
         ) : null}
-      </View>
-      <View style={[styles.bar, !desktop && styles.barPhone]}>
         {input.days.length > 1 ? (
           <Choices
             options={dates.map((d, i) => ({
@@ -486,7 +487,8 @@ export default function PlanningScreen() {
         {plan.size ? (
           <>
             <Button
-              label={desktop ? 'Replanifier depuis maintenant' : 'Replanifier'}
+              label="Replanifier"
+              accessibilityHint="Replanifie les matchs à venir à partir de maintenant"
               variant="contour"
               onPress={() => previewReplan('Retard')}
             />
@@ -504,28 +506,39 @@ export default function PlanningScreen() {
             onPress={compute}
           />
         ) : null}
-        <Button label="···" variant="contour" onPress={() => setToolsOpen(true)} />
+        <IconButton
+          icon={Ellipsis}
+          label="Outils du planning"
+          size={38}
+          onPress={() => setToolsOpen(true)}
+        />
       </View>
-      {answers.declined ? (
-        <Banner
-          title={`${answers.declined} refus de convocation : match${answers.declined > 1 ? 's' : ''} à reprogrammer`}
-          detail="Les paires concernées ne peuvent pas jouer à l’heure prévue."
-          action="Voir les convocations"
-          onPress={() => router.push({ pathname: '/convocations/[id]', params: { id } })}
-        />
-      ) : null}
-      {alerts.length || unscheduled ? (
-        <Banner
-          title={[
-            alerts.length ? `${alerts.length} alerte${alerts.length > 1 ? 's' : ''}` : null,
-            unscheduled ? `${unscheduled} match${unscheduled > 1 ? 's' : ''} sans créneau` : null,
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-          detail={[...new Set(alerts.map((a) => a.message))].slice(0, 2).join(' · ')}
-          action={tab === 'grid' ? undefined : 'Voir dans la grille'}
-          onPress={() => setTab('grid')}
-        />
+      {answers.declined || alerts.length || unscheduled ? (
+        <View style={[styles.alerts, !desktop && styles.alertsPhone]} accessibilityRole="alert">
+          {answers.declined ? (
+            <AlertItem
+              title={`${answers.declined} refus de convocation`}
+              detail={`match${answers.declined > 1 ? 's' : ''} à reprogrammer`}
+              action="Voir les convocations"
+              onPress={() => router.push({ pathname: '/convocations/[id]', params: { id } })}
+            />
+          ) : null}
+          {alerts.length || unscheduled ? (
+            <AlertItem
+              title={[
+                alerts.length ? `${alerts.length} alerte${alerts.length > 1 ? 's' : ''}` : null,
+                unscheduled
+                  ? `${unscheduled} match${unscheduled > 1 ? 's' : ''} sans créneau`
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+              detail={[...new Set(alerts.map((a) => a.message))].slice(0, 2).join(' · ')}
+              action={tab === 'grid' ? undefined : 'Voir dans la grille'}
+              onPress={() => setTab('grid')}
+            />
+          ) : null}
+        </View>
       ) : null}
     </>
   )
@@ -903,8 +916,8 @@ export default function PlanningScreen() {
   )
 }
 
-/** Bandeau d'alerte orange sous la barre d'actions. */
-function Banner({
+/** Une alerte de la bande orange sous la barre : titre, détail, lien d'action. */
+function AlertItem({
   title,
   detail,
   action,
@@ -915,14 +928,12 @@ function Banner({
   action?: string
   onPress?: () => void
 }) {
-  const desktop = useDesktop()
   return (
-    <View style={[styles.banner, !desktop && styles.bannerPhone]} accessibilityRole="alert">
-      <View style={[styles.grow, styles.bannerBody]}>
-        <Text style={styles.bannerTitle}>{title}</Text>
-        {detail ? <Text style={styles.meta}>{detail}</Text> : null}
-      </View>
-      {action && onPress ? <Button label={action} variant="contour" onPress={onPress} /> : null}
+    <View style={styles.alertItem}>
+      <Icon icon={TriangleAlert} size={15} color={colors.alerte} />
+      <Text style={styles.alertTitle}>{title}</Text>
+      {detail ? <Text style={styles.meta}>{detail}</Text> : null}
+      {action && onPress ? <TextLink label={action} tone="alerte" onPress={onPress} /> : null}
     </View>
   )
 }
@@ -943,23 +954,22 @@ const styles = StyleSheet.create({
   },
   barWhite: { backgroundColor: colors.blanc, justifyContent: 'space-between' },
   barPhone: { paddingHorizontal: 0 },
-  banner: {
+  alerts: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
-    gap: 12,
-    marginHorizontal: 32,
-    marginTop: 12,
-    padding: 12,
-    borderWidth: rules.ligne,
+    columnGap: 28,
+    rowGap: 6,
+    paddingHorizontal: 32,
+    paddingVertical: 8,
+    borderBottomWidth: rules.ligne,
     borderLeftWidth: 5,
     borderColor: colors.alerte,
     backgroundColor: colors.blanc,
   },
-  // Sur téléphone, le bouton passe sous le texte au lieu de le réduire à une lettre de large
-  bannerBody: { minWidth: 200 },
-  bannerPhone: { marginHorizontal: 20 },
-  bannerTitle: { fontFamily: fonts.monoBold, fontSize: 13, color: colors.alerte },
+  alertsPhone: { paddingHorizontal: 12 },
+  alertItem: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
+  alertTitle: { fontFamily: fonts.monoBold, fontSize: 13, color: colors.alerte },
   gridRow: { flex: 1, flexDirection: 'row', minHeight: 0 },
   gridPad: { padding: 16 },
   sideCol: {

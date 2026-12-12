@@ -80,13 +80,7 @@ export function Icon({
 }) {
   const c = useTheme()
   return (
-    <Glyph
-      size={size}
-      color={color ?? c.encre}
-      strokeWidth={strokeWidth}
-      fill={fill ?? 'none'}
-      accessible={false}
-    />
+    <Glyph size={size} color={color ?? c.encre} strokeWidth={strokeWidth} fill={fill ?? 'none'} />
   )
 }
 
