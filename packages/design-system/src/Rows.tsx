@@ -41,14 +41,53 @@ export function StandingRow({
   )
 }
 
-export type PaymentState = 'paye' | 'du' | 'rembourse'
+export type PaymentState =
+  | 'paye'
+  | 'du'
+  | 'partiel'
+  | 'offert'
+  | 'rembourse'
+  | 'litige'
+  | 'echec'
+  | 'trop_percu'
 const PAYMENT_LABEL: Record<PaymentState, string> = {
   paye: 'PAYÉ',
   du: 'À RÉGLER',
+  partiel: 'PAYÉ EN PARTIE',
+  offert: 'OFFERT',
   rembourse: 'REMBOURSÉ',
+  litige: 'LITIGE',
+  echec: 'ÉCHEC',
+  trop_percu: 'TROP-PERÇU',
 }
 
-/** Ligne de paiement PJ-Ligne-Paiement : paire et épreuve, montant, mode, statut payé / à régler / remboursé. */
+/**
+ * Étiquette d'état d'un paiement. Aplat bleu = payé, aplat orange = à régler ou litige,
+ * cadre orange = à surveiller (en partie, échec, trop-perçu), cadre encre = soldé sans argent.
+ */
+export function PaymentTag({ state }: { state: PaymentState }) {
+  const c = useTheme()
+  const look: Record<PaymentState, [object, string]> = {
+    paye: [{ backgroundColor: c.piste }, c.blanc],
+    du: [{ backgroundColor: c.alerte }, c.blanc],
+    litige: [{ backgroundColor: c.alerte }, c.blanc],
+    partiel: [{ borderWidth: rules.ligne, borderColor: c.alerte }, c.alerte],
+    echec: [{ borderWidth: rules.ligne, borderColor: c.alerte }, c.alerte],
+    trop_percu: [{ borderWidth: rules.ligne, borderColor: c.alerte }, c.alerte],
+    offert: [{ borderWidth: rules.ligne, borderColor: c.encre }, c.encre],
+    rembourse: [{ borderWidth: rules.ligne, borderColor: c.encre }, c.encre],
+  }
+  // État inconnu (API pas encore à jour) : « à régler » plutôt qu'un écran cassé
+  const known = state in look ? state : 'du'
+  const [box, color] = look[known]
+  return (
+    <View style={[styles.tag, box]}>
+      <Text style={[styles.tagText, { color }]}>{PAYMENT_LABEL[known]}</Text>
+    </View>
+  )
+}
+
+/** Ligne de paiement PJ-Ligne-Paiement : paire et épreuve, montant, mode, état (PaymentTag), action. */
 export function PaymentRow({
   team,
   event,
@@ -66,12 +105,6 @@ export function PaymentRow({
   action?: ReactNode
 }) {
   const c = useTheme()
-  const tag =
-    state === 'paye'
-      ? { backgroundColor: c.piste }
-      : state === 'du'
-        ? { backgroundColor: c.alerte }
-        : { borderWidth: rules.ligne, borderColor: c.encre }
   return (
     <View style={[styles.payment, { borderColor: c.encre }]}>
       <View style={styles.payTeam}>
@@ -83,11 +116,7 @@ export function PaymentRow({
       <Text style={[styles.amount, { color: c.encre }]}>{amount}</Text>
       <Text style={[styles.mode, { color: c.encre }]}>{mode ?? ''}</Text>
       <View style={styles.payState}>
-        <View style={[styles.tag, tag]}>
-          <Text style={[styles.tagText, { color: state === 'rembourse' ? c.encre : c.blanc }]}>
-            {PAYMENT_LABEL[state]}
-          </Text>
-        </View>
+        <PaymentTag state={state} />
         {action}
       </View>
     </View>

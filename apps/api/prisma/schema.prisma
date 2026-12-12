@@ -701,6 +701,10 @@ enum PaymentStatus {
   REFUNDED
   PARTIALLY_REFUNDED
   DISPUTED
+  /// Litige clos par Stripe en faveur du payeur : les fonds sont repartis.
+  DISPUTE_LOST
+  /// Encaissement sur place annulé par le JAP : gardé pour l'historique, ne compte plus.
+  CANCELLED
 }
 
 enum PaymentMethod {
@@ -709,6 +713,8 @@ enum PaymentMethod {
   CARD_ON_SITE
   CHECK
   TRANSFER
+  /// Offert ou exonéré par l'organisateur : solde l'inscription sans argent reçu.
+  WAIVED
 }
 
 model Payment {
@@ -727,6 +733,8 @@ model Payment {
   /// Encaissement sur place (PJA-58) : qui l'a saisi, et la référence de l'appareil qui rend un rejeu hors ligne idempotent.
   recordedById            String?
   clientRef               String?       @unique
+  /// Motif saisi par le JAP (offert, correction, remboursement sur place).
+  note                    String?
   createdAt               DateTime      @default(now())
   updatedAt               DateTime      @updatedAt
 }

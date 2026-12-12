@@ -1,8 +1,8 @@
 import { ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common'
-import { ON_SITE_METHODS, printName } from '@padelja/shared'
+import { ON_SITE_METHODS, type PairPaymentState, printName } from '@padelja/shared'
 import Stripe from 'stripe'
 import { loadEnv } from '../config/env'
-import type { PaymentMethod } from '../generated/prisma/client'
+import type { Payment, PaymentMethod, PaymentStatus } from '../generated/prisma/client'
 import { MailService } from '../mail/mail.service'
 import { PrismaService } from '../prisma/prisma.service'
 import { eventLabel } from '../public/registration.mails'
@@ -123,7 +123,7 @@ export class PaymentsService {
    */
   async refund(
     paymentId: string,
-    input: { amountCents?: number; reason: string; refundFee?: boolean },
+    input: { amountCents?: number; reason: string; refundFee?: boolean; manual?: boolean },
     userId: string | null,
   ) {
     const p = await this.prisma.payment.findUnique({
@@ -140,6 +140,25 @@ export class PaymentsService {
     if (!['SUCCEEDED', 'PARTIALLY_REFUNDED'].includes(p.status) || amount <= 0)
       throw conflict('NOTHING_TO_REFUND', 'Rien à rembourser sur ce paiement')
     const { event } = p.registration
+    // Sur place : l'argent est rendu de la main à la main, on le note. Jamais d'office (désistement,
+    // épreuve annulée) : seulement quand le JAP le déclare depuis la caisse.
+    if (p.method !== 'ONLINE') {
+      if (!input.manual || p.method === 'WAIVED')
+        throw conflict('NOT_REFUNDABLE', 'Ce paiement ne se rembourse pas ici')
+      const refunded = p.refundedCents + amount
+      await this.prisma.payment.update({
+        where: { id: p.id },
+        data: { refundedCents: refunded, status: refundStatus(p.amountCents, refunded) },
+      })
+      await this.registrations.log(event.tournamentId, userId, 'payment.refunded_on_site', {
+        paymentId: p.id,
+        registrationId: p.registrationId,
+        method: p.method,
+        amountCents: amount,
+        reason: input.reason,
+      })
+      return { refundedCents: refunded, status: refundStatus(p.amountCents, refunded) }
+    }
     const club = event.tournament.club
     if (!club.stripeAccountId || !p.stripePaymentIntentId)
       throw conflict('PAYMENTS_DISABLED', 'Paiement non remboursable en ligne')
@@ -161,7 +180,7 @@ export class PaymentsService {
       where: { id: p.id, refundedCents: p.refundedCents },
       data: {
         refundedCents: refunded,
-        status: refunded >= p.amountCents ? 'REFUNDED' : 'PARTIALLY_REFUNDED',
+        status: refundStatus(p.amountCents, refunded),
       },
     })
     if (count) {
@@ -327,6 +346,11 @@ export class PaymentsService {
         return this.failed(event.data.object)
       case 'charge.dispute.created':
         return this.disputed(event.data.object)
+      case 'charge.dispute.closed':
+        return this.disputeClosed(event.data.object)
+      case 'charge.refunded':
+        // Remboursement fait depuis le tableau de bord Stripe du club : la caisse le reprend
+        return this.chargeRefunded(event.data.object)
       case 'account.updated':
         await this.prisma.club.updateMany({
           where: { stripeAccountId: event.data.object.id },
@@ -460,13 +484,117 @@ export class PaymentsService {
         .catch((error) => this.logger.error('Alerte litige non envoyée', error))
   }
 
+  private async disputeClosed(dispute: Stripe.Dispute) {
+    const intent = typeof dispute.payment_intent === 'string' ? dispute.payment_intent : null
+    const p = intent && (await this.byIntent(intent))
+    if (!p) return
+    const status =
+      dispute.status === 'lost' ? 'DISPUTE_LOST' : refundStatus(p.amountCents, p.refundedCents)
+    await this.setStripeState(p, { status }, `payment.dispute_${dispute.status}`)
+  }
+
+  private async chargeRefunded(charge: Stripe.Charge) {
+    const intent = typeof charge.payment_intent === 'string' ? charge.payment_intent : null
+    const p = intent && (await this.byIntent(intent))
+    // Déjà compté (remboursement lancé depuis Padel JA) : rien à faire
+    if (!p || charge.amount_refunded <= p.refundedCents) return
+    await this.setStripeState(
+      p,
+      {
+        refundedCents: charge.amount_refunded,
+        status:
+          p.status === 'DISPUTED' || p.status === 'DISPUTE_LOST'
+            ? p.status
+            : refundStatus(p.amountCents, charge.amount_refunded),
+      },
+      'payment.refunded_in_stripe',
+    )
+  }
+
+  private byIntent(intent: string) {
+    return this.prisma.payment.findUnique({
+      where: { stripePaymentIntentId: intent },
+      include: { registration: { include: { event: true } } },
+    })
+  }
+
+  /** Aligne un paiement en ligne sur Stripe et le note au journal s'il a changé. */
+  private async setStripeState(
+    p: Payment & { registration: { id: string; event: { tournamentId: string } } },
+    data: { status: PaymentStatus; refundedCents?: number },
+    action: string,
+  ) {
+    const refundedCents = data.refundedCents ?? p.refundedCents
+    if (data.status === p.status && refundedCents === p.refundedCents) return false
+    await this.prisma.payment.update({ where: { id: p.id }, data: { ...data, refundedCents } })
+    await this.registrations.log(p.registration.event.tournamentId, null, action, {
+      paymentId: p.id,
+      registrationId: p.registration.id,
+      from: p.status,
+      to: data.status,
+      refundedCents,
+    })
+    return true
+  }
+
+  /**
+   * Relit un paiement en ligne sur Stripe (remboursements et litiges faits hors de Padel JA, webhook
+   * manqué). Stripe fait foi : un paiement en ligne ne change jamais d'état à la main.
+   */
+  async syncFromStripe(tournamentId: string, paymentId: string) {
+    const p = await this.prisma.payment.findFirst({
+      where: { id: paymentId, registration: { event: { tournamentId } } },
+      include: {
+        registration: {
+          include: { event: { include: { tournament: { include: { club: true } } } } },
+        },
+      },
+    })
+    if (!p) throw new NotFoundException({ code: 'NOT_FOUND', message: 'Paiement introuvable' })
+    const account = p.registration.event.tournament.club.stripeAccountId
+    if (p.method !== 'ONLINE' || !p.stripePaymentIntentId || !account)
+      throw conflict('NOT_STRIPE', 'Ce paiement n’est pas tenu par Stripe')
+    const stripe = this.client()
+    const intent = await stripe.paymentIntents.retrieve(
+      p.stripePaymentIntentId,
+      { expand: ['latest_charge'] },
+      { stripeAccount: account },
+    )
+    const charge = typeof intent.latest_charge === 'object' ? intent.latest_charge : null
+    const dispute = charge?.disputed
+      ? (
+          await stripe.disputes.list(
+            { payment_intent: intent.id, limit: 1 },
+            { stripeAccount: account },
+          )
+        ).data[0]
+      : undefined
+    const refunded = charge?.amount_refunded ?? 0
+    const status: PaymentStatus =
+      intent.status !== 'succeeded'
+        ? 'FAILED'
+        : dispute?.status === 'lost'
+          ? 'DISPUTE_LOST'
+          : dispute && dispute.status !== 'won' && dispute.status !== 'warning_closed'
+            ? 'DISPUTED'
+            : refundStatus(p.amountCents, refunded)
+    await this.setStripeState(p, { status, refundedCents: refunded }, 'payment.synced')
+    return { refundedCents: refunded, status }
+  }
+
   // ---------- Encaissements sur place (PJA-58) ----------
 
   /** Encaissement au pointage, en un geste : par défaut tout le reste dû. Rejeu hors ligne sans doublon. */
   async recordOnSite(
     tournamentId: string,
     userId: string,
-    input: { teamId: string; method: PaymentMethod; amountCents?: number; clientRef: string },
+    input: {
+      teamId: string
+      method: PaymentMethod
+      amountCents?: number
+      clientRef: string
+      note?: string
+    },
   ) {
     if (await this.prisma.payment.count({ where: { clientRef: input.clientRef } })) return
     const reg = await this.prisma.registration.findFirst({
@@ -489,6 +617,7 @@ export class PaymentsService {
           status: 'SUCCEEDED',
           recordedById: userId,
           clientRef: input.clientRef,
+          note: input.note || null,
         },
       })
       .catch((error: unknown) => {
@@ -505,25 +634,63 @@ export class PaymentsService {
       })
   }
 
-  /** Correction d'une saisie sur place : elle est retirée et la suppression reste au journal. */
+  /** Annulation d'une saisie sur place : elle ne compte plus mais reste visible et au journal. */
   async cancelOnSite(tournamentId: string, paymentId: string, userId: string) {
+    await this.updateManual(tournamentId, paymentId, { status: 'CANCELLED' }, userId)
+  }
+
+  /**
+   * Correction d'un encaissement saisi à la main : mode, montant, part rendue, annulation ou
+   * rétablissement. Un paiement en ligne est refusé : Stripe le tient (remboursement par Stripe).
+   */
+  async updateManual(
+    tournamentId: string,
+    paymentId: string,
+    input: {
+      method?: PaymentMethod
+      amountCents?: number
+      refundedCents?: number
+      status?: 'SUCCEEDED' | 'CANCELLED'
+      note?: string | null
+    },
+    userId: string,
+  ) {
     const p = await this.prisma.payment.findFirst({
-      where: {
-        id: paymentId,
-        method: { not: 'ONLINE' },
-        registration: { event: { tournamentId } },
-      },
+      where: { id: paymentId, registration: { event: { tournamentId } } },
     })
     if (!p) throw new NotFoundException({ code: 'NOT_FOUND', message: 'Encaissement introuvable' })
-    await this.prisma.payment.delete({ where: { id: p.id } })
-    await this.registrations.log(tournamentId, userId, 'payment.on_site_cancelled', {
+    if (p.method === 'ONLINE')
+      throw conflict(
+        'STRIPE_MANAGED',
+        'Un paiement en ligne se rembourse par Stripe, il ne se corrige pas à la main',
+      )
+    const method = input.method ?? p.method
+    const amountCents = input.amountCents ?? p.amountCents
+    const refundedCents = method === 'WAIVED' ? 0 : (input.refundedCents ?? p.refundedCents)
+    if (refundedCents > amountCents)
+      throw conflict('REFUND_TOO_HIGH', 'On ne peut pas rendre plus que le montant encaissé')
+    const cancelled =
+      input.status === 'CANCELLED' || (p.status === 'CANCELLED' && input.status !== 'SUCCEEDED')
+    const status = cancelled ? 'CANCELLED' : refundStatus(amountCents, refundedCents)
+    const note = input.note === undefined ? p.note : input.note || null
+    await this.prisma.payment.update({
+      where: { id: p.id },
+      data: { method, amountCents, refundedCents, status, note },
+    })
+    await this.registrations.log(tournamentId, userId, 'payment.updated', {
+      paymentId: p.id,
       registrationId: p.registrationId,
-      method: p.method,
-      amountCents: p.amountCents,
+      from: {
+        method: p.method,
+        amountCents: p.amountCents,
+        refundedCents: p.refundedCents,
+        status: p.status,
+      },
+      to: { method, amountCents, refundedCents, status },
     })
   }
 
-  /** Récapitulatif financier du tournoi : solde par paire et total par mode, pour le trésorier. */
+  /** Récapitulatif financier du tournoi : solde et état par paire, total par mode, pour le trésorier. */
   async summary(tournamentId: string) {
     const regs = await this.prisma.registration.findMany({
       where: { event: { tournamentId, priceCents: { gt: 0 } } },
@@ -540,48 +707,82 @@ export class PaymentsService {
       CARD_ON_SITE: 0,
       CHECK: 0,
       TRANSFER: 0,
+      WAIVED: 0,
     }
     const pairs = regs
-      // Paire retirée sans rien avoir payé : hors du récapitulatif
-      .filter((r) => r.status !== 'WITHDRAWN' || r.payments.some((p) => creditedCents(p, 1) > 0))
+      // Paire retirée sans paiement à suivre : hors du récapitulatif
+      .filter(
+        (r) =>
+          r.status !== 'WITHDRAWN' ||
+          r.payments.some((p) => creditedCents(p, 1) > 0 || p.refundedCents > 0),
+      )
       .map((r) => {
         const price = r.event.priceCents
-        const paid = r.payments
-          .map((p) => ({ p, cents: creditedCents(p, price) }))
-          .filter((x) => x.cents > 0)
-        for (const { p, cents } of paid) totals[p.method] = (totals[p.method] ?? 0) + cents
-        const onlineCents = paid
-          .filter((x) => x.p.method === 'ONLINE')
-          .reduce((s, x) => s + x.cents, 0)
-        const onSiteCents = paid
-          .filter((x) => x.p.method !== 'ONLINE')
-          .reduce((s, x) => s + x.cents, 0)
-        const dueCents = r.status === 'WITHDRAWN' ? 0 : price
+        const rows = r.payments.map((p) => ({ p, cents: creditedCents(p, price) }))
+        for (const { p, cents } of rows) totals[p.method] = (totals[p.method] ?? 0) + cents
+        const sum = (keep: (m: string) => boolean) =>
+          rows.filter((x) => keep(x.p.method)).reduce((s, x) => s + x.cents, 0)
+        const onlineCents = sum((m) => m === 'ONLINE')
+        const waivedCents = sum((m) => m === 'WAIVED')
+        const onSiteCents = sum((m) => m !== 'ONLINE' && m !== 'WAIVED')
+        const withdrawn = r.status === 'WITHDRAWN'
+        const dueCents = withdrawn ? 0 : price
+        const credited = onlineCents + onSiteCents + waivedCents
+        const refundedCents = r.payments.reduce((s, p) => s + p.refundedCents, 0)
+        const remainingCents = Math.max(0, dueCents - credited)
+        const has = (status: string) => r.payments.some((p) => p.status === status)
+        const state: PairPaymentState = has('DISPUTED')
+          ? 'litige'
+          : credited - waivedCents > dueCents
+            ? 'trop_percu'
+            : remainingCents === 0 && dueCents > 0
+              ? onlineCents + onSiteCents === 0
+                ? 'offert'
+                : 'paye'
+              : credited > 0
+                ? 'partiel'
+                : has('DISPUTE_LOST') && !withdrawn
+                  ? 'du'
+                  : refundedCents > 0 || withdrawn
+                    ? 'rembourse'
+                    : has('FAILED')
+                      ? 'echec'
+                      : 'du'
         return {
           registrationId: r.id,
+          teamId: r.teamId,
           team: r.team.members.map((m) => printName(m.player, false)).join(' / '),
           event: eventLabel(r.event),
+          withdrawn,
+          state,
           dueCents,
           onlineCents,
           onSiteCents,
-          remainingCents: Math.max(0, dueCents - onlineCents - onSiteCents),
-          refundedCents: r.payments.reduce((sum, p) => sum + p.refundedCents, 0),
-          payments: paid.map(({ p, cents }) => ({
+          waivedCents,
+          remainingCents,
+          refundedCents,
+          payments: rows.map(({ p, cents }) => ({
             id: p.id,
             method: p.method,
+            status: p.status,
             amountCents: cents,
+            grossCents: p.amountCents,
+            refundedCents: p.refundedCents,
+            stripe: p.method === 'ONLINE',
+            note: p.note,
             at: p.createdAt.toISOString(),
           })),
         }
       })
     totals.onSite = ON_SITE_METHODS.reduce((sum, m) => sum + (totals[m] ?? 0), 0)
     totals.remaining = pairs.reduce((s, x) => s + x.remainingCents, 0)
-    totals.refunded = regs.reduce(
-      (s, r) => s + r.payments.reduce((n, p) => n + p.refundedCents, 0),
-      0,
-    )
+    totals.refunded = pairs.reduce((s, x) => s + x.refundedCents, 0)
     totals.disputes = regs.reduce(
       (s, r) => s + r.payments.filter((p) => p.status === 'DISPUTED').length,
+      0,
+    )
+    totals.overpaid = pairs.reduce(
+      (s, x) => s + Math.max(0, x.onlineCents + x.onSiteCents - x.dueCents),
       0,
     )
     return { pairs, totals }
@@ -599,4 +800,10 @@ export class PaymentsService {
     if (!club) throw new NotFoundException({ code: 'NOT_FOUND', message: 'Club introuvable' })
     return club
   }
+}
+
+/** État d'un paiement encaissé selon la part déjà rendue. */
+function refundStatus(amountCents: number, refundedCents: number): PaymentStatus {
+  if (refundedCents <= 0) return 'SUCCEEDED'
+  return refundedCents >= amountCents ? 'REFUNDED' : 'PARTIALLY_REFUNDED'
 }

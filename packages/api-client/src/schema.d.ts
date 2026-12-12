@@ -2020,6 +2020,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tournaments/{tournamentId}/payments/{paymentId}/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PaymentsController_sync"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tournaments/{tournamentId}/payments/{paymentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["PaymentsController_cancelOnSite"];
+        options?: never;
+        head?: never;
+        patch: operations["PaymentsController_update"];
+        trace?: never;
+    };
     "/tournaments/{tournamentId}/events/{eventId}/cancel": {
         parameters: {
             query?: never;
@@ -2047,22 +2079,6 @@ export interface paths {
         put?: never;
         post: operations["PaymentsController_onSite"];
         delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/tournaments/{tournamentId}/payments/{paymentId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete: operations["PaymentsController_cancelOnSite"];
         options?: never;
         head?: never;
         patch?: never;
@@ -9920,6 +9936,83 @@ export interface operations {
             };
         };
     };
+    PaymentsController_sync: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                paymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        refundedCents: number;
+                        status: string;
+                    };
+                };
+            };
+        };
+    };
+    PaymentsController_cancelOnSite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                paymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PaymentsController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                paymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    method?: "CASH" | "CARD_ON_SITE" | "CHECK" | "TRANSFER" | "WAIVED";
+                    amountCents?: number;
+                    refundedCents?: number;
+                    /** @enum {string} */
+                    status?: "SUCCEEDED" | "CANCELLED";
+                    note?: string | null;
+                };
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     PaymentsController_cancel: {
         parameters: {
             query?: never;
@@ -9959,32 +10052,13 @@ export interface operations {
                 "application/json": {
                     teamId: string;
                     /** @enum {string} */
-                    method: "CASH" | "CARD_ON_SITE" | "CHECK" | "TRANSFER";
+                    method: "CASH" | "CARD_ON_SITE" | "CHECK" | "TRANSFER" | "WAIVED";
                     amountCents?: number;
                     clientRef: string;
+                    note?: string;
                 };
             };
         };
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    PaymentsController_cancelOnSite: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                tournamentId: string;
-                paymentId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
         responses: {
             204: {
                 headers: {
@@ -10013,17 +10087,27 @@ export interface operations {
                     "application/json": {
                         pairs: {
                             registrationId: string;
+                            teamId: string;
                             team: string;
                             event: string;
+                            withdrawn: boolean;
+                            /** @enum {string} */
+                            state: "du" | "partiel" | "paye" | "offert" | "rembourse" | "litige" | "echec" | "trop_percu";
                             dueCents: number;
                             onlineCents: number;
                             onSiteCents: number;
+                            waivedCents: number;
                             remainingCents: number;
                             refundedCents: number;
                             payments: {
                                 id: string;
                                 method: string;
+                                status: string;
                                 amountCents: number;
+                                grossCents: number;
+                                refundedCents: number;
+                                stripe: boolean;
+                                note: string | null;
                                 at: string;
                             }[];
                         }[];

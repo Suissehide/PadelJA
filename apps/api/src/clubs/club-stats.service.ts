@@ -57,7 +57,7 @@ export class ClubStatsService {
           for (const p of r.payments) {
             const cents = creditedCents(p, e.priceCents)
             if (p.method === 'ONLINE') online += cents
-            else onSite += cents
+            else if (p.method !== 'WAIVED') onSite += cents
           }
         for (const r of regs) {
           active.push(r.createdAt)
