@@ -211,7 +211,7 @@ export default function ClubSpace() {
                   </View>
                 ))}
                 <Text style={[desk.h2, styles.gapTop]}>Bilan mensuel</Text>
-                <MonthlyReportCard clubId={id} />
+                <MonthlyReportCard clubId={id} bare />
                 {past.length ? <Text style={[desk.h2, styles.gapTop]}>Passés</Text> : null}
                 {past.map((t) => (
                   <View key={t.id} style={styles.line}>

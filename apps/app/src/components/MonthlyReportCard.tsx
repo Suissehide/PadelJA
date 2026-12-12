@@ -13,7 +13,8 @@ const lastMonth = () => {
 }
 
 /** Bilan mensuel (PJA-107) : celui envoyé le 1er, pour n'importe quel mois, imprimable en PDF ; envoi désactivable. */
-export function MonthlyReportCard({ clubId }: { clubId: string }) {
+/** `bare` : sans son intertitre, quand la page affiche déjà « Bilan mensuel ». */
+export function MonthlyReportCard({ clubId, bare }: { clubId: string; bare?: boolean }) {
   const [month, setMonth] = useState(lastMonth())
   const [report, setReport] = useState<MonthlyReport | null>(null)
   const [enabled, setEnabled] = useState<boolean | null>(null)
@@ -50,7 +51,7 @@ export function MonthlyReportCard({ clubId }: { clubId: string }) {
   const c = report?.current
   return (
     <View style={styles.box}>
-      <Text style={styles.h2}>BILAN MENSUEL</Text>
+      {bare ? null : <Text style={styles.h2}>BILAN MENSUEL</Text>}
       <View style={styles.inline}>
         <View style={styles.field}>
           <Field label="Mois (AAAA-MM)" value={month} onChangeText={setMonth} />
