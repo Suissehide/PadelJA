@@ -19,10 +19,11 @@ import {
   type TournamentLog,
   type TournamentStatus,
 } from '@padelja/shared'
-import { router, useLocalSearchParams } from 'expo-router'
+import { Link, router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { BackButton } from '@/components/BackButton'
 import { DeskBody, deskScreen, tournamentMenu, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { confirm } from '@/lib/confirm'
@@ -205,93 +206,33 @@ export default function TournamentScreen() {
               ) : null}
             </Pressable>
           ))}
-          {canEditEvents(t.status) ? (
-            <Button
-              label="Importer un export MOJA"
-              variant="contour"
-              onPress={() => router.push({ pathname: '/import', params: { tournamentId: t.id } })}
-            />
-          ) : null}
           {!canEditEvents(t.status) ? (
             <Meta>Tableaux publiés : les épreuves ne se modifient plus.</Meta>
           ) : null}
-          {desktop ? (
-            <Button
-              label="Planning des matchs"
-              variant="contour"
-              onPress={() => router.push({ pathname: '/planning/[id]', params: { id: t.id } })}
-            />
-          ) : null}
-          {desktop ? (
-            <Button
-              label="Convocations"
-              variant="contour"
-              onPress={() => router.push({ pathname: '/convocations/[id]', params: { id: t.id } })}
-            />
-          ) : null}
-          <Button
-            label="Page publique"
-            variant="contour"
-            onPress={() => router.push({ pathname: '/t/[code]', params: { code: t.code } })}
-          />
-          <Button
-            label="Mode TV (écran du club)"
-            variant="contour"
-            onPress={() => router.push({ pathname: '/tv/[code]', params: { code: t.code } })}
-          />
-          <Button
-            label="Arbitres et adjoints"
-            variant="contour"
-            onPress={() => router.push({ pathname: '/arbitres/[id]', params: { id: t.id } })}
-          />
-          <Button
-            label="Pointage des paires"
-            variant="contour"
-            onPress={() => router.push({ pathname: '/pointage/[id]', params: { id: t.id } })}
-          />
-          <Button
-            label="Affiche d’annonce"
-            variant="contour"
-            onPress={() => router.push({ pathname: '/affiche/[code]', params: { code: t.code } })}
-          />
-          <Button
-            label="Bilan du tournoi"
-            variant="contour"
-            onPress={() => router.push({ pathname: '/bilan/[id]', params: { id: t.id } })}
-          />
-          {desktop ? (
-            <Button
-              label="Rapport du JA et note de frais"
-              variant="contour"
-              onPress={() => router.push({ pathname: '/rapport/[id]', params: { id: t.id } })}
-            />
-          ) : null}
-          {desktop ? (
-            <Button
-              label="Tableau de bord jour J"
-              variant="contour"
-              onPress={() => router.push({ pathname: '/jour-j/[id]', params: { id: t.id } })}
-            />
-          ) : null}
-          {desktop ? (
-            <Button
-              label="Caisse et récapitulatif"
-              variant="contour"
-              onPress={() => router.push({ pathname: '/caisse/[id]', params: { id: t.id } })}
-            />
-          ) : null}
-          <Button
-            label="Terrains et lancement"
-            variant="contour"
-            onPress={() => router.push({ pathname: '/terrains/[id]', params: { id: t.id } })}
-          />
-          {t.status === 'FINISHED' || t.status === 'EXPORTED' || t.status === 'IN_PROGRESS' ? (
-            <Button
-              label="Classement final et export MOJA"
-              variant="contour"
-              onPress={() => router.push({ pathname: '/classement/[id]', params: { id: t.id } })}
-            />
-          ) : null}
+
+          {/* Pages absentes du menu du tournoi ; le reste se trouve dans le menu */}
+          <Text style={styles.section}>AUTRES PAGES</Text>
+          <Link href={{ pathname: '/terrains/[id]', params: { id: t.id } }} asChild>
+            <Button label="Terrains et lancement" variant="contour" />
+          </Link>
+          <Link href={{ pathname: '/pointage/[id]', params: { id: t.id } }} asChild>
+            <Button label="Pointage des paires" variant="contour" />
+          </Link>
+          <Link href={{ pathname: '/arbitres/[id]', params: { id: t.id } }} asChild>
+            <Button label="Arbitres et adjoints" variant="contour" />
+          </Link>
+          <Link href={{ pathname: '/bilan/[id]', params: { id: t.id } }} asChild>
+            <Button label="Bilan du tournoi" variant="contour" />
+          </Link>
+          <Link href={{ pathname: '/t/[code]', params: { code: t.code } }} asChild>
+            <Button label="Page publique" variant="contour" />
+          </Link>
+          <Link href={{ pathname: '/tv/[code]', params: { code: t.code } }} asChild>
+            <Button label="Mode TV (écran du club)" variant="contour" />
+          </Link>
+          <Link href={{ pathname: '/affiche/[code]', params: { code: t.code } }} asChild>
+            <Button label="Affiche d’annonce" variant="contour" />
+          </Link>
 
           <Text style={styles.section}>DUPLIQUER</Text>
           <Meta>Mêmes épreuves, pistes et horaires, dates décalées, aucune paire reprise.</Meta>
@@ -343,7 +284,7 @@ export default function TournamentScreen() {
               <Text style={styles.logText}>{logLine(l)}</Text>
             </View>
           ))}
-          <Button label="Accueil" variant="discret" onPress={() => router.replace('/')} />
+          <BackButton label="Accueil" onPress={() => router.replace('/')} />
         </DeskBody>
       </ScrollView>
     </SafeAreaView>

@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text } from 'react-native'
+import { Pressable, type PressableProps, StyleSheet, Text } from 'react-native'
 import { useTheme } from './theme'
 import { fonts, touch } from './tokens'
 
@@ -11,16 +11,21 @@ type Props = {
   /** Ajoute « → » après le libellé. */
   arrow?: boolean
   disabled?: boolean
-}
+} & Omit<PressableProps, 'style' | 'children' | 'onPress' | 'disabled'>
 
-/** Bouton PJ-Bouton : 52 px de haut, angles droits, Anton en capitales. */
-export function Button({ label, onPress, variant = 'noir', arrow, disabled }: Props) {
+/**
+ * Bouton PJ-Bouton : 52 px de haut, angles droits, Anton en capitales.
+ * Les autres props vont au Pressable : dans <Link href asChild>, le bouton devient un vrai lien
+ * (adresse au survol, ouverture dans un nouvel onglet).
+ */
+export function Button({ label, onPress, variant = 'noir', arrow, disabled, ...rest }: Props) {
   const c = useTheme()
   // Texte sur aplat : couleur du fond (blanc cassé le jour, noir la nuit)
   const fill = { noir: c.encre, bleu: c.piste, contour: undefined, discret: undefined }[variant]
   return (
     <Pressable
       accessibilityRole="button"
+      {...rest}
       onPress={onPress}
       disabled={disabled}
       // hovered : react-native-web uniquement (absent des types RN)
