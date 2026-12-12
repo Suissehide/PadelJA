@@ -902,9 +902,10 @@ function Banner({
   action?: string
   onPress?: () => void
 }) {
+  const desktop = useDesktop()
   return (
-    <View style={styles.banner} accessibilityRole="alert">
-      <View style={styles.grow}>
+    <View style={[styles.banner, !desktop && styles.bannerPhone]} accessibilityRole="alert">
+      <View style={[styles.grow, styles.bannerBody]}>
         <Text style={styles.bannerTitle}>{title}</Text>
         {detail ? <Text style={styles.meta}>{detail}</Text> : null}
       </View>
@@ -931,6 +932,7 @@ const styles = StyleSheet.create({
   barPhone: { paddingHorizontal: 0 },
   banner: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 12,
     marginHorizontal: 32,
@@ -941,6 +943,9 @@ const styles = StyleSheet.create({
     borderColor: colors.alerte,
     backgroundColor: colors.blanc,
   },
+  // Sur téléphone, le bouton passe sous le texte au lieu de le réduire à une lettre de large
+  bannerBody: { minWidth: 200 },
+  bannerPhone: { marginHorizontal: 20 },
   bannerTitle: { fontFamily: fonts.monoBold, fontSize: 13, color: colors.alerte },
   gridRow: { flex: 1, flexDirection: 'row', minHeight: 0 },
   gridPad: { padding: 16 },

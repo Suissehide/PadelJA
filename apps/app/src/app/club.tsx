@@ -183,7 +183,7 @@ export default function ClubScreen() {
         <Header style={desktop && deskScreen.header}>
           <Kicker style={desktop && deskScreen.kicker}>
             {club
-              ? `${club.name.toUpperCase()} · ${courts.length} PISTES · ${team.count} MEMBRES`
+              ? `${club.name.toUpperCase()} · ${courts.length} PISTE${courts.length > 1 ? 'S' : ''} · ${team.count} MEMBRE${team.count > 1 ? 'S' : ''}`
               : ' '}
           </Kicker>
           <Title style={desktop && deskScreen.title}>CLUB</Title>

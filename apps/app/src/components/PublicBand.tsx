@@ -1,10 +1,11 @@
-import { ClubLogo, TournamentHero } from '@padelja/design-system'
+import { Button, ClubLogo, TournamentHero } from '@padelja/design-system'
 import type { PublicLive } from '@padelja/shared'
 import { router } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
+import { View } from 'react-native'
 import { ShareButton } from '@/components/ShareButton'
 import { api, errorMessage } from '@/lib/api'
-import { useT } from '@/lib/i18n'
+import { publicDay, useT } from '@/lib/i18n'
 import { useLive } from '@/lib/live'
 
 export const PUBLIC_TABS = ['live', 'schedule', 'pools', 'draws', 'results', 'photos'] as const
@@ -67,13 +68,29 @@ export function PublicBand({
       }
       kicker={tr('public.kicker', {
         club: t.clubName,
-        from: t.startsOn,
-        to: t.endsOn,
+        from: publicDay(tr, t.startsOn),
+        to: publicDay(tr, t.endsOn),
         code: t.code,
       })}
       title={t.name}
       live={live ? `En direct · ${done}/${view.matches.length}` : null}
-      action={<ShareButton code={t.code} kind="schedule" />}
+      action={
+        // Inscriptions ouvertes : le lien d'inscription, déjà présent sur téléphone, manquait sur ordinateur
+        t.status === 'REGISTRATION_OPEN' ? (
+          <View style={{ flexDirection: 'row' }}>
+            <Button
+              label={tr('public.register')}
+              variant="noir"
+              onPress={() =>
+                router.push({ pathname: '/inscription/[code]', params: { code: t.code } })
+              }
+            />
+            <ShareButton code={t.code} kind="schedule" />
+          </View>
+        ) : (
+          <ShareButton code={t.code} kind="schedule" />
+        )
+      }
       tabs={{
         items: PUBLIC_TABS.filter((x) => x !== 'results' || finished).map((x) => ({
           key: x,

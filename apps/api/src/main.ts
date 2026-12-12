@@ -13,6 +13,9 @@ async function bootstrap() {
   const env = loadEnv()
   // Corps brut conservé : la signature des webhooks Stripe se vérifie dessus
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true })
+  // Derrière Traefik (Dokploy) : l'IP du client vient de X-Forwarded-For. Sans ce réglage, la limite
+  // de débit des routes publiques compte toutes les visites comme une seule IP (celle du proxy).
+  app.set('trust proxy', 1)
   app.enableCors({ origin: env.CORS_ORIGINS, credentials: true })
   app.enableShutdownHooks()
   // Photos de matchs (PJA-100) : JPEG en base64 jusqu'à 2 Mo
