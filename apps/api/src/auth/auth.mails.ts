@@ -1,21 +1,15 @@
+import { mailKit } from '@padelja/shared'
 import type { MailContent } from '../mail/mail.service'
+
+const { board, button, mailPage, note, p } = mailKit
 
 export const MAGIC_LINK_EXPIRES_SEC = 15 * 60
 
-const FOOTER = `<p style="color:#555;font-size:12px">Si tu n'as rien demandé, ignore cet e-mail.</p>`
+const FOOTER =
+  "Tu reçois cet e-mail parce qu'une connexion à Padel JA a été demandée avec cette adresse. Si ce n'est pas toi, ignore-le : personne ne pourra se connecter sans ce lien ou ce code."
 
-/** Code à 6 chiffres en gros, espacé pour se lire d'un coup d'œil (et se recopier sans erreur). */
-function codeBlock(code: string) {
-  return `<p style="display:inline-block;background:#fff;border:2px solid #111;padding:14px 20px;margin:0;font:700 32px/1 'IBM Plex Mono',monospace;letter-spacing:10px">${code}</p>`
-}
-
-function frame(body: string) {
-  return `<div style="font-family:'IBM Plex Mono',monospace;background:#F2EFE8;padding:32px;color:#111">
-<p style="font:400 32px/1 Anton,Impact,sans-serif;text-transform:uppercase;margin:0 0 16px;border-bottom:4px solid #111;padding-bottom:12px">Padel JA</p>
-${body}
-${FOOTER}
-</div>`
-}
+/** « 482 913 » : deux groupes de trois chiffres, plus faciles à recopier. */
+const grouped = (code: string) => code.replace(/^(\d{3})(\d{3})$/, '$1 $2')
 
 /**
  * E-mail de connexion : un bouton (lien magique) et le même accès en code à 6 chiffres, à taper sur
@@ -27,10 +21,15 @@ export function magicLinkMail(to: string, url: string, code: string): MailConten
     to,
     subject: `${code} : ton code de connexion Padel JA`,
     text: `Pour te connecter à Padel JA, ouvre ce lien (valable 15 minutes, une seule fois) :\n${url}\n\nOu tape ce code sur l'écran de connexion : ${code}\n\nSi tu n'as rien demandé, ignore cet e-mail.`,
-    html: frame(`<p>Pour te connecter, ouvre ce lien. Il est valable 15 minutes et ne sert qu'une fois.</p>
-<p><a href="${url}" style="display:inline-block;background:#111;color:#fff;padding:16px 22px;text-decoration:none;font:400 20px/1 Anton,Impact,sans-serif;text-transform:uppercase">Me connecter →</a></p>
-<p style="margin-top:24px">Ou tape ce code sur l'écran de connexion :</p>
-${codeBlock(code)}`),
+    html: mailPage({
+      title: 'Connexion',
+      preheader: `Ton code : ${grouped(code)}. Valable 15 minutes.`,
+      body: `${p('Ouvre ce lien pour te connecter. Il est valable 15 minutes et ne sert qu’une fois.')}
+${button(url, 'Me connecter')}
+${p('Le lien s’ouvre sur un autre appareil ? Tape plutôt ce code sur l’écran de connexion :')}
+${board(grouped(code), 'Valable 15 minutes', { spaced: true })}`,
+      footer: FOOTER,
+    }),
   }
 }
 
@@ -40,7 +39,13 @@ export function signInCodeMail(to: string, code: string): MailContent {
     to,
     subject: `${code} : ton code de connexion Padel JA`,
     text: `Ton code de connexion Padel JA (valable 15 minutes, une seule fois) : ${code}\n\nSi tu n'as rien demandé, ignore cet e-mail.`,
-    html: frame(`<p>Tape ce code sur l'écran de connexion. Il est valable 15 minutes et ne sert qu'une fois.</p>
-${codeBlock(code)}`),
+    html: mailPage({
+      title: 'Ton code de connexion',
+      preheader: `${grouped(code)}, valable 15 minutes.`,
+      body: `${p('Tape ce code sur l’écran de connexion.')}
+${board(grouped(code), 'Valable 15 minutes, une seule fois', { spaced: true })}
+${note('Ne le communique à personne : l’équipe Padel JA ne te le demandera jamais.')}`,
+      footer: FOOTER,
+    }),
   }
 }

@@ -1,4 +1,5 @@
 import { Injectable, Logger, UnauthorizedException } from '@nestjs/common'
+import { mailKit } from '@padelja/shared'
 import { loadEnv } from '../config/env'
 import { MailService } from '../mail/mail.service'
 import { PrismaService } from '../prisma/prisma.service'
@@ -106,14 +107,20 @@ export class SmsService {
     })
     if (!admins.length) return
     const text = credits
-      ? `Il reste ${credits} crédits SMS à votre club sur Padel JA. Pensez à recharger avant le prochain tournoi.`
-      : 'Votre club n’a plus de crédits SMS sur Padel JA : les convocations et appels de match par SMS ne partent plus. Les e-mails continuent.'
+      ? `Il reste ${credits} crédits SMS à ton club sur Padel JA. Recharge-les avant le prochain tournoi.`
+      : 'Ton club n’a plus de crédits SMS sur Padel JA : les convocations et appels de match par SMS ne partent plus. Les e-mails continuent.'
     await this.mail
       .send({
         to: admins.map((a) => a.user.email).join(', '),
         subject: 'Crédits SMS Padel JA',
         text,
-        html: `<p>${text}</p>`,
+        html: mailKit.mailPage({
+          title: credits ? 'Crédits SMS bas' : 'Plus de crédits SMS',
+          preheader: text,
+          body: `${mailKit.board(String(credits), credits > 1 ? 'crédits SMS restants' : 'crédit SMS restant', { tone: 'alerte' })}
+${mailKit.p(mailKit.esc(text))}`,
+          footer: 'Tu reçois cet e-mail parce que tu es administrateur du club.',
+        }),
       })
       .catch((error) => this.logger.error('Alerte crédits SMS non envoyée', error))
   }
