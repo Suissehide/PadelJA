@@ -17,6 +17,7 @@ import { router } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { Alert, Platform, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { BackButton } from '@/components/BackButton'
 import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { authClient } from '@/lib/auth'
@@ -157,7 +158,7 @@ export default function Compte() {
           <Button label="Exporter mes données" variant="contour" onPress={exportData} />
           <Button label="Se déconnecter" variant="contour" onPress={signOut} />
           <Button label="Supprimer mon compte" variant="discret" onPress={confirmDelete} />
-          <Button label="Retour" variant="discret" onPress={() => router.replace('/')} />
+          <BackButton onPress={() => router.replace('/')} />
         </DeskBody>
       </ScrollView>
     </SafeAreaView>

@@ -27,6 +27,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { BackButton } from '@/components/BackButton'
 import { type Column, DeskButton, desk, TableHead, TableRow, Tag } from '@/components/Desk'
 import { Stat } from '@/components/LiveBoard'
 import { DeskBody, deskScreen, PageHeader, useDesktop } from '@/components/WebShell'
@@ -536,7 +537,7 @@ export default function ImportScreen() {
               />
             </>
           ) : null}
-          <Button label="Retour" variant="discret" onPress={() => router.back()} />
+          <BackButton onPress={() => router.back()} />
         </DeskBody>
       </ScrollView>
     </SafeAreaView>

@@ -13,6 +13,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { BackButton } from '@/components/BackButton'
 import { DeskButton, desk, Tag } from '@/components/Desk'
 import { DeskBody, deskScreen, EventSwitch, PageHeader, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
@@ -331,9 +332,8 @@ export default function LiveDrawScreen() {
               onPress={() => setConfirmReseed(true)}
             />
           )}
-          <Button
+          <BackButton
             label="Retour au tableau"
-            variant="discret"
             onPress={() =>
               router.replace({ pathname: '/tableau/[id]', params: { id, tournamentId } })
             }

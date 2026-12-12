@@ -17,6 +17,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { BackButton } from '@/components/BackButton'
 import { type Column, DeskButton, desk, TableHead } from '@/components/Desk'
 import { Stat } from '@/components/LiveBoard'
 import { PageHeader, useDesktop } from '@/components/WebShell'
@@ -299,9 +300,8 @@ export default function CashScreen() {
         {Platform.OS === 'web' ? (
           <Button label="Imprimer (PDF)" variant="contour" onPress={() => window.print()} />
         ) : null}
-        <Button
+        <BackButton
           label="Retour au tournoi"
-          variant="discret"
           onPress={() => router.replace({ pathname: '/tournoi/[id]', params: { id } })}
         />
       </ScrollView>

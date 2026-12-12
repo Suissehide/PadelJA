@@ -19,6 +19,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { createElement, useCallback, useEffect, useState } from 'react'
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { BackButton } from '@/components/BackButton'
 import { DeskButton, desk } from '@/components/Desk'
 import { SponsorAudience } from '@/components/SponsorAudience'
 import {
@@ -400,11 +401,7 @@ export default function ScreensScreen() {
               <SponsorAudience clubId={id} />
             </>
           ) : null}
-          <Button
-            label="Retour au club"
-            variant="discret"
-            onPress={() => router.replace('/club')}
-          />
+          <BackButton label="Retour au club" onPress={() => router.replace('/club')} />
         </DeskBody>
       </ScrollView>
     </SafeAreaView>

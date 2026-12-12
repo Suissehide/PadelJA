@@ -15,6 +15,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { BackButton } from '@/components/BackButton'
 import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { printHtml } from '@/lib/print'
@@ -128,9 +129,8 @@ export default function ReviewScreen() {
             </Card>
           ))}
           {r ? <Button label="Bilan en PDF" onPress={pdf} /> : null}
-          <Button
+          <BackButton
             label="Retour au tournoi"
-            variant="discret"
             onPress={() => router.replace({ pathname: '/tournoi/[id]', params: { id } })}
           />
         </DeskBody>

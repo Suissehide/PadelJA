@@ -17,6 +17,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { BackButton } from '@/components/BackButton'
 import { DeskButton } from '@/components/Desk'
 import { DrawBracket } from '@/components/DrawBracket'
 import { formatScore, ScoreEntry } from '@/components/ScoreEntry'
@@ -263,9 +264,8 @@ export default function DrawScreen() {
         ))}
 
         {tools}
-        <Button
+        <BackButton
           label="Retour à l’épreuve"
-          variant="discret"
           onPress={() =>
             router.replace({ pathname: '/epreuve/[id]', params: { id, tournamentId } })
           }

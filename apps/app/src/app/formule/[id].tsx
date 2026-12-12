@@ -1,5 +1,4 @@
 import {
-  Button,
   Choices,
   colors,
   Field,
@@ -17,6 +16,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useMemo, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { BackButton } from '@/components/BackButton'
 import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 
@@ -150,9 +150,8 @@ export default function FormatScreen() {
               </Pressable>
             )
           })}
-          <Button
+          <BackButton
             label="Retour à l’épreuve"
-            variant="discret"
             onPress={() =>
               router.replace({ pathname: '/epreuve/[id]', params: { id, tournamentId } })
             }

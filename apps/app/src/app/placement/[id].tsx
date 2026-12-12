@@ -14,6 +14,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { BackButton } from '@/components/BackButton'
 import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { useLive } from '@/lib/live'
@@ -186,9 +187,8 @@ export default function PlacementScreen() {
               onPress={undo}
               disabled={!log.length}
             />
-            <Button
+            <BackButton
               label="Retour au tableau"
-              variant="discret"
               onPress={() =>
                 router.replace({ pathname: '/tableau/[id]', params: { id, tournamentId } })
               }
