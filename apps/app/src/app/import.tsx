@@ -4,6 +4,7 @@ import {
   Choices,
   colors,
   ErrorText,
+  FileDrop,
   fonts,
   Header,
   Kicker,
@@ -26,7 +27,9 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
+import { type Column, DeskButton, desk, TableHead, TableRow, Tag } from '@/components/Desk'
+import { Stat } from '@/components/LiveBoard'
+import { DeskBody, deskScreen, PageHeader, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { CURRENT_CLUB, MOJA_TEMPLATES, storage } from '@/lib/storage'
 
@@ -286,6 +289,108 @@ export default function ImportScreen() {
     ? diff.added.length + diff.changed.length + diff.removed.length - rejected.length
     : 0
 
+  if (desktop && diff && tournament) {
+    const rows = [
+      ...diff.added.map((l) => ({
+        ...l,
+        kind: 'Ajout',
+        tone: 'piste' as const,
+        detail: `Nouvelle paire · ${REGISTRATION_STATUS_LABEL[l.status]}`,
+      })),
+      ...diff.changed.map((l) => ({
+        ...l,
+        kind: 'Modifiée',
+        tone: 'done' as const,
+        detail: l.changes.join(' · '),
+      })),
+      ...diff.removed.map((l) => ({
+        ...l,
+        kind: 'Retrait',
+        tone: 'late' as const,
+        detail: 'Absente du fichier : sera désistée',
+      })),
+    ]
+    return (
+      <View style={styles.page}>
+        <PageHeader
+          kicker={`${file?.name ?? 'Export'} · lu à ${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`}
+          title="Import MOJA"
+        >
+          <View style={styles.stats}>
+            <Stat label="Ajouts" value={String(diff.added.length)} filled="piste" />
+            <Stat label="Modifiées" value={String(diff.changed.length)} />
+            <Stat
+              label="Retraits"
+              value={String(diff.removed.length)}
+              filled={!!diff.removed.length}
+            />
+            <Stat label="Inchangées" value={String(diff.unchanged)} />
+          </View>
+        </PageHeader>
+        <View style={desk.columns}>
+          <ScrollView style={desk.main}>
+            <TableHead columns={DIFF_COLUMNS} />
+            {rows.map((r) => (
+              <TableRow key={r.key} columns={DIFF_COLUMNS} onPress={() => toggle(r.key)}>
+                <View style={styles.start}>
+                  <Tag label={r.kind} tone={r.tone} />
+                </View>
+                <Text style={desk.pair} numberOfLines={2}>
+                  {r.label}
+                </Text>
+                <Text style={desk.body}>{r.detail}</Text>
+                <Checkbox checked={!rejected.includes(r.key)} onChange={() => toggle(r.key)} />
+              </TableRow>
+            ))}
+            {diff.conflicts.map((c) => (
+              <TableRow key={c.key} columns={DIFF_COLUMNS}>
+                <View style={styles.start}>
+                  <Tag label="Conflit" tone="late" />
+                </View>
+                <Text style={desk.pair} numberOfLines={2}>
+                  {c.label}
+                </Text>
+                <Text style={desk.body}>{c.reason} : votre saisie est gardée</Text>
+                <Text style={desk.small}>—</Text>
+              </TableRow>
+            ))}
+            {!rows.length && !diff.conflicts.length ? (
+              <Text style={[desk.body, styles.empty]}>
+                Le fichier correspond déjà aux inscriptions : rien à changer.
+              </Text>
+            ) : null}
+          </ScrollView>
+          <View style={desk.side}>
+            <Text style={desk.h2}>Avant d’appliquer</Text>
+            <Text style={desk.body}>
+              Décochez une ligne pour la laisser telle quelle. Une paire retirée libère sa place :
+              la liste d’attente est promue et prévenue.
+            </Text>
+            <Text style={desk.body}>
+              Les saisies faites à la main (wild cards, statut, partenaire) ne sont jamais écrasées.
+            </Text>
+            {parsed?.warnings.map((w) => (
+              <Text key={`${w.code}-${w.row}-${w.message}`} style={styles.warning}>
+                ⚠ {w.message}
+              </Text>
+            ))}
+            {error ? <ErrorText>{error}</ErrorText> : null}
+            <View style={styles.grow} />
+            <DeskButton
+              label={
+                total ? `Appliquer ${total} changement${total > 1 ? 's' : ''}` : 'Rien à changer'
+              }
+              tone="piste"
+              onPress={apply}
+              disabled={!total}
+            />
+            <DeskButton label="Réimporter un fichier" tone="contour" onPress={pick} />
+          </View>
+        </View>
+      </View>
+    )
+  }
+
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
@@ -297,12 +402,21 @@ export default function ImportScreen() {
         </Header>
         <DeskBody desktop={desktop}>
           <Meta>Le fichier est lu sur ton appareil ; seules les paires sont envoyées.</Meta>
-          <Button
-            label={file ? `Changer de fichier (${file.name})` : 'Choisir l’export MOJA'}
-            arrow={!file}
-            variant={file ? 'contour' : 'noir'}
-            onPress={pick}
-          />
+          {desktop ? (
+            <FileDrop
+              label="Export MOJA (Excel ou CSV)"
+              help="Lu sur votre ordinateur"
+              fileName={file?.name}
+              onPick={pick}
+            />
+          ) : (
+            <Button
+              label={file ? `Changer de fichier (${file.name})` : 'Choisir l’export MOJA'}
+              arrow={!file}
+              variant={file ? 'contour' : 'noir'}
+              onPress={pick}
+            />
+          )}
           {error ? <ErrorText>{error}</ErrorText> : null}
 
           {header ? (
@@ -431,7 +545,17 @@ export default function ImportScreen() {
   )
 }
 
+const DIFF_COLUMNS: Column[] = [
+  { label: 'Changement', width: 150 },
+  { label: 'Paire', width: 220 },
+  { label: 'Détail', flex: 1 },
+  { label: 'Appliquer', width: 90 },
+]
+
 const styles = StyleSheet.create({
+  stats: { flexDirection: 'row', borderWidth: 1.5, borderColor: colors.encre },
+  start: { alignItems: 'flex-start' },
+  empty: { padding: 32 },
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, maxWidth: 720, width: '100%' },
   mapRow: { gap: 6 },

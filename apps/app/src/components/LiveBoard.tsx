@@ -140,10 +140,13 @@ export function Stat({
   label: string
   value: string
   alert?: boolean
-  filled?: boolean
+  /** Case pleine : rouge (alerte) par défaut, bleue avec « piste ». */
+  filled?: boolean | 'piste'
 }) {
   return (
-    <View style={[styles.stat, filled && styles.statFilled]}>
+    <View
+      style={[styles.stat, filled && styles.statFilled, filled === 'piste' && styles.statPiste]}
+    >
       <Text style={[styles.statLabel, filled && styles.onDark]}>{label.toUpperCase()}</Text>
       <Text style={[styles.statValue, alert && styles.alertText, filled && styles.onDark]}>
         {value}
@@ -320,6 +323,7 @@ const styles = StyleSheet.create({
     borderColor: colors.encre,
   },
   statFilled: { backgroundColor: colors.alerte, borderRightWidth: 0 },
+  statPiste: { backgroundColor: colors.piste },
   statLabel: { fontFamily: fonts.monoBold, fontSize: 11, color: colors.grisTexte },
   statValue: { fontFamily: fonts.display, fontSize: 44, lineHeight: 48, color: colors.encre },
   body: { flex: 1, flexDirection: 'row' },
