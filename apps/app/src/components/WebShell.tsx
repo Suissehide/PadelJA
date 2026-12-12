@@ -67,6 +67,8 @@ export function tournamentMenu(
   clubId: string | undefined,
   route: string,
   vue?: string,
+  /** L'épreuve commence par des poules : « Résultats » ouvre les poules plutôt que le tableau. */
+  poolsFirst = false,
 ) {
   return (['', 'Avant', 'Jour J', 'Après', 'Réglages'] as const).map((label) => ({
     label,
@@ -78,7 +80,9 @@ export function tournamentMenu(
             ? clubId
               ? ({ pathname: '/ecrans/[id]', params: { id: clubId, tournamentId } } as Href)
               : null
-            : item.href(tournamentId, eventId)
+            : item.label === 'Résultats' && poolsFirst && eventId
+              ? ({ pathname: '/poules/[id]', params: { id: eventId, tournamentId } } as Href)
+              : item.href(tournamentId, eventId)
         return href
           ? [
               {
@@ -101,13 +105,11 @@ const ORDER = [
   'Paiements',
   'Import MOJA',
   'Tirage',
+  'Convocations',
   'Pointage',
   'Terrains',
-  'Tableau de bord',
   'Planning',
-  'Poules',
-  'Tableaux',
-  'Convocations',
+  'Résultats',
   'Export MOJA',
   'Rapport',
   'Bilan',
@@ -134,12 +136,8 @@ const ITEMS: Item[] = [
     group: 'Jour J',
     route: 'terrains',
     href: (t) => ({ pathname: '/terrains/[id]', params: { id: t } }),
-  },
-  {
-    label: 'Tableau de bord',
-    group: 'Jour J',
-    route: 'jour-j',
-    href: (t) => ({ pathname: '/jour-j/[id]', params: { id: t } }),
+    // Ancien « Tableau de bord » : ses chiffres et son « À faire » sont en tête de Terrains
+    also: ['jour-j'],
   },
   {
     label: 'Planning',
@@ -148,16 +146,12 @@ const ITEMS: Item[] = [
     href: (t) => ({ pathname: '/planning/[id]', params: { id: t } }),
   },
   {
-    label: 'Poules',
-    group: 'Jour J',
-    route: 'poules',
-    href: (t, e) => (e ? { pathname: '/poules/[id]', params: { id: e, tournamentId: t } } : null),
-  },
-  {
-    label: 'Tableaux',
+    // Poules et tableau final d'une épreuve, réunis : bascule en tête de page (ResultsTabs)
+    label: 'Résultats',
     group: 'Jour J',
     route: 'tableau',
     href: (t, e) => (e ? { pathname: '/tableau/[id]', params: { id: e, tournamentId: t } } : null),
+    also: ['poules'],
   },
   {
     label: 'Tirage',
@@ -179,7 +173,7 @@ const ITEMS: Item[] = [
   },
   {
     label: 'Convocations',
-    group: 'Jour J',
+    group: 'Avant',
     route: 'convocations',
     href: (t) => ({ pathname: '/convocations/[id]', params: { id: t } }),
   },
@@ -266,13 +260,21 @@ export function WebShell({ children }: { children: ReactNode }) {
   const phone = Platform.OS !== 'web' || width < DESKTOP_MIN
   // Téléphone, tournoi en cours : barre du bas du jour J sur ses écrans
   const day = useTournamentDetail(phone && DAY_ROUTES.has(ctx.route) ? ctx.tournamentId : undefined)
+  // Poules et tableau d'une épreuve : une seule rubrique « Résultats », bascule en tête de page
+  const results =
+    RESULT_ROUTES.has(ctx.route) && ctx.tournamentId && ctx.eventId ? (
+      <View style={styles.resultsPage}>
+        <ResultsTabs route={ctx.route} tournamentId={ctx.tournamentId} eventId={ctx.eventId} />
+        <View style={styles.resultsBody}>{children}</View>
+      </View>
+    ) : null
   if (phone)
     return day?.status === 'IN_PROGRESS' && ctx.tournamentId ? (
       <DayLayout tournamentId={ctx.tournamentId} route={ctx.route}>
-        {children}
+        {results ?? children}
       </DayLayout>
     ) : (
-      <>{children}</>
+      (results ?? <>{children}</>)
     )
   if (PLAYER_ROUTES.has(ctx.route)) return <PlayerLayout route={ctx.route}>{children}</PlayerLayout>
   if (ctx.tournamentId)
@@ -287,7 +289,7 @@ export function WebShell({ children }: { children: ReactNode }) {
           />
         }
       >
-        {children}
+        {results ?? children}
       </DeskLayout>
     )
   if (GENERAL.has(ctx.route))
@@ -369,7 +371,8 @@ function TournamentRail({
   const { t, d } = useTournamentProgress(tournamentId)
 
   const event = eventId ?? t?.events[0]?.id
-  const groups = tournamentMenu(tournamentId, event, t?.clubId, route, vue)
+  const format = t?.events.find((e) => e.id === event)?.drawFormat ?? ''
+  const groups = tournamentMenu(tournamentId, event, t?.clubId, route, vue, /POULE/i.test(format))
   return (
     <Rail
       title={t?.name ?? ' '}
@@ -422,6 +425,46 @@ export function PageHeader({
         </Text>
       </View>
       {children ? <View style={styles.headerActions}>{children}</View> : null}
+    </View>
+  )
+}
+
+const RESULT_ROUTES = new Set(['poules', 'tableau'])
+
+/** Bascule Poules / Tableau final d'une épreuve (rubrique « Résultats » du menu du tournoi). */
+function ResultsTabs({
+  route,
+  tournamentId,
+  eventId,
+}: {
+  route: string
+  tournamentId: string
+  eventId: string
+}) {
+  const tabs = [
+    { route: 'poules', label: 'Poules', pathname: '/poules/[id]' },
+    { route: 'tableau', label: 'Tableau final', pathname: '/tableau/[id]' },
+  ] as const
+  return (
+    <View style={styles.resultsBar} accessibilityRole="tablist">
+      <Text style={styles.resultsLabel}>RÉSULTATS</Text>
+      {tabs.map((t) => {
+        const on = t.route === route
+        return (
+          <HoverLink
+            key={t.route}
+            href={{ pathname: t.pathname, params: { id: eventId, tournamentId } }}
+            role="tab"
+            selected={on}
+            style={(hovered) => [
+              styles.resultsTab,
+              on ? styles.resultsTabOn : hovered && styles.switchHover,
+            ]}
+          >
+            <Text style={[styles.resultsTabText, on && styles.switchTextOn]}>{t.label}</Text>
+          </HoverLink>
+        )
+      })}
     </View>
   )
 }
@@ -549,6 +592,39 @@ const styles = StyleSheet.create({
   // Espace pour les accents des capitales (É, È) au-dessus du titre
   headerText: { flex: 1, minWidth: 0, gap: 24 },
   headerTextBack: { gap: 14 },
+  resultsPage: { flex: 1, minHeight: 0 },
+  resultsBody: { flex: 1, minHeight: 0 },
+  resultsBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 32,
+    paddingVertical: 8,
+    borderBottomWidth: 1.5,
+    borderColor: colors.encre,
+    backgroundColor: colors.blanc,
+  },
+  resultsLabel: {
+    fontFamily: fonts.monoBold,
+    fontSize: 11,
+    letterSpacing: 0.8,
+    color: colors.grisTexte,
+    marginRight: 8,
+  },
+  resultsTab: {
+    height: 36,
+    paddingHorizontal: 14,
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: colors.encre,
+  },
+  resultsTabOn: { backgroundColor: colors.encre },
+  resultsTabText: {
+    fontFamily: fonts.display,
+    fontSize: 16,
+    color: colors.encre,
+    textTransform: 'uppercase',
+  },
   kickerRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   shrink: { flexShrink: 1 },
   back: {

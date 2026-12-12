@@ -5,6 +5,7 @@ import {
   Field,
   fonts,
   Header,
+  KeyFigures,
   Kicker,
   Meta,
   rules,
@@ -12,9 +13,9 @@ import {
   useToast,
   useToastError,
 } from '@padelja/design-system'
-import { launchQueue, type QueueItem } from '@padelja/scheduler'
+import { dashboard, launchQueue, type QueueItem } from '@padelja/scheduler'
 import type { MatchCallResult, pendingScoresSchema, ScheduleView } from '@padelja/shared'
-import { useLocalSearchParams } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -189,6 +190,13 @@ export default function CourtsScreen() {
         ].filter((x): x is { id: string; name: string } => !!x)
       : []
   const waiting = [...live.values()].filter((m) => missing(m).length)
+  // Chiffres du jour (ancien « Tableau de bord ») : joués, fin estimée, retard
+  const [endH, endM] = view.dayEndsAt.split(':').map(Number)
+  const dayEnd = new Date(now)
+  dayEnd.setHours(endH ?? 23, endM ?? 0, 0, 0)
+  const day = dashboard(view.matches, view.courts.length, new Date(now), dayEnd)
+  const lateDay = day.avgDelayMin >= 10
+  const todo = proposals.length + waiting.length + (lateDay ? 1 : 0)
   // Proposition : le n-ième match prêt pour la n-ième piste libre (finale sur le central si possible)
   const proposal = new Map<string, string>()
   const pool = [...ready]
@@ -404,6 +412,77 @@ export default function CourtsScreen() {
           </Kicker>
           <Title style={desktop && deskScreen.title}>Terrains</Title>
         </Header>
+        {desktop ? (
+          <View style={styles.today}>
+            <KeyFigures
+              items={[
+                { label: 'Joués', value: `${day.done}/${day.total}` },
+                { label: 'En jeu', value: live.size },
+                {
+                  label: day.done === day.total && day.total ? 'Fin réelle' : 'Fin est.',
+                  value: day.estimatedEnd
+                    ? new Date(day.estimatedEnd).toLocaleTimeString('fr-FR', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })
+                    : '—',
+                },
+                {
+                  label: 'Retard',
+                  value: day.avgDelayMin > 0 ? `+${day.avgDelayMin} min` : 'à l’heure',
+                },
+              ]}
+            />
+            {todo ? (
+              <View style={styles.todo}>
+                <Text style={styles.todoTitle}>À FAIRE · {todo}</Text>
+                {proposals.map((p) => (
+                  <View key={p.matchId} style={styles.todoRow}>
+                    <Text style={[styles.todoText, p.dispute && styles.error]}>
+                      {p.dispute ? 'Désaccord sur le score' : 'Score saisi par les joueurs'} ·{' '}
+                      {p.label} · {p.teamA} / {p.teamB} · {formatScore(p.score)}
+                    </Text>
+                    {p.dispute ? null : (
+                      <Button label="Valider" variant="contour" onPress={() => acceptScore(p)} />
+                    )}
+                  </View>
+                ))}
+                {waiting.map((w) => (
+                  <View key={w.id} style={styles.todoRow}>
+                    <Text style={[styles.todoText, styles.error]}>
+                      {missing(w)
+                        .map((x) => x.name)
+                        .join(' · ')}{' '}
+                      pas encore là ({view.courts.find((c) => c.id === w.courtId)?.name})
+                    </Text>
+                    <Button
+                      label="Rappeler"
+                      variant="alerte"
+                      onPress={() =>
+                        recall(
+                          w.id,
+                          missing(w).map((x) => x.id),
+                        )
+                      }
+                    />
+                  </View>
+                ))}
+                {lateDay ? (
+                  <View style={styles.todoRow}>
+                    <Text style={[styles.todoText, styles.error]}>
+                      Retard moyen +{day.avgDelayMin} min : annoncer le retard ou replanifier
+                    </Text>
+                    <Button
+                      label="Replanifier"
+                      variant="contour"
+                      onPress={() => router.push({ pathname: '/planning/[id]', params: { id } })}
+                    />
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
+          </View>
+        ) : null}
         <DeskBody desktop={desktop}>
           {desktop ? null : (
             <Button
@@ -563,6 +642,29 @@ export default function CourtsScreen() {
 }
 
 const styles = StyleSheet.create({
+  today: { gap: 12, paddingHorizontal: 32, paddingTop: 16 },
+  todo: {
+    gap: 6,
+    padding: 12,
+    borderWidth: rules.ligne,
+    borderColor: colors.encre,
+    backgroundColor: colors.blanc,
+  },
+  todoTitle: {
+    fontFamily: fonts.monoBold,
+    fontSize: 11,
+    letterSpacing: 0.6,
+    color: colors.grisTexte,
+  },
+  todoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 4,
+    borderTopWidth: rules.ligne,
+    borderColor: colors.grisFond,
+  },
+  todoText: { flex: 1, fontFamily: fonts.monoBold, fontSize: 13, color: colors.encre },
   absent: { gap: 6, padding: 8, backgroundColor: colors.blanc, alignItems: 'flex-start' },
   absentText: { fontFamily: fonts.monoBold, fontSize: 12, lineHeight: 17, color: colors.alerte },
   mAbsent: {
