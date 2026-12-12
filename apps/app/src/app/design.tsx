@@ -36,6 +36,7 @@ import {
   Status,
   Steps,
   Swatches,
+  Switch,
   ThemeProvider,
   Title,
   TournamentCard,
@@ -84,6 +85,7 @@ function Catalog(p: {
   const [field, setField] = useState('')
   const [tab, setTab] = useState('A')
   const [check, setCheck] = useState(true)
+  const [on, setOn] = useState(true)
   const [nav, setNav] = useState('Ma paire')
   const [choice, setChoice] = useState('ab')
   const [step, setStep] = useState(0)
@@ -160,6 +162,15 @@ function Catalog(p: {
         {h('CASE À COCHER')}
         <Checkbox checked={check} onChange={setCheck} label="Piste 1" detail="Indoor · éclairée" />
         <Checkbox checked={!check} onChange={(v) => setCheck(!v)} label="Piste 2" />
+        {h('INTERRUPTEUR')}
+        <Switch
+          value={on}
+          onChange={setOn}
+          label="Recevoir le bilan par e-mail le 1er du mois"
+          detail="Prend effet tout de suite"
+        />
+        <Switch value={!on} onChange={(v) => setOn(!v)} label="Piste 3 disponible" />
+        <Switch value={on} onChange={setOn} label="Réglage verrouillé" disabled />
         {h('CARTE ET LIGNE DE LISTE')}
         <Card>
           <Label>Carte encadrée</Label>
