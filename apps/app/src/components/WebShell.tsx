@@ -3,7 +3,7 @@ import { type Dashboard, dashboard } from '@padelja/scheduler'
 import { STATUS_LABEL, type TournamentDetail } from '@padelja/shared'
 import { type Href, useGlobalSearchParams, usePathname } from 'expo-router'
 import { type ReactNode, useCallback, useEffect, useState } from 'react'
-import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
+import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { ClubMenu } from '@/components/ClubMenu'
 import { DeskLayout } from '@/components/DeskLayout'
 import { PlayerLayout } from '@/components/PlayerLayout'
@@ -349,6 +349,39 @@ export function PageHeader({
 }
 
 /** Choix de l'épreuve dans l'en-tête (P100 M · P25 D) : garde l'écran, change d'épreuve. */
+/** Même bascule que EventSwitch, sans changer d'adresse (filtre local, ex. épreuve du planning). */
+export function SwitchBar<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: { value: T; label: string }[]
+  value: T
+  onChange: (value: T) => void
+}) {
+  return (
+    <View style={styles.switch}>
+      {options.map((o) => {
+        const on = o.value === value
+        return (
+          <Pressable
+            key={o.value}
+            role="tab"
+            aria-selected={on}
+            onPress={() => onChange(o.value)}
+            style={({ hovered }: { hovered?: boolean }) => [
+              styles.switchItem,
+              on ? styles.switchOn : hovered && styles.switchHover,
+            ]}
+          >
+            <Text style={[styles.switchText, on && styles.switchTextOn]}>{o.label}</Text>
+          </Pressable>
+        )
+      })}
+    </View>
+  )
+}
+
 export function EventSwitch({
   events,
   current,

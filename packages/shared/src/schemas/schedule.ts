@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { publicBrandSchema, tvConfigSchema } from './clubs'
 import { drawViewSchema } from './draws'
 import { matchStatusSchema } from './enums'
-import { publicTournamentSchema } from './models'
+import { matchScoreSchema, publicTournamentSchema } from './models'
 import { poolsViewSchema } from './pools'
 import { availabilitySlotsSchema } from './registrations'
 
@@ -34,6 +34,8 @@ export const scheduleMatchSchema = z.object({
   section: z.string().nullable().optional(),
   /** Boîtes de balles ouvertes sur ce match (PJA-93). */
   ballBoxes: z.number().int().optional(),
+  /** Score du match terminé (jeux par set). */
+  score: matchScoreSchema.nullable().optional(),
 })
 
 const hhmm15 = z.string().regex(/^([01]\d|2[0-3]):(00|15|30|45)$|^24:00$/)

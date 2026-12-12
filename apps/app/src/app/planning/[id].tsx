@@ -38,7 +38,7 @@ import {
   Tag,
 } from '@/components/Desk'
 import { ShareButton } from '@/components/ShareButton'
-import { PageHeader, useDesktop } from '@/components/WebShell'
+import { PageHeader, SwitchBar, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { useLive } from '@/lib/live'
 import { printHtml } from '@/lib/print'
@@ -52,6 +52,7 @@ const COLUMNS: Column[] = [
   { label: 'Heure', width: 136 },
   { label: 'Piste', width: 120 },
   { label: 'Paires', flex: 1 },
+  { label: 'Score', width: 200 },
   { label: 'Statut', width: 150 },
 ]
 const DONE = new Set(['FINISHED', 'WALKOVER', 'NOT_PLAYED', 'IN_PROGRESS', 'CALLED'])
@@ -71,6 +72,7 @@ export default function PlanningScreen() {
   const { width } = useWindowDimensions()
   const [view, setView] = useState<ScheduleView | null>(null)
   const [plan, setPlan] = useState<Map<string, Placement>>(new Map())
+  const [only, setOnly] = useState('')
   const [selected, setSelected] = useState<string | null>(null)
   const [dayIndex, setDayIndex] = useState(0)
   const [target, setTarget] = useState({ courtId: '', time: '' })
@@ -615,12 +617,15 @@ export default function PlanningScreen() {
     if (m.status === 'CALLED') return <Tag label="Appelé" tone="called" />
     if (m.status === 'FINISHED' || m.status === 'WALKOVER' || m.status === 'NOT_PLAYED')
       return <Tag label={m.status === 'FINISHED' ? 'Terminé' : 'Forfait'} tone="done" />
-    const late = m.scheduledAt && Date.parse(m.scheduledAt) < Date.now()
+    const lateMin = m.scheduledAt
+      ? Math.floor((Date.now() - Date.parse(m.scheduledAt)) / 60_000)
+      : 0
     const sameDay = new Date().toDateString() === new Date(view.startsOn).toDateString()
-    return late && sameDay ? (
-      <Tag label="En retard" tone="late" />
+    if (!sameDay) return <Tag label={clock(start % 1440)} tone="ok" />
+    return lateMin > 0 ? (
+      <Tag label={`+${lateMin} min`} tone="late" />
     ) : (
-      <Tag label={clock(start % 1440)} tone="ok" />
+      <Tag label="À l’heure" tone="ok" />
     )
   }
 
@@ -633,6 +638,16 @@ export default function PlanningScreen() {
           }`}
           title="Planning"
         >
+          {events.length > 1 ? (
+            <SwitchBar
+              options={[
+                { value: '', label: 'TOUTES' },
+                ...events.map((e) => ({ value: e, label: e })),
+              ]}
+              value={only}
+              onChange={setOnly}
+            />
+          ) : null}
           <DeskButton
             label="Appeler le suivant →"
             tone="piste"
@@ -642,7 +657,7 @@ export default function PlanningScreen() {
         <TableHead columns={COLUMNS} />
         {dayMatches.map(([mid, p]) => {
           const m = byMatch.get(mid)
-          if (!m) return null
+          if (!m || (only && m.eventLabel !== only)) return null
           const live = m.status === 'IN_PROGRESS'
           const court = view.courts.find((c) => c.id === p.courtId)?.name ?? '—'
           return (
@@ -657,6 +672,9 @@ export default function PlanningScreen() {
                   {m.eventLabel} · {m.label}
                 </Text>
               </View>
+              <Text style={[desk.score, live && desk.onLive]}>
+                {m.score?.map((g) => `${g.a}-${g.b}`).join(' ') ?? ''}
+              </Text>
               {status(m, p.start)}
             </TableRow>
           )

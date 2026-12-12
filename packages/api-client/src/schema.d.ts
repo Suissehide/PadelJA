@@ -5129,6 +5129,12 @@ export interface operations {
                             restMin: number;
                             section?: string | null;
                             ballBoxes?: number;
+                            score?: {
+                                a: number;
+                                b: number;
+                                tbA?: number;
+                                tbB?: number;
+                            }[] | null;
                         }[];
                         durations: {
                             format: string;
@@ -5228,6 +5234,12 @@ export interface operations {
                             restMin: number;
                             section?: string | null;
                             ballBoxes?: number;
+                            score?: {
+                                a: number;
+                                b: number;
+                                tbA?: number;
+                                tbB?: number;
+                            }[] | null;
                         }[];
                         durations: {
                             format: string;
@@ -5325,6 +5337,12 @@ export interface operations {
                             restMin: number;
                             section?: string | null;
                             ballBoxes?: number;
+                            score?: {
+                                a: number;
+                                b: number;
+                                tbA?: number;
+                                tbB?: number;
+                            }[] | null;
                         }[];
                         durations: {
                             format: string;

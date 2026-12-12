@@ -103,6 +103,7 @@ export class ScheduleService {
           locked: m.scheduleLocked,
           ...timing,
           ballBoxes: m.ballBoxes,
+          score: (m.score as { a: number; b: number }[] | null) ?? null,
         })
         if (stage.type === 'POOL') {
           for (const m of stage.matches) {
