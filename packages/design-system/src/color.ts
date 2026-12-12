@@ -35,3 +35,25 @@ export function hsvToHex({ h, s, v }: Hsv): string {
     )
     .join('')}`
 }
+
+/** Teintes proposées dans le sélecteur : toutes lisibles avec du texte blanc (≥ 4,5:1). */
+export const COLOR_PRESETS = [
+  { color: '#0068ad', name: 'Bleu piste' },
+  { color: '#1d4ed8', name: 'Bleu roi' },
+  { color: '#4338ca', name: 'Indigo' },
+  { color: '#1e3a5f', name: 'Marine' },
+  { color: '#0e7490', name: 'Cyan' },
+  { color: '#0f766e', name: 'Sarcelle' },
+  { color: '#00603a', name: 'Vert club' },
+  { color: '#15803d', name: 'Vert' },
+  { color: '#3f6212', name: 'Olive' },
+  { color: '#a34400', name: 'Orange brûlé' },
+  { color: '#b45309', name: 'Ambre' },
+  { color: '#ab1f24', name: 'Rouge' },
+  { color: '#be123c', name: 'Framboise' },
+  { color: '#9d174d', name: 'Fuchsia' },
+  { color: '#5d3c96', name: 'Violet' },
+  { color: '#6d28d9', name: 'Pourpre' },
+  { color: '#57534e', name: 'Taupe' },
+  { color: '#111111', name: 'Encre' },
+] as const
