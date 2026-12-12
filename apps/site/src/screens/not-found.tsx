@@ -21,7 +21,7 @@ export default function NotFoundPage() {
         kicker={`Erreur 404 · ${path}`}
         title="Balle hors piste."
         lead="Cette adresse ne mène à aucune page de Padel JA. Le lien a peut-être été mal copié, ou la page a changé de place."
-        aside={<OffCourt width={narrow ? 280 : 460} />}
+        aside={<OffCourt width={narrow ? 300 : 520} />}
       >
         <View style={{ flexDirection: narrow ? 'column' : 'row', gap: 12, marginTop: 8 }}>
           <SiteButton label="Retour à l'accueil" href="/" event="404-accueil" />
