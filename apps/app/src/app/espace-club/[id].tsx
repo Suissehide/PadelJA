@@ -181,6 +181,12 @@ export default function ClubSpace() {
             {s ? (
               <>
                 <Text style={[desk.h2, styles.gapTop]}>Remplissage par catégorie</Text>
+                {s.categories.length ? null : (
+                  <Text style={desk.body}>
+                    Pas encore d'inscriptions dans vos tournois publiés : le remplissage par
+                    catégorie apparaîtra ici.
+                  </Text>
+                )}
                 {s.categories.map((c) => (
                   <View key={c.label} style={styles.line}>
                     <Text style={[desk.data, styles.grow]}>{c.label}</Text>
@@ -191,6 +197,11 @@ export default function ClubSpace() {
                   </View>
                 ))}
                 <Text style={[desk.h2, styles.gapTop]}>Joueurs fidèles</Text>
+                {s.players.length ? null : (
+                  <Text style={desk.body}>
+                    Aucun joueur n'a encore joué deux tournois de votre club.
+                  </Text>
+                )}
                 {s.players.slice(0, 10).map((p) => (
                   <View key={p.licence} style={styles.line}>
                     <Text style={[desk.data, styles.grow]}>{p.name}</Text>
@@ -322,6 +333,12 @@ export default function ClubSpace() {
               <H2>À VENIR ({upcoming.length})</H2>
               {upcoming.map(row)}
               <H2>REMPLISSAGE PAR CATÉGORIE</H2>
+              {s.categories.length ? null : (
+                <Meta>
+                  Pas encore d'inscriptions dans vos tournois publiés : le remplissage par catégorie
+                  apparaîtra ici.
+                </Meta>
+              )}
               {s.categories.map((c) => (
                 <Label key={c.label}>
                   {c.label} · {c.tournaments} tournoi{c.tournaments > 1 ? 's' : ''} · {c.teams}/
@@ -329,6 +346,9 @@ export default function ClubSpace() {
                 </Label>
               ))}
               <H2>JOUEURS FIDÈLES ({s.players.length})</H2>
+              {s.players.length ? null : (
+                <Meta>Aucun joueur n'a encore joué deux tournois de votre club.</Meta>
+              )}
               {s.players.slice(0, 20).map((p) => (
                 <Label key={p.licence}>
                   {p.name} · {p.tournaments} tournois · {p.categories.join(', ')}

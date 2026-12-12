@@ -8,6 +8,7 @@ import {
   ChoiceList,
   Choices,
   ClubLogo,
+  ColorSelect,
   CourtTV,
   ErrorText,
   Field,
@@ -35,7 +36,6 @@ import {
   StandingRow,
   Status,
   Steps,
-  Swatches,
   Switch,
   ThemeProvider,
   Title,
@@ -456,8 +456,10 @@ function Catalog(p: {
           <ClubLogo name="Padel Club des Lucioles" color="#00603a" size={80} />
           <ClubLogo name="Padel JA" initials="PJ" size={32} />
         </View>
-        {h('PJ-NUANCIER')}
-        <Swatches label="Couleur du tournoi" value={swatch} onChange={setSwatch} />
+        {h('PJ-COULEUR')}
+        <View style={styles.phone}>
+          <ColorSelect label="Couleur du tournoi" value={swatch} onChange={setSwatch} />
+        </View>
         {h('PJ-DEPOT-FICHIER')}
         <View style={styles.inline}>
           <View style={styles.bracket}>
