@@ -565,6 +565,7 @@ export class PaymentsService {
           onlineCents,
           onSiteCents,
           remainingCents: Math.max(0, dueCents - onlineCents - onSiteCents),
+          refundedCents: r.payments.reduce((sum, p) => sum + p.refundedCents, 0),
           payments: paid.map(({ p, cents }) => ({
             id: p.id,
             method: p.method,
@@ -575,6 +576,14 @@ export class PaymentsService {
       })
     totals.onSite = ON_SITE_METHODS.reduce((sum, m) => sum + (totals[m] ?? 0), 0)
     totals.remaining = pairs.reduce((s, x) => s + x.remainingCents, 0)
+    totals.refunded = regs.reduce(
+      (s, r) => s + r.payments.reduce((n, p) => n + p.refundedCents, 0),
+      0,
+    )
+    totals.disputes = regs.reduce(
+      (s, r) => s + r.payments.filter((p) => p.status === 'DISPUTED').length,
+      0,
+    )
     return { pairs, totals }
   }
 

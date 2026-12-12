@@ -118,7 +118,7 @@ const styles = StyleSheet.create({
     minHeight: 64,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 16,
     paddingHorizontal: 32,
     paddingVertical: 8,
     borderBottomWidth: rules.ligne,
@@ -128,7 +128,7 @@ const styles = StyleSheet.create({
   payEvent: { fontFamily: fonts.monoMedium, fontSize: 12 },
   amount: { width: 120, fontFamily: fonts.display, fontSize: 26 },
   mode: { width: 140, fontFamily: fonts.monoBold, fontSize: 12, textTransform: 'uppercase' },
-  payState: { minWidth: 130, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  payState: { width: 220, flexDirection: 'row', alignItems: 'center', gap: 12 },
   tag: { height: 28, paddingHorizontal: 10, justifyContent: 'center' },
   tagText: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7 },
 })

@@ -1,7 +1,9 @@
 import {
   Button,
+  Choices,
   colors,
   ErrorText,
+  Field,
   fonts,
   Header,
   Kicker,
@@ -24,6 +26,8 @@ import { saveCsv } from '@/lib/print'
 
 const euros = (c: number) =>
   (c / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })
+/** Chiffres de l'en-tête : à l'euro près. */
+const whole = (c: number) => `${Math.round(c / 100).toLocaleString('fr-FR')} €`
 const MODES = ['ONLINE', 'CASH', 'CARD_ON_SITE', 'CHECK', 'TRANSFER']
 
 /** CSV pour le trésorier : une ligne par encaissement, puis les totaux (séparateur ; pour Excel FR). */
@@ -56,6 +60,7 @@ export default function CashScreen() {
   const [data, setData] = useState<CashSummary | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [open, setOpen] = useState<string | null>(null)
+  const [refund, setRefund] = useState({ partial: false, amount: '' })
   const desktop = useDesktop()
 
   const load = useCallback(async () => {
@@ -81,12 +86,32 @@ export default function CashScreen() {
     load()
   }
 
+  /** Remboursement d'un paiement en ligne : total, ou le montant saisi (PJA-57). */
+  async function refundOnline(paymentId: string) {
+    const cents = Math.round(Number(refund.amount.replace(',', '.')) * 100)
+    const { error: failure } = await api.POST(
+      '/tournaments/{tournamentId}/payments/{paymentId}/refund',
+      {
+        params: { path: { tournamentId: id, paymentId } },
+        body: {
+          amountCents: refund.partial && cents > 0 ? cents : undefined,
+          reason: 'Remboursement par le juge-arbitre',
+        },
+      },
+    )
+    setError(failure ? errorMessage(failure) : null)
+    setRefund({ partial: false, amount: '' })
+    load()
+  }
+
   async function exportCsv() {
     if (data) await saveCsv('padelja-caisse.csv', toCsv(data))
   }
 
   if (desktop) {
     const t = data?.totals ?? {}
+    const pair = data?.pairs.find((p) => p.registrationId === open)
+    const online = pair?.payments.find((x) => x.method === 'ONLINE')
     return (
       <View style={styles.page}>
         <PageHeader
@@ -94,9 +119,10 @@ export default function CashScreen() {
           title="Paiements"
         >
           <View style={styles.stats}>
-            <Stat label="En ligne" value={euros(t.ONLINE ?? 0)} />
-            <Stat label="Sur place" value={euros(t.onSite ?? 0)} />
-            <Stat label="À régler" value={euros(t.remaining ?? 0)} alert={(t.remaining ?? 0) > 0} />
+            <Stat label="En ligne" value={whole(t.ONLINE ?? 0)} />
+            <Stat label="Sur place" value={whole(t.onSite ?? 0)} />
+            <Stat label="À régler" value={whole(t.remaining ?? 0)} alert={(t.remaining ?? 0) > 0} />
+            <Stat label="Remboursé" value={whole(t.refunded ?? 0)} />
           </View>
         </PageHeader>
         <View style={desk.columns}>
@@ -106,17 +132,22 @@ export default function CashScreen() {
               const modes = [
                 ...new Set(p.payments.map((x) => PAYMENT_METHOD_LABELS[x.method] ?? x.method)),
               ]
+              const refunded = p.refundedCents > 0 && p.onlineCents + p.onSiteCents === 0
               return (
                 <View key={p.registrationId}>
                   <Pressable
-                    onPress={() => setOpen(open === p.registrationId ? null : p.registrationId)}
+                    onPress={() => {
+                      setOpen(open === p.registrationId ? null : p.registrationId)
+                      setRefund({ partial: false, amount: '' })
+                    }}
+                    style={open === p.registrationId && styles.selected}
                   >
                     <PaymentRow
                       team={p.team}
                       event={p.event}
-                      amount={euros(p.dueCents)}
+                      amount={euros(p.dueCents || p.refundedCents)}
                       mode={modes.join(' · ') || '—'}
-                      state={p.remainingCents > 0 ? 'du' : 'paye'}
+                      state={refunded ? 'rembourse' : p.remainingCents > 0 ? 'du' : 'paye'}
                       action={
                         p.remainingCents > 0 ? (
                           <Text style={desk.small}>Reste {euros(p.remainingCents)}</Text>
@@ -152,15 +183,60 @@ export default function CashScreen() {
             ) : null}
           </ScrollView>
           <View style={desk.side}>
-            <Text style={desk.h2}>Par mode</Text>
-            {MODES.map((m) => (
-              <View key={m} style={styles.modeRow}>
-                <Text style={[desk.label, styles.grow]}>{PAYMENT_METHOD_LABELS[m]}</Text>
-                <Text style={desk.data}>{euros(t[m] ?? 0)}</Text>
-              </View>
-            ))}
+            {pair && online ? (
+              <>
+                <Text style={desk.h2}>Rembourser</Text>
+                <View style={styles.card}>
+                  <Text style={desk.pair}>{pair.team}</Text>
+                  <Text style={desk.body}>
+                    {pair.event} · payé en ligne {euros(online.amountCents)}
+                  </Text>
+                </View>
+                <Choices
+                  options={[
+                    { value: 'total', label: 'Total' },
+                    { value: 'partial', label: 'Partiel' },
+                  ]}
+                  value={refund.partial ? 'partial' : 'total'}
+                  onChange={(v) => setRefund({ partial: v === 'partial', amount: '' })}
+                />
+                {refund.partial ? (
+                  <Field
+                    label="Montant"
+                    value={refund.amount}
+                    onChangeText={(amount) => setRefund({ ...refund, amount })}
+                    keyboardType="decimal-pad"
+                    placeholder={(online.amountCents / 100).toFixed(2).replace('.', ',')}
+                  />
+                ) : null}
+                <Text style={desk.body}>Remboursé sur la carte d’origine sous 5 à 10 jours.</Text>
+                <DeskButton
+                  label={`Rembourser ${refund.partial ? `${refund.amount || '…'} €` : euros(online.amountCents)}`}
+                  onPress={() => refundOnline(online.id)}
+                />
+              </>
+            ) : (
+              <>
+                <Text style={desk.h2}>Par mode</Text>
+                {MODES.map((m) => (
+                  <View key={m} style={styles.modeRow}>
+                    <Text style={[desk.label, styles.grow]}>{PAYMENT_METHOD_LABELS[m]}</Text>
+                    <Text style={desk.data}>{euros(t[m] ?? 0)}</Text>
+                  </View>
+                ))}
+                <Text style={desk.body}>
+                  Choisissez une paire payée en ligne pour la rembourser.
+                </Text>
+              </>
+            )}
             {error ? <ErrorText>{error}</ErrorText> : null}
             <View style={styles.grow} />
+            <View style={[styles.modeRow, styles.disputes]}>
+              <Text style={[desk.label, styles.grow]}>Litiges Stripe</Text>
+              <Text style={[desk.h2, (t.disputes ?? 0) > 0 && styles.alert]}>
+                {t.disputes ?? 0} en cours
+              </Text>
+            </View>
             <DeskButton label="Exporter en CSV" tone="encre" onPress={exportCsv} />
             {Platform.OS === 'web' ? (
               <DeskButton label="Imprimer (PDF)" tone="contour" onPress={() => window.print()} />
@@ -253,6 +329,16 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderColor: colors.grisFond,
   },
+  selected: { backgroundColor: colors.blanc },
+  card: {
+    borderWidth: 1.5,
+    borderColor: colors.encre,
+    backgroundColor: colors.blanc,
+    padding: 14,
+    gap: 4,
+  },
+  disputes: { borderTopWidth: 1.5, borderBottomWidth: 0 },
+  alert: { color: colors.alerte },
   modeRow: {
     flexDirection: 'row',
     alignItems: 'center',

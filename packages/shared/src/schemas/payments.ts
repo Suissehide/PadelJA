@@ -79,6 +79,8 @@ export const cashSummarySchema = z.object({
       onlineCents: z.number().int(),
       onSiteCents: z.number().int(),
       remainingCents: z.number().int(),
+      /** Déjà remboursé à la paire (en ligne). */
+      refundedCents: z.number().int(),
       payments: z.array(
         z.object({
           id: z.string(),
@@ -89,7 +91,7 @@ export const cashSummarySchema = z.object({
       ),
     }),
   ),
-  /** Total par mode (ONLINE, CASH, CARD_ON_SITE, CHECK, TRANSFER), en ligne, sur place, reste dû. */
+  /** Total par mode (ONLINE, CASH, CARD_ON_SITE, CHECK, TRANSFER), sur place, reste dû, remboursé, litiges (nombre). */
   totals: z.record(z.string(), z.number().int()),
 })
 export type CashSummary = z.infer<typeof cashSummarySchema>

@@ -11524,6 +11524,7 @@ export interface operations {
                             onlineCents: number;
                             onSiteCents: number;
                             remainingCents: number;
+                            refundedCents: number;
                             payments: {
                                 id: string;
                                 method: string;

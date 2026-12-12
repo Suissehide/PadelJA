@@ -428,6 +428,8 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   title: {
+    // Un titre trop long passe à la ligne entre deux mots, jamais au milieu d'un mot
+    ...(Platform.OS === 'web' ? ({ overflowWrap: 'normal', wordBreak: 'keep-all' } as object) : {}),
     fontFamily: fonts.display,
     fontSize: 112,
     lineHeight: 104,
