@@ -3,6 +3,7 @@ import {
   Choices,
   colors,
   Field,
+  FieldLabel,
   fonts,
   Header,
   Kicker,
@@ -25,7 +26,7 @@ import type {
   RegistrationDetail,
   TournamentDetail,
 } from '@padelja/shared'
-import { router, useLocalSearchParams } from 'expo-router'
+import { Link, router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -83,6 +84,11 @@ const WAITLIST_ORDERS: { value: 'DATE' | 'WEIGHT'; label: string }[] = [
   { value: 'DATE', label: 'Date d’inscription' },
   { value: 'WEIGHT', label: 'Poids de paire' },
 ]
+/** Ce que le choix change, dit en clair sous les cases. */
+const WAITLIST_HINT = {
+  DATE: 'Une place libérée revient à la paire inscrite le plus tôt.',
+  WEIGHT: 'Une place libérée revient à la paire la plus forte (poids le plus faible).',
+} as const
 
 const tag = (r: RegistrationDetail) =>
   r.status === 'WILDCARD'
@@ -676,10 +682,6 @@ export default function EventScreen() {
       </View>
 
       <SectionTitle>INSCRIPTION EN LIGNE</SectionTitle>
-      <Meta>
-        Lien à partager : /inscription/{tournament?.code} · ouvert quand le tournoi est en «
-        inscriptions ouvertes ».
-      </Meta>
       <View style={styles.inline}>
         <View style={styles.grow}>
           <Field
@@ -710,12 +712,12 @@ export default function EventScreen() {
             keyboardType="number-pad"
           />
         </View>
-        <Button label="Enregistrer" variant="contour" onPress={saveDeadline} />
       </View>
 
-      <View style={styles.inline}>
-        <Meta style={styles.grow}>Ordre de la liste d’attente</Meta>
+      <View style={styles.field}>
+        <FieldLabel>Ordre de la liste d’attente</FieldLabel>
         <Choices
+          size="petit"
           options={WAITLIST_ORDERS}
           value={event?.waitlistOrder ?? 'DATE'}
           onChange={async (waitlistOrder) => {
@@ -727,7 +729,9 @@ export default function EventScreen() {
             load()
           }}
         />
+        <Meta>{WAITLIST_HINT[event?.waitlistOrder ?? 'DATE']}</Meta>
       </View>
+      <Button label="Enregistrer" variant="contour" onPress={saveDeadline} />
 
       <SectionTitle>CUT · SÉLECTION AU POIDS</SectionTitle>
       <CutSettings
@@ -741,9 +745,13 @@ export default function EventScreen() {
 
       <SectionTitle>ORDRE D’ENTRÉE ET TÊTES DE SÉRIE</SectionTitle>
       <Meta>
+        Classe les paires au poids pour fixer l’ordre d’entrée et les têtes de série du tirage. Les
+        non-classés prennent le rang NC indiqué par MOJA.
+      </Meta>
+      <Meta>
         {list.drawSeed
-          ? `Calculé le ${new Date(list.seededAt ?? '').toLocaleString('fr-FR')} · graine ${list.drawSeed} (rejouable)`
-          : 'Pas encore calculé. Rangs des non-classés : indiqués par MOJA.'}
+          ? `Dernier calcul le ${new Date(list.seededAt ?? '').toLocaleString('fr-FR')} · graine ${list.drawSeed} (rejouable)`
+          : 'Pas encore calculé.'}
       </Meta>
       <View style={styles.inline}>
         <View style={styles.grow}>
@@ -767,36 +775,20 @@ export default function EventScreen() {
         <Button label="Calculer" variant="contour" onPress={seed} disabled={!nc.men} />
       </View>
 
+      {/* Tableau et poules sont dans le menu ; restent la formule et l'impression */}
       <View style={styles.inline}>
         <View style={styles.grow}>
-          <Button
-            label={event.drawFormat ? `Formule : ${event.drawFormat}` : 'Choisir la formule'}
-            variant="contour"
-            onPress={() => router.push({ pathname: '/formule/[id]', params: { id, tournamentId } })}
-          />
+          <Link href={{ pathname: '/formule/[id]', params: { id, tournamentId } }} asChild>
+            <Button
+              label={event.drawFormat ? `Formule : ${event.drawFormat}` : 'Choisir la formule'}
+              variant="contour"
+            />
+          </Link>
         </View>
         <View style={styles.grow}>
-          <Button
-            label="Tableau"
-            variant="contour"
-            onPress={() => router.push({ pathname: '/tableau/[id]', params: { id, tournamentId } })}
-          />
-        </View>
-        <View style={styles.grow}>
-          <Button
-            label="Poules"
-            variant="contour"
-            onPress={() => router.push({ pathname: '/poules/[id]', params: { id, tournamentId } })}
-          />
-        </View>
-        <View style={styles.grow}>
-          <Button
-            label="Imprimer"
-            variant="contour"
-            onPress={() =>
-              router.push({ pathname: '/impression/[id]', params: { id, tournamentId } })
-            }
-          />
+          <Link href={{ pathname: '/impression/[id]', params: { id, tournamentId } }} asChild>
+            <Button label="Imprimer" variant="contour" />
+          </Link>
         </View>
       </View>
     </>
@@ -1188,6 +1180,7 @@ const AGE_LABEL: Record<AgeGroup, string> = {
 }
 
 const styles = StyleSheet.create({
+  field: { gap: 8 },
   bookRow: {
     flexDirection: 'row',
     alignItems: 'center',
