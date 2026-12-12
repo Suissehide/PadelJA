@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react'
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
+import { createElement, type ReactNode, useState } from 'react'
+import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Field } from './Field'
 import { useTheme } from './theme'
 import { fonts, rules } from './tokens'
 
-/** Teintes proposées au club (PJ-Nuancier) : toutes lisibles avec du texte blanc. */
+/** Teintes proposées au club (PJ-Couleur) : toutes lisibles avec du texte blanc. */
 export const CLUB_SWATCHES = [
   { color: '#0068ad', name: 'Bleu piste' },
   { color: '#00603a', name: 'Vert club' },
@@ -69,12 +70,17 @@ export function ClubLogo({
   )
 }
 
-/** Nuancier PJ-Nuancier : six teintes, celle choisie entourée. */
-export function Swatches({
+const HEX = /^#[0-9a-fA-F]{6}$/
+
+/**
+ * Sélecteur de couleur PJ-Couleur : un seul champ déroulant. Les teintes du nuancier sont proposées,
+ * la dernière option « Autre couleur » ouvre la saisie libre (pipette du navigateur sur le web, code #RRGGBB partout).
+ */
+export function ColorSelect({
   label,
   value,
   onChange,
-  help = 'Seules les teintes lisibles avec du texte blanc sont proposées.',
+  help = 'Les teintes proposées restent lisibles avec du texte blanc.',
 }: {
   label: string
   value: string | null
@@ -82,36 +88,102 @@ export function Swatches({
   help?: string
 }) {
   const c = useTheme()
+  const [open, setOpen] = useState(false)
+  const preset = CLUB_SWATCHES.find((s) => s.color === value?.toLowerCase())
+  const [custom, setCustom] = useState(!!value && !preset)
+  const shown = custom ? (HEX.test(value ?? '') ? value : null) : (preset?.color ?? null)
+  const name = custom
+    ? `Autre couleur${HEX.test(value ?? '') ? ` · ${value}` : ''}`
+    : (preset?.name ?? 'Choisir une couleur')
+
+  const pick = (color: string | null) => {
+    setOpen(false)
+    if (color) {
+      setCustom(false)
+      onChange(color)
+    } else setCustom(true)
+  }
+
+  const row = (key: string, color: string | null, text: string, on: boolean) => (
+    <Pressable
+      key={key}
+      accessibilityRole="menuitem"
+      accessibilityState={{ selected: on }}
+      onPress={() => pick(color)}
+      style={({ pressed }) => [
+        styles.option,
+        { borderColor: c.grisFond },
+        (on || pressed) && { backgroundColor: c.grisFond },
+      ]}
+    >
+      <Chip color={color} />
+      <Text style={[styles.optionText, { color: c.encre }]}>{text}</Text>
+      {on ? <Text style={[styles.optionText, { color: c.encre }]}>✓</Text> : null}
+    </Pressable>
+  )
+
   return (
     <View style={styles.swatches}>
-      <Text style={[styles.label, { color: c.grisTexte }]}>{label.toUpperCase()}</Text>
-      <View style={styles.swatchRow}>
-        {CLUB_SWATCHES.map((s) => {
-          const on = value?.toLowerCase() === s.color
-          return (
-            <Pressable
-              key={s.color}
-              accessibilityRole="radio"
-              accessibilityLabel={s.name}
-              accessibilityState={{ selected: on }}
-              onPress={() => onChange(s.color)}
-              style={[
-                styles.swatch,
-                { backgroundColor: s.color },
-                on && {
-                  borderWidth: 3,
-                  borderColor: c.papier,
-                  outlineColor: c.encre,
-                  outlineWidth: 3,
-                  outlineStyle: 'solid',
-                },
-              ]}
+      <Text style={[styles.label, { color: c.encre }]}>{label.toUpperCase()}</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${label} : ${name}`}
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen(!open)}
+        style={[styles.select, { borderColor: c.encre, backgroundColor: c.blanc }]}
+      >
+        <Chip color={shown} />
+        <Text style={[styles.optionText, styles.grow, { color: c.encre }]} numberOfLines={1}>
+          {name}
+        </Text>
+        <Text style={[styles.optionText, { color: c.encre }]}>{open ? '▴' : '▾'}</Text>
+      </Pressable>
+      {open ? (
+        <View style={[styles.menu, { borderColor: c.encre, backgroundColor: c.blanc }]}>
+          {CLUB_SWATCHES.map((s) =>
+            row(s.color, s.color, s.name, !custom && preset?.color === s.color),
+          )}
+          {row('autre', null, 'Autre couleur…', custom)}
+        </View>
+      ) : null}
+      {custom ? (
+        <View style={styles.customRow}>
+          {Platform.OS === 'web'
+            ? createElement('input', {
+                type: 'color',
+                value: HEX.test(value ?? '') ? value : CLUB_SWATCHES[0].color,
+                onChange: (e: { target: { value: string } }) => onChange(e.target.value),
+                'aria-label': 'Pipette',
+                style: { width: 48, height: 48, padding: 0, border: 'none', cursor: 'pointer' },
+              })
+            : null}
+          <View style={styles.grow}>
+            <Field
+              label="Code couleur (#RRGGBB)"
+              value={value ?? ''}
+              onChangeText={onChange}
+              autoCapitalize="none"
+              placeholder="#0068ad"
             />
-          )
-        })}
-      </View>
+          </View>
+        </View>
+      ) : null}
       {help ? <Text style={[styles.help, { color: c.grisTexte }]}>{help}</Text> : null}
     </View>
+  )
+}
+
+function Chip({ color }: { color: string | null }) {
+  const c = useTheme()
+  return (
+    <View
+      style={[
+        styles.chip,
+        color
+          ? { backgroundColor: color }
+          : { borderWidth: rules.ligne, borderColor: c.grisClair, borderStyle: 'dashed' },
+      ]}
+    />
   )
 }
 
@@ -167,8 +239,26 @@ const styles = StyleSheet.create({
   sigle: { fontFamily: fonts.display, color: '#FFFFFF', letterSpacing: 0.5 },
   swatches: { gap: 10 },
   label: { fontFamily: fonts.monoBold, fontSize: 12 },
-  swatchRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  swatch: { width: 44, height: 44 },
+  select: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 12,
+    borderWidth: 2,
+  },
+  menu: { borderWidth: 2, borderTopWidth: 0, marginTop: -10 },
+  option: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 12,
+    borderTopWidth: 1,
+  },
+  optionText: { fontFamily: fonts.monoMedium, fontSize: 14 },
+  chip: { width: 24, height: 24 },
+  customRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
   help: { fontFamily: fonts.monoMedium, fontSize: 12, lineHeight: 17 },
   drop: { gap: 8 },
   loaded: {

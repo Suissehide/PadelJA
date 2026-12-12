@@ -86,6 +86,7 @@ export function MonthlyReportCard({ clubId }: { clubId: string }) {
 const styles = StyleSheet.create({
   box: { gap: 8, marginTop: 12 },
   h2: { fontFamily: fonts.monoBold, fontSize: 13, letterSpacing: 0.7, color: colors.encre },
-  inline: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  // Boutons alignés sur la case du champ, pas sur son libellé
+  inline: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: 8 },
   field: { minWidth: 160 },
 })

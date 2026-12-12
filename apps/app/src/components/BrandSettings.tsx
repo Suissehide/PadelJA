@@ -3,20 +3,20 @@ import {
   Checkbox,
   Choices,
   ClubLogo,
+  ColorSelect,
   clubPalette,
   colors,
   contrastRatio,
   Field,
   FileDrop,
   fonts,
-  Swatches,
   useToast,
 } from '@padelja/design-system'
 import type { MyClub } from '@padelja/shared'
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator'
 import * as ImagePicker from 'expo-image-picker'
-import { createElement, useState } from 'react'
-import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { useState } from 'react'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { DeskButton, desk } from '@/components/Desk'
 import { api, errorMessage } from '@/lib/api'
 
@@ -79,27 +79,7 @@ export function BrandSettings({ club, desktop }: { club: MyClub; desktop?: boole
   )
   const colorBlock = (
     <>
-      <Swatches label="Couleur du club" value={color || null} onChange={setColor} />
-      {Platform.OS === 'web' ? (
-        <View style={styles.row}>
-          {/* Sélecteur de couleur natif du navigateur */}
-          {createElement('input', {
-            type: 'color',
-            value: valid ? color : colors.piste,
-            onChange: (e: { target: { value: string } }) => setColor(e.target.value),
-            'aria-label': 'Choisir une autre couleur',
-            style: { width: 44, height: 44, padding: 0, border: 'none', cursor: 'pointer' },
-          })}
-          <Text style={styles.note}>Ou choisissez une autre couleur.</Text>
-        </View>
-      ) : (
-        <Field
-          label="Ou une autre couleur (#RRGGBB)"
-          value={color}
-          onChangeText={setColor}
-          autoCapitalize="none"
-        />
-      )}
+      <ColorSelect label="Couleur du club" value={color || null} onChange={setColor} />
       {valid ? (
         <View style={styles.row}>
           <View style={[styles.swatch, { backgroundColor: used }]} />
