@@ -10,13 +10,19 @@ type Props = TextInputProps & {
   hint?: string | null
 }
 
+/** Libellé de champ (Plex Mono capitales) : aussi au-dessus d'un choix ou d'une liste. */
+export function FieldLabel({ children }: { children: string }) {
+  const c = useTheme()
+  return <Text style={[styles.label, { color: c.encre }]}>{children.toUpperCase()}</Text>
+}
+
 /** Champ PJ-Champ : libellé en Plex Mono capitales, cadre noir 2 px, fond blanc, erreur en orange. */
 export function Field({ label, error, hint, style, onFocus, onBlur, ...input }: Props) {
   const c = useTheme()
   const [focus, setFocus] = useState(false)
   return (
     <View style={styles.wrap}>
-      <Text style={[styles.label, { color: c.encre }]}>{label.toUpperCase()}</Text>
+      <FieldLabel>{label}</FieldLabel>
       <TextInput
         accessibilityLabel={label}
         placeholderTextColor={c.grisClair}

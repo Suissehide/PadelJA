@@ -8,10 +8,18 @@ type Props<T extends string> = {
   onChange: (value: T) => void
   /** Cases étirées sur toute la largeur (formulaires mobiles). Par défaut : cases à leur taille (A B C D). */
   fill?: boolean
+  /** « petit » : cases de 40 px en Plex Mono, pour un réglage secondaire dans un formulaire. */
+  size?: 'normal' | 'petit'
 }
 
 /** Choix exclusif (onglets PJ-Onglets) : cases cadrées 2 px, la case choisie passe à l'encre. */
-export function Choices<T extends string>({ options, value, onChange, fill }: Props<T>) {
+export function Choices<T extends string>({
+  options,
+  value,
+  onChange,
+  fill,
+  size = 'normal',
+}: Props<T>) {
   const c = useTheme()
   return (
     <View style={styles.row} accessibilityRole="radiogroup">
@@ -28,13 +36,21 @@ export function Choices<T extends string>({ options, value, onChange, fill }: Pr
               return [
                 styles.choice,
                 fill && styles.fill,
+                size === 'petit' && styles.choiceSmall,
                 { borderColor: c.encre },
                 hovered && !on && { backgroundColor: c.blanc },
                 on && { backgroundColor: c.encre },
               ]
             }}
           >
-            <Text style={[styles.text, { color: on ? c.papier : c.encre }]} numberOfLines={1}>
+            <Text
+              style={[
+                styles.text,
+                size === 'petit' && styles.textSmall,
+                { color: on ? c.papier : c.encre },
+              ]}
+              numberOfLines={1}
+            >
               {o.label}
             </Text>
           </Pressable>
@@ -56,4 +72,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   text: { fontFamily: fonts.display, fontSize: 24, textTransform: 'uppercase' },
+  choiceSmall: { minHeight: 40, paddingHorizontal: 12, borderWidth: 1.5 },
+  textSmall: { fontFamily: fonts.monoBold, fontSize: 13, textTransform: 'none' },
 })
