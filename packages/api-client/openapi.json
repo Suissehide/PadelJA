@@ -16913,13 +16913,13 @@
                         "nullable": true,
                         "type": "integer",
                         "minimum": 0,
-                        "maximum": 11
+                        "maximum": 29
                       },
                       "mapY": {
                         "nullable": true,
                         "type": "integer",
                         "minimum": 0,
-                        "maximum": 7
+                        "maximum": 19
                       },
                       "mapVertical": {
                         "type": "boolean"
@@ -16994,13 +16994,13 @@
                     "nullable": true,
                     "type": "integer",
                     "minimum": 0,
-                    "maximum": 11
+                    "maximum": 29
                   },
                   "mapY": {
                     "nullable": true,
                     "type": "integer",
                     "minimum": 0,
-                    "maximum": 7
+                    "maximum": 19
                   },
                   "mapVertical": {
                     "type": "boolean"
@@ -17072,13 +17072,13 @@
                       "nullable": true,
                       "type": "integer",
                       "minimum": 0,
-                      "maximum": 11
+                      "maximum": 29
                     },
                     "mapY": {
                       "nullable": true,
                       "type": "integer",
                       "minimum": 0,
-                      "maximum": 7
+                      "maximum": 19
                     },
                     "mapVertical": {
                       "type": "boolean"
@@ -17129,6 +17129,16 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "cols": {
+                      "type": "integer",
+                      "minimum": 4,
+                      "maximum": 30
+                    },
+                    "rows": {
+                      "type": "integer",
+                      "minimum": 4,
+                      "maximum": 20
+                    },
                     "courts": {
                       "type": "array",
                       "items": {
@@ -17174,13 +17184,13 @@
                             "nullable": true,
                             "type": "integer",
                             "minimum": 0,
-                            "maximum": 11
+                            "maximum": 29
                           },
                           "mapY": {
                             "nullable": true,
                             "type": "integer",
                             "minimum": 0,
-                            "maximum": 7
+                            "maximum": 19
                           },
                           "mapVertical": {
                             "type": "boolean"
@@ -17221,12 +17231,12 @@
                           "x": {
                             "type": "integer",
                             "minimum": 0,
-                            "maximum": 11
+                            "maximum": 29
                           },
                           "y": {
                             "type": "integer",
                             "minimum": 0,
-                            "maximum": 7
+                            "maximum": 19
                           },
                           "vertical": {
                             "default": false,
@@ -17242,6 +17252,8 @@
                     }
                   },
                   "required": [
+                    "cols",
+                    "rows",
                     "courts",
                     "items"
                   ]
@@ -17273,6 +17285,16 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "cols": {
+                    "type": "integer",
+                    "minimum": 4,
+                    "maximum": 30
+                  },
+                  "rows": {
+                    "type": "integer",
+                    "minimum": 4,
+                    "maximum": 20
+                  },
                   "courts": {
                     "type": "array",
                     "items": {
@@ -17285,13 +17307,13 @@
                           "nullable": true,
                           "type": "integer",
                           "minimum": 0,
-                          "maximum": 11
+                          "maximum": 29
                         },
                         "mapY": {
                           "nullable": true,
                           "type": "integer",
                           "minimum": 0,
-                          "maximum": 7
+                          "maximum": 19
                         },
                         "mapVertical": {
                           "type": "boolean"
@@ -17324,12 +17346,12 @@
                         "x": {
                           "type": "integer",
                           "minimum": 0,
-                          "maximum": 11
+                          "maximum": 29
                         },
                         "y": {
                           "type": "integer",
                           "minimum": 0,
-                          "maximum": 7
+                          "maximum": 19
                         },
                         "vertical": {
                           "default": false,
@@ -17360,6 +17382,16 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "cols": {
+                      "type": "integer",
+                      "minimum": 4,
+                      "maximum": 30
+                    },
+                    "rows": {
+                      "type": "integer",
+                      "minimum": 4,
+                      "maximum": 20
+                    },
                     "courts": {
                       "type": "array",
                       "items": {
@@ -17405,13 +17437,13 @@
                             "nullable": true,
                             "type": "integer",
                             "minimum": 0,
-                            "maximum": 11
+                            "maximum": 29
                           },
                           "mapY": {
                             "nullable": true,
                             "type": "integer",
                             "minimum": 0,
-                            "maximum": 7
+                            "maximum": 19
                           },
                           "mapVertical": {
                             "type": "boolean"
@@ -17452,12 +17484,12 @@
                           "x": {
                             "type": "integer",
                             "minimum": 0,
-                            "maximum": 11
+                            "maximum": 29
                           },
                           "y": {
                             "type": "integer",
                             "minimum": 0,
-                            "maximum": 7
+                            "maximum": 19
                           },
                           "vertical": {
                             "default": false,
@@ -17473,6 +17505,8 @@
                     }
                   },
                   "required": [
+                    "cols",
+                    "rows",
                     "courts",
                     "items"
                   ]
@@ -17540,13 +17574,13 @@
                     "nullable": true,
                     "type": "integer",
                     "minimum": 0,
-                    "maximum": 11
+                    "maximum": 29
                   },
                   "mapY": {
                     "nullable": true,
                     "type": "integer",
                     "minimum": 0,
-                    "maximum": 7
+                    "maximum": 19
                   },
                   "mapVertical": {
                     "type": "boolean"
@@ -17615,13 +17649,13 @@
                       "nullable": true,
                       "type": "integer",
                       "minimum": 0,
-                      "maximum": 11
+                      "maximum": 29
                     },
                     "mapY": {
                       "nullable": true,
                       "type": "integer",
                       "minimum": 0,
-                      "maximum": 7
+                      "maximum": 19
                     },
                     "mapVertical": {
                       "type": "boolean"
@@ -30184,12 +30218,12 @@
                           "x": {
                             "type": "integer",
                             "minimum": 0,
-                            "maximum": 11
+                            "maximum": 29
                           },
                           "y": {
                             "type": "integer",
                             "minimum": 0,
-                            "maximum": 7
+                            "maximum": 19
                           },
                           "vertical": {
                             "default": false,
@@ -32891,12 +32925,12 @@
                           "x": {
                             "type": "integer",
                             "minimum": 0,
-                            "maximum": 11
+                            "maximum": 29
                           },
                           "y": {
                             "type": "integer",
                             "minimum": 0,
-                            "maximum": 7
+                            "maximum": 19
                           },
                           "vertical": {
                             "default": false,

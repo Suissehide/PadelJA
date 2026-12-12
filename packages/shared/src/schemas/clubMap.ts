@@ -1,9 +1,6 @@
 import { z } from 'zod'
+import { MAP_DEFAULT_SIZE, MAP_LIMITS, type MapSize } from './mapGrid'
 import { courtSchema } from './models'
-
-/** Plan du club : grille de 12 colonnes × 8 lignes. */
-export const MAP_COLS = 12
-export const MAP_ROWS = 8
 
 /** Éléments du club posés sur le plan, chacun une seule fois : ils aident à se repérer. */
 export const mapItemKindSchema = z.enum(['JA', 'ENTRANCE', 'BAR', 'TV', 'LOCKERS', 'STAND'])
@@ -27,12 +24,12 @@ export const mapItemSchema = z.object({
     .number()
     .int()
     .min(0)
-    .max(MAP_COLS - 1),
+    .max(MAP_LIMITS.cols.max - 1),
   y: z
     .number()
     .int()
     .min(0)
-    .max(MAP_ROWS - 1),
+    .max(MAP_LIMITS.rows.max - 1),
   vertical: z.boolean().default(false),
 })
 export type MapItem = z.infer<typeof mapItemSchema>
@@ -44,10 +41,10 @@ export function footprint(p: { kind?: MapItemKind; vertical: boolean }) {
 }
 
 type Piece = { key: string; x: number; y: number; vertical: boolean; kind?: MapItemKind }
-/** Dans la grille ? */
-export const fits = (p: Piece) => {
+/** Dans la grille (12 × 8 si la taille n'est pas donnée) ? */
+export const fits = (p: Piece, size: MapSize = MAP_DEFAULT_SIZE) => {
   const { w, h } = footprint(p)
-  return p.x >= 0 && p.y >= 0 && p.x + w <= MAP_COLS && p.y + h <= MAP_ROWS
+  return p.x >= 0 && p.y >= 0 && p.x + w <= size.cols && p.y + h <= size.rows
 }
 /** Pièces que `p` chevaucherait. */
 export function overlaps(p: Piece, others: Piece[]) {
@@ -59,7 +56,13 @@ export function overlaps(p: Piece, others: Piece[]) {
   })
 }
 
+const colsSchema = z.number().int().min(MAP_LIMITS.cols.min).max(MAP_LIMITS.cols.max)
+const rowsSchema = z.number().int().min(MAP_LIMITS.rows.min).max(MAP_LIMITS.rows.max)
+
 export const clubMapSchema = z.object({
+  /** Taille de la grille choisie par le club. */
+  cols: colsSchema,
+  rows: rowsSchema,
   courts: z.array(courtSchema),
   items: z.array(mapItemSchema),
 })
@@ -67,6 +70,9 @@ export type ClubMap = z.infer<typeof clubMapSchema>
 
 /** Le plan entier, enregistré d'un coup (annuler / rétablir côté app). Piste absente du plan : x et y à null. */
 export const saveClubMapSchema = z.object({
+  /** Absentes : la taille enregistrée ne change pas. */
+  cols: colsSchema.optional(),
+  rows: rowsSchema.optional(),
   courts: z.array(
     z.object({
       id: z.string(),
