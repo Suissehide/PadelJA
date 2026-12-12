@@ -2,6 +2,7 @@ import {
   Button,
   Choices,
   colors,
+  Dialog,
   ErrorText,
   Field,
   fonts,
@@ -80,7 +81,6 @@ export default function PlanningScreen() {
   const [target, setTarget] = useState({ courtId: '', time: '' })
   const [, setError] = useToastError()
   const desktop = useDesktop()
-  const [saved, setSaved] = useState(false)
   const toast = useToast()
   /** Pistes fermées pendant la journée (pluie, panne d'éclairage). */
   const [closed, setClosed] = useState<{ courtId: string; from: number; to: number }[]>([])
@@ -88,6 +88,10 @@ export default function PlanningScreen() {
   const [preview, setPreview] = useState<(ReturnType<typeof Replan> & { reason: string }) | null>(
     null,
   )
+  const [tab, setTab] = useState<'list' | 'grid'>('list')
+  const [toolsOpen, setToolsOpen] = useState(false)
+  const [closeOpen, setCloseOpen] = useState(false)
+  const [closuresOpen, setClosuresOpen] = useState(false)
 
   // Origine des minutes : minuit (heure locale) du premier jour
   const origin = view ? new Date(`${view.startsOn}T00:00:00`).getTime() : 0
@@ -199,37 +203,66 @@ export default function PlanningScreen() {
   const alertsBy = new Map<string, string[]>()
   for (const a of alerts) alertsBy.set(a.matchId, [...(alertsBy.get(a.matchId) ?? []), a.message])
 
+  /** Calcul complet (créneaux verrouillés gardés) : montré en aperçu, comme une replanification. */
   function compute() {
     if (!input) return
     const out = schedule(input)
-    setPlan(
-      new Map(
-        out.slots.map((s) => [
-          s.matchId,
-          { courtId: s.courtId, start: s.start, locked: plan.get(s.matchId)?.locked ?? false },
-        ]),
+    const next = new Map(out.slots.map((sl) => [sl.matchId, sl]))
+    const moves = input.matches.flatMap((m) => {
+      const from = plan.get(m.id)
+      const to = next.get(m.id)
+      if (from && to && from.courtId === to.courtId && from.start === to.start) return []
+      if (!from && !to) return []
+      return [
+        {
+          matchId: m.id,
+          from: from ? { courtId: from.courtId, start: from.start } : null,
+          to: to ? { courtId: to.courtId, start: to.start } : null,
+        },
+      ]
+    })
+    const teams = [
+      ...new Set(
+        moves.flatMap((mv) => input.matches.find((m) => m.id === mv.matchId)?.teams ?? []),
       ),
-    )
-    const missing = out.violations.filter((v) => v.kind === 'NO_SLOT').length
-    setError(
-      missing
-        ? `${missing} match${missing > 1 ? 's' : ''} sans créneau : ajoute des pistes ou élargis les horaires`
-        : null,
-    )
-    setSaved(false)
+    ]
+    setPreview({
+      ...out,
+      moves,
+      teams,
+      reason: plan.size ? 'Recalcul complet' : 'Premier calcul',
+    } as ReturnType<typeof Replan> & { reason: string })
   }
 
-  function moveTo(courtId: string, start: number) {
+  /** Re-convocation par e-mail des paires dont l'horaire change. */
+  async function reconvoke(teams: string[]) {
+    if (!teams.length) return
+    const res = await api.POST('/tournaments/{tournamentId}/convocations', {
+      params: { path: { tournamentId: id } },
+      body: { teamIds: teams, channel: 'EMAIL' },
+    })
+    if (!res.data) setError(errorMessage(res.error))
+  }
+
+  /** Déplacement d'un match : verrouillé à sa nouvelle place, enregistré, ses paires re-convoquées. */
+  async function moveTo(courtId: string, start: number) {
     if (!selected) return
-    setPlan(new Map(plan).set(selected, { courtId, start, locked: true }))
-    setSaved(false)
+    const m = byMatchId(selected)
+    const next = new Map(plan).set(selected, { courtId, start, locked: true })
+    setPlan(next)
+    if (await save(next, 'Déplacement manuel'))
+      await reconvoke([m?.teamAId, m?.teamBId].filter((x): x is string => !!x))
   }
 
-  function toggleLock(matchId: string) {
+  async function toggleLock(matchId: string) {
     const p = plan.get(matchId)
-    if (p) setPlan(new Map(plan).set(matchId, { ...p, locked: !p.locked }))
-    setSaved(false)
+    if (!p) return
+    const next = new Map(plan).set(matchId, { ...p, locked: !p.locked })
+    setPlan(next)
+    await save(next)
   }
+
+  const byMatchId = (mid: string) => view?.matches.find((m) => m.id === mid)
 
   const nowMin = () => Math.round((Date.now() - origin) / 60_000)
 
@@ -262,13 +295,19 @@ export default function PlanningScreen() {
   }
 
   function closeCourt() {
-    const minutes = Number(closure.minutes)
-    if (!closure.courtId || !minutes) return
+    if (!closure.courtId || !input) return
     const from = nowMin()
+    const dayEnd = input.days.find((d) => from < d.to)?.to ?? from + 60
+    const minutes = closure.minutes === 'rest' ? dayEnd - from : Number(closure.minutes)
+    if (!minutes) return
     const name = view?.courts.find((c) => c.id === closure.courtId)?.name ?? ''
     const list = [...closed, { courtId: closure.courtId, from, to: from + minutes }]
     setClosed(list)
-    previewReplan(`Piste ${name} fermée ${minutes} min`, list)
+    setCloseOpen(false)
+    previewReplan(
+      `Piste ${name} fermée ${closure.minutes === 'rest' ? 'jusqu’au soir' : `${minutes} min`}`,
+      list,
+    )
   }
 
   async function applyPreview() {
@@ -282,13 +321,7 @@ export default function PlanningScreen() {
     setPlan(next)
     const ok = await save(next, preview.reason)
     // Re-convocation par e-mail des seules paires dont l'horaire change
-    if (ok && preview.teams.length) {
-      const res = await api.POST('/tournaments/{tournamentId}/convocations', {
-        params: { path: { tournamentId: id } },
-        body: { teamIds: preview.teams, channel: 'EMAIL' },
-      })
-      if (!res.data) setError(errorMessage(res.error))
-    }
+    if (ok) await reconvoke(preview.teams)
     setPreview(null)
   }
 
@@ -313,8 +346,7 @@ export default function PlanningScreen() {
       setError(errorMessage(res.error))
       return false
     }
-    setSaved(true)
-    toast.success('Planning enregistré')
+    toast.success(reason ? `Planning enregistré · ${reason}` : 'Planning enregistré')
     return true
   }
 
@@ -378,243 +410,12 @@ export default function PlanningScreen() {
     )
   }
 
-  const tools = (
-    <>
-      <View style={styles.inline}>
-        <View style={styles.grow}>
-          <Button label="Calculer le planning" onPress={compute} />
-        </View>
-        <View style={styles.grow}>
-          <Button
-            label={saved ? 'Enregistré' : 'Enregistrer'}
-            variant="bleu"
-            onPress={() => save()}
-          />
-        </View>
-      </View>
-      <View style={styles.panel}>
-        <Text style={styles.label}>En direct</Text>
-        <ShareButton tournamentId={id} kind="schedule" label="Partager l’ordre de jeu" />
-        {view.durations
-          .filter((d) => d.realMin !== null)
-          .map((d) => (
-            <Text key={d.format} style={styles.durations}>
-              {d.format} : {d.realMin} min réelles en moyenne ({d.samples} match
-              {d.samples > 1 ? 's' : ''}) pour {d.defaultMin} prévues
-              {d.applied ? ' · utilisée pour la suite du planning' : ''}
-            </Text>
-          ))}
-        <Button
-          label="Durées réelles et heures des matchs"
-          variant="discret"
-          onPress={() => router.push({ pathname: '/durees/[id]', params: { id } })}
-        />
-        <Button
-          label="Balles : boîtes ouvertes et coût"
-          variant="discret"
-          onPress={() => router.push({ pathname: '/balles/[id]', params: { id } })}
-        />
-        <Button
-          label="Photos des matchs"
-          variant="discret"
-          onPress={() => router.push({ pathname: '/photos/[id]', params: { id } })}
-        />
-        <Button
-          label="Replanifier depuis maintenant"
-          variant="contour"
-          onPress={() => previewReplan('Retard')}
-        />
-        <Choices
-          options={view.courts.map((c) => ({ value: c.id, label: c.name }))}
-          value={closure.courtId || null}
-          onChange={(courtId) => setClosure({ ...closure, courtId })}
-        />
-        <View style={styles.inline}>
-          <View style={styles.grow}>
-            <Field
-              label="Fermer la piste (min)"
-              keyboardType="number-pad"
-              value={closure.minutes}
-              onChangeText={(minutes) => setClosure({ ...closure, minutes })}
-            />
-          </View>
-          <View style={styles.grow}>
-            <Button label="Fermer et replanifier" variant="contour" onPress={closeCourt} />
-          </View>
-        </View>
-        {preview ? (
-          <View style={styles.preview}>
-            <Text style={styles.label}>
-              {preview.reason} : {preview.moves.length} match{preview.moves.length > 1 ? 's' : ''}{' '}
-              déplacé
-              {preview.moves.length > 1 ? 's' : ''}, {preview.teams.length} paire
-              {preview.teams.length > 1 ? 's' : ''} à re-convoquer
-            </Text>
-            {preview.moves.map((mv) => {
-              const m = byMatch.get(mv.matchId)
-              const court = (cid?: string) => view.courts.find((c) => c.id === cid)?.name ?? '—'
-              return (
-                <Meta key={mv.matchId}>
-                  {m?.eventLabel} · {m?.label} :{' '}
-                  {mv.from ? `${clock(mv.from.start % 1440)} ${court(mv.from.courtId)}` : '—'} →{' '}
-                  {mv.to ? `${clock(mv.to.start % 1440)} ${court(mv.to.courtId)}` : 'sans créneau'}
-                </Meta>
-              )
-            })}
-            {preview.violations.length ? (
-              <ErrorText>
-                {preview.violations.length} match(s) sans créneau après recalcul
-              </ErrorText>
-            ) : null}
-            <View style={styles.inline}>
-              <View style={styles.grow}>
-                <Button label="Valider, enregistrer et re-convoquer" onPress={applyPreview} />
-              </View>
-              <View style={styles.grow}>
-                <Button label="Annuler" variant="contour" onPress={() => setPreview(null)} />
-              </View>
-            </View>
-          </View>
-        ) : null}
-      </View>
-      <CourtClosures tournamentId={id} view={view} days={dates} onSaved={(v) => setView(v)} />
-      <Button
-        label="Programmation horaire du jour (PDF)"
-        variant="contour"
-        onPress={() => printHtml(timetableHtml(view, plan, dayIndex, dates[dayIndex] ?? ''))}
-      />
-      {input.days.length > 1 ? (
-        <Choices
-          options={input.days.map((_, i) => ({ value: String(i), label: `Jour ${i + 1}` }))}
-          value={String(dayIndex)}
-          onChange={(v) => setDayIndex(Number(v))}
-        />
-      ) : null}
-      {alerts.length ? (
-        <ErrorText>
-          {alerts.length} alerte{alerts.length > 1 ? 's' : ''} :{' '}
-          {[...new Set(alerts.map((a) => a.message))].slice(0, 3).join(' · ')}
-        </ErrorText>
-      ) : null}
-
-      {sel ? (
-        <View style={styles.panel}>
-          <Text style={styles.label}>
-            {sel.eventLabel} · {sel.label} : {sel.teamA ?? '?'} × {sel.teamB ?? '?'}
-          </Text>
-          {(() => {
-            const at = plan.get(sel.id)?.start
-            const d = new Date(`${view.startsOn}T12:00:00Z`)
-            d.setUTCDate(d.getUTCDate() + (at === undefined ? dayIndex : Math.floor(at / 1440)))
-            const date = d.toISOString().slice(0, 10)
-            const av = view.availability ?? {}
-            const common = commonSlots(
-              (sel.teamAId && av[sel.teamAId]) || null,
-              (sel.teamBId && av[sel.teamBId]) || null,
-              date,
-            )
-            return common ? (
-              <Text style={styles.label}>
-                Créneaux communs le {date} : {common.length ? common.join(', ') : 'aucun'}
-              </Text>
-            ) : null
-          })()}
-          {(alertsBy.get(sel.id) ?? []).map((a) => (
-            <ErrorText key={a}>{a}</ErrorText>
-          ))}
-          <Choices
-            options={view.courts.map((c) => ({ value: c.id, label: c.name }))}
-            value={target.courtId || plan.get(sel.id)?.courtId || null}
-            onChange={(courtId) => setTarget({ ...target, courtId })}
-          />
-          <View style={styles.inline}>
-            <View style={styles.grow}>
-              <Field
-                label="Heure"
-                placeholder="14:30"
-                value={target.time}
-                onChangeText={(time) => setTarget({ ...target, time })}
-              />
-            </View>
-            <View style={styles.grow}>
-              <Button
-                label="Déplacer"
-                variant="contour"
-                onPress={() => {
-                  const courtId = target.courtId || plan.get(sel.id)?.courtId
-                  if (courtId && /^\d{1,2}:\d{2}$/.test(target.time))
-                    moveTo(courtId, day.from - (day.from % 1440) + toMin(target.time))
-                }}
-              />
-            </View>
-          </View>
-          {plan.has(sel.id) ? (
-            <Button
-              label={plan.get(sel.id)?.locked ? 'Déverrouiller' : 'Verrouiller ce créneau'}
-              variant="discret"
-              onPress={() => toggleLock(sel.id)}
-            />
-          ) : null}
-          {wide ? <Meta>Ou touche une case de la grille pour l’y déplacer.</Meta> : null}
-        </View>
-      ) : null}
-
-      {wide ? (
-        <ScrollView horizontal>
-          <View style={styles.grid}>
-            <View style={styles.hours}>
-              <Text style={styles.courtName}> </Text>
-              {rows.map((t) => (
-                <Text key={t} style={styles.hour}>
-                  {t % 60 === 0 ? clock(t % 1440) : ''}
-                </Text>
-              ))}
-            </View>
-            {view.courts.map((c) => (
-              <View key={c.id} style={styles.column}>
-                <Text style={styles.courtName}>
-                  {c.name}
-                  {c.central ? ' ★' : ''}
-                </Text>
-                <View>
-                  {rows.map((t) => (
-                    <Pressable
-                      key={t}
-                      accessibilityLabel={`${c.name} ${clock(t % 1440)}`}
-                      onPress={() => moveTo(c.id, t)}
-                      style={[styles.cell, t % 60 === 0 && styles.cellHour]}
-                    />
-                  ))}
-                  {dayMatches.filter(([, p]) => p.courtId === c.id).map(([mid]) => block(mid))}
-                </View>
-              </View>
-            ))}
-          </View>
-        </ScrollView>
-      ) : (
-        dayMatches.map(([mid]) => (
-          <View key={mid} style={styles.listRow}>
-            <Text style={styles.courtName}>
-              {view.courts.find((c) => c.id === plan.get(mid)?.courtId)?.name}
-            </Text>
-            <View style={styles.grow}>{block(mid)}</View>
-          </View>
-        ))
-      )}
-      {view.matches.some((m) => !plan.has(m.id) && !DONE.has(m.status)) ? (
-        <Meta>
-          {view.matches.filter((m) => !plan.has(m.id) && !DONE.has(m.status)).length} match(s) sans
-          créneau.
-        </Meta>
-      ) : null}
-    </>
-  )
-
   const status = (m: ScheduleView['matches'][number], start: number) => {
     if (m.status === 'IN_PROGRESS') return <Tag label="En jeu" tone="live" />
     if (m.status === 'CALLED') return <Tag label="Appelé" tone="called" />
     if (m.status === 'FINISHED' || m.status === 'WALKOVER' || m.status === 'NOT_PLAYED')
       return <Tag label={m.status === 'FINISHED' ? 'Terminé' : 'Forfait'} tone="done" />
+    if (plan.get(m.id)?.locked) return <Tag label={`🔒 ${clock(start % 1440)}`} tone="plain" />
     const lateMin = m.scheduledAt
       ? Math.floor((Date.now() - Date.parse(m.scheduledAt)) / 60_000)
       : 0
@@ -627,93 +428,488 @@ export default function PlanningScreen() {
     )
   }
 
+  const unscheduled = view.matches.filter((m) => !plan.has(m.id) && !DONE.has(m.status)).length
+  const shown = dayMatches.filter(([mid]) => !only || byMatch.get(mid)?.eventLabel === only)
+
+  /** Onglets, filtre d'épreuve, puis les actions du jour J ; le reste est dans « ··· ». */
+  const bars = (
+    <>
+      <View style={[styles.bar, styles.barWhite, !desktop && styles.barPhone]}>
+        <SwitchBar
+          options={[
+            { value: 'list' as const, label: desktop ? 'Ordre de jeu' : 'Liste' },
+            { value: 'grid' as const, label: 'Grille' },
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
+        {events.length > 1 ? (
+          <SwitchBar
+            options={[
+              { value: '', label: 'Toutes' },
+              ...events.map((e) => ({ value: e, label: e })),
+            ]}
+            value={only}
+            onChange={setOnly}
+          />
+        ) : null}
+      </View>
+      <View style={[styles.bar, !desktop && styles.barPhone]}>
+        {input.days.length > 1 ? (
+          <Choices
+            options={dates.map((d, i) => ({
+              value: String(i),
+              label: new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR', {
+                weekday: 'short',
+                day: 'numeric',
+                month: '2-digit',
+              }),
+            }))}
+            value={String(dayIndex)}
+            onChange={(v) => setDayIndex(Number(v))}
+          />
+        ) : null}
+        <View style={styles.grow} />
+        {plan.size ? (
+          <>
+            <Button
+              label={desktop ? 'Replanifier depuis maintenant' : 'Replanifier'}
+              variant="contour"
+              onPress={() => previewReplan('Retard')}
+            />
+            <Button
+              label="Fermer une piste…"
+              variant="contour"
+              onPress={() => setCloseOpen(true)}
+            />
+          </>
+        ) : null}
+        {tab === 'grid' || !plan.size ? (
+          <Button
+            label={plan.size ? 'Recalculer tout' : 'Calculer le planning'}
+            variant={plan.size ? 'contour' : 'noir'}
+            onPress={compute}
+          />
+        ) : null}
+        <Button label="···" variant="contour" onPress={() => setToolsOpen(true)} />
+      </View>
+      {answers.declined ? (
+        <Banner
+          title={`${answers.declined} refus de convocation : match${answers.declined > 1 ? 's' : ''} à reprogrammer`}
+          detail="Les paires concernées ne peuvent pas jouer à l’heure prévue."
+          action="Voir les convocations"
+          onPress={() => router.push({ pathname: '/convocations/[id]', params: { id } })}
+        />
+      ) : null}
+      {alerts.length || unscheduled ? (
+        <Banner
+          title={[
+            alerts.length ? `${alerts.length} alerte${alerts.length > 1 ? 's' : ''}` : null,
+            unscheduled ? `${unscheduled} match${unscheduled > 1 ? 's' : ''} sans créneau` : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+          detail={[...new Set(alerts.map((a) => a.message))].slice(0, 2).join(' · ')}
+          action={tab === 'grid' ? undefined : 'Voir dans la grille'}
+          onPress={() => setTab('grid')}
+        />
+      ) : null}
+    </>
+  )
+
+  /** Ordre de jeu : une ligne par match du jour, un clic ouvre le déplacement. */
+  const list = desktop ? (
+    <>
+      <TableHead columns={COLUMNS} />
+      {shown.map(([mid, p]) => {
+        const m = byMatch.get(mid)
+        if (!m) return null
+        const live = m.status === 'IN_PROGRESS'
+        const court = view.courts.find((c) => c.id === p.courtId)?.name ?? '—'
+        return (
+          <TableRow key={mid} columns={COLUMNS} live={live} onPress={() => setSelected(mid)}>
+            <Text style={[desk.big, live && desk.onLive]}>{clock(p.start % 1440)}</Text>
+            <CourtLabel name={court} live={live} />
+            <View>
+              <Text style={[desk.pair, live && desk.onLive]} numberOfLines={1}>
+                {m.teamA ?? 'À définir'} × {m.teamB ?? 'À définir'}
+              </Text>
+              <Text style={[desk.small, live && desk.onLive]}>
+                {m.eventLabel} · {m.label}
+              </Text>
+            </View>
+            <Text style={[desk.score, live && desk.onLive]}>
+              {m.score?.map((g) => `${g.a}-${g.b}`).join(' ') ?? ''}
+            </Text>
+            {status(m, p.start)}
+          </TableRow>
+        )
+      })}
+    </>
+  ) : (
+    <View>
+      {shown.map(([mid, p]) => {
+        const m = byMatch.get(mid)
+        if (!m) return null
+        const live = m.status === 'IN_PROGRESS'
+        return (
+          <Pressable
+            key={mid}
+            accessibilityRole="button"
+            onPress={() => setSelected(mid)}
+            style={[styles.mRow, live && styles.mRowLive]}
+          >
+            <Text style={[styles.mTime, live && styles.onLive]}>{clock(p.start % 1440)}</Text>
+            <View style={styles.grow}>
+              <Text style={[styles.mTeams, live && styles.onLive]} numberOfLines={2}>
+                {m.teamA ?? 'À définir'} × {m.teamB ?? 'À définir'}
+              </Text>
+              <Text style={[styles.meta, live && styles.onLive]}>
+                {view.courts.find((c) => c.id === p.courtId)?.name ?? '—'} · {m.eventLabel} ·{' '}
+                {m.label}
+              </Text>
+            </View>
+            {live ? null : status(m, p.start)}
+          </Pressable>
+        )
+      })}
+    </View>
+  )
+
+  /** Grille pistes × heures : un clic sur un match le sélectionne, un clic sur une case l'y déplace. */
+  const grid = (
+    <ScrollView horizontal contentContainerStyle={styles.gridPad}>
+      <View style={styles.grid}>
+        <View style={styles.hours}>
+          <Text style={styles.courtName}> </Text>
+          {rows.map((t) => (
+            <Text key={t} style={styles.hour}>
+              {t % 60 === 0 ? clock(t % 1440) : ''}
+            </Text>
+          ))}
+        </View>
+        {view.courts.map((c) => (
+          <View key={c.id} style={styles.column}>
+            <Text style={styles.courtName}>
+              {c.name}
+              {c.central ? ' ★' : ''}
+            </Text>
+            <View>
+              {rows.map((t) => (
+                <Pressable
+                  key={t}
+                  accessibilityLabel={`${c.name} ${clock(t % 1440)}`}
+                  disabled={!selected}
+                  onPress={() => moveTo(c.id, t)}
+                  style={({ hovered }) => [
+                    styles.cell,
+                    t % 60 === 0 && styles.cellHour,
+                    selected && hovered && styles.cellTarget,
+                  ]}
+                />
+              ))}
+              {dayMatches
+                .filter(
+                  ([mid, p]) =>
+                    p.courtId === c.id && (!only || byMatch.get(mid)?.eventLabel === only),
+                )
+                .map(([mid]) => block(mid))}
+            </View>
+          </View>
+        ))}
+      </View>
+    </ScrollView>
+  )
+
+  /** Panneau du match sélectionné : créneaux communs, alertes, piste et heure, verrou. */
+  const panel = sel ? (
+    <View style={styles.side}>
+      <View style={styles.between}>
+        <Text style={styles.sideKicker}>MATCH SÉLECTIONNÉ</Text>
+        <Text style={styles.close} accessibilityRole="button" onPress={() => setSelected(null)}>
+          ✕
+        </Text>
+      </View>
+      <Text style={styles.sideTitle}>
+        {sel.teamA ?? '?'}
+        {'\n'}
+        {sel.teamB ?? '?'}
+      </Text>
+      <Meta>
+        {sel.eventLabel} · {sel.label}
+        {plan.get(sel.id)
+          ? ` · prévu ${clock((plan.get(sel.id)?.start ?? 0) % 1440)} sur ${view.courts.find((c) => c.id === plan.get(sel.id)?.courtId)?.name ?? '—'}`
+          : ' · sans créneau'}
+      </Meta>
+      {(alertsBy.get(sel.id) ?? []).map((a) => (
+        <ErrorText key={a}>{a}</ErrorText>
+      ))}
+      {(() => {
+        const at = plan.get(sel.id)?.start
+        const d = new Date(`${view.startsOn}T12:00:00Z`)
+        d.setUTCDate(d.getUTCDate() + (at === undefined ? dayIndex : Math.floor(at / 1440)))
+        const date = d.toISOString().slice(0, 10)
+        const av = view.availability ?? {}
+        const common = commonSlots(
+          (sel.teamAId && av[sel.teamAId]) || null,
+          (sel.teamBId && av[sel.teamBId]) || null,
+          date,
+        )
+        return common ? (
+          <Text style={styles.label}>
+            Créneaux communs : {common.length ? common.join(', ') : 'aucun'}
+          </Text>
+        ) : null
+      })()}
+      {tab === 'grid' ? (
+        <Meta>Touche une case de la grille pour y déplacer le match, ou choisis :</Meta>
+      ) : null}
+      <Choices
+        options={view.courts.map((c) => ({ value: c.id, label: c.name }))}
+        value={target.courtId || plan.get(sel.id)?.courtId || null}
+        onChange={(courtId) => setTarget({ ...target, courtId })}
+      />
+      <Field
+        label="Heure"
+        placeholder="14:30"
+        value={target.time}
+        onChangeText={(time) => setTarget({ ...target, time })}
+      />
+      <Button
+        label="Déplacer et re-convoquer"
+        onPress={() => {
+          const courtId = target.courtId || plan.get(sel.id)?.courtId
+          if (courtId && /^\d{1,2}:\d{2}$/.test(target.time))
+            moveTo(courtId, day.from - (day.from % 1440) + toMin(target.time))
+          else setError('Choisis une piste et une heure (ex. 14:30)')
+        }}
+      />
+      {plan.has(sel.id) ? (
+        <Button
+          label={plan.get(sel.id)?.locked ? '🔓 Déverrouiller' : '🔒 Verrouiller ce créneau'}
+          variant="discret"
+          onPress={() => toggleLock(sel.id)}
+        />
+      ) : null}
+      <Meta>Un créneau verrouillé ne bouge plus au recalcul.</Meta>
+    </View>
+  ) : null
+
+  const court = (cid?: string) => view.courts.find((c) => c.id === cid)?.name ?? '—'
+  const dialogs = (
+    <>
+      <Dialog
+        open={!!preview}
+        title={preview?.reason ?? 'Aperçu'}
+        onClose={() => setPreview(null)}
+        width={760}
+        footnote={
+          preview
+            ? `${preview.moves.length} match${preview.moves.length > 1 ? 's' : ''} déplacé${preview.moves.length > 1 ? 's' : ''} · ${preview.teams.length} paire${preview.teams.length > 1 ? 's' : ''} à re-convoquer`
+            : undefined
+        }
+        actions={
+          <>
+            <Button label="Annuler" variant="contour" onPress={() => setPreview(null)} />
+            <Button
+              label="Valider et re-convoquer"
+              onPress={applyPreview}
+              disabled={!preview?.moves.length}
+            />
+          </>
+        }
+      >
+        <Meta>
+          Les matchs lancés, verrouillés ou convoqués dans moins de 30 min ne bougent pas. Les
+          paires dont l’horaire change reçoivent une nouvelle convocation par e-mail.
+        </Meta>
+        {preview && !preview.moves.length ? <Text style={styles.label}>Rien ne bouge.</Text> : null}
+        {preview?.moves.map((mv) => {
+          const m = byMatch.get(mv.matchId)
+          return (
+            <View key={mv.matchId} style={styles.move}>
+              <View style={styles.grow}>
+                <Text style={styles.moveTeams} numberOfLines={1}>
+                  {m?.teamA ?? '?'} × {m?.teamB ?? '?'}
+                </Text>
+                <Text style={styles.meta}>
+                  {m?.eventLabel} · {m?.label}
+                </Text>
+              </View>
+              <Text style={styles.meta}>
+                {mv.from ? `${clock(mv.from.start % 1440)} ${court(mv.from.courtId)}` : '—'}
+              </Text>
+              <Text style={styles.label}>→</Text>
+              <Text style={styles.moveTo}>
+                {mv.to ? `${clock(mv.to.start % 1440)} ${court(mv.to.courtId)}` : 'sans créneau'}
+              </Text>
+            </View>
+          )
+        })}
+        {preview?.violations.length ? (
+          <ErrorText>{preview.violations.length} match(s) sans créneau après recalcul</ErrorText>
+        ) : null}
+      </Dialog>
+
+      <Dialog
+        open={closeOpen}
+        title="Fermer une piste"
+        onClose={() => setCloseOpen(false)}
+        width={560}
+        actions={
+          <>
+            <Button label="Annuler" variant="contour" onPress={() => setCloseOpen(false)} />
+            <Button label="Voir l’aperçu" arrow onPress={closeCourt} disabled={!closure.courtId} />
+          </>
+        }
+      >
+        <Meta>Pluie, panne d’éclairage : les matchs prévus dessus sont replanifiés ailleurs.</Meta>
+        <Text style={styles.sideKicker}>PISTE</Text>
+        <Choices
+          options={view.courts.map((c) => ({ value: c.id, label: c.name }))}
+          value={closure.courtId || null}
+          onChange={(courtId) => setClosure({ ...closure, courtId })}
+        />
+        <Text style={styles.sideKicker}>PENDANT</Text>
+        <Choices
+          options={[
+            { value: '30', label: '30 min' },
+            { value: '60', label: '1 h' },
+            { value: '120', label: '2 h' },
+            { value: 'rest', label: 'Reste de la journée' },
+          ]}
+          value={closure.minutes}
+          onChange={(minutes) => setClosure({ ...closure, minutes })}
+        />
+      </Dialog>
+
+      <Dialog open={toolsOpen} title="Outils du planning" onClose={() => setToolsOpen(false)}>
+        <ShareButton tournamentId={id} kind="schedule" label="Partager l’ordre de jeu" />
+        {[
+          {
+            label: 'Programmation du jour (PDF)',
+            onPress: () => printHtml(timetableHtml(view, plan, dayIndex, dates[dayIndex] ?? '')),
+          },
+          { label: 'Indisponibilités prévues des pistes', onPress: () => setClosuresOpen(true) },
+          {
+            label: 'Durées réelles des matchs',
+            onPress: () => router.push({ pathname: '/durees/[id]', params: { id } }),
+          },
+          {
+            label: 'Balles : boîtes ouvertes et coût',
+            onPress: () => router.push({ pathname: '/balles/[id]', params: { id } }),
+          },
+          {
+            label: 'Photos des matchs',
+            onPress: () => router.push({ pathname: '/photos/[id]', params: { id } }),
+          },
+        ].map((x) => (
+          <Button
+            key={x.label}
+            label={x.label}
+            variant="contour"
+            onPress={() => {
+              setToolsOpen(false)
+              x.onPress()
+            }}
+          />
+        ))}
+        {view.durations
+          .filter((d) => d.realMin !== null)
+          .map((d) => (
+            <Text key={d.format} style={styles.meta}>
+              {d.format} : {d.realMin} min réelles en moyenne pour {d.defaultMin} prévues
+              {d.applied ? ' · utilisée pour la suite' : ''}
+            </Text>
+          ))}
+      </Dialog>
+
+      <Dialog
+        open={closuresOpen}
+        title="Indisponibilités prévues"
+        onClose={() => setClosuresOpen(false)}
+        width={760}
+      >
+        <CourtClosures tournamentId={id} view={view} days={dates} onSaved={(v) => setView(v)} />
+      </Dialog>
+
+      {!desktop || tab === 'list' ? (
+        <Dialog
+          open={!!sel}
+          title="Déplacer le match"
+          onClose={() => setSelected(null)}
+          width={480}
+        >
+          {panel}
+        </Dialog>
+      ) : null}
+    </>
+  )
+
+  const kicker = `${view.courts.length} pistes · fin estimée ${end([...plan.keys()])}${
+    answers.waiting
+      ? ` · ${answers.waiting} convocation${answers.waiting > 1 ? 's' : ''} sans réponse`
+      : ''
+  }`
+
   if (desktop)
     return (
-      <ScrollView style={styles.page}>
-        <PageHeader
-          kicker={`${view.courts.length} pistes · fin estimée ${end([...plan.keys()])}${
-            answers.waiting ? ` · ${answers.waiting} convocations sans réponse` : ''
-          }`}
-          title="Planning"
-        >
-          {events.length > 1 ? (
-            <SwitchBar
-              options={[
-                { value: '', label: 'TOUTES' },
-                ...events.map((e) => ({ value: e, label: e })),
-              ]}
-              value={only}
-              onChange={setOnly}
-            />
-          ) : null}
+      <View style={styles.page}>
+        <PageHeader kicker={kicker} title="Planning">
           <DeskButton
             label="Appeler le suivant →"
             tone="piste"
             onPress={() => router.push({ pathname: '/terrains/[id]', params: { id } })}
           />
         </PageHeader>
-        <TableHead columns={COLUMNS} />
-        {dayMatches.map(([mid, p]) => {
-          const m = byMatch.get(mid)
-          if (!m || (only && m.eventLabel !== only)) return null
-          const live = m.status === 'IN_PROGRESS'
-          const court = view.courts.find((c) => c.id === p.courtId)?.name ?? '—'
-          return (
-            <TableRow key={mid} columns={COLUMNS} live={live} onPress={() => setSelected(mid)}>
-              <Text style={[desk.big, live && desk.onLive]}>{clock(p.start % 1440)}</Text>
-              <CourtLabel name={court} live={live} />
-              <View>
-                <Text style={[desk.pair, live && desk.onLive]} numberOfLines={1}>
-                  {m.teamA ?? 'À définir'} × {m.teamB ?? 'À définir'}
-                </Text>
-                <Text style={[desk.small, live && desk.onLive]}>
-                  {m.eventLabel} · {m.label}
-                </Text>
-              </View>
-              <Text style={[desk.score, live && desk.onLive]}>
-                {m.score?.map((g) => `${g.a}-${g.b}`).join(' ') ?? ''}
-              </Text>
-              {status(m, p.start)}
-            </TableRow>
-          )
-        })}
-        <View style={styles.deskTools}>
-          <Text style={desk.h2}>Modifier le planning</Text>
-          {tools}
-        </View>
-      </ScrollView>
+        {bars}
+        {tab === 'list' ? (
+          <ScrollView style={styles.grow}>{list}</ScrollView>
+        ) : (
+          <View style={styles.gridRow}>
+            <View style={styles.grow}>{grid}</View>
+            {panel ? <ScrollView style={styles.sideCol}>{panel}</ScrollView> : null}
+          </View>
+        )}
+        {dialogs}
+      </View>
     )
 
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
         <Header>
-          <Kicker>
-            FIN ESTIMÉE {end([...plan.keys()])} ·{' '}
-            {events
-              .map(
-                (e) =>
-                  `${e} ${end(view.matches.filter((m) => m.eventLabel === e).map((m) => m.id))}`,
-              )
-              .join(' · ')}
-          </Kicker>
+          <Kicker>{kicker.toUpperCase()}</Kicker>
           <Title>Planning</Title>
-          {answers.waiting || answers.declined ? (
-            <Text
-              style={answers.declined ? styles.error : styles.meta}
-              onPress={() => router.push({ pathname: '/convocations/[id]', params: { id } })}
-            >
-              {answers.waiting} convoquée{answers.waiting > 1 ? 's' : ''} sans réponse
-              {answers.declined
-                ? ` · ${answers.declined} refus : match${answers.declined > 1 ? 's' : ''} à reprogrammer`
-                : ''}{' '}
-              →
-            </Text>
-          ) : null}
         </Header>
-        {tools}
+        {bars}
+        {tab === 'list' || !wide ? list : grid}
       </ScrollView>
+      {dialogs}
     </SafeAreaView>
+  )
+}
+
+/** Bandeau d'alerte orange sous la barre d'actions. */
+function Banner({
+  title,
+  detail,
+  action,
+  onPress,
+}: {
+  title: string
+  detail?: string
+  action?: string
+  onPress?: () => void
+}) {
+  return (
+    <View style={styles.banner} accessibilityRole="alert">
+      <View style={styles.grow}>
+        <Text style={styles.bannerTitle}>{title}</Text>
+        {detail ? <Text style={styles.meta}>{detail}</Text> : null}
+      </View>
+      {action && onPress ? <Button label={action} variant="contour" onPress={onPress} /> : null}
+    </View>
   )
 }
 
@@ -721,7 +917,91 @@ const styles = StyleSheet.create({
   durations: { fontFamily: fonts.mono, fontSize: 13, color: colors.grisTexte },
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, width: '100%' },
-  deskTools: { padding: 32, gap: 12 },
+  bar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 10,
+    paddingHorizontal: 32,
+    paddingVertical: 10,
+    borderBottomWidth: rules.ligne,
+    borderColor: colors.encre,
+  },
+  barWhite: { backgroundColor: colors.blanc, justifyContent: 'space-between' },
+  barPhone: { paddingHorizontal: 0 },
+  banner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginHorizontal: 32,
+    marginTop: 12,
+    padding: 12,
+    borderWidth: rules.ligne,
+    borderLeftWidth: 5,
+    borderColor: colors.alerte,
+    backgroundColor: colors.blanc,
+  },
+  bannerTitle: { fontFamily: fonts.monoBold, fontSize: 13, color: colors.alerte },
+  gridRow: { flex: 1, flexDirection: 'row', minHeight: 0 },
+  gridPad: { padding: 16 },
+  sideCol: {
+    width: 360,
+    flexGrow: 0,
+    borderLeftWidth: rules.ligne,
+    borderColor: colors.encre,
+    backgroundColor: colors.blanc,
+  },
+  side: { padding: 20, gap: 12 },
+  between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  sideKicker: {
+    fontFamily: fonts.monoBold,
+    fontSize: 11,
+    letterSpacing: 0.6,
+    color: colors.grisTexte,
+  },
+  sideTitle: {
+    fontFamily: fonts.display,
+    fontSize: 24,
+    lineHeight: 28,
+    color: colors.encre,
+    textTransform: 'uppercase',
+  },
+  close: { fontFamily: fonts.monoBold, fontSize: 16, color: colors.encre, padding: 4 },
+  cellTarget: { backgroundColor: 'rgba(0,104,173,0.12)' },
+  move: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 8,
+    borderBottomWidth: rules.ligne,
+    borderColor: colors.encre,
+  },
+  moveTeams: {
+    fontFamily: fonts.display,
+    fontSize: 16,
+    color: colors.encre,
+    textTransform: 'uppercase',
+  },
+  moveTo: { fontFamily: fonts.monoBold, fontSize: 13, color: colors.piste, minWidth: 120 },
+  mRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+    borderBottomWidth: rules.ligne,
+    borderColor: colors.encre,
+  },
+  mRowLive: { backgroundColor: colors.piste },
+  mTime: { fontFamily: fonts.display, fontSize: 22, width: 64, color: colors.encre },
+  mTeams: {
+    fontFamily: fonts.display,
+    fontSize: 16,
+    lineHeight: 19,
+    color: colors.encre,
+    textTransform: 'uppercase',
+  },
+  onLive: { color: colors.blanc },
   inline: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
   grow: { flex: 1 },
   error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
