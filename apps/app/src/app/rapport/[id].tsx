@@ -16,7 +16,9 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
+import { DeskButton, desk } from '@/components/Desk'
+import { Stat } from '@/components/LiveBoard'
+import { DeskBody, deskScreen, PageHeader, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { printHtml } from '@/lib/print'
 
@@ -92,6 +94,138 @@ export default function ReportScreen() {
   const set = (i: number, patch: Partial<Line>) =>
     setLines(lines.map((l, j) => (j === i ? { ...l, ...patch } : l)))
   const total = lines.reduce((s, l) => s + num(l.quantity) * num(l.unit), 0)
+
+  if (desktop) {
+    const euros = (n: number) => `${n.toFixed(2).replace('.', ',')} €`
+    const unjustified = r?.forfeits.filter((f) => !f.justified).length ?? 0
+    const hhmm = (iso: string) =>
+      new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+    return (
+      <View style={styles.page}>
+        <PageHeader
+          kicker={r ? `${r.referee} · ${r.tournament} · ${r.dates}` : ''}
+          title="Rapport"
+        />
+        <View style={desk.columns}>
+          <ScrollView style={desk.main} contentContainerStyle={styles.deskMain}>
+            <Text style={desk.h2}>Incidents</Text>
+            {r?.incidents.map((i) => (
+              <View key={i.id} style={styles.incident}>
+                <Text style={styles.time}>{hhmm(i.at)}</Text>
+                <View style={styles.flex}>
+                  <Text style={styles.incidentTitle}>
+                    {i.kind === 'DISPUTE' ? 'Litige' : 'Incident'}
+                    {i.context ? ` · ${i.context}` : ''}
+                  </Text>
+                  <Text style={desk.body}>{i.text}</Text>
+                </View>
+                <Text style={[desk.label, styles.link]} onPress={() => remove(i.id)}>
+                  Retirer
+                </Text>
+              </View>
+            ))}
+            {r && !r.incidents.length ? (
+              <Text style={desk.body}>Aucun incident noté pour l’instant.</Text>
+            ) : null}
+            <View style={styles.addIncident}>
+              <Choices<'INCIDENT' | 'DISPUTE'>
+                options={[
+                  { value: 'INCIDENT', label: 'Incident' },
+                  { value: 'DISPUTE', label: 'Litige' },
+                ]}
+                value={kind}
+                onChange={setKind}
+              />
+              <View style={styles.flex}>
+                <Field label="Ce qui s’est passé" value={text} onChangeText={setText} />
+              </View>
+              <DeskButton label="Noter" onPress={add} disabled={!text.trim()} />
+            </View>
+            <View style={styles.stats}>
+              <Stat
+                label="Forfaits non justifiés"
+                value={String(unjustified)}
+                alert={unjustified > 0}
+              />
+              <Stat
+                label="Forfaits justifiés"
+                value={String((r?.forfeits.length ?? 0) - unjustified)}
+              />
+              <Stat label="Boîtes de balles" value={String(r?.balls?.opened ?? 0)} />
+            </View>
+            {r?.forfeits.map((f) => (
+              <Text key={`${f.event}${f.team}`} style={[desk.body, !f.justified && styles.error]}>
+                {f.event} · {f.team} · {f.justified ? 'justifié' : 'non justifié'}
+                {f.reason ? ` · ${f.reason}` : ''}
+              </Text>
+            ))}
+            {error ? <ErrorText>{error}</ErrorText> : null}
+          </ScrollView>
+          <View style={desk.side}>
+            <ScrollView contentContainerStyle={styles.sideContent}>
+              <Text style={desk.h2}>Note de frais</Text>
+              {lines.map((l, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: lignes éditées sur place
+                <View key={i} style={styles.expense}>
+                  <View style={styles.flex}>
+                    <Field
+                      label="Poste"
+                      value={l.label}
+                      onChangeText={(v) => set(i, { label: v })}
+                    />
+                  </View>
+                  <View style={styles.qty}>
+                    <Field
+                      label="Qté"
+                      value={l.quantity}
+                      keyboardType="decimal-pad"
+                      onChangeText={(v) => set(i, { quantity: v })}
+                    />
+                  </View>
+                  <View style={styles.unit}>
+                    <Field
+                      label="€"
+                      value={l.unit}
+                      keyboardType="decimal-pad"
+                      onChangeText={(v) => set(i, { unit: v })}
+                    />
+                  </View>
+                </View>
+              ))}
+              <Text
+                style={[desk.label, styles.link]}
+                onPress={() => setLines([...lines, { label: '', quantity: '0', unit: '0' }])}
+              >
+                + Ajouter un poste
+              </Text>
+              <View style={styles.total}>
+                <Text style={desk.h2}>Total</Text>
+                <Text style={styles.totalValue}>{euros(total)}</Text>
+              </View>
+              <Text style={desk.body}>Versée par le club organisateur.</Text>
+            </ScrollView>
+            <View style={styles.sideFoot}>
+              <DeskButton
+                label="Rapport du JA (PDF)"
+                onPress={() => r && printHtml(jaReportHtml(r))}
+              />
+              <DeskButton
+                label="Note de frais (PDF)"
+                tone="contour"
+                onPress={async () => {
+                  const next = await saveExpenses()
+                  if (next) printHtml(jaExpensesHtml(next))
+                }}
+              />
+              <Text style={[desk.label, styles.link]} onPress={saveExpenses}>
+                Enregistrer la note de frais
+              </Text>
+            </View>
+          </View>
+        </View>
+      </View>
+    )
+  }
 
   return (
     <SafeAreaView style={styles.page}>
@@ -197,4 +331,44 @@ const styles = StyleSheet.create({
   wide: { flex: 2 },
   big: { fontFamily: fonts.monoMedium, fontSize: 16, color: colors.encre },
   error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte },
+  flex: { flex: 1, gap: 4 },
+  deskMain: { padding: 32, gap: 16 },
+  incident: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 24,
+    paddingBottom: 16,
+    borderBottomWidth: 1.5,
+    borderColor: colors.encre,
+  },
+  time: { width: 70, fontFamily: fonts.display, fontSize: 26, color: colors.encre },
+  incidentTitle: {
+    fontFamily: fonts.display,
+    fontSize: 22,
+    color: colors.encre,
+    textTransform: 'uppercase',
+  },
+  link: { textDecorationLine: 'underline', textAlign: 'center' },
+  addIncident: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
+  stats: {
+    flexDirection: 'row',
+    borderWidth: 1.5,
+    borderColor: colors.encre,
+    alignSelf: 'flex-start',
+  },
+  sideContent: { gap: 12 },
+  sideFoot: { gap: 12, paddingTop: 12 },
+  expense: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
+  qty: { width: 70 },
+  unit: { width: 90 },
+  total: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 12,
+    borderTopWidth: 3,
+    borderBottomWidth: 1.5,
+    borderColor: colors.encre,
+  },
+  totalValue: { fontFamily: fonts.display, fontSize: 40, color: colors.encre },
 })
