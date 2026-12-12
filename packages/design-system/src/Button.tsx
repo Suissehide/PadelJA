@@ -2,8 +2,11 @@ import { Pressable, type PressableProps, StyleSheet, Text } from 'react-native'
 import { useTheme } from './theme'
 import { fonts, touch } from './tokens'
 
-/** « alerte » : action destructrice confirmée (désister, déclarer forfait). */
-export type ButtonVariant = 'noir' | 'bleu' | 'alerte' | 'contour' | 'discret'
+/**
+ * « alerte » : action destructrice confirmée (désister, déclarer forfait).
+ * « blanc » : sur un aplat bleu piste (offre Club Pro, menu du club).
+ */
+export type ButtonVariant = 'noir' | 'bleu' | 'blanc' | 'alerte' | 'contour' | 'discret'
 
 type Props = {
   label: string
@@ -25,6 +28,7 @@ export function Button({ label, onPress, variant = 'noir', arrow, disabled, ...r
   const fill = {
     noir: c.encre,
     bleu: c.piste,
+    blanc: c.blanc,
     alerte: c.alerte,
     contour: undefined,
     discret: undefined,
@@ -45,6 +49,7 @@ export function Button({ label, onPress, variant = 'noir', arrow, disabled, ...r
           variant === 'contour' && { borderColor: c.encre },
           (pressed || hovered) && variant === 'noir' && { backgroundColor: '#333333' },
           (pressed || hovered) && variant === 'bleu' && { backgroundColor: c.pisteHover },
+          (pressed || hovered) && variant === 'blanc' && { opacity: 0.9 },
           (pressed || hovered) && variant === 'alerte' && { opacity: 0.88 },
           (pressed || hovered) && variant === 'contour' && { backgroundColor: c.encre },
           disabled && { opacity: 0.4 },
@@ -59,7 +64,7 @@ export function Button({ label, onPress, variant = 'noir', arrow, disabled, ...r
             style={[
               styles.label,
               variant === 'discret' ? styles.labelDiscret : null,
-              { color: fill || inverted ? c.papier : c.encre },
+              { color: (fill && variant !== 'blanc') || inverted ? c.papier : c.encre },
             ]}
           >
             {arrow ? `${label}  →` : label}
@@ -80,6 +85,7 @@ const styles = StyleSheet.create({
   },
   noir: {},
   bleu: {},
+  blanc: {},
   alerte: {},
   contour: { borderWidth: 2 },
   discret: { paddingHorizontal: 4 },

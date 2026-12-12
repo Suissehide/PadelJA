@@ -155,6 +155,9 @@ function Catalog(p: {
           <Button label="Appeler sur P3" variant="bleu" />
           <Button label="Reporter" variant="contour" />
           <Button label="Imprimer" variant="discret" />
+          <View style={{ backgroundColor: c.piste, padding: 12 }}>
+            <Button label="Passer à Club Pro" variant="blanc" arrow />
+          </View>
         </View>
         {h('PJ-STATUT')}
         <View style={styles.inline}>

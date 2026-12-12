@@ -25,6 +25,19 @@ export const clubBillingSchema = z.object({
   priceCents: z.number().int(),
   /** Le portail client Stripe est disponible (le club a un compte client). */
   portal: z.boolean(),
+  /** Factures Stripe de l'abonnement, les plus récentes d'abord (12 au plus). */
+  invoices: z.array(
+    z.object({
+      id: z.string(),
+      number: z.string(),
+      date: z.string(),
+      amountCents: z.number().int(),
+      /** PDF hébergé par Stripe ; null en simulation. */
+      pdfUrl: z.string().nullable(),
+    }),
+  ),
+  /** Moyen de paiement par défaut (« Carte Visa •••• 4242 », « Prélèvement SEPA · FR76 •••• 4417 »). */
+  paymentMethod: z.string().nullable(),
 })
 export type ClubBilling = z.infer<typeof clubBillingSchema>
 

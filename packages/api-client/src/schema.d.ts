@@ -12431,6 +12431,14 @@ export interface operations {
                         cancelAt: string | null;
                         priceCents: number;
                         portal: boolean;
+                        invoices: {
+                            id: string;
+                            number: string;
+                            date: string;
+                            amountCents: number;
+                            pdfUrl: string | null;
+                        }[];
+                        paymentMethod: string | null;
                     };
                 };
             };
@@ -12515,6 +12523,14 @@ export interface operations {
                         cancelAt: string | null;
                         priceCents: number;
                         portal: boolean;
+                        invoices: {
+                            id: string;
+                            number: string;
+                            date: string;
+                            amountCents: number;
+                            pdfUrl: string | null;
+                        }[];
+                        paymentMethod: string | null;
                     };
                 };
             };

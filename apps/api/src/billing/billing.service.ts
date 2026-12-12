@@ -62,6 +62,7 @@ export class BillingService {
 
   async status(clubId: string): Promise<ClubBilling> {
     const club = await this.club(clubId)
+    const { invoices, paymentMethod } = await this.invoices(club)
     return {
       mode: this.mode,
       pro: club.pro,
@@ -71,6 +72,62 @@ export class BillingService {
       cancelAt: club.proCancelAt?.toISOString() ?? null,
       priceCents: PRO_PRICE_CENTS,
       portal: this.mode === 'stripe' && !!club.stripeCustomerId,
+      invoices,
+      paymentMethod,
+    }
+  }
+
+  /** Factures et moyen de paiement lus chez Stripe ; une panne Stripe ne bloque pas l'écran. */
+  private async invoices(club: Club): Promise<Pick<ClubBilling, 'invoices' | 'paymentMethod'>> {
+    if (this.mode === 'simulation')
+      return isSubscribed(club.proStatus) || club.proStatus === 'canceled'
+        ? {
+            invoices: [
+              {
+                id: 'simulation',
+                number: 'SIMULATION-0001',
+                date: new Date(
+                  (club.proPeriodEnd?.getTime() ?? Date.now()) - 30 * DAY,
+                ).toISOString(),
+                amountCents: PRO_PRICE_CENTS,
+                pdfUrl: null,
+              },
+            ],
+            paymentMethod: 'Carte de test •••• 4242',
+          }
+        : { invoices: [], paymentMethod: null }
+    if (this.mode !== 'stripe' || !club.stripeCustomerId)
+      return { invoices: [], paymentMethod: null }
+    try {
+      const stripe = this.client()
+      const [list, customer] = await Promise.all([
+        stripe.invoices.list({ customer: club.stripeCustomerId, limit: 12 }),
+        stripe.customers.retrieve(club.stripeCustomerId, {
+          expand: ['invoice_settings.default_payment_method'],
+        }),
+      ])
+      let method = customer.deleted ? null : customer.invoice_settings.default_payment_method
+      if (!method && club.stripeSubscriptionId)
+        method = (
+          await stripe.subscriptions.retrieve(club.stripeSubscriptionId, {
+            expand: ['default_payment_method'],
+          })
+        ).default_payment_method
+      return {
+        invoices: list.data
+          .filter((i) => i.status === 'paid' || i.status === 'open')
+          .map((i) => ({
+            id: i.id ?? '',
+            number: i.number ?? i.id ?? '',
+            date: new Date(i.created * 1000).toISOString(),
+            amountCents: i.total,
+            pdfUrl: i.invoice_pdf ?? i.hosted_invoice_url ?? null,
+          })),
+        paymentMethod: typeof method === 'object' && method ? methodLabel(method) : null,
+      }
+    } catch (e) {
+      this.logger.warn(`Factures Stripe illisibles pour ${club.id} : ${(e as Error).message}`)
+      return { invoices: [], paymentMethod: null }
     }
   }
 
@@ -267,6 +324,15 @@ export class BillingService {
         },
       })
   }
+}
+
+/** Libellé court d'un moyen de paiement, sans jamais plus que les 4 derniers chiffres. */
+const methodLabel = (m: Stripe.PaymentMethod) => {
+  if (m.type === 'card' && m.card)
+    return `Carte ${m.card.brand.charAt(0).toUpperCase()}${m.card.brand.slice(1)} •••• ${m.card.last4}`
+  if (m.type === 'sepa_debit' && m.sepa_debit)
+    return `Prélèvement SEPA · ${m.sepa_debit.country ?? ''}•• •••• ${m.sepa_debit.last4 ?? ''}`
+  return m.type
 }
 
 const idOf = (v: string | { id: string } | null | undefined) =>
