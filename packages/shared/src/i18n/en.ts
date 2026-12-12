@@ -71,4 +71,10 @@ export const en: Messages = {
   'gone.noOther': 'No other tournament announced yet.',
   'gone.allNear': 'All tournaments near you →',
   'gone.places': '{n} spots',
+  'notFound.kicker': 'Requested address · {path}',
+  'notFound.title': 'Page not found',
+  'notFound.text':
+    'This address doesn’t lead to any Padel JA page. The link may have been copied wrong, or the page has moved.',
+  'notFound.home': 'Back to home',
+  'notFound.back': 'Previous page',
 }

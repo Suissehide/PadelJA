@@ -34,6 +34,7 @@ import {
   Meta,
   NextMatchCard,
   NextTV,
+  OffCourt,
   PaymentRow,
   PersonCard,
   PickList,
@@ -170,6 +171,8 @@ function Catalog(p: {
           <Status status="forfait" />
           <Status status="termine" />
         </View>
+        {h('PJ-HORS-PISTE · PAGES D’ERREUR')}
+        <OffCourt width={240} />
         {h('PJ-ONGLETS')}
         <Choices
           options={['A', 'B', 'C', 'D'].map((v) => ({ value: v, label: v }))}
