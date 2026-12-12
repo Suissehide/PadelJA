@@ -27,6 +27,8 @@ const PAGES = [
   'academie',
   'academie/examen',
   'mentions-legales',
+  'cgu',
+  'confidentialite',
   'robot',
 ]
 

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common'
+import { Injectable, NotFoundException } from '@nestjs/common'
 import {
   mapItemSchema,
   type PublicLive,
@@ -16,6 +16,7 @@ import { ScheduleService } from '../draws/schedule.service'
 import { LiveGateway } from '../live/live.gateway'
 import { PrismaService } from '../prisma/prisma.service'
 import { TournamentsService } from '../tournaments/tournaments.service'
+import { type OgTournament, ogCardPng } from './og'
 
 /** Vue publique gardée 2 s : 200 spectateurs qui rechargent au même événement ne font qu'un calcul. */
 const TTL = 2000
@@ -37,6 +38,54 @@ export class PublicService {
   ) {}
 
   /** Vue gardée 2 s, recalculée dès qu'un événement du tournoi est passé depuis. */
+  /** Données de l'aperçu de lien (Open Graph) ; null pour un code inconnu, un brouillon ou un tournoi supprimé. */
+  async og(code: string): Promise<OgTournament | null> {
+    const t = await this.prisma.tournament.findUnique({
+      where: { code },
+      select: {
+        id: true,
+        code: true,
+        name: true,
+        status: true,
+        startsOn: true,
+        endsOn: true,
+        deletedAt: true,
+        club: { select: { name: true, color: true } },
+        events: { select: { category: true, gender: true }, orderBy: { createdAt: 'asc' } },
+      },
+    })
+    if (!t || t.status === 'DRAFT' || t.deletedAt) return null
+    const inTournament = { stage: { event: { tournamentId: t.id } } }
+    const [played, total] =
+      t.status === 'IN_PROGRESS'
+        ? await Promise.all([
+            this.prisma.match.count({
+              where: { ...inTournament, status: { in: ['FINISHED', 'WALKOVER', 'NOT_PLAYED'] } },
+            }),
+            this.prisma.match.count({ where: inTournament }),
+          ])
+        : [0, 0]
+    return {
+      code: t.code,
+      name: t.name,
+      club: t.club.name,
+      color: t.club.color,
+      status: t.status,
+      startsOn: t.startsOn.toISOString().slice(0, 10),
+      endsOn: t.endsOn.toISOString().slice(0, 10),
+      events: t.events.map((e) => `${e.category} ${GENDER[e.gender]}`),
+      played,
+      total,
+    }
+  }
+
+  async ogPng(code: string) {
+    const t = await this.og(code)
+    if (!t)
+      throw new NotFoundException({ code: 'NOT_FOUND', message: 'Aucun tournoi avec ce code' })
+    return ogCardPng(t)
+  }
+
   async view(code: string) {
     const t = await this.prisma.tournament.findUnique({ where: { code }, select: { id: true } })
     const seq = t ? this.live.current(t.id) : -1

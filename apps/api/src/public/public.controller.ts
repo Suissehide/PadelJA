@@ -41,6 +41,7 @@ import { loadEnv } from '../config/env'
 import { ConvocationsService } from '../draws/convocations.service'
 import { PodiumService } from '../draws/podium.service'
 import { TournamentsService } from '../tournaments/tournaments.service'
+import { OG_PAGES, type OgPage, ogHtml, ogText } from './og'
 import { PublicService } from './public.service'
 import { RegistrationService } from './registration.service'
 
@@ -123,6 +124,37 @@ export class PublicController {
     @Query('match') match?: string,
   ) {
     return this.live.share(code, kind, event, match)
+  }
+
+  /**
+   * Aperçu des liens partagés : nginx (deploy/app/nginx.conf) envoie ici les robots d'aperçu qui ouvrent
+   * /t/:code, /inscription/:code ou /podium/:code. Code inconnu : aperçu générique, jamais d'erreur.
+   */
+  @Get('og/:page/:code')
+  @Header('Content-Type', 'text/html; charset=utf-8')
+  @Header('Cache-Control', 'public, max-age=300')
+  @ApiProduces('text/html')
+  async og(@Param('page') page: string, @Param('code') raw: string) {
+    const env = loadEnv()
+    const kind: OgPage = (OG_PAGES as readonly string[]).includes(page) ? (page as OgPage) : 't'
+    const parsed = tournamentCodeSchema.safeParse(raw)
+    const t = parsed.success ? await this.live.og(parsed.data) : null
+    if (!t) return ogHtml({ url: env.APP_URL, image: null })
+    return ogHtml({
+      url: `${env.APP_URL}/${kind}/${t.code}`,
+      // L'état dans l'adresse : une image nouvelle quand le tournoi passe en direct puis aux résultats
+      image: `${env.BETTER_AUTH_URL}/public/tournaments/${t.code}/og.png?s=${t.status.toLowerCase()}`,
+      ...ogText(kind, t),
+    })
+  }
+
+  /** Image de l'aperçu de lien, 1200 x 630. */
+  @Get('tournaments/:code/og.png')
+  @Header('Content-Type', 'image/png')
+  @Header('Cache-Control', 'public, max-age=600')
+  @ApiProduces('image/png')
+  async ogPng(@Param('code', new ZodValidationPipe(tournamentCodeSchema)) code: string) {
+    return new StreamableFile(await this.live.ogPng(code))
   }
 
   /** Image du partage (PJA-91), même charte que le podium. */
