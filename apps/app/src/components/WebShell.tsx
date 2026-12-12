@@ -267,6 +267,7 @@ const GENERAL = new Set([
   'compte',
   'espace-club',
   'corbeille',
+  'abonnement',
   'introuvable',
   'supprime',
 ])

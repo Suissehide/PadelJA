@@ -6,7 +6,7 @@ import {
   type FftRules,
   registerRules,
 } from '@padelja/fft-rules'
-import type { MojaTemplateInput, PlatformClub } from '@padelja/shared'
+import { isSubscribed, type MojaTemplateInput, type PlatformClub } from '@padelja/shared'
 import type { Prisma } from '../generated/prisma/client'
 import { JobsService } from '../jobs/jobs.service'
 import { PrismaService } from '../prisma/prisma.service'
@@ -114,11 +114,19 @@ export class PlatformService implements OnModuleInit {
     }
   }
 
-  /** Abonnement Club Pro posé à la main en attendant la facturation (PJA-70). */
-  async setPro(actorId: string, id: string, pro: boolean) {
+  /**
+   * Club Pro offert par la plateforme (PJA-70), en plus de l'abonnement payant : le retirer ne coupe pas
+   * un abonnement Stripe en cours (à résilier depuis le tableau de bord Stripe).
+   */
+  async setPro(actorId: string, id: string, manual: boolean) {
     const before = await this.club(id)
-    await this.prisma.club.update({ where: { id }, data: { pro } })
-    await this.audit(actorId, 'club.pro', id, { pro: before.pro }, { pro })
+    const { proStatus } = await this.prisma.club.findUniqueOrThrow({
+      where: { id },
+      select: { proStatus: true },
+    })
+    const pro = manual || isSubscribed(proStatus)
+    await this.prisma.club.update({ where: { id }, data: { proManual: manual, pro } })
+    await this.audit(actorId, 'club.pro', id, { pro: before.pro }, { pro, manual })
     return this.club(id)
   }
 
