@@ -486,13 +486,6 @@ async function main() {
     ],
   })
   await call(`/tournaments/${live.id}/referees`, 'POST', { email: 'arbitre.adjoint@example.test' })
-  const cash = await call(`/tournaments/${live.id}/payments`)
-  const paid = cash.pairs?.flatMap((p: Any) => p.payments ?? []).find((x: Any) => x.id)
-  if (paid)
-    await call(`/tournaments/${live.id}/payments/${paid.id}/refund`, 'POST', {
-      amountCents: 1000,
-      reason: 'Repas non pris, remboursé à la demande du joueur',
-    })
   await audience(live.id, -1, 2, 520)
 
   // 3. Tournoi à venir, inscriptions ouvertes
