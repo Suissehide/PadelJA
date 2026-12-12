@@ -16,7 +16,11 @@ export function FieldLabel({ children }: { children: string }) {
   return <Text style={[styles.label, { color: c.encre }]}>{children.toUpperCase()}</Text>
 }
 
-/** Champ PJ-Champ : libellé en Plex Mono capitales, cadre noir 2 px, fond blanc, erreur en orange. */
+/**
+ * Champ PJ-Champ : libellé en Plex Mono capitales, cadre noir 2 px, fond blanc, erreur en orange.
+ * Avec `multiline`, devient une zone de texte : hauteur libre (120 px minimum), marges intérieures
+ * haut et bas, texte calé en haut.
+ */
 export function Field({ label, error, hint, style, onFocus, onBlur, ...input }: Props) {
   const c = useTheme()
   const [focus, setFocus] = useState(false)
@@ -28,6 +32,7 @@ export function Field({ label, error, hint, style, onFocus, onBlur, ...input }: 
         placeholderTextColor={c.grisClair}
         style={[
           styles.input,
+          input.multiline && styles.area,
           { borderColor: error ? c.alerte : c.encre, backgroundColor: c.blanc, color: c.encre },
           focus && { outlineColor: c.piste, outlineWidth: 3, outlineStyle: 'solid' },
           style,
@@ -57,6 +62,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     fontFamily: fonts.monoMedium,
     fontSize: 16,
+  },
+  area: {
+    height: 'auto',
+    minHeight: 120,
+    paddingVertical: 14,
+    lineHeight: 22,
+    textAlignVertical: 'top',
   },
   error: { fontFamily: fonts.monoMedium, fontSize: 13 },
   hint: { fontFamily: fonts.mono, fontSize: 12, lineHeight: 17 },
