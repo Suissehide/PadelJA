@@ -1428,6 +1428,38 @@ export interface paths {
         patch: operations["ClubsController_updateCourt"];
         trace?: never;
     };
+    "/clubs/{clubId}/courts/{courtId}/impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ClubsController_courtImpact"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clubs/{clubId}/tools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ClubsController_tools"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/clubs/{clubId}/members": {
         parameters: {
             query?: never;
@@ -7771,6 +7803,9 @@ export interface operations {
                         lighting: boolean;
                         isCentral: boolean;
                         active: boolean;
+                        /** Format: date */
+                        closedUntil: string | null;
+                        closedReason: string | null;
                         mapX: number | null;
                         mapY: number | null;
                         mapVertical: boolean;
@@ -7800,6 +7835,9 @@ export interface operations {
                     mapX?: number | null;
                     mapY?: number | null;
                     mapVertical?: boolean;
+                    /** Format: date */
+                    closedUntil?: string | null;
+                    closedReason?: string | null;
                 };
             };
         };
@@ -7817,6 +7855,9 @@ export interface operations {
                         lighting: boolean;
                         isCentral: boolean;
                         active: boolean;
+                        /** Format: date */
+                        closedUntil: string | null;
+                        closedReason: string | null;
                         mapX: number | null;
                         mapY: number | null;
                         mapVertical: boolean;
@@ -7850,6 +7891,9 @@ export interface operations {
                             lighting: boolean;
                             isCentral: boolean;
                             active: boolean;
+                            /** Format: date */
+                            closedUntil: string | null;
+                            closedReason: string | null;
                             mapX: number | null;
                             mapY: number | null;
                             mapVertical: boolean;
@@ -7911,6 +7955,9 @@ export interface operations {
                             lighting: boolean;
                             isCentral: boolean;
                             active: boolean;
+                            /** Format: date */
+                            closedUntil: string | null;
+                            closedReason: string | null;
                             mapX: number | null;
                             mapY: number | null;
                             mapVertical: boolean;
@@ -7970,6 +8017,9 @@ export interface operations {
                     mapX?: number | null;
                     mapY?: number | null;
                     mapVertical?: boolean;
+                    /** Format: date */
+                    closedUntil?: string | null;
+                    closedReason?: string | null;
                 };
             };
         };
@@ -7987,9 +8037,82 @@ export interface operations {
                         lighting: boolean;
                         isCentral: boolean;
                         active: boolean;
+                        /** Format: date */
+                        closedUntil: string | null;
+                        closedReason: string | null;
                         mapX: number | null;
                         mapY: number | null;
                         mapVertical: boolean;
+                    };
+                };
+            };
+        };
+    };
+    ClubsController_courtImpact: {
+        parameters: {
+            query?: {
+                until?: string;
+            };
+            header?: never;
+            path: {
+                clubId: string;
+                courtId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        tournaments: {
+                            id: string;
+                            name: string;
+                            /** Format: date */
+                            startsOn: string;
+                            matches: number;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    ClubsController_tools: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        leagues: {
+                            running: number;
+                            total: number;
+                        };
+                        circuits: number;
+                        animations: {
+                            total: number;
+                            /** Format: date */
+                            lastOn: string | null;
+                        };
+                        players: number;
+                        tv: {
+                            pro: boolean;
+                            channels: number;
+                        };
+                        sites: number;
                     };
                 };
             };

@@ -16898,6 +16898,17 @@
                       "active": {
                         "type": "boolean"
                       },
+                      "closedUntil": {
+                        "nullable": true,
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      },
+                      "closedReason": {
+                        "nullable": true,
+                        "type": "string",
+                        "maxLength": 120
+                      },
                       "mapX": {
                         "nullable": true,
                         "type": "integer",
@@ -16922,6 +16933,8 @@
                       "lighting",
                       "isCentral",
                       "active",
+                      "closedUntil",
+                      "closedReason",
                       "mapX",
                       "mapY",
                       "mapVertical"
@@ -16991,6 +17004,17 @@
                   },
                   "mapVertical": {
                     "type": "boolean"
+                  },
+                  "closedUntil": {
+                    "nullable": true,
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "closedReason": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 120
                   }
                 },
                 "required": [
@@ -17033,6 +17057,17 @@
                     "active": {
                       "type": "boolean"
                     },
+                    "closedUntil": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "closedReason": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 120
+                    },
                     "mapX": {
                       "nullable": true,
                       "type": "integer",
@@ -17057,6 +17092,8 @@
                     "lighting",
                     "isCentral",
                     "active",
+                    "closedUntil",
+                    "closedReason",
                     "mapX",
                     "mapY",
                     "mapVertical"
@@ -17122,6 +17159,17 @@
                           "active": {
                             "type": "boolean"
                           },
+                          "closedUntil": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "closedReason": {
+                            "nullable": true,
+                            "type": "string",
+                            "maxLength": 120
+                          },
                           "mapX": {
                             "nullable": true,
                             "type": "integer",
@@ -17146,6 +17194,8 @@
                           "lighting",
                           "isCentral",
                           "active",
+                          "closedUntil",
+                          "closedReason",
                           "mapX",
                           "mapY",
                           "mapVertical"
@@ -17340,6 +17390,17 @@
                           "active": {
                             "type": "boolean"
                           },
+                          "closedUntil": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "closedReason": {
+                            "nullable": true,
+                            "type": "string",
+                            "maxLength": 120
+                          },
                           "mapX": {
                             "nullable": true,
                             "type": "integer",
@@ -17364,6 +17425,8 @@
                           "lighting",
                           "isCentral",
                           "active",
+                          "closedUntil",
+                          "closedReason",
                           "mapX",
                           "mapY",
                           "mapVertical"
@@ -17487,6 +17550,17 @@
                   },
                   "mapVertical": {
                     "type": "boolean"
+                  },
+                  "closedUntil": {
+                    "nullable": true,
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "closedReason": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 120
                   }
                 }
               }
@@ -17526,6 +17600,17 @@
                     "active": {
                       "type": "boolean"
                     },
+                    "closedUntil": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "closedReason": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 120
+                    },
                     "mapX": {
                       "nullable": true,
                       "type": "integer",
@@ -17550,6 +17635,8 @@
                     "lighting",
                     "isCentral",
                     "active",
+                    "closedUntil",
+                    "closedReason",
                     "mapX",
                     "mapY",
                     "mapVertical"
@@ -17586,6 +17673,200 @@
         "responses": {
           "204": {
             "description": ""
+          }
+        },
+        "tags": [
+          "clubs"
+        ]
+      }
+    },
+    "/clubs/{clubId}/courts/{courtId}/impact": {
+      "get": {
+        "operationId": "ClubsController_courtImpact",
+        "parameters": [
+          {
+            "name": "clubId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "courtId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "until",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tournaments": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "startsOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "matches": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "startsOn",
+                          "matches"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "tournaments"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "clubs"
+        ]
+      }
+    },
+    "/clubs/{clubId}/tools": {
+      "get": {
+        "operationId": "ClubsController_tools",
+        "parameters": [
+          {
+            "name": "clubId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "leagues": {
+                      "type": "object",
+                      "properties": {
+                        "running": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "total": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "running",
+                        "total"
+                      ]
+                    },
+                    "circuits": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "animations": {
+                      "type": "object",
+                      "properties": {
+                        "total": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "lastOn": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        }
+                      },
+                      "required": [
+                        "total",
+                        "lastOn"
+                      ]
+                    },
+                    "players": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "tv": {
+                      "type": "object",
+                      "properties": {
+                        "pro": {
+                          "type": "boolean"
+                        },
+                        "channels": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "pro",
+                        "channels"
+                      ]
+                    },
+                    "sites": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "leagues",
+                    "circuits",
+                    "animations",
+                    "players",
+                    "tv",
+                    "sites"
+                  ]
+                }
+              }
+            }
           }
         },
         "tags": [

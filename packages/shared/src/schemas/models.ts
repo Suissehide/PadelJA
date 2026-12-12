@@ -20,6 +20,10 @@ export const courtSchema = z.object({
   lighting: z.boolean(),
   isCentral: z.boolean(),
   active: z.boolean(),
+  /** Piste fermée jusqu'à cette date incluse (null = jusqu'à nouvel ordre, ou piste ouverte). */
+  closedUntil: isoDate.nullable(),
+  /** Motif de la fermeture, vu de l'équipe du club. */
+  closedReason: z.string().max(120).nullable(),
   /** Plan du club : grille de 12 × 8 cases, une piste en occupe 4 × 2 (ou 2 × 4 verticale). */
   mapX: z.number().int().min(0).max(11).nullable(),
   mapY: z.number().int().min(0).max(7).nullable(),
