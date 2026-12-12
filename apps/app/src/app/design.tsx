@@ -8,7 +8,7 @@ import {
   ChoiceList,
   Choices,
   ClubLogo,
-  ColorSelect,
+  ColorPicker,
   CourtTV,
   ErrorText,
   Field,
@@ -458,7 +458,7 @@ function Catalog(p: {
         </View>
         {h('PJ-COULEUR')}
         <View style={styles.phone}>
-          <ColorSelect label="Couleur du tournoi" value={swatch} onChange={setSwatch} />
+          <ColorPicker label="Couleur du tournoi" value={swatch} onChange={setSwatch} />
         </View>
         {h('PJ-DEPOT-FICHIER')}
         <View style={styles.inline}>
