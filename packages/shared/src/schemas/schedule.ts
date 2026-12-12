@@ -149,6 +149,25 @@ export const convocationResponseSchema = z.object({ response: z.enum(['CONFIRMED
 
 export const smsSettingsSchema = z.object({ matchCalls: z.boolean() })
 
+/** Appel des matchs (au lancement sur une piste et au rappel) : notification, SMS, ou les deux. */
+export const matchCallSettingsInputSchema = z.object({ push: z.boolean(), sms: z.boolean() })
+export const matchCallSettingsSchema = matchCallSettingsInputSchema.extend({
+  /** Crédits SMS du club (1 crédit = 1 SMS France). */
+  credits: z.number().int(),
+})
+export type MatchCallSettings = z.infer<typeof matchCallSettingsSchema>
+
+/** Rappel d'un match appelé : à toutes ses paires, ou seulement à celles données (absentes). */
+export const recallMatchSchema = z.object({ teamIds: z.array(z.string()).max(2).optional() })
+/** Ce qui est parti : notifications acceptées par le service push, SMS envoyés, et pourquoi un SMS manque. */
+export const matchCallResultSchema = z.object({
+  push: z.number().int(),
+  sms: z.number().int(),
+  /** NO_CREDITS : plus de crédits ; NO_PHONE : aucun numéro connu ; null : rien à signaler. */
+  smsIssue: z.enum(['NO_CREDITS', 'NO_PHONE']).nullable(),
+})
+export type MatchCallResult = z.infer<typeof matchCallResultSchema>
+
 export const checkInSchema = z.object({ teamId: z.string(), present: z.boolean() })
 
 export const sendConvocationsSchema = z.object({
@@ -284,6 +303,8 @@ export const publicLiveSchema = z.object({
       scheduledAt: z.iso.datetime().nullable(),
       /** Chronomètre du mode TV (PJA-89). */
       startedAt: z.iso.datetime().nullable().optional(),
+      /** Paire(s) rappelée(s) il y a moins de 10 min : clignotent sur l'écran TV. */
+      recalled: z.enum(['A', 'B', 'AB']).nullable().optional(),
     }),
   ),
   events: z.array(

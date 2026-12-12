@@ -303,6 +303,23 @@ export class ConvocationsService implements OnModuleInit {
     return this.read(id)
   }
 
+  /** Réglage de l'appel des matchs, avec le solde SMS du club. */
+  async matchCalls(tournamentId: string) {
+    const t = await this.prisma.tournament.findUniqueOrThrow({
+      where: { id: tournamentId },
+      select: { pushMatchCalls: true, smsMatchCalls: true, club: { select: { smsCredits: true } } },
+    })
+    return { push: t.pushMatchCalls, sms: t.smsMatchCalls, credits: t.club.smsCredits }
+  }
+
+  async setMatchCalls(tournamentId: string, input: { push: boolean; sms: boolean }) {
+    await this.prisma.tournament.update({
+      where: { id: tournamentId },
+      data: { pushMatchCalls: input.push, smsMatchCalls: input.sms },
+    })
+    return this.matchCalls(tournamentId)
+  }
+
   async setSms(tournamentId: string, matchCalls: boolean) {
     await this.prisma.tournament.update({
       where: { id: tournamentId },

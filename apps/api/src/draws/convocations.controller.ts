@@ -4,6 +4,8 @@ import {
   checkInSchema,
   convocationsSchema,
   convocationUpdateSchema,
+  matchCallSettingsInputSchema,
+  matchCallSettingsSchema,
   sendConvocationsSchema,
   sentConvocationsSchema,
   smsSettingsSchema,
@@ -80,5 +82,29 @@ export class ConvocationsController {
     @CurrentUser() user: AuthUser,
   ) {
     return this.convocations.checkIn(tournamentId, user.id, body.teamId, body.present)
+  }
+}
+
+/** Appel des matchs (lancement sur une piste, rappel) : notification aux joueurs qui suivent leur paire, SMS, ou les deux. */
+@ApiTags('convocations')
+@Controller('tournaments/:tournamentId/match-calls')
+export class MatchCallsController {
+  constructor(private readonly convocations: ConvocationsService) {}
+
+  @Get()
+  @TournamentRoles('ASSISTANT')
+  @ZodResponse(matchCallSettingsSchema)
+  get(@Param('tournamentId') tournamentId: string) {
+    return this.convocations.matchCalls(tournamentId)
+  }
+
+  @Put()
+  @TournamentRoles('JAP')
+  @ZodResponse(matchCallSettingsSchema)
+  set(
+    @Param('tournamentId') tournamentId: string,
+    @ZodBody(matchCallSettingsInputSchema) body: z.infer<typeof matchCallSettingsInputSchema>,
+  ) {
+    return this.convocations.setMatchCalls(tournamentId, body)
   }
 }

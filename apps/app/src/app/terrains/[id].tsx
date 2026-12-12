@@ -9,10 +9,11 @@ import {
   Meta,
   rules,
   Title,
+  useToast,
   useToastError,
 } from '@padelja/design-system'
 import { launchQueue, type QueueItem } from '@padelja/scheduler'
-import type { pendingScoresSchema, ScheduleView } from '@padelja/shared'
+import type { MatchCallResult, pendingScoresSchema, ScheduleView } from '@padelja/shared'
 import { useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -26,6 +27,25 @@ import { useLive } from '@/lib/live'
 type PendingScores = z.infer<typeof pendingScoresSchema>
 
 const minutes = (iso: string | null) => (iso ? Date.parse(iso) / 60_000 : null)
+/** Après le lancement, une paire pas pointée est signalée « pas encore là » pendant ce temps. */
+const RECALL_WINDOW_MIN = 30
+
+/** Ce qui est parti au rappel, en une phrase. */
+function sentSummary(r: MatchCallResult) {
+  const parts = [
+    r.push ? `${r.push} notification${r.push > 1 ? 's' : ''}` : null,
+    r.sms ? `${r.sms} SMS` : null,
+  ].filter(Boolean)
+  const issue =
+    r.smsIssue === 'NO_CREDITS'
+      ? 'plus de crédit SMS'
+      : r.smsIssue === 'NO_PHONE'
+        ? 'aucun numéro pour le SMS'
+        : null
+  if (!parts.length)
+    return `Rappel : personne à prévenir${issue ? ` (${issue})` : ''}. Aucun joueur ne suit la paire.`
+  return `Rappel envoyé : ${parts.join(', ')}${issue ? ` · ${issue}` : ''}.`
+}
 
 /** Terrains en temps réel et file de lancement : piste libre → match prêt proposé, lancement en un geste (id = tournoi). */
 export default function CourtsScreen() {
@@ -35,6 +55,7 @@ export default function CourtsScreen() {
   const [present, setPresent] = useState<Set<string>>(new Set())
   const [selected, setSelected] = useState<string | null>(null)
   const [, setError] = useToastError()
+  const toast = useToast()
   const [proposals, setProposals] = useState<PendingScores>([])
   const [now, setNow] = useState(Date.now())
   const [maxWait, setMaxWait] = useState('60')
@@ -86,6 +107,16 @@ export default function CourtsScreen() {
     })
     setError(res.data ? null : errorMessage(res.error))
     load()
+  }
+
+  /** Rappel d'un match lancé : aux paires pas encore pointées (ou aux deux), selon les réglages d'appel. */
+  async function recall(matchId: string, teamIds: string[]) {
+    const res = await api.POST('/tournaments/{tournamentId}/matches/{matchId}/recall', {
+      params: { path: { tournamentId: id, matchId } },
+      body: teamIds.length ? { teamIds } : {},
+    })
+    if (!res.data) return setError(errorMessage(res.error))
+    toast.info(sentSummary(res.data))
   }
 
   /** Lance un match ; repos FFT insuffisant : confirmation explicite, tracée dans le journal. */
@@ -147,6 +178,17 @@ export default function CourtsScreen() {
     view.matches.filter((m) => m.status === 'IN_PROGRESS' && m.courtId).map((m) => [m.courtId, m]),
   )
   const free = view.courts.filter((c) => !live.has(c.id))
+  /** Paires d'un match lancé depuis peu et pas encore pointées : à rappeler. */
+  const missing = (m: (typeof view.matches)[number]) =>
+    m.status === 'IN_PROGRESS' &&
+    m.startedAt &&
+    nowMin - (minutes(m.startedAt) ?? nowMin) <= RECALL_WINDOW_MIN
+      ? [
+          m.teamAId && !present.has(m.teamAId) ? { id: m.teamAId, name: m.teamA ?? '?' } : null,
+          m.teamBId && !present.has(m.teamBId) ? { id: m.teamBId, name: m.teamB ?? '?' } : null,
+        ].filter((x): x is { id: string; name: string } => !!x)
+      : []
+  const waiting = [...live.values()].filter((m) => missing(m).length)
   // Proposition : le n-ième match prêt pour la n-ième piste libre (finale sur le central si possible)
   const proposal = new Map<string, string>()
   const pool = [...ready]
@@ -239,6 +281,31 @@ export default function CourtsScreen() {
               <Button label="Annuler" variant="discret" onPress={() => setConfirm(null)} />
             </View>
           ) : null}
+          {waiting.length ? <Text style={styles.mSection}>APPELÉS, PAS ENCORE LÀ</Text> : null}
+          {waiting.map((w) => {
+            const miss = missing(w)
+            const courtName = view.courts.find((c) => c.id === w.courtId)?.name ?? ''
+            return (
+              <View key={w.id} style={styles.mAbsent}>
+                <Text style={styles.mKicker}>
+                  {courtName} · lancé il y a {Math.round(nowMin - (minutes(w.startedAt) ?? nowMin))}{' '}
+                  min
+                </Text>
+                <Text style={styles.mAbsentTeams}>{miss.map((x) => x.name).join(' · ')}</Text>
+                <Meta>Pas encore pointée{miss.length > 1 ? 's' : ''} à l’accueil.</Meta>
+                <Button
+                  label={miss.length > 1 ? 'Rappeler les deux paires' : `Rappeler ${miss[0]?.name}`}
+                  variant="alerte"
+                  onPress={() =>
+                    recall(
+                      w.id,
+                      miss.map((x) => x.id),
+                    )
+                  }
+                />
+              </View>
+            )
+          })}
           {m && court ? (
             <>
               <View style={styles.mHero}>
@@ -401,6 +468,26 @@ export default function CourtsScreen() {
                       <Meta style={styles.onDark} numberOfLines={2}>
                         {title(m.id)}
                       </Meta>
+                      {missing(m).length ? (
+                        <View style={styles.absent}>
+                          <Text style={styles.absentText}>
+                            Pas encore pointée :{' '}
+                            {missing(m)
+                              .map((x) => x.name)
+                              .join(' · ')}
+                          </Text>
+                          <Button
+                            label="Rappeler"
+                            variant="alerte"
+                            onPress={() =>
+                              recall(
+                                m.id,
+                                missing(m).map((x) => x.id),
+                              )
+                            }
+                          />
+                        </View>
+                      ) : null}
                       <Text style={[styles.big, styles.onDark]}>
                         {(() => {
                           const d = Math.round(nowMin - (minutes(m.startedAt) ?? nowMin))
@@ -476,6 +563,24 @@ export default function CourtsScreen() {
 }
 
 const styles = StyleSheet.create({
+  absent: { gap: 6, padding: 8, backgroundColor: colors.blanc, alignItems: 'flex-start' },
+  absentText: { fontFamily: fonts.monoBold, fontSize: 12, lineHeight: 17, color: colors.alerte },
+  mAbsent: {
+    marginHorizontal: 16,
+    marginBottom: 10,
+    padding: 14,
+    gap: 6,
+    borderWidth: 3,
+    borderColor: colors.alerte,
+    backgroundColor: colors.blanc,
+  },
+  mAbsentTeams: {
+    fontFamily: fonts.display,
+    fontSize: 22,
+    lineHeight: 26,
+    color: colors.encre,
+    textTransform: 'uppercase',
+  },
   pCard: { padding: 20, gap: 10, borderBottomWidth: 4, borderColor: colors.encre },
   pBand: {
     fontFamily: fonts.monoBold,

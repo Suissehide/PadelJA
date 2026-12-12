@@ -13,7 +13,7 @@ import type {
   startMatchSchema,
   walkoverSchema,
 } from '@padelja/shared'
-import { matchCallSms } from '@padelja/shared'
+import { type MatchCallResult, matchCallSms } from '@padelja/shared'
 import type { z } from 'zod'
 import { Prisma } from '../generated/prisma/client'
 import { LiveGateway } from '../live/live.gateway'
@@ -221,8 +221,17 @@ export class MatchesService {
     return started
   }
 
-  /** Appel du match : push gratuit aux appareils abonnés, SMS si le tournoi l'a activé. */
-  private async call(tournamentId: string, matchId: string, court: string) {
+  /**
+   * Appel du match : notification gratuite aux appareils qui suivent la paire, SMS si le tournoi
+   * l'a activé (décompté des crédits). `only` : rappel limité aux paires données (absentes).
+   */
+  private async call(
+    tournamentId: string,
+    matchId: string,
+    court: string,
+    only?: string[],
+    recall = false,
+  ): Promise<MatchCallResult> {
     const t = await this.prisma.tournament.findUniqueOrThrow({ where: { id: tournamentId } })
     const m = await this.prisma.match.findUniqueOrThrow({
       where: { id: matchId },
@@ -233,24 +242,68 @@ export class MatchesService {
       },
     })
     const label = eventLabel(m.stage.event)
-    await this.push
-      .notifyTeams(
-        [m.teamAId, m.teamBId].filter((x): x is string => !!x),
-        'Votre match est appelé',
-        `${label} : présentez-vous sur ${court}.`,
-      )
-      .catch(() => undefined)
-    if (!t.smsMatchCalls) return
-    const phones = [m.teamA, m.teamB].map(
-      (tm) => tm?.members.find((x) => x.player.phone)?.player.phone ?? null,
+    const teams = [m.teamA, m.teamB].filter(
+      (tm): tm is NonNullable<typeof tm> => !!tm && (!only || only.includes(tm.id)),
     )
-    await this.sms
+    const result: MatchCallResult = { push: 0, sms: 0, smsIssue: null }
+    if (t.pushMatchCalls)
+      result.push = await this.push
+        .notifyTeams(
+          teams.map((tm) => tm.id),
+          recall ? 'Rappel : votre match vous attend' : 'Votre match est appelé',
+          `${label} : présentez-vous sur ${court}.`,
+        )
+        .catch(() => 0)
+    if (!t.smsMatchCalls) return result
+    // Un SMS par paire, au premier joueur qui a un numéro
+    const phones = teams
+      .map((tm) => tm.members.find((x) => x.player.phone)?.player.phone ?? null)
+      .filter((x): x is string => !!x)
+    if (!phones.length) return { ...result, smsIssue: 'NO_PHONE' }
+    const sent = await this.sms
       .send(
         t.clubId,
         tournamentId,
         phones.map((to) => ({ to, text: matchCallSms({ tournament: t.name, label, court }) })),
       )
-      .catch(() => undefined)
+      .catch(() => ({ sent: 0, reason: null }))
+    return {
+      ...result,
+      sms: sent.sent,
+      smsIssue: sent.reason === 'NO_CREDITS' ? 'NO_CREDITS' : null,
+    }
+  }
+
+  /** Rappel d'un match appelé ou lancé : même message, aux paires données (absentes) ou aux deux. */
+  async recall(tournamentId: string, matchId: string, userId: string, teamIds?: string[]) {
+    const m = await this.prisma.match.findFirst({
+      where: { id: matchId, stage: { event: { tournamentId } } },
+      include: { court: true },
+    })
+    if (!m) throw new NotFoundException({ code: 'NOT_FOUND', message: 'Match introuvable' })
+    if (!m.court || !(['CALLED', 'IN_PROGRESS'] as string[]).includes(m.status))
+      throw new ConflictException({
+        code: 'NOT_CALLED',
+        message: 'Ce match n’est pas encore appelé sur une piste',
+      })
+    const result = await this.call(tournamentId, matchId, m.court.name, teamIds, true)
+    const recalled = (teamIds?.length ? teamIds : [m.teamAId, m.teamBId]).filter(
+      (x): x is string => !!x,
+    )
+    await this.prisma.match.update({
+      where: { id: matchId },
+      data: { recalledAt: new Date(), recalledTeamIds: recalled },
+    })
+    this.live.publish(tournamentId, 'match.recalled', matchId)
+    await this.prisma.tournamentLog.create({
+      data: {
+        tournamentId,
+        userId,
+        action: 'match.recalled',
+        details: { matchId, teamIds: teamIds ?? null, ...result },
+      },
+    })
+    return result
   }
 
   /** W.O., abandon (score partiel conservé) ou disqualification, avec motif pour le rapport du JA. */

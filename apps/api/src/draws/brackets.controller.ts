@@ -11,10 +11,12 @@ import {
   forfeitResultSchema,
   forfeitSchema,
   generateDrawSchema,
+  matchCallResultSchema,
   matchEventSchema,
   matchOperationSchema,
   matchSchema,
   matchTimesSchema,
+  recallMatchSchema,
   setMatchScoreSchema,
   startMatchSchema,
   walkoverSchema,
@@ -187,6 +189,18 @@ export class MatchesController {
     @Req() req: Request,
   ) {
     return this.matches.start(tournamentId, matchId, user.id, body, sentAtOf(req))
+  }
+
+  /** Rappel d'un match appelé : notification et SMS selon les réglages, aux paires absentes ou aux deux. */
+  @Post('recall')
+  @ZodResponse(matchCallResultSchema, 201)
+  recall(
+    @Param('tournamentId') tournamentId: string,
+    @Param('matchId') matchId: string,
+    @CurrentUser() user: AuthUser,
+    @ZodBody(recallMatchSchema) body: z.infer<typeof recallMatchSchema>,
+  ) {
+    return this.matches.recall(tournamentId, matchId, user.id, body.teamIds)
   }
 
   /** W.O., abandon ou disqualification, avec motif (justifié ou non). */

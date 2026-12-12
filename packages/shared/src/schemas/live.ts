@@ -14,6 +14,8 @@ export const liveEventTypeSchema = z.enum([
   'draw.changed',
   /** Photo ajoutée, retirée ou masquée (PJA-100). */
   'photos.changed',
+  /** Paire rappelée sur sa piste : elle clignote sur l'écran TV. */
+  'match.recalled',
 ])
 
 /**

@@ -167,6 +167,7 @@ export default function TvScreen() {
             court={short(c)}
             teamA={m?.teamA}
             teamB={m?.teamB}
+            recalled={m?.recalled}
             color={ink}
             scale={k}
           />

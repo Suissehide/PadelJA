@@ -1,0 +1,1 @@
+ALTER TABLE "Tournament" ADD COLUMN "pushMatchCalls" BOOLEAN NOT NULL DEFAULT true;
