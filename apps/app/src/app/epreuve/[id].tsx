@@ -80,6 +80,7 @@ export default function EventScreen() {
   const [open, setOpen] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
   const [fresh, setFresh] = useState<string | null>(null)
+  const lastOpen = useRef<RegistrationDetail | null>(null)
   const [tagFilter, setTagFilter] = useState<TagColor | null>(null)
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<ListFilter>('all')
@@ -406,15 +407,18 @@ export default function EventScreen() {
   const sexes: [Sex, Sex] =
     event.gender === 'WOMEN' ? ['F', 'F'] : event.gender === 'MIXED' ? ['M', 'F'] : ['M', 'M']
   const openReg = registered.find((r) => r.id === open) ?? null
-  const openIndex = openReg ? active.findIndex((r) => r.id === openReg.id) : -1
+  const openIndex = open ? active.findIndex((r) => r.id === open) : -1
   const go = (step: number) => {
     const next = active[openIndex + step]
     if (next) setOpen(next.id)
   }
-  const sidePanel = openReg ? (
+  // Dernière paire ouverte : le panneau la garde affichée pendant qu'il se referme
+  if (openReg) lastOpen.current = openReg
+  const shownReg = openReg ?? registered.find((r) => r.id === lastOpen.current?.id) ?? null
+  const sidePanel = shownReg ? (
     <PairPanel
-      key={openReg.id}
-      reg={openReg}
+      open={!!openReg}
+      reg={shownReg}
       eventLabel={short}
       men={event.gender === 'MEN'}
       position={{
@@ -424,21 +428,21 @@ export default function EventScreen() {
         onNext: () => go(1),
       }}
       onClose={() => setOpen(null)}
-      present={presence.get(openReg.teamId)}
-      due={due.get(openReg.id)}
+      present={presence.get(shownReg.teamId)}
+      due={due.get(shownReg.id)}
       book={book}
-      nextWaiting={waiting[0] && waiting[0].id !== openReg.id ? pairNames(waiting[0]) : undefined}
+      nextWaiting={waiting[0] && waiting[0].id !== shownReg.id ? pairNames(waiting[0]) : undefined}
       actions={{
-        setStatus: (s) => setRegStatus(openReg.id, s),
-        setHideName: (pos, hide) => setHideName(openReg.id, pos, hide),
-        setSlots: (v) => setSlots(openReg.id, v),
-        setTags: (tags) => setTags(openReg.id, tags),
-        replacePlayer: (pos, player) => replacePlayer(openReg, pos, player),
-        checkIn: (present) => checkIn(openReg, present),
+        setStatus: (s) => setRegStatus(shownReg.id, s),
+        setHideName: (pos, hide) => setHideName(shownReg.id, pos, hide),
+        setSlots: (v) => setSlots(shownReg.id, v),
+        setTags: (tags) => setTags(shownReg.id, tags),
+        replacePlayer: (pos, player) => replacePlayer(shownReg, pos, player),
+        checkIn: (present) => checkIn(shownReg, present),
         cash: () => router.push({ pathname: '/caisse/[id]', params: { id: tournamentId } }),
-        swap: (seed, reason) => swapWith(openReg, seed, reason),
-        withdraw: () => withdraw(openReg),
-        forfeit: (justified, reason) => forfeit(openReg, justified, reason),
+        swap: (seed, reason) => swapWith(shownReg, seed, reason),
+        withdraw: () => withdraw(shownReg),
+        forfeit: (justified, reason) => forfeit(shownReg, justified, reason),
         refund,
       }}
     />
