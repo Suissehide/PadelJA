@@ -134,7 +134,7 @@ export const railText = StyleSheet.create({
 
 const styles = StyleSheet.create({
   rail: { width: 240, height: '100%', backgroundColor: colors.piste },
-  head: { height: 166, borderBottomWidth: 4, borderBottomColor: colors.encre },
+  head: {},
   backWrap: { padding: 12 },
   back: {
     height: 40,

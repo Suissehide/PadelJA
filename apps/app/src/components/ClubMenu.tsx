@@ -107,7 +107,7 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
 
 const styles = StyleSheet.create({
   menu: { width: 240, height: '100%', backgroundColor: colors.piste },
-  head: { height: 166, borderBottomWidth: 4, borderBottomColor: colors.encre },
+  head: {},
   logo: {
     fontFamily: fonts.display,
     fontSize: 30,
