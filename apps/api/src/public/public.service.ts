@@ -21,6 +21,8 @@ import { TournamentsService } from '../tournaments/tournaments.service'
 const TTL = 2000
 const GENDER = { MEN: 'M', WOMEN: 'D', MIXED: 'X' } as const
 
+/** Durée du clignotement d'une paire rappelée sur l'écran TV. */
+const RECALL_BLINK_MS = 10 * 60_000
 @Injectable()
 export class PublicService {
   private readonly cache = new Map<string, { at: number; view: Promise<PublicLive>; seq: number }>()
@@ -61,6 +63,22 @@ export class PublicService {
     })
     const plan = await this.schedule.view(t.id, true)
     const courts = new Map(plan.courts.map((c) => [c.id, c.name]))
+    // Rappels de moins de 10 min sur les matchs en cours : la paire rappelée clignote sur la TV
+    const recalls = await this.prisma.match.findMany({
+      where: {
+        stage: { event: { tournamentId: t.id } },
+        status: 'IN_PROGRESS',
+        recalledAt: { gte: new Date(Date.now() - RECALL_BLINK_MS) },
+      },
+      select: { id: true, teamAId: true, teamBId: true, recalledTeamIds: true },
+    })
+    const recalled = new Map(
+      recalls.map((r) => {
+        const a = !!r.teamAId && r.recalledTeamIds.includes(r.teamAId)
+        const b = !!r.teamBId && r.recalledTeamIds.includes(r.teamBId)
+        return [r.id, a && b ? 'AB' : a ? 'A' : b ? 'B' : null] as const
+      }),
+    )
     const none = () => null
     return {
       tournament: { ...pub, id: t.id },
@@ -110,6 +128,7 @@ export class PublicService {
           court: m.courtId ? (courts.get(m.courtId) ?? null) : null,
           scheduledAt: m.scheduledAt,
           startedAt: m.startedAt,
+          recalled: recalled.get(m.id) ?? null,
         })),
       events: await Promise.all(
         t.events.map(async (e) => ({

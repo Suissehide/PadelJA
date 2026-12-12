@@ -516,6 +516,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tournaments/{tournamentId}/matches/{matchId}/recall": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MatchesController_recall"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tournaments/{tournamentId}/matches/{matchId}/walkover": {
         parameters: {
             query?: never;
@@ -702,6 +718,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["ConvocationsController_checkIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tournaments/{tournamentId}/match-calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MatchCallsController_get"];
+        put: operations["MatchCallsController_set"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5122,6 +5154,39 @@ export interface operations {
             };
         };
     };
+    MatchesController_recall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                matchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    teamIds?: string[];
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        push: number;
+                        sms: number;
+                        /** @enum {string|null} */
+                        smsIssue: "NO_CREDITS" | "NO_PHONE" | null;
+                    };
+                };
+            };
+        };
+    };
     MatchesController_walkover: {
         parameters: {
             query?: never;
@@ -5981,6 +6046,63 @@ export interface operations {
                             failed: number;
                             matchCalls: boolean;
                         };
+                    };
+                };
+            };
+        };
+    };
+    MatchCallsController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        push: boolean;
+                        sms: boolean;
+                        credits: number;
+                    };
+                };
+            };
+        };
+    };
+    MatchCallsController_set: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    push: boolean;
+                    sms: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        push: boolean;
+                        sms: boolean;
+                        credits: number;
                     };
                 };
             };
@@ -11721,6 +11843,8 @@ export interface operations {
                             scheduledAt: string | null;
                             /** Format: date-time */
                             startedAt?: string | null;
+                            /** @enum {string|null} */
+                            recalled?: "A" | "B" | "AB" | null;
                         }[];
                         events: {
                             id: string;
@@ -12443,6 +12567,8 @@ export interface operations {
                             scheduledAt: string | null;
                             /** Format: date-time */
                             startedAt?: string | null;
+                            /** @enum {string|null} */
+                            recalled?: "A" | "B" | "AB" | null;
                         }[];
                         events: {
                             id: string;

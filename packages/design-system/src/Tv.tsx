@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { AccessibilityInfo, Animated, Platform, StyleSheet, Text, View } from 'react-native'
 import { useTheme } from './theme'
 import { fonts } from './tokens'
 
@@ -17,6 +17,7 @@ export function CourtTV({
   scoreA,
   scoreB,
   color,
+  recalled,
   scale = 1,
 }: Scaled & {
   court: string
@@ -26,6 +27,8 @@ export function CourtTV({
   scoreB?: string
   /** Couleur du club, bleu piste par défaut. */
   color?: string
+  /** Paire(s) rappelée(s) par le JA : leur ligne clignote en orange, avec « RAPPEL ». */
+  recalled?: 'A' | 'B' | 'AB' | null
 }) {
   const c = useTheme()
   const z = (n: number) => Math.round(n * scale)
@@ -54,17 +57,73 @@ export function CourtTV({
           [
             [teamA, scoreA],
             [teamB, scoreB],
-          ].map(([t, s], i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: deux lignes fixes
-            <View key={i} style={styles.line}>
-              <Text style={[styles.display, styles.grow, { fontSize: z(26) }]} numberOfLines={1}>
-                {t ?? '?'}
-              </Text>
-              {s ? <Text style={[styles.display, { fontSize: z(26) }]}>{s}</Text> : null}
-            </View>
-          ))
+          ].map(([t, s], i) => {
+            const side = i === 0 ? 'A' : 'B'
+            const line = (
+              <>
+                <Text style={[styles.display, styles.grow, { fontSize: z(26) }]} numberOfLines={1}>
+                  {t ?? '?'}
+                </Text>
+                {s ? <Text style={[styles.display, { fontSize: z(26) }]}>{s}</Text> : null}
+              </>
+            )
+            return recalled?.includes(side) ? (
+              <Blink key={side} scale={scale}>
+                {line}
+              </Blink>
+            ) : (
+              <View key={side} style={styles.line}>
+                {line}
+              </View>
+            )
+          })
         )}
       </View>
+    </View>
+  )
+}
+
+const ALERT = '#ae3200'
+
+/**
+ * Ligne d'une paire rappelée : fond orange qui clignote (une pulsation par seconde), « RAPPEL »
+ * devant le nom. Mouvement réduit demandé : fond orange fixe.
+ */
+function Blink({ children, scale = 1 }: { children: ReactNode; scale?: number }) {
+  const z = (n: number) => Math.round(n * scale)
+  const pulse = useRef(new Animated.Value(1)).current
+  const [reduce, setReduce] = useState(false)
+  useEffect(() => {
+    AccessibilityInfo.isReduceMotionEnabled().then(setReduce)
+  }, [])
+  useEffect(() => {
+    if (reduce) return
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, {
+          toValue: 0.25,
+          duration: 500,
+          useNativeDriver: Platform.OS !== 'web',
+        }),
+        Animated.timing(pulse, {
+          toValue: 1,
+          duration: 500,
+          useNativeDriver: Platform.OS !== 'web',
+        }),
+      ]),
+    )
+    loop.start()
+    return () => loop.stop()
+  }, [reduce, pulse])
+  return (
+    <View
+      style={[styles.line, styles.recall, { paddingHorizontal: z(8), marginHorizontal: z(-8) }]}
+    >
+      <Animated.View
+        style={[StyleSheet.absoluteFill, { backgroundColor: ALERT, opacity: reduce ? 1 : pulse }]}
+      />
+      <Text style={[styles.display, { fontSize: z(16), alignSelf: 'center' }]}>RAPPEL</Text>
+      {children}
     </View>
   )
 }
@@ -169,6 +228,7 @@ const styles = StyleSheet.create({
     borderColor: '#FFFFFF',
   },
   line: { flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
+  recall: { position: 'relative', overflow: 'hidden', alignItems: 'center' },
   next: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1.5 },
   sponsor: {
     backgroundColor: '#111111',

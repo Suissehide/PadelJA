@@ -1,0 +1,2 @@
+ALTER TABLE "Match" ADD COLUMN "recalledAt" TIMESTAMP(3),
+ADD COLUMN "recalledTeamIds" TEXT[] DEFAULT ARRAY[]::TEXT[];

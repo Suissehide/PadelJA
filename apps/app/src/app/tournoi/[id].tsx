@@ -19,11 +19,13 @@ import {
   type TournamentLog,
   type TournamentStatus,
 } from '@padelja/shared'
-import { Link, router, useLocalSearchParams } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { BackButton } from '@/components/BackButton'
+import { MatchCallSettings } from '@/components/MatchCallSettings'
+import { ShareTournament } from '@/components/ShareTournament'
 import { DeskBody, deskScreen, tournamentMenu, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { confirm } from '@/lib/confirm'
@@ -128,6 +130,9 @@ export default function TournamentScreen() {
             <Text style={styles.mBack}>
               {STATUS_LABEL[t.status].toUpperCase()} · CODE {t.code}
             </Text>
+            <View style={styles.mShare}>
+              <ShareTournament code={t.code} />
+            </View>
           </View>
         )}
         {desktop ? null : (
@@ -210,29 +215,14 @@ export default function TournamentScreen() {
             <Meta>Tableaux publiés : les épreuves ne se modifient plus.</Meta>
           ) : null}
 
-          {/* Pages absentes du menu du tournoi ; le reste se trouve dans le menu */}
-          <Text style={styles.section}>AUTRES PAGES</Text>
-          <Link href={{ pathname: '/terrains/[id]', params: { id: t.id } }} asChild>
-            <Button label="Terrains et lancement" variant="contour" />
-          </Link>
-          <Link href={{ pathname: '/pointage/[id]', params: { id: t.id } }} asChild>
-            <Button label="Pointage des paires" variant="contour" />
-          </Link>
-          <Link href={{ pathname: '/arbitres/[id]', params: { id: t.id } }} asChild>
-            <Button label="Arbitres et adjoints" variant="contour" />
-          </Link>
-          <Link href={{ pathname: '/bilan/[id]', params: { id: t.id } }} asChild>
-            <Button label="Bilan du tournoi" variant="contour" />
-          </Link>
-          <Link href={{ pathname: '/t/[code]', params: { code: t.code } }} asChild>
-            <Button label="Page publique" variant="contour" />
-          </Link>
-          <Link href={{ pathname: '/tv/[code]', params: { code: t.code } }} asChild>
-            <Button label="Mode TV (écran du club)" variant="contour" />
-          </Link>
-          <Link href={{ pathname: '/affiche/[code]', params: { code: t.code } }} asChild>
-            <Button label="Affiche d’annonce" variant="contour" />
-          </Link>
+          {/* Page publique, écran TV et affiche : « Partager » ; le reste est dans le menu du tournoi */}
+          <Text style={styles.section}>APPEL DES MATCHS</Text>
+          <MatchCallSettings tournamentId={t.id} />
+
+          <Text style={styles.section}>PARTAGER</Text>
+          <View style={styles.inline}>
+            <ShareTournament code={t.code} label="Lien, QR, écran TV, affiche" />
+          </View>
 
           <Text style={styles.section}>DUPLIQUER</Text>
           <Meta>Mêmes épreuves, pistes et horaires, dates décalées, aucune paire reprise.</Meta>
@@ -299,6 +289,7 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 4,
   },
+  mShare: { alignItems: 'flex-start', marginTop: 8 },
   mBack: { fontFamily: fonts.monoBold, fontSize: 13, color: colors.blanc },
   mTitle: {
     fontFamily: fonts.display,

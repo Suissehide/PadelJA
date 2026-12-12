@@ -278,6 +278,8 @@ model Tournament {
   code               String           @unique
   /// Appel des matchs par SMS au lancement sur une piste (PJA-60), décompté des crédits du club.
   smsMatchCalls      Boolean          @default(false)
+  /// Appel des matchs par notification aux joueurs qui suivent leur paire (gratuit), au lancement et au rappel.
+  pushMatchCalls     Boolean          @default(true)
   /// Note de frais du JA (PJA-64) : barème et quantités saisis par le JAP.
   jaExpenses         Json?
   clubId             String
@@ -609,6 +611,9 @@ model Match {
   proposedBy    String?
   /// Les deux paires ne sont pas d'accord : le JAP tranche.
   scoreDispute  Boolean      @default(false)
+  /// Dernier rappel du match (« Rappeler ») et paires rappelées : elles clignotent sur l'écran TV.
+  recalledAt      DateTime?
+  recalledTeamIds String[]     @default([])
 
   @@unique([stageId, round, order])
   @@index([courtId, scheduledAt])
