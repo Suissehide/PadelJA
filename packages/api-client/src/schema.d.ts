@@ -9033,6 +9033,7 @@ export interface operations {
                         /** Format: date-time */
                         purgeAt: string;
                         pairs: number;
+                        refunded: number;
                     }[];
                 };
             };
@@ -9075,6 +9076,7 @@ export interface operations {
                         /** Format: date-time */
                         purgeAt: string;
                         pairs: number;
+                        refunded: number;
                     };
                 };
             };
@@ -9111,6 +9113,7 @@ export interface operations {
                         /** Format: date-time */
                         purgeAt: string;
                         pairs: number;
+                        refunded: number;
                         clubId: string;
                         clubName: string;
                         canRestore: boolean;

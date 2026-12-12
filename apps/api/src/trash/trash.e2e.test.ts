@@ -19,7 +19,9 @@ describe.skipIf(!hasDatabase)('Corbeille des tournois (base du seed)', () => {
       body: body === undefined ? undefined : JSON.stringify(body),
       headers: { 'content-type': 'application/json', ...(user && { 'x-dev-user-id': user }) },
     })
-    return { status: res.status, body: res.status === 204 ? null : await res.json() }
+    // biome-ignore lint/suspicious/noExplicitAny: réponses JSON de l'API
+    const json: any = res.status === 204 ? null : await res.json()
+    return { status: res.status, body: json }
   }
 
   beforeAll(async () => {

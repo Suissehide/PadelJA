@@ -27,6 +27,8 @@ export const trashItemSchema = z.object({
   purgeAt: z.iso.datetime(),
   /** Paires inscrites au moment de la suppression, désistées et remboursées. */
   pairs: z.number().int(),
+  /** Paiements remboursés à la suppression. */
+  refunded: z.number().int(),
 })
 export const trashListSchema = z.array(trashItemSchema)
 

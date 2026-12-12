@@ -255,6 +255,8 @@ const GENERAL = new Set([
   'club',
   'compte',
   'espace-club',
+  'corbeille',
+  'supprime',
 ])
 
 const hhmm = (iso: string) =>

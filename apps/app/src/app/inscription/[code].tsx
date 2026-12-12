@@ -22,6 +22,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { AvailabilityEditor } from '@/components/AvailabilityEditor'
 import { ClubBrandBar, PoweredBy } from '@/components/ClubBrand'
 import { desk } from '@/components/Desk'
+import { TournamentGone, useTournamentGone } from '@/components/TournamentGone'
 import { useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { payOnline } from '@/lib/payments'
@@ -180,6 +181,8 @@ export default function InscriptionPage() {
 
   const event = page?.events.find((e) => e.id === eventId)
   const desktop = useDesktop()
+  const gone = useTournamentGone(code, !page && !!error)
+  if (gone) return <TournamentGone gone={gone} />
 
   async function submit() {
     if (!event) return

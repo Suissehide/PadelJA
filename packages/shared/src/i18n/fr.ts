@@ -42,6 +42,36 @@ export const fr = {
   'gender.MEN': 'Messieurs',
   'gender.WOMEN': 'Dames',
   'gender.MIXED': 'Mixte',
+  'gone.notFoundKicker': 'Erreur 404 · code {code}',
+  'gone.notFoundTitle': 'Tournoi introuvable',
+  'gone.notFoundText':
+    'Aucun tournoi ne correspond au code {code}. Vérifie-le sur ta convocation ou sur l’affiche du club : un code Padel JA n’a jamais de O ni de 0, de I ni de 1.',
+  'gone.didYouMean': 'Tu cherchais peut-être · code {code}',
+  'gone.open': 'Ouvrir →',
+  'gone.codeLabel': 'Code du tournoi',
+  'gone.search': 'Chercher →',
+  'gone.otherWays': 'Autres pistes',
+  'gone.byCity': 'Chercher par club ou ville',
+  'gone.byCityHint': 'Tous les tournois autour de toi',
+  'gone.mine': 'Mes tournois',
+  'gone.mineHint': 'Si tu es inscrit, il est dans ton compte',
+  'gone.qr': 'Scanner le QR code du club',
+  'gone.qrHint': 'Il ouvre directement la bonne page',
+  'gone.stillNothing': 'Toujours rien ?',
+  'gone.stillNothingText':
+    'Le tournoi n’est peut-être pas encore publié. Demande le lien au club ou au juge-arbitre.',
+  'gone.banner': 'Ce tournoi n’est plus disponible.',
+  'gone.cancelledTitle': '{name} annulé',
+  'gone.cancelledText': 'Le club a annulé ce tournoi le {date}.',
+  'gone.reason': 'Motif indiqué : {reason}.',
+  'gone.wereYouIn': 'Tu étais inscrit ?',
+  'gone.refundText':
+    'Si tu avais payé en ligne, ton inscription est remboursée automatiquement sur ta carte, frais compris, sous 5 à 10 jours.',
+  'gone.contactClub': 'Contacter le club',
+  'gone.otherTournaments': 'Autres tournois du club',
+  'gone.noOther': 'Pas d’autre tournoi annoncé pour l’instant.',
+  'gone.allNear': 'Tous les tournois près de chez toi →',
+  'gone.places': '{n} places',
 } as const
 
 export type MessageKey = keyof typeof fr

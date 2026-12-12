@@ -25,50 +25,11 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { DeskBody, deskScreen, tournamentMenu, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
+import { confirm } from '@/lib/confirm'
+import { logLine } from '@/lib/tournamentLog'
 
 const GENDER_LABEL = { MEN: 'M', WOMEN: 'D', MIXED: 'X' } as const
 const ORDER = Object.keys(STATUS_LABEL) as TournamentStatus[]
-
-const logText = (l: TournamentLog) => {
-  const d = (l.details ?? {}) as Record<string, string>
-  switch (l.action) {
-    case 'created':
-      return 'a créé le tournoi'
-    case 'status':
-      return `a passé le tournoi en « ${STATUS_LABEL[d.to as TournamentStatus] ?? d.to} »`
-    case 'duplicated':
-      return `a créé ce tournoi en dupliquant ${d.from}`
-    case 'duplicated.to':
-      return `a dupliqué le tournoi (${d.code})`
-    case 'event.created':
-      return `a ajouté l'épreuve ${d.category}`
-    case 'event.updated':
-      return 'a modifié une épreuve'
-    case 'event.deleted':
-      return 'a supprimé une épreuve'
-    case 'referee.invited':
-      return `a invité ${d.email} comme adjoint`
-    case 'referee.joined':
-      return 'a rejoint l’arbitrage'
-    case 'referee.removed':
-      return 'a retiré un adjoint'
-    case 'match.STARTED':
-    case 'match.STARTED_UNDER_REST':
-      return `a lancé ${d.match}`
-    case 'match.SCORE':
-      return `a saisi le score de ${d.match}`
-    case 'match.SCORE_CORRECTED':
-      return `a corrigé le score de ${d.match}`
-    case 'match.WALKOVER':
-    case 'match.WALKOVER_AUTO':
-      return `a déclaré un forfait (${d.match})`
-    case 'match.RESET':
-    case 'match.WALKOVER_CANCELLED':
-      return `a annulé le résultat de ${d.match}`
-    default:
-      return 'a modifié le tournoi'
-  }
-}
 
 /** Fiche du tournoi : statut et prochaines étapes, épreuves, duplication, journal. */
 export default function TournamentScreen() {
@@ -77,6 +38,7 @@ export default function TournamentScreen() {
   const [t, setT] = useState<TournamentDetail | null>(null)
   const [log, setLog] = useState<TournamentLog[]>([])
   const [copyDate, setCopyDate] = useState('')
+  const [reason, setReason] = useState('')
   const [error, setError] = useState<string | null>(null)
   const params = { path: { tournamentId: id } }
 
@@ -121,6 +83,23 @@ export default function TournamentScreen() {
     })
     if (!data) return setError(errorMessage(failure))
     router.replace({ pathname: '/tournoi/[id]', params: { id: data.id } })
+  }
+
+  async function trash() {
+    if (!t) return
+    const players =
+      t.status === 'DRAFT' ? '' : ' Les paires inscrites sont désistées et remboursées.'
+    const ok = await confirm(
+      `Supprimer ${t.name} ?`,
+      `Il disparaît tout de suite des pages publiques et reste récupérable 30 jours dans la corbeille.${players}`,
+    )
+    if (!ok) return
+    const { error: failure } = await api.POST('/tournaments/{tournamentId}/trash', {
+      params,
+      body: { reason: reason.trim() },
+    })
+    if (failure) return setError(errorMessage(failure))
+    router.replace({ pathname: '/corbeille', params: { id } })
   }
 
   if (!t)
@@ -329,6 +308,28 @@ export default function TournamentScreen() {
             <Button label="Dupliquer" variant="contour" onPress={duplicate} />
           </View>
 
+          <Text style={styles.section}>SUPPRIMER LE TOURNOI</Text>
+          <Meta>
+            Il disparaît des pages publiques : les joueurs voient « tournoi annulé » et le motif.
+            Récupérable 30 jours depuis la corbeille, puis effacé.
+          </Meta>
+          <View style={styles.inline}>
+            <View style={styles.grow}>
+              <Field
+                label="Motif montré aux joueurs"
+                value={reason}
+                onChangeText={setReason}
+                placeholder="Travaux sur les pistes 3 et 4"
+              />
+            </View>
+            <Button
+              label="Supprimer"
+              variant="contour"
+              disabled={reason.trim().length < 3}
+              onPress={trash}
+            />
+          </View>
+
           <Text style={styles.section}>JOURNAL DES ACTIONS</Text>
           {log.map((l) => (
             <View key={l.id} style={styles.logRow}>
@@ -340,9 +341,7 @@ export default function TournamentScreen() {
                   minute: '2-digit',
                 })}
               </Text>
-              <Text style={styles.logText}>
-                {l.userName ?? 'Quelqu’un'} {logText(l)}
-              </Text>
+              <Text style={styles.logText}>{logLine(l)}</Text>
             </View>
           ))}
           <Button label="Accueil" variant="discret" onPress={() => router.replace('/')} />

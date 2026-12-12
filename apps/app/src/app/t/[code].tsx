@@ -23,6 +23,7 @@ import { PhotoGallery } from '@/components/PhotoGallery'
 import { PUBLIC_TABS, PublicBand, type PublicTab, usePublicLive } from '@/components/PublicBand'
 import { ShareButton } from '@/components/ShareButton'
 import { SponsorStrip } from '@/components/SponsorStrip'
+import { TournamentGone, useTournamentGone } from '@/components/TournamentGone'
 import { useDesktop } from '@/components/WebShell'
 import { API_URL } from '@/lib/auth'
 import { useT } from '@/lib/i18n'
@@ -53,6 +54,8 @@ export default function PublicTournamentScreen() {
       : tr('public.timeTbd')
 
   const t = view?.tournament
+  const gone = useTournamentGone(code, !view && !!error)
+  if (gone) return <TournamentGone gone={gone} />
   return (
     <SafeAreaView style={styles.page}>
       {t ? (

@@ -16,6 +16,7 @@ import { Image, Platform, ScrollView, Share, StyleSheet, Text, View } from 'reac
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { desk } from '@/components/Desk'
 import { PublicBand, usePublicLive } from '@/components/PublicBand'
+import { TournamentGone, useTournamentGone } from '@/components/TournamentGone'
 import { useDesktop } from '@/components/WebShell'
 import { API_URL } from '@/lib/auth'
 
@@ -26,7 +27,8 @@ export default function PodiumScreen() {
   const [message, setMessage] = useState<string | null>(null)
   const [eventId, setEventId] = useState<string | null>(null)
   const desktop = useDesktop()
-  const { view } = usePublicLive(desktop ? code : undefined)
+  const { view, error } = usePublicLive(desktop ? code : undefined)
+  const gone = useTournamentGone(code, desktop ? !view && !!error : true)
   const url = `${API_URL}/public/tournaments/${code}/podium.png?format=${format}${event ? `&event=${event}` : ''}`
   const fileName = `podium-${code}-${format}.png`
 
@@ -47,6 +49,7 @@ export default function PodiumScreen() {
     }
   }
 
+  if (gone) return <TournamentGone gone={gone} />
   if (desktop && view) {
     const ranked = view.events.filter((e) => e.draw?.places.length)
     const current = ranked.find((e) => e.id === (eventId ?? event)) ?? ranked[0]

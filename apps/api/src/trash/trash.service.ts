@@ -196,7 +196,7 @@ export class TrashService implements OnModuleInit {
         orderBy: { createdAt: 'desc' },
       }),
     ])
-    const details = (log?.details ?? {}) as { pairs?: number }
+    const details = (log?.details ?? {}) as { pairs?: number; refunded?: number }
     return {
       id: t.id,
       code: t.code,
@@ -208,6 +208,7 @@ export class TrashService implements OnModuleInit {
       reason: t.deleteReason,
       purgeAt: new Date(t.deletedAt.getTime() + TRASH_DAYS * DAY).toISOString(),
       pairs: details.pairs ?? 0,
+      refunded: details.refunded ?? 0,
     }
   }
 }

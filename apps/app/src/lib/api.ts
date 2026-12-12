@@ -1,4 +1,5 @@
 import { createApiClient } from '@padelja/api-client'
+import { router } from 'expo-router'
 import { eventFor, track } from './analytics'
 import { API_URL, authHeaders } from './auth'
 import { impersonation } from './impersonation'
@@ -19,9 +20,10 @@ api.use({
     if (as) request.headers.set('x-impersonate', as.userId)
     return new Request(request, { credentials: 'include' })
   },
-  onResponse({ request, response }) {
+  async onResponse({ request, response }) {
     const name = response.ok && eventFor(request.method, request.url)
     if (name) track(name)
+    if (response.status === 410) await openTrash(request.url, response.clone())
   },
 })
 api.use(
@@ -36,4 +38,21 @@ api.use(
 export function errorMessage(error: unknown): string {
   if (error && typeof error === 'object' && 'message' in error) return String(error.message)
   return 'Serveur injoignable'
+}
+
+let redirected = ''
+/** Lien d'un tournoi supprimé : corbeille pour qui peut le restaurer, sinon la page de l'adjoint. */
+async function openTrash(url: string, response: Response) {
+  const id = url.match(/\/tournaments\/([^/?]+)/)?.[1]
+  const body = (await response.json().catch(() => null)) as {
+    code?: string
+    details?: { canRestore?: boolean }
+  } | null
+  if (!id || body?.code !== 'TOURNAMENT_DELETED' || redirected === id) return
+  redirected = id
+  setTimeout(() => {
+    redirected = ''
+  }, 2000)
+  if (body.details?.canRestore) router.replace({ pathname: '/corbeille', params: { id } })
+  else router.replace({ pathname: '/supprime/[id]', params: { id } })
 }

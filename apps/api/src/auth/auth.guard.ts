@@ -77,19 +77,22 @@ export class AuthGuard implements CanActivate {
         throw new NotFoundException({ code: 'NOT_FOUND', message: 'Tournoi introuvable' })
       const clubRolesOfUser = await this.clubRolesOf(user.id, tournament.clubId)
       const refereeRole = tournament.referees[0]?.role ?? null
-      if (!canActOnTournament(tournamentRoles, refereeRole, clubRolesOfUser))
-        throw new ForbiddenException({
-          code: 'FORBIDDEN',
-          message: 'Réservé aux arbitres du tournoi',
-        })
-      if (
-        tournament.deletedAt &&
-        !this.reflector.getAllAndOverride<boolean>(ALLOW_DELETED, targets)
-      )
+      // Tournoi supprimé : tout membre du club ou arbitre l'apprend (410) ; la consultation et la
+      // demande de restauration (ASSISTANT, AllowDeleted) lui restent ouvertes
+      const member = clubRolesOfUser.length > 0 || refereeRole !== null
+      const allowDeleted = this.reflector.getAllAndOverride<boolean>(ALLOW_DELETED, targets)
+      const canAct = canActOnTournament(tournamentRoles, refereeRole, clubRolesOfUser)
+      if (tournament.deletedAt && member && !allowDeleted)
         throw new GoneException({
           code: 'TOURNAMENT_DELETED',
           message: 'Ce tournoi a été supprimé',
           details: { canRestore: canActOnTournament(['JAP'], refereeRole, clubRolesOfUser) },
+        })
+      const memberMayAsk = tournament.deletedAt && member && tournamentRoles.includes('ASSISTANT')
+      if (!canAct && !memberMayAsk)
+        throw new ForbiddenException({
+          code: 'FORBIDDEN',
+          message: 'Réservé aux arbitres du tournoi',
         })
     }
     return true
