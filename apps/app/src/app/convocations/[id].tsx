@@ -11,7 +11,7 @@ import {
   rules,
   Title,
 } from '@padelja/design-system'
-import type { Convocations, ConvocationTeam } from '@padelja/shared'
+import { type Convocations, type ConvocationTeam, convocationText } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -25,7 +25,7 @@ import {
   TableRow,
   Tag,
 } from '@/components/Desk'
-import { PageHeader, useDesktop } from '@/components/WebShell'
+import { PageHeader, useDesktop, useTournamentDetail } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { useLive } from '@/lib/live'
 import { openWhatsApp } from '@/lib/whatsapp'
@@ -73,7 +73,6 @@ const CONVOCATION_COLUMNS: Column[] = [
   { label: 'Rdv', width: 100 },
   { label: 'Piste', width: 90 },
   { label: 'Message', width: 140 },
-  { label: '', width: 150 },
 ]
 const time = (iso: string) =>
   new Date(iso).toLocaleString('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit' })
@@ -88,6 +87,7 @@ export default function ConvocationsScreen() {
   const [filter, setFilter] = useState<keyof typeof FILTERS>('ALL')
   const [edit, setEdit] = useState<(Edit & { teamId: string }) | null>(null)
   const desktop = useDesktop()
+  const tournament = useTournamentDetail(desktop ? id : undefined)
 
   async function saveEdit() {
     if (!edit) return
@@ -182,6 +182,11 @@ export default function ConvocationsScreen() {
 
   if (desktop) {
     const next = sorted.find((t) => t.match)?.match
+    // Aperçu : la paire ouverte, sinon la prochaine à convoquer
+    const sample =
+      (edit && teams.find((t) => t.teamId === edit.teamId)) ??
+      pending.find((t) => t.match) ??
+      sorted.find((t) => t.match)
     return (
       <View style={styles.page}>
         <PageHeader
@@ -234,23 +239,42 @@ export default function ConvocationsScreen() {
                           : 'ok'
                     }
                   />
-                  {t.match ? (
-                    <DeskButton
-                      label="WhatsApp"
-                      tone="contour"
-                      onPress={() => send([t.teamId], 'WHATSAPP')}
-                    />
-                  ) : (
-                    <View />
-                  )}
                 </TableRow>
-                {edit?.teamId === t.teamId ? <View style={styles.deskEdit}>{editForm}</View> : null}
+                {edit?.teamId === t.teamId ? (
+                  <View style={styles.deskEdit}>
+                    <View style={styles.start}>
+                      <DeskButton
+                        label="Envoyer par WhatsApp"
+                        tone="contour"
+                        onPress={() => send([t.teamId], 'WHATSAPP')}
+                      />
+                    </View>
+                    {editForm}
+                  </View>
+                ) : null}
               </View>
             ))}
           </ScrollView>
           <View style={[desk.side, styles.sideBox]}>
             <ScrollView contentContainerStyle={[styles.sideContent, { padding: 28 }]}>
-              <Text style={desk.h2}>Filtrer</Text>
+              <Text style={desk.h2}>Message</Text>
+              {sample?.match ? (
+                <Text style={styles.message}>
+                  {convocationText({
+                    tournament: tournament?.name ?? '',
+                    eventLabel: sample.eventLabel,
+                    ...sample.match,
+                    url: '{lien}',
+                  })}
+                </Text>
+              ) : (
+                <Text style={desk.body}>Aucun match planifié à convoquer.</Text>
+              )}
+              <Text style={desk.body}>
+                Exemple pour {sample?.team ?? 'une paire'}. Chaque paire reçoit son heure, sa piste
+                et son adversaire, avec un lien pour confirmer.
+              </Text>
+              <Text style={[desk.h2, styles.gapTop]}>Filtrer</Text>
               <Choices
                 options={[
                   { value: 'ALL', label: 'Toutes' },
@@ -452,6 +476,18 @@ export default function ConvocationsScreen() {
 }
 
 const styles = StyleSheet.create({
+  message: {
+    fontFamily: fonts.mono,
+    fontSize: 14,
+    lineHeight: 22,
+    color: colors.encre,
+    backgroundColor: colors.blanc,
+    borderWidth: 1.5,
+    borderColor: colors.encre,
+    padding: 16,
+  },
+  gapTop: { marginTop: 16 },
+  start: { alignItems: 'flex-start' },
   deskEdit: {
     paddingHorizontal: 32,
     paddingVertical: 16,
