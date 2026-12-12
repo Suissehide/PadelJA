@@ -23,7 +23,8 @@ api.use({
   async onResponse({ request, response }) {
     const name = response.ok && eventFor(request.method, request.url)
     if (name) track(name)
-    if (response.status === 410) await openTrash(request.url, response.clone())
+    if (response.status === 410 || response.status === 404)
+      await openGone(request.method, request.url, response.clone())
   },
 })
 api.use(
@@ -41,18 +42,26 @@ export function errorMessage(error: unknown): string {
 }
 
 let redirected = ''
-/** Lien d'un tournoi supprimé : corbeille pour qui peut le restaurer, sinon la page de l'adjoint. */
-async function openTrash(url: string, response: Response) {
+/**
+ * Lien d'un tournoi qui n'est plus là. Supprimé (410) : corbeille pour qui peut le restaurer, sinon la
+ * page de l'adjoint. Inexistant (404 en lecture) : page « tournoi introuvable » avec retour aux tournois.
+ */
+async function openGone(method: string, url: string, response: Response) {
   const id = url.match(/\/tournaments\/([^/?]+)/)?.[1]
   const body = (await response.json().catch(() => null)) as {
     code?: string
+    message?: string
     details?: { canRestore?: boolean }
   } | null
-  if (!id || body?.code !== 'TOURNAMENT_DELETED' || redirected === id) return
+  const deleted = body?.code === 'TOURNAMENT_DELETED'
+  const missing =
+    response.status === 404 && method === 'GET' && body?.message === 'Tournoi introuvable'
+  if (!id || !(deleted || missing) || redirected === id) return
   redirected = id
   setTimeout(() => {
     redirected = ''
   }, 2000)
-  if (body.details?.canRestore) router.replace({ pathname: '/corbeille', params: { id } })
+  if (missing) router.replace('/introuvable')
+  else if (body?.details?.canRestore) router.replace({ pathname: '/corbeille', params: { id } })
   else router.replace({ pathname: '/supprime/[id]', params: { id } })
 }

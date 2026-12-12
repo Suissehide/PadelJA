@@ -33,11 +33,10 @@ export function useLive(
         reconnectionDelayMax: 10_000,
       })
       socket.on('connect', async () => {
-        const ack = (await socket?.emitWithAck(LIVE.WATCH, {
-          tournamentId,
-          channel,
-          since: seq,
-        })) as WatchAck
+        // Socket fermée avant la réponse (page quittée) : pas d'accusé, rien à faire
+        const ack = (await socket
+          ?.emitWithAck(LIVE.WATCH, { tournamentId, channel, since: seq })
+          .catch(() => null)) as WatchAck | null
         if (!ack?.ok) return
         if (seq !== undefined && (ack.reset || ack.missed.length))
           handler.current(ack.missed.at(-1) ?? null)

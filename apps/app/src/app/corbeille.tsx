@@ -45,7 +45,7 @@ export default function TrashScreen() {
         {desktop ? (
           <PageHeader kicker="Tournois · supprimés depuis moins de 30 jours" title="Corbeille" />
         ) : (
-          <Header>
+          <Header style={styles.mHead}>
             <Kicker>SUPPRIMÉS DEPUIS MOINS DE 30 JOURS</Kicker>
             <Title>CORBEILLE</Title>
           </Header>
@@ -115,6 +115,7 @@ export default function TrashScreen() {
 }
 
 const styles = StyleSheet.create({
+  mHead: { paddingHorizontal: 20, paddingTop: 16 },
   page: { flex: 1, backgroundColor: colors.papier },
   body: { padding: 20, gap: 24 },
   bodyDesk: { paddingHorizontal: 32, paddingTop: 24 },

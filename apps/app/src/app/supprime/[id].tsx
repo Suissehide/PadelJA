@@ -87,7 +87,7 @@ function ReadOnly({
         {desktop ? (
           <PageHeader kicker={`${t.name} · ${date} · supprimé`} title="Vue d'ensemble" />
         ) : (
-          <Header>
+          <Header style={styles.mHead}>
             <Kicker>{`${t.name} · ${date}`.toUpperCase()}</Kicker>
             <Title>SUPPRIMÉ</Title>
           </Header>
@@ -147,7 +147,7 @@ function AskRestore({ t, desktop }: { t: DeletedTournament; desktop: boolean }) 
         {desktop ? (
           <PageHeader kicker={`Lien ouvert · ${t.code}`} title="Tournoi supprimé" />
         ) : (
-          <Header>
+          <Header style={styles.mHead}>
             <Kicker>{`LIEN OUVERT · ${t.code}`}</Kicker>
             <Title>TOURNOI SUPPRIMÉ</Title>
           </Header>
@@ -192,6 +192,7 @@ function AskRestore({ t, desktop }: { t: DeletedTournament; desktop: boolean }) 
 }
 
 const styles = StyleSheet.create({
+  mHead: { paddingHorizontal: 20, paddingTop: 16 },
   page: { flex: 1, backgroundColor: colors.papier },
   body: { padding: 20, gap: 20 },
   bodyDesk: { paddingHorizontal: 32, paddingVertical: 40, maxWidth: 900 },
