@@ -156,6 +156,9 @@ model Club {
   tvConfig             Json?
   /// Plan du club : éléments posés (table JA, entrée, buvette…), voir mapItemSchema
   mapItems             Json     @default("[]")
+  /// Taille du plan du club (cases), réglable par le club
+  mapCols              Int      @default(12)
+  mapRows              Int      @default(8)
   /// API publique en lecture (PJA-73) : empreinte SHA-256 de la clé du club, la clé n'est montrée qu'une fois.
   apiKeyHash           String?       @unique
   /// Marque blanche Club Pro (PJA-99) : sous-domaine <sous-domaine>.padelja.fr, domaine du club (CNAME), mention « propulsé par » masquée.

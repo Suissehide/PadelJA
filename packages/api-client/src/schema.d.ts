@@ -7842,6 +7842,8 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        cols: number;
+                        rows: number;
                         courts: {
                             id: string;
                             name: string;
@@ -7879,6 +7881,8 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    cols?: number;
+                    rows?: number;
                     courts: {
                         id: string;
                         mapX: number | null;
@@ -7903,6 +7907,8 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        cols: number;
+                        rows: number;
                         courts: {
                             id: string;
                             name: string;
