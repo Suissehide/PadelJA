@@ -12,10 +12,12 @@ import {
   Meta,
   rules,
   SectionTitle,
+  Status,
   Title,
 } from '@padelja/design-system'
 import { womanInMenRanking } from '@padelja/fft-rules'
 import type {
+  AgeGroup,
   AvailabilitySlots,
   ClubPlayer,
   EventRegistrations,
@@ -251,7 +253,11 @@ function PlayerFields({
 
 /** Paires d'une épreuve : ajout, WC numérotées, attente, places bloquées, désistement, liste imprimable. */
 export default function EventScreen() {
-  const { id, tournamentId } = useLocalSearchParams<{ id: string; tournamentId: string }>()
+  const { id, tournamentId, vue } = useLocalSearchParams<{
+    id: string
+    tournamentId: string
+    vue?: string
+  }>()
   const [tournament, setTournament] = useState<TournamentDetail | null>(null)
   const [list, setList] = useState<EventRegistrations | null>(null)
   const [open, setOpen] = useState<string | null>(null)
@@ -269,18 +275,29 @@ export default function EventScreen() {
   const [refusal, setRefusal] = useState('')
   const [refundAmount, setRefundAmount] = useState('')
   const [cancelling, setCancelling] = useState(false)
+  const [refusing, setRefusing] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
+  // Présence (pointage du jour J) et reste à payer, pour le tableau des paires sur ordinateur
+  const [presence, setPresence] = useState<Map<string, boolean>>(new Map())
+  const [due, setDue] = useState<Map<string, number>>(new Map())
   const desktop = useDesktop()
   const path = { tournamentId, eventId: id }
   const event = tournament?.events.find((e) => e.id === id)
 
   const load = useCallback(async () => {
-    const [t, regs] = await Promise.all([
+    const [t, regs, conv, pay] = await Promise.all([
       api.GET('/tournaments/{tournamentId}', { params: { path: { tournamentId } } }),
       api.GET('/tournaments/{tournamentId}/events/{eventId}/registrations', {
         params: { path: { tournamentId, eventId: id } },
       }),
+      api.GET('/tournaments/{tournamentId}/convocations', { params: { path: { tournamentId } } }),
+      api.GET('/tournaments/{tournamentId}/payments/summary', {
+        params: { path: { tournamentId } },
+      }),
     ])
     if (t.data) setTournament(t.data)
+    setPresence(new Map((conv.data?.teams ?? []).map((c) => [c.teamId, !!c.checkedInAt])))
+    setDue(new Map((pay.data?.pairs ?? []).map((p) => [p.registrationId, p.remainingCents])))
     if (regs.data) setList(regs.data)
     else setError(errorMessage(regs.error))
   }, [tournamentId, id])
@@ -806,7 +823,11 @@ export default function EventScreen() {
   )
   const addBlock = (
     <>
-      <SectionTitle>AJOUTER UNE PAIRE</SectionTitle>
+      {desktop ? (
+        <Text style={desk.h2}>Ajouter une paire</Text>
+      ) : (
+        <SectionTitle>AJOUTER UNE PAIRE</SectionTitle>
+      )}
       <Choices options={STATUSES} value={status} onChange={setStatus} />
       {pair.map((p, i) => (
         <PlayerFields
@@ -836,59 +857,211 @@ export default function EventScreen() {
     </>
   )
 
+  const short = `${event.category} ${GENDER[event.gender]}`
+  const switcher = (v?: string) =>
+    tournament ? (
+      <EventSwitch
+        events={tournament.events}
+        current={id}
+        href={(e) => ({ pathname: '/epreuve/[id]', params: { id: e, tournamentId, vue: v } })}
+      />
+    ) : null
+  const names = (r: RegistrationDetail) => r.players.map((p) => p.lastName).join(' / ')
+
+  if (desktop && vue === 'inscriptions') {
+    const waitlist = active
+      .filter((r) => r.status === 'WAITLIST')
+      .sort((a, b) => (a.waitlistRank ?? 0) - (b.waitlistRank ?? 0))
+    const confirmed = list.maxTeams - list.blockedSpots - list.freeSpots
+    const link = `${Platform.OS === 'web' ? window.location.origin : ''}/inscription/${tournament?.code ?? ''}`
+    return (
+      <View style={styles.page}>
+        <PageHeader
+          kicker={`${short} · ${confirmed}/${list.maxTeams} places · ${pending.length} à valider · ${waitlist.length} en attente`}
+          title="Inscriptions"
+        >
+          {switcher('inscriptions')}
+        </PageHeader>
+        <View style={desk.columns}>
+          <ScrollView style={desk.main}>
+            {error ? <ErrorText style={styles.deskNote}>{error}</ErrorText> : null}
+            <Text style={styles.bar}>À VALIDER · {pending.length}</Text>
+            {pending.map((r) => {
+              const paid = r.payments.reduce((n, p) => n + p.amountCents - p.refundedCents, 0)
+              return (
+                <View key={r.id} style={styles.pendingRow}>
+                  <View style={styles.pendingHead}>
+                    <View style={styles.grow}>
+                      <Text style={desk.pair}>{names(r)}</Text>
+                      <Text style={desk.body}>
+                        {r.contactEmail ? 'Inscrits en ligne' : 'Inscrits par le club'} ·{' '}
+                        {paid ? `payé ${euros(paid)}` : 'paiement sur place'}
+                      </Text>
+                    </View>
+                    <DeskButton label="Accepter" onPress={() => decide(r.id, true)} />
+                    <DeskButton
+                      label="Refuser"
+                      tone="contour"
+                      onPress={() => setRefusing(refusing === r.id ? null : r.id)}
+                    />
+                  </View>
+                  <View style={styles.reasons}>
+                    {r.validationReasons.map((reason) => (
+                      <Status key={reason} status="retard" label={reason.toUpperCase()} />
+                    ))}
+                  </View>
+                  {refusing === r.id ? (
+                    <View style={styles.inline}>
+                      <View style={styles.grow}>
+                        <Field
+                          label="Message au capitaine (facultatif)"
+                          value={refusal}
+                          onChangeText={setRefusal}
+                        />
+                      </View>
+                      <DeskButton
+                        label="Confirmer le refus"
+                        onPress={() => {
+                          decide(r.id, false)
+                          setRefusing(null)
+                        }}
+                      />
+                    </View>
+                  ) : null}
+                </View>
+              )
+            })}
+            {pending.length === 0 ? (
+              <Text style={[desk.body, styles.deskNote]}>Aucune inscription à valider.</Text>
+            ) : null}
+            <Text style={[styles.bar, styles.barGap]}>
+              LISTE D’ATTENTE · PROMOTION{' '}
+              {event.waitlistOrder === 'WEIGHT' ? 'AU POIDS' : 'PAR DATE D’INSCRIPTION'}
+            </Text>
+            {waitlist.map((r) => (
+              <View key={r.id} style={styles.waitRow}>
+                <Text style={[desk.bigPiste, styles.rank]}>{r.waitlistRank ?? '—'}</Text>
+                <Text style={[desk.pair, styles.grow]} numberOfLines={1}>
+                  {names(r)}
+                </Text>
+                <Text style={[desk.body, styles.waitNote]}>
+                  {r.offerExpiresAt
+                    ? `Place proposée, réponse avant le ${new Date(r.offerExpiresAt).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`
+                    : 'Prévenus si une place se libère'}
+                </Text>
+              </View>
+            ))}
+            {waitlist.length === 0 ? (
+              <Text style={[desk.body, styles.deskNote]}>Personne en liste d’attente.</Text>
+            ) : null}
+            {withdrawn.length ? (
+              <Meta style={styles.deskNote}>Désistées : {withdrawn.map(names).join(', ')}</Meta>
+            ) : null}
+            <View style={styles.deskSettings}>{settings}</View>
+          </ScrollView>
+          <View style={[desk.side, styles.deskSide]}>
+            <ScrollView contentContainerStyle={styles.deskSideContent}>
+              <Text style={desk.h2}>Règles de l’épreuve</Text>
+              <View style={styles.rules}>
+                {[
+                  ['Catégorie', `${event.category} ${GENDER_LONG[event.gender]}`],
+                  ['Âge', AGE_LABEL[event.ageGroup]],
+                  ['Plafond', `${list.maxTeams} paires`],
+                  [
+                    'Clôture',
+                    event.registrationClosesAt
+                      ? new Date(event.registrationClosesAt).toLocaleString('fr-FR', {
+                          weekday: 'long',
+                          day: '2-digit',
+                          month: '2-digit',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })
+                      : 'À la clôture du tournoi',
+                  ],
+                  ['Prix', event.priceCents ? `${euros(event.priceCents)} / paire` : 'Gratuit'],
+                  ['Poids min.', event.minPairWeight ? String(event.minPairWeight) : 'Aucun'],
+                ].map(([k, v]) => (
+                  <View key={k} style={styles.ruleRow}>
+                    <Text style={styles.ruleKey}>{k}</Text>
+                    <Text style={styles.ruleValue}>{v}</Text>
+                  </View>
+                ))}
+              </View>
+              <Text style={desk.body}>
+                Une inscription qui ne passe pas un contrôle attend votre validation. Les autres
+                sont acceptées dès le paiement.
+              </Text>
+            </ScrollView>
+            <View style={styles.sideFoot}>
+              {Platform.OS === 'web' ? (
+                <DeskButton
+                  label={copied ? 'Lien copié' : 'Partager le lien d’inscription'}
+                  tone="piste"
+                  onPress={() => {
+                    navigator.clipboard?.writeText(link)
+                    setCopied(true)
+                  }}
+                />
+              ) : null}
+            </View>
+          </View>
+        </View>
+      </View>
+    )
+  }
+
   if (desktop)
     return (
       <View style={styles.page}>
         <PageHeader
-          kicker={`${event.category} ${GENDER[event.gender]} · ${active.length} inscrites · ${list.freeSpots} places libres sur ${list.maxTeams}`}
+          kicker={`${short} · ${active.length} inscrites · ${list.freeSpots} places libres sur ${list.maxTeams}`}
           title="Paires"
         >
-          {tournament ? (
-            <EventSwitch
-              events={tournament.events}
-              current={id}
-              href={(e) => ({ pathname: '/epreuve/[id]', params: { id: e, tournamentId } })}
-            />
-          ) : null}
+          {switcher()}
         </PageHeader>
         <View style={desk.columns}>
           <ScrollView style={desk.main}>
-            {pendingBlock}
+            {error ? <ErrorText style={styles.deskNote}>{error}</ErrorText> : null}
             <TableHead columns={PAIR_COLUMNS} />
-            {active.map((r) => (
-              <View key={r.id}>
-                <TableRow columns={PAIR_COLUMNS} onPress={() => toggle(r)}>
-                  <Text style={desk.bigPiste}>
-                    {r.seed ? String(r.seed).padStart(2, '0') : '—'}
-                  </Text>
-                  <View>
-                    <Text style={desk.pair} numberOfLines={1}>
-                      {r.players.map((p) => p.lastName).join(' / ')}
+            {active.map((r) => {
+              const here = presence.get(r.teamId)
+              const left = due.get(r.id)
+              return (
+                <View key={r.id}>
+                  <TableRow columns={PAIR_COLUMNS} onPress={() => toggle(r)}>
+                    <Text style={desk.bigPiste}>
+                      {r.seed ? String(r.seed).padStart(2, '0') : '—'}
                     </Text>
-                    {r.tags.length ? <TagChips tags={r.tags} /> : null}
-                  </View>
-                  <Text style={desk.data}>{r.weight ?? '—'}</Text>
-                  <Text style={desk.small} numberOfLines={1}>
-                    {r.players.map((p) => p.licence).join(' · ')}
-                  </Text>
-                  <DeskTag
-                    label={r.forfeited ? 'Forfait' : tag(r)}
-                    tone={r.forfeited ? 'late' : r.status === 'WAITLIST' ? 'ok' : 'piste'}
-                  />
-                </TableRow>
-                {open === r.id ? <View style={styles.deskPanel}>{panel(r)}</View> : null}
-              </View>
-            ))}
-            {withdrawn.length ? (
-              <Meta style={styles.deskNote}>
-                Désistées :{' '}
-                {withdrawn.map((r) => r.players.map((p) => p.lastName).join(' / ')).join(', ')}
-              </Meta>
-            ) : null}
-            <View style={styles.deskSettings}>
-              {settings}
-              {tailBlock}
-            </View>
+                    <View>
+                      <Text style={desk.pair} numberOfLines={2}>
+                        {names(r)}
+                      </Text>
+                      {r.tags.length ? <TagChips tags={r.tags} /> : null}
+                    </View>
+                    <Text style={desk.data}>{r.weight ?? '—'}</Text>
+                    <Text style={desk.small} numberOfLines={1}>
+                      {r.players.map((p) => p.licence).join(' · ')}
+                    </Text>
+                    {r.forfeited || r.status !== 'CONFIRMED' ? (
+                      <DeskTag
+                        label={r.forfeited ? 'Forfait' : tag(r)}
+                        tone={r.forfeited ? 'late' : 'ok'}
+                      />
+                    ) : (
+                      <Text style={[styles.presence, !here && styles.absent]}>
+                        {here ? '● PRÉSENTE' : '○ ABSENTE'}
+                      </Text>
+                    )}
+                    <Text style={styles.payState}>
+                      {left === undefined ? '—' : left > 0 ? 'SUR PLACE' : 'PAYÉ'}
+                    </Text>
+                  </TableRow>
+                  {open === r.id ? <View style={styles.deskPanel}>{panel(r)}</View> : null}
+                </View>
+              )
+            })}
+            <View style={styles.deskNote}>{tailBlock}</View>
           </ScrollView>
           <View style={[desk.side, styles.deskSide]}>
             <ScrollView contentContainerStyle={styles.deskSideContent}>
@@ -992,12 +1165,24 @@ export default function EventScreen() {
 }
 
 const PAIR_COLUMNS: Column[] = [
-  { label: 'N°', width: 72 },
+  { label: 'N°', width: 64 },
   { label: 'Paire', flex: 1 },
-  { label: 'Poids', width: 80 },
+  { label: 'Poids', width: 70 },
   { label: 'Licences', width: 170 },
-  { label: 'Statut', width: 130 },
+  { label: 'Présence', width: 110 },
+  { label: 'Paiement', width: 90 },
 ]
+const GENDER_LONG = { MEN: 'Messieurs', WOMEN: 'Dames', MIXED: 'Mixte' } as const
+const AGE_LABEL: Record<AgeGroup, string> = {
+  U10: 'Moins de 10 ans',
+  U12: 'Moins de 12 ans',
+  U14: 'Moins de 14 ans',
+  U16: 'Moins de 16 ans',
+  U18: 'Moins de 18 ans',
+  SENIOR: 'Seniors',
+  PLUS_45: '45 ans et plus',
+  PLUS_55: '55 ans et plus',
+}
 
 const styles = StyleSheet.create({
   bookRow: {
@@ -1026,6 +1211,56 @@ const styles = StyleSheet.create({
     borderColor: colors.encre,
   },
   deskSide: { padding: 0 },
+  sideFoot: { padding: 28, paddingTop: 0 },
+  bar: {
+    fontFamily: fonts.monoBold,
+    fontSize: 12,
+    color: colors.grisTexte,
+    paddingHorizontal: 32,
+    paddingVertical: 10,
+    borderBottomWidth: 1.5,
+    borderColor: colors.encre,
+  },
+  barGap: { marginTop: 24, borderTopWidth: 1.5 },
+  pendingRow: {
+    gap: 12,
+    paddingHorizontal: 32,
+    paddingVertical: 16,
+    borderBottomWidth: 1.5,
+    borderColor: colors.encre,
+  },
+  pendingHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  reasons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  waitRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 24,
+    minHeight: 70,
+    paddingHorizontal: 32,
+    borderBottomWidth: 1.5,
+    borderColor: colors.encre,
+  },
+  rank: { width: 56 },
+  waitNote: { width: 190 },
+  rules: {
+    borderWidth: 1.5,
+    borderColor: colors.encre,
+    backgroundColor: colors.blanc,
+    padding: 16,
+    gap: 8,
+  },
+  ruleRow: { flexDirection: 'row', gap: 16 },
+  ruleKey: {
+    width: 90,
+    fontFamily: fonts.monoMedium,
+    fontSize: 14,
+    color: colors.grisTexte,
+    textTransform: 'uppercase',
+  },
+  ruleValue: { flex: 1, fontFamily: fonts.monoMedium, fontSize: 14, color: colors.encre },
+  presence: { fontFamily: fonts.monoBold, fontSize: 12, color: colors.piste },
+  absent: { color: colors.alerte },
+  payState: { fontFamily: fonts.monoBold, fontSize: 12, color: colors.encre },
   deskSideContent: { padding: 28, gap: 12 },
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, maxWidth: 720, width: '100%' },

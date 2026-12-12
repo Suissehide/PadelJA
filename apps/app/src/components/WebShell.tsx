@@ -53,7 +53,8 @@ type Item = {
   group: '' | 'Avant' | 'Jour J' | 'Après' | 'Réglages'
   route: string
   href: (t: string, e: string | undefined) => Href | null
-  match?: string
+  /** Vue de l'écran (paramètre `vue`) quand deux rubriques partagent une route. */
+  vue?: string
 }
 
 /** Rubriques du menu du tournoi rangées par moment (rail bureau et menu mobile). */
@@ -62,6 +63,7 @@ export function tournamentMenu(
   eventId: string | undefined,
   clubId: string | undefined,
   route: string,
+  vue?: string,
 ) {
   return (['', 'Avant', 'Jour J', 'Après', 'Réglages'] as const).map((label) => ({
     label,
@@ -74,7 +76,9 @@ export function tournamentMenu(
               ? ({ pathname: '/ecrans/[id]', params: { id: clubId, tournamentId } } as Href)
               : null
             : item.href(tournamentId, eventId)
-        return href ? [{ label: item.label, href, selected: route === item.route }] : []
+        return href
+          ? [{ label: item.label, href, selected: route === item.route && item.vue === vue }]
+          : []
       }),
   }))
 }
@@ -95,6 +99,7 @@ const ORDER = [
   'Export MOJA',
   'Rapport',
   'Personnalisation',
+  'Paramètres du tournoi',
 ]
 
 const ITEMS: Item[] = [
@@ -173,6 +178,16 @@ const ITEMS: Item[] = [
   {
     label: 'Inscriptions',
     group: 'Avant',
+    route: 'epreuve',
+    vue: 'inscriptions',
+    href: (t, e) =>
+      e
+        ? { pathname: '/epreuve/[id]', params: { id: e, tournamentId: t, vue: 'inscriptions' } }
+        : null,
+  },
+  {
+    label: 'Paramètres du tournoi',
+    group: 'Réglages',
     route: 'tournoi',
     href: (t) => ({ pathname: '/tournoi/[id]', params: { id: t } }),
   },
@@ -199,7 +214,7 @@ function useContext(): { route: string; tournamentId?: string; eventId?: string;
   } else if (['import', 'club', 'ecrans'].includes(route) && params.tournamentId)
     lastTournament = params.tournamentId
   else return { route, vue: params.vue }
-  return { route, tournamentId: lastTournament, eventId: lastEvent }
+  return { route, tournamentId: lastTournament, eventId: lastEvent, vue: params.vue }
 }
 
 /**
@@ -215,7 +230,12 @@ export function WebShell({ children }: { children: ReactNode }) {
     return (
       <DeskLayout
         rail={
-          <TournamentRail route={ctx.route} tournamentId={ctx.tournamentId} eventId={ctx.eventId} />
+          <TournamentRail
+            route={ctx.route}
+            vue={ctx.vue}
+            tournamentId={ctx.tournamentId}
+            eventId={ctx.eventId}
+          />
         }
       >
         {children}
@@ -248,10 +268,12 @@ const day = (iso: string) =>
 
 function TournamentRail({
   route,
+  vue,
   tournamentId,
   eventId,
 }: {
   route: string
+  vue?: string
   tournamentId: string
   eventId?: string
 }) {
@@ -279,7 +301,7 @@ function TournamentRail({
   useLive(tournamentId, 'ja', load)
 
   const event = eventId ?? t?.events[0]?.id
-  const groups = tournamentMenu(tournamentId, event, t?.clubId, route)
+  const groups = tournamentMenu(tournamentId, event, t?.clubId, route, vue)
   return (
     <Rail
       title={t?.name ?? ' '}
