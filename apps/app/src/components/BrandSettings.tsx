@@ -3,7 +3,7 @@ import {
   Checkbox,
   Choices,
   ClubLogo,
-  ColorSelect,
+  ColorPicker,
   clubPalette,
   colors,
   contrastRatio,
@@ -79,7 +79,7 @@ export function BrandSettings({ club, desktop }: { club: MyClub; desktop?: boole
   )
   const colorBlock = (
     <>
-      <ColorSelect label="Couleur du club" value={color || null} onChange={setColor} />
+      <ColorPicker label="Couleur du club" value={color || null} onChange={setColor} />
       {valid ? (
         <View style={styles.row}>
           <View style={[styles.swatch, { backgroundColor: used }]} />
