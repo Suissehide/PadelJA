@@ -119,7 +119,12 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
 const styles = StyleSheet.create({
   menu: { width: MENU_WIDTH, height: '100%', backgroundColor: colors.piste },
   // Même hauteur que l'en-tête des pages (166 px) : le club se centre dans la bande sous le logo
-  headClub: { minHeight: 166 },
+  headClub: {
+    minHeight: 166,
+    // Filet blanc, comme sous le logo : sépare le club de la navigation
+    borderBottomWidth: 1.5,
+    borderColor: colors.blanc,
+  },
   logo: {
     fontFamily: fonts.display,
     fontSize: 30,
