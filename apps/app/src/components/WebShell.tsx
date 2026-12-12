@@ -55,6 +55,8 @@ type Item = {
   href: (t: string, e: string | undefined) => Href | null
   /** Vue de l'écran (paramètre `vue`) quand deux rubriques partagent une route. */
   vue?: string
+  /** Autres routes ouvertes depuis cette rubrique : elle reste sélectionnée dessus. */
+  also?: string[]
 }
 
 /** Rubriques du menu du tournoi rangées par moment (rail bureau et menu mobile). */
@@ -77,7 +79,14 @@ export function tournamentMenu(
               : null
             : item.href(tournamentId, eventId)
         return href
-          ? [{ label: item.label, href, selected: route === item.route && item.vue === vue }]
+          ? [
+              {
+                label: item.label,
+                href,
+                selected:
+                  (route === item.route && item.vue === vue) || !!item.also?.includes(route),
+              },
+            ]
           : []
       }),
   }))
@@ -190,6 +199,7 @@ const ITEMS: Item[] = [
     group: 'Réglages',
     route: 'tournoi',
     href: (t) => ({ pathname: '/tournoi/[id]', params: { id: t } }),
+    also: ['terrains', 'pointage', 'arbitres', 'bilan'],
   },
   {
     label: 'Personnalisation',
