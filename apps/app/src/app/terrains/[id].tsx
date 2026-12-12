@@ -732,7 +732,7 @@ const styles = StyleSheet.create({
     borderColor: colors.encre,
   },
   tileFree: { backgroundColor: colors.blanc },
-  tileLive: { backgroundColor: colors.encre },
+  tileLive: { backgroundColor: colors.piste },
   tileLate: { borderColor: colors.alerte, borderWidth: 4 },
   court: {
     fontFamily: fonts.monoBold,
@@ -740,7 +740,7 @@ const styles = StyleSheet.create({
     color: colors.encre,
     textTransform: 'uppercase',
   },
-  onDark: { color: colors.papier },
+  onDark: { color: colors.blanc },
   big: { fontFamily: fonts.display, fontSize: 28, color: colors.encre },
   row: {
     flexDirection: 'row',
