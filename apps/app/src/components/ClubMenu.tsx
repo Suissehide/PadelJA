@@ -3,7 +3,7 @@ import type { MyClub } from '@padelja/shared'
 import { type Href, Link, router } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { HoverLink, RAIL_HOVER } from '@/components/Rail'
+import { HoverLink, MENU_WIDTH, RAIL_HOVER } from '@/components/Rail'
 import { api } from '@/lib/api'
 
 /**
@@ -106,7 +106,7 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
 }
 
 const styles = StyleSheet.create({
-  menu: { width: 240, height: '100%', backgroundColor: colors.piste },
+  menu: { width: MENU_WIDTH, height: '100%', backgroundColor: colors.piste },
   head: {},
   logo: {
     fontFamily: fonts.display,
