@@ -14,6 +14,7 @@ type Palette = ReturnType<typeof useTheme>
 
 /** Fabrique un texte typé du design system : style de base + couleur du thème, style local en dernier. */
 function textStyle(base: object, color: (c: Palette) => string) {
+  // biome-ignore lint/correctness/noComponentHookFactories: appelée une seule fois par composant, au niveau du module
   return function Styled({ style, ...props }: TextProps) {
     const c = useTheme()
     return <Text {...props} style={[base, { color: color(c) }, style]} />
