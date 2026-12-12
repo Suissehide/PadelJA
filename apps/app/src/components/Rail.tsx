@@ -67,7 +67,7 @@ export function Rail({
       <ScrollView style={styles.nav} contentContainerStyle={styles.navContent}>
         {groups.map((g, i) => (
           <View key={g.label} style={i > 0 && styles.groupSep}>
-            <Text style={styles.group}>{g.label}</Text>
+            {g.label ? <Text style={styles.group}>{g.label}</Text> : null}
             {g.items.map((item) => (
               <HoverLink
                 key={item.label}
@@ -174,13 +174,13 @@ const styles = StyleSheet.create({
   nav: { flex: 1, minHeight: 0 },
   navContent: { paddingVertical: 6 },
   groupSep: {
-    marginTop: 6,
+    marginTop: 4,
     borderTopWidth: 1.5,
     borderTopColor: 'rgba(255,255,255,0.35)',
   },
   group: {
-    paddingTop: 12,
-    paddingBottom: 6,
+    paddingTop: 10,
+    paddingBottom: 4,
     paddingHorizontal: 20,
     fontFamily: fonts.monoBold,
     fontSize: 11,
@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     color: '#D6E6F5',
   },
-  item: { height: 36, justifyContent: 'center', paddingHorizontal: 20 },
+  item: { height: 32, justifyContent: 'center', paddingHorizontal: 20 },
   itemOn: { backgroundColor: colors.blanc },
   itemHover: { backgroundColor: RAIL_HOVER },
   itemLabel: { fontFamily: fonts.monoMedium, fontSize: 14, color: colors.blanc },

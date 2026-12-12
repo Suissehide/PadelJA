@@ -32,7 +32,9 @@ export default function TournamentsScreen() {
       )
       .catch(() => setError('Serveur injoignable'))
   }, [])
-  const open = (id: string) => router.push({ pathname: '/tournoi/[id]', params: { id } })
+  // Bureau : la vue d'ensemble ; téléphone : le menu du tournoi
+  const open = (id: string) =>
+    router.push({ pathname: desktop ? '/vue/[id]' : '/tournoi/[id]', params: { id } })
   const empty = list?.length === 0 ? <Meta>Aucun tournoi pour l'instant.</Meta> : null
   const loading = list ? null : <Meta>{error ?? 'Chargement…'}</Meta>
 

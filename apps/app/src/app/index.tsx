@@ -86,7 +86,9 @@ export default function Home() {
     } else setCodeError(errorMessage(error))
   }
 
-  const openTournament = (id: string) => router.push({ pathname: '/tournoi/[id]', params: { id } })
+  // Bureau : la vue d'ensemble ; téléphone : le menu du tournoi
+  const openTournament = (id: string) =>
+    router.push({ pathname: desktop ? '/vue/[id]' : '/tournoi/[id]', params: { id } })
   const codeForm = (
     <>
       <Field

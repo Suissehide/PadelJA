@@ -13,6 +13,7 @@ import { useLive } from '@/lib/live'
 
 /** Écrans dont l'id est celui du tournoi, et écrans d'une épreuve (id = épreuve, tournamentId en paramètre). */
 const TOURNAMENT_ROUTES = new Set([
+  'vue',
   'tournoi',
   'jour-j',
   'planning',
@@ -48,7 +49,8 @@ export const eventShortLabel = (e: { category: string; gender: keyof typeof GEND
 
 type Item = {
   label: string
-  group: 'Avant' | 'Jour J' | 'Après' | 'Réglages'
+  /** '' : en tête du menu, sans intitulé. */
+  group: '' | 'Avant' | 'Jour J' | 'Après' | 'Réglages'
   route: string
   href: (t: string, e: string | undefined) => Href | null
   match?: string
@@ -61,7 +63,7 @@ export function tournamentMenu(
   clubId: string | undefined,
   route: string,
 ) {
-  return (['Avant', 'Jour J', 'Après', 'Réglages'] as const).map((label) => ({
+  return (['', 'Avant', 'Jour J', 'Après', 'Réglages'] as const).map((label) => ({
     label,
     items: ITEMS.filter((item) => item.group === label)
       .sort((a, b) => ORDER.indexOf(a.label) - ORDER.indexOf(b.label))
@@ -79,6 +81,7 @@ export function tournamentMenu(
 
 /** Ordre des rubriques dans le menu du tournoi (maquette PJ-Rail). */
 const ORDER = [
+  "Vue d'ensemble",
   'Inscriptions',
   'Paires',
   'Paiements',
@@ -95,6 +98,12 @@ const ORDER = [
 ]
 
 const ITEMS: Item[] = [
+  {
+    label: "Vue d'ensemble",
+    group: '',
+    route: 'vue',
+    href: (t) => ({ pathname: '/vue/[id]', params: { id: t } }),
+  },
   {
     label: 'Tableau de bord',
     group: 'Jour J',
@@ -276,7 +285,7 @@ function TournamentRail({
       title={t?.name ?? ' '}
       status={t ? STATUS_LABEL[t.status] : undefined}
       info={t ? [day(t.startsOn), ...t.events.map(eventShortLabel)].join(' · ') : undefined}
-      titleHref={{ pathname: '/tournoi/[id]', params: { id: tournamentId } }}
+      titleHref={{ pathname: '/vue/[id]', params: { id: tournamentId } }}
       groups={groups}
       footer={
         d && d.total > 0 ? (
@@ -308,7 +317,7 @@ export function PageHeader({
     <View style={styles.header}>
       <View style={styles.headerText}>
         {kicker ? <Text style={styles.kicker}>{kicker}</Text> : null}
-        <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit>
+        <Text style={styles.title} numberOfLines={2}>
           {title}
         </Text>
       </View>
@@ -378,8 +387,8 @@ export function useDesktop() {
 const styles = StyleSheet.create({
   // Même hauteur que la tête des menus (166 px, filet compris) : le filet noir est aligné
   header: {
-    height: 166,
-    overflow: 'hidden',
+    minHeight: 166,
+    paddingTop: 20,
     flexDirection: 'row',
     alignItems: 'flex-end',
     gap: 24,

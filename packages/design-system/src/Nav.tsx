@@ -170,6 +170,14 @@ export function KeyFigures({ items }: { items: readonly { label: string; value: 
 
 const styles = StyleSheet.create({
   grow: { flex: 1 },
+  timeline: { flexDirection: 'row' },
+  tlStep: { flex: 1, minWidth: 0, gap: 10 },
+  tlTrack: { flexDirection: 'row', alignItems: 'center' },
+  tlBox: { width: 40, height: 40, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  tlMark: { fontFamily: fonts.display, fontSize: 20 },
+  tlLine: { flex: 1, height: 4 },
+  tlLabel: { fontFamily: fonts.display, fontSize: 20, lineHeight: 22, textTransform: 'uppercase' },
+  tlDetail: { fontFamily: fonts.monoBold, fontSize: 12, lineHeight: 17 },
   nav: { flexDirection: 'row', borderTopWidth: rules.section },
   navItem: { flex: 1, paddingTop: 18, paddingBottom: 24, alignItems: 'center' },
   navText: { fontFamily: fonts.monoBold, fontSize: 12 },
@@ -203,3 +211,50 @@ const styles = StyleSheet.create({
   figureLabel: { fontFamily: fonts.monoBold, fontSize: 11 },
   figureValue: { fontFamily: fonts.display, fontSize: 40, lineHeight: 44 },
 })
+
+/**
+ * Frise d'avancement (vue d'ensemble du tournoi) : une case par étape, coche si faite,
+ * point bleu pour l'étape en cours, numéro sinon ; le trait reste noir tant que c'est fait.
+ */
+export function Timeline({
+  items,
+}: {
+  items: readonly { label: string; detail: string; state: 'done' | 'current' | 'todo' }[]
+}) {
+  const c = useTheme()
+  return (
+    <View style={styles.timeline}>
+      {items.map((s, i) => {
+        const done = s.state === 'done'
+        const current = s.state === 'current'
+        const bg = done ? c.encre : current ? c.piste : c.blanc
+        return (
+          <View key={s.label} style={styles.tlStep}>
+            <View style={styles.tlTrack}>
+              <View
+                style={[
+                  styles.tlBox,
+                  { backgroundColor: bg, borderColor: current ? c.piste : c.encre },
+                ]}
+              >
+                <Text style={[styles.tlMark, { color: done || current ? c.blanc : c.encre }]}>
+                  {done ? '✓' : current ? '●' : i + 1}
+                </Text>
+              </View>
+              <View
+                style={[
+                  styles.tlLine,
+                  { backgroundColor: done && i < items.length - 1 ? c.encre : '#BBBBBB' },
+                ]}
+              />
+            </View>
+            <Text style={[styles.tlLabel, { color: c.encre }]}>{s.label}</Text>
+            <Text style={[styles.tlDetail, { color: current ? c.piste : '#333333' }]}>
+              {s.detail}
+            </Text>
+          </View>
+        )
+      })}
+    </View>
+  )
+}

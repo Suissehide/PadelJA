@@ -155,7 +155,7 @@ export default function TournamentScreen() {
             <Text style={styles.mMenuTitle}>Menu du tournoi</Text>
             {tournamentMenu(t.id, t.events[0]?.id, t.clubId, 'tournoi').map((g) => (
               <View key={g.label}>
-                <Text style={styles.mGroup}>{g.label}</Text>
+                {g.label ? <Text style={styles.mGroup}>{g.label}</Text> : null}
                 {g.items
                   .filter((i) => !i.selected)
                   .map((i) => (
