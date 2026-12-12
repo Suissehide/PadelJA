@@ -49,3 +49,8 @@ export function useT() {
       formatDateTime(locale, iso, opts),
   })
 }
+
+/** Jour d'un tournoi (« 2026-12-15 » → « 15 décembre ») : date sans heure, lue en UTC pour ne pas glisser d'un jour. */
+export function publicDay(t: ReturnType<typeof useT>, isoDay: string) {
+  return t.date(isoDay, { day: 'numeric', month: 'long', timeZone: 'UTC' })
+}

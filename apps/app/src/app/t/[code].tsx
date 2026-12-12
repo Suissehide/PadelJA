@@ -29,7 +29,7 @@ import { SponsorStrip } from '@/components/SponsorStrip'
 import { TournamentGone, useTournamentGone } from '@/components/TournamentGone'
 import { useDesktop } from '@/components/WebShell'
 import { API_URL } from '@/lib/auth'
-import { useT } from '@/lib/i18n'
+import { publicDay, useT } from '@/lib/i18n'
 import { lineStatus, shortCourt } from '@/lib/matches'
 import { crossScore } from '@/lib/pools'
 import { SITE_URL } from '@/lib/site'
@@ -70,8 +70,8 @@ export default function PublicTournamentScreen() {
             property="og:description"
             content={tr('public.ogDescription', {
               club: t.clubName,
-              from: t.startsOn,
-              to: t.endsOn,
+              from: publicDay(tr, t.startsOn),
+              to: publicDay(tr, t.endsOn),
             })}
           />
           <meta
@@ -91,8 +91,8 @@ export default function PublicTournamentScreen() {
               {t
                 ? tr('public.kicker', {
                     club: t.clubName,
-                    from: t.startsOn,
-                    to: t.endsOn,
+                    from: publicDay(tr, t.startsOn),
+                    to: publicDay(tr, t.endsOn),
                     code: t.code,
                   }).toUpperCase()
                 : 'PADEL JA'}

@@ -85,6 +85,10 @@ const envSchema = z
   .refine((env) => !(env.NODE_ENV === 'production' && env.DEV_AUTH_HEADER), {
     message: 'DEV_AUTH_HEADER interdit en production',
   })
+  // Sans secret, les QR de score, les liens de ligue et de calendrier seraient signés avec une clé connue
+  .refine((env) => !(env.NODE_ENV === 'production' && !env.BETTER_AUTH_SECRET), {
+    message: 'BETTER_AUTH_SECRET obligatoire en production',
+  })
 
 export type Env = z.output<typeof envSchema>
 
