@@ -266,20 +266,12 @@ const day = (iso: string) =>
     month: '2-digit',
   })
 
-function TournamentRail({
-  route,
-  vue,
-  tournamentId,
-  eventId,
-}: {
-  route: string
-  vue?: string
-  tournamentId: string
-  eventId?: string
-}) {
+/** Tournoi et avancement de la journée (matchs joués, fin estimée), tenus à jour en direct. */
+export function useTournamentProgress(tournamentId: string | undefined) {
   const [t, setT] = useState<TournamentDetail | null>(null)
   const [d, setD] = useState<Dashboard | null>(null)
   const load = useCallback(async () => {
+    if (!tournamentId) return
     const [detail, schedule] = await Promise.all([
       api.GET('/tournaments/{tournamentId}', { params: { path: { tournamentId } } }),
       api.GET('/tournaments/{tournamentId}/schedule', { params: { path: { tournamentId } } }),
@@ -299,6 +291,21 @@ function TournamentRail({
     load()
   }, [load])
   useLive(tournamentId, 'ja', load)
+  return { t, d }
+}
+
+function TournamentRail({
+  route,
+  vue,
+  tournamentId,
+  eventId,
+}: {
+  route: string
+  vue?: string
+  tournamentId: string
+  eventId?: string
+}) {
+  const { t, d } = useTournamentProgress(tournamentId)
 
   const event = eventId ?? t?.events[0]?.id
   const groups = tournamentMenu(tournamentId, event, t?.clubId, route, vue)

@@ -24,7 +24,12 @@ import { useEffect, useState } from 'react'
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { DeskButton, desk, TableHead, TableRow, Tag } from '@/components/Desk'
-import { PageHeader, useDesktop } from '@/components/WebShell'
+import {
+  eventShortLabel,
+  PageHeader,
+  useDesktop,
+  useTournamentProgress,
+} from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { authClient } from '@/lib/auth'
 import { PENDING_INVITATION, storage } from '@/lib/storage'
@@ -289,7 +294,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 16,
   },
-  heroMeta: { fontFamily: fonts.monoBold, fontSize: 13, color: colors.blanc, flex: 1 },
+  heroMeta: { fontFamily: fonts.monoBold, fontSize: 13, color: colors.blanc },
+  heroProgress: { flex: 1, gap: 10 },
+  bar: { height: 6, backgroundColor: 'rgba(255,255,255,0.3)', maxWidth: 480 },
+  barFill: { height: 6, backgroundColor: colors.blanc },
   heroButton: {
     backgroundColor: colors.blanc,
     height: 52,
@@ -410,6 +418,12 @@ function Dashboard({
     .filter((t) => DONE.has(t.status))
     .sort((a, b) => b.startsOn.localeCompare(a.startsOn))
   const todo = mine.filter((t) => TODO[t.status]).slice(0, 6)
+  const { t: liveDetail, d: progress } = useTournamentProgress(live?.id)
+  const [me, setMe] = useState('')
+  useEffect(() => {
+    api.GET('/me').then(({ data }) => setMe(data?.name ?? ''))
+  }, [])
+  const who = name || me
   const today = new Date().toLocaleDateString('fr-FR', {
     weekday: 'long',
     day: 'numeric',
@@ -418,7 +432,7 @@ function Dashboard({
   return (
     <View style={styles.page}>
       <PageHeader
-        kicker={`${name ? `BONJOUR ${name.split(' ')[0]?.toUpperCase()} · ` : ''}${today.toUpperCase()}`}
+        kicker={`${who ? `BONJOUR ${who.split(' ')[0]?.toUpperCase()} · ` : ''}${today.toUpperCase()}`}
         title="Accueil"
       >
         <KeyFigures
@@ -435,13 +449,38 @@ function Dashboard({
             <View style={styles.hero}>
               <Text style={styles.heroKicker}>● EN COURS · AUJOURD'HUI</Text>
               <Text style={styles.heroTitle}>{live.name}</Text>
+              <Text style={styles.heroMeta}>
+                {[...(liveDetail?.events.map(eventShortLabel) ?? []), `code ${live.code}`].join(
+                  ' · ',
+                )}
+              </Text>
               <View style={styles.heroRow}>
-                <Text style={styles.heroMeta}>
-                  {live.startsOn === live.endsOn
-                    ? dayOf(live.startsOn).toLocaleDateString('fr-FR')
-                    : `Du ${dayOf(live.startsOn).toLocaleDateString('fr-FR')} au ${dayOf(live.endsOn).toLocaleDateString('fr-FR')}`}{' '}
-                  · code {live.code}
-                </Text>
+                <View style={styles.heroProgress}>
+                  {progress && progress.total > 0 ? (
+                    <>
+                      <View style={styles.bar}>
+                        <View
+                          style={[
+                            styles.barFill,
+                            { width: `${Math.round((progress.done / progress.total) * 100)}%` },
+                          ]}
+                        />
+                      </View>
+                      <Text style={styles.heroMeta}>
+                        {progress.done} matchs joués sur {progress.total}
+                        {progress.estimatedEnd
+                          ? ` · fin estimée ${new Date(progress.estimatedEnd).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`
+                          : ''}
+                      </Text>
+                    </>
+                  ) : (
+                    <Text style={styles.heroMeta}>
+                      {live.startsOn === live.endsOn
+                        ? dayOf(live.startsOn).toLocaleDateString('fr-FR')
+                        : `Du ${dayOf(live.startsOn).toLocaleDateString('fr-FR')} au ${dayOf(live.endsOn).toLocaleDateString('fr-FR')}`}
+                    </Text>
+                  )}
+                </View>
                 <Pressable
                   accessibilityRole="link"
                   onPress={() => open(live.id)}
