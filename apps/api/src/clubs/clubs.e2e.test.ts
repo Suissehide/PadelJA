@@ -106,6 +106,50 @@ describe.skipIf(!hasDatabase)('Clubs, pistes, invitations (base du seed)', () =>
     expect(again.status).toBe(404)
   })
 
+  it('fermer une piste : date et motif, impact, outils, puis réouverture (à la main ou la nuit)', async () => {
+    const [court] = (await (await call(`/clubs/${clubId}/courts`, 'autre-demo')).json()) as {
+      id: string
+    }[]
+    const path = `/clubs/${clubId}/courts/${court?.id}`
+    // Aucun tournoi dans ce club : rien à replanifier
+    const impact = await call(`${path}/impact?until=2099-12-31`, 'autre-demo')
+    expect(impact.status).toBe(200)
+    expect(await impact.json()).toEqual({ tournaments: [] })
+    expect((await call(`${path}/impact`, 'adjoint-demo')).status).toBe(403)
+
+    const closed = await call(path, 'autre-demo', 'PATCH', {
+      active: false,
+      closedUntil: '2020-01-01',
+      closedReason: '  Éclairage en panne ',
+    })
+    expect(await closed.json()).toMatchObject({
+      active: false,
+      closedUntil: '2020-01-01',
+      closedReason: 'Éclairage en panne',
+    })
+    // La date est passée : le passage de la nuit la rouvre et efface la fermeture
+    const { ClubsService } = await import('./clubs.service.js')
+    expect(await app.get(ClubsService).reopenDue()).toBeGreaterThanOrEqual(1)
+    const reopened = await prisma.court.findUniqueOrThrow({ where: { id: court?.id } })
+    expect(reopened).toMatchObject({ active: true, closedUntil: null, closedReason: null })
+
+    // Sans date : jusqu'à nouvel ordre, pas rouverte la nuit ; rouvrir à la main efface le motif
+    await call(path, 'autre-demo', 'PATCH', { active: false, closedReason: 'Travaux' })
+    await app.get(ClubsService).reopenDue()
+    expect((await prisma.court.findUniqueOrThrow({ where: { id: court?.id } })).active).toBe(false)
+    const open = await call(path, 'autre-demo', 'PATCH', { active: true })
+    expect(await open.json()).toMatchObject({ active: true, closedUntil: null, closedReason: null })
+
+    const tools = await call(`/clubs/${clubId}/tools`, 'autre-demo')
+    expect(await tools.json()).toMatchObject({
+      leagues: { running: 0, total: 0 },
+      circuits: 0,
+      animations: { total: 0, lastOn: null },
+      tv: { pro: false, channels: 0 },
+      sites: 1,
+    })
+  })
+
   it('un JAP n’invite que des adjoints ; une invitation révoquée ne marche plus', async () => {
     expect(
       (

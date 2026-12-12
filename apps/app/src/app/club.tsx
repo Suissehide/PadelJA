@@ -2,15 +2,11 @@ import {
   Button,
   Choices,
   colors,
-  Field,
   fonts,
   Header,
   Kicker,
-  ListRow,
   Meta,
   rules,
-  Status,
-  Switch,
   Title,
   useToastError,
   useToastSuccess,
@@ -18,21 +14,17 @@ import {
 import type { ClubPayments, Court, MyClub } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { BackButton } from '@/components/BackButton'
 import { BrandSettings } from '@/components/BrandSettings'
+import { ClubCourts } from '@/components/ClubCourts'
 import { useClubTeam } from '@/components/ClubTeam'
-import { DeskButton, desk, Tag } from '@/components/Desk'
+import { ClubTools } from '@/components/ClubTools'
+import { desk } from '@/components/Desk'
 import { DeskBody, deskScreen, PageHeader, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { CURRENT_CLUB, storage } from '@/lib/storage'
-
-function courtDetail(c: Court) {
-  return [c.indoor ? 'Indoor' : 'Extérieur', c.lighting && 'éclairée', c.isCentral && 'centrale']
-    .filter(Boolean)
-    .join(' · ')
-}
 
 /** Club, pistes et équipe (maquette Web 13). Un JAP de plusieurs clubs change de club d'un geste. */
 export default function ClubScreen() {
@@ -40,12 +32,9 @@ export default function ClubScreen() {
   const [clubs, setClubs] = useState<MyClub[] | null>(null)
   const [clubId, setClubId] = useState<string | null>(null)
   const [courts, setCourts] = useState<Court[]>([])
-  const [courtName, setCourtName] = useState('')
   const [, setError] = useToastError()
   const [, setMessage] = useToastSuccess()
   const [payments, setPayments] = useState<ClubPayments | null>(null)
-  const [refundDays, setRefundDays] = useState('')
-  const [retained, setRetained] = useState('')
 
   const { vue } = useLocalSearchParams<{ vue?: string }>()
   const club = clubs?.find((c) => c.id === clubId)
@@ -72,10 +61,7 @@ export default function ClubScreen() {
     const params = { path: { clubId } }
     const c = await api.GET('/clubs/{clubId}/courts', { params })
     if (club.roles.some((r) => r !== 'ASSISTANT')) {
-      const p = (await api.GET('/clubs/{clubId}/payments', { params })).data ?? null
-      setPayments(p)
-      setRefundDays(p?.refundDeadlineDays == null ? '' : String(p.refundDeadlineDays))
-      setRetained(p?.refundRetainedCents ? String(p.refundRetainedCents / 100) : '')
+      setPayments((await api.GET('/clubs/{clubId}/payments', { params })).data ?? null)
     }
     setCourts(c.data ?? [])
   }, [clubId, club])
@@ -89,26 +75,6 @@ export default function ClubScreen() {
     setError(null)
     setMessage(null)
     storage.set(CURRENT_CLUB, id)
-  }
-
-  async function addCourt() {
-    if (!clubId || !courtName.trim()) return
-    const { error: failure } = await api.POST('/clubs/{clubId}/courts', {
-      params: { path: { clubId } },
-      body: { name: courtName.trim() },
-    })
-    if (failure) return setError(errorMessage(failure))
-    setCourtName('')
-    load()
-  }
-
-  async function toggleCourt(c: Court) {
-    if (!clubId) return
-    await api.PATCH('/clubs/{clubId}/courts/{courtId}', {
-      params: { path: { clubId, courtId: c.id } },
-      body: { active: !c.active },
-    })
-    load()
   }
 
   if (clubs && clubs.length === 0)
@@ -162,18 +128,6 @@ export default function ClubScreen() {
     )
 
   if (desktop && club) {
-    const links = [
-      { label: 'Espace club : calendrier et statistiques', path: '/espace-club/[id]', key: 'id' },
-      { label: 'Ligues du club', path: '/ligues/[club]', key: 'club' },
-      { label: 'Circuits multi-clubs', path: '/circuits/[club]', key: 'club' },
-      {
-        label: 'Animations : americano, mexicano, montante',
-        path: '/animations/[club]',
-        key: 'club',
-      },
-      { label: 'Réseau de clubs (multi-sites)', path: '/reseau/[club]', key: 'club' },
-      { label: 'Écrans TV du club (Club Pro)', path: '/ecrans/[id]', key: 'id' },
-    ] as const
     return (
       <View style={styles.page}>
         <PageHeader
@@ -189,83 +143,25 @@ export default function ClubScreen() {
           ) : null}
         </PageHeader>
         <View style={desk.columns}>
-          <ScrollView style={desk.main}>
-            <Text style={styles.band}>Pistes</Text>
-            {courts.map((c) => (
-              <View key={c.id} style={styles.deskRow}>
-                <Text style={[desk.bigPiste, styles.courtCell]}>P{c.position + 1}</Text>
-                <View style={styles.rowText}>
-                  <Text style={desk.pair}>{c.name}</Text>
-                  <Text style={desk.body}>{courtDetail(c)}</Text>
-                </View>
-                {canEdit ? (
-                  <Switch
-                    value={c.active}
-                    onChange={() => toggleCourt(c)}
-                    label="Disponible"
-                    accessibilityLabel={`${c.name} disponible`}
-                  />
-                ) : (
-                  <Tag
-                    label={c.active ? 'Disponible' : 'Indisponible'}
-                    tone={c.active ? 'plain' : 'late'}
-                  />
-                )}
-              </View>
-            ))}
-            {canEdit ? (
-              <View style={[styles.deskRow, styles.addRow]}>
-                <View style={styles.grow}>
-                  <Field label="Nouvelle piste" value={courtName} onChangeText={setCourtName} />
-                </View>
-                <DeskButton label="Ajouter" onPress={addCourt} />
-              </View>
-            ) : null}
-            {canEdit && courts.length ? (
-              <>
-                <Text style={styles.band}>Plan du club (mode TV)</Text>
-                <View style={styles.pad}>
-                  <DeskButton label="Ouvrir le plan du club" onPress={() => router.push('/plan')} />
-                </View>
-              </>
-            ) : null}
-            {payments ? (
-              <>
-                <Text style={styles.band}>Paiement en ligne</Text>
-                <View style={styles.pad}>
-                  <Text style={desk.body}>
-                    {!payments.available
-                      ? 'Paiement en ligne pas encore ouvert sur Padel JA.'
-                      : payments.chargesEnabled
-                        ? 'Compte Stripe actif : les inscriptions payantes se règlent en ligne et arrivent sur le compte du club.'
-                        : payments.connected
-                          ? 'Compte Stripe à compléter avant de recevoir des paiements.'
-                          : 'Connectez le compte Stripe du club pour encaisser les inscriptions en ligne.'}
-                  </Text>
-                  {payments.disputes.map((d) => (
-                    <Text key={d.paymentId} style={desk.body}>
-                      ▲ Litige ouvert · {d.tournament} · {(d.amountCents / 100).toFixed(2)} €
-                    </Text>
-                  ))}
-                </View>
-              </>
-            ) : null}
+          <ScrollView style={desk.main} contentContainerStyle={styles.deskMain}>
+            <ClubCourts
+              clubId={club.id}
+              courts={courts}
+              canEdit={canEdit}
+              desktop
+              onChanged={load}
+              onError={(m) => setError(m)}
+            />
             {canEdit ? (
               <>
-                <Text style={styles.band}>Outils du club</Text>
-                {links.map((l) => (
-                  <Pressable
-                    key={l.path}
-                    accessibilityRole="link"
-                    onPress={() =>
-                      router.push({ pathname: l.path, params: { [l.key]: club.id } } as never)
-                    }
-                    style={({ hovered }) => [styles.linkRow, hovered && styles.hover]}
-                  >
-                    <Text style={desk.data}>{l.label}</Text>
-                    <Text style={desk.data}>→</Text>
-                  </Pressable>
-                ))}
+                <Text style={styles.deskSection}>OUTILS DU CLUB</Text>
+                <ClubTools
+                  club={club}
+                  payments={payments}
+                  onPayments={setPayments}
+                  onError={(m) => setError(m)}
+                  desktop
+                />
               </>
             ) : null}
           </ScrollView>
@@ -307,179 +203,27 @@ export default function ClubScreen() {
             </Meta>
           ) : null}
 
-          {payments ? (
-            <>
-              <Text style={styles.section}>PAIEMENT EN LIGNE</Text>
-              <Meta>
-                {!payments.available
-                  ? 'Paiement en ligne pas encore ouvert sur Padel JA.'
-                  : payments.chargesEnabled
-                    ? 'Compte Stripe actif : les inscriptions aux épreuves payantes se règlent en ligne et arrivent sur le compte du club.'
-                    : payments.connected
-                      ? 'Compte Stripe à compléter avant de recevoir des paiements.'
-                      : 'Connecte le compte Stripe du club pour encaisser les inscriptions en ligne.'}
-              </Meta>
-              {isAdmin && payments.available ? (
-                <>
-                  {!payments.chargesEnabled ? (
-                    <Button
-                      label={payments.connected ? 'Compléter le compte Stripe' : 'Connecter Stripe'}
-                      onPress={async () => {
-                        const res = await api.POST('/clubs/{clubId}/payments/onboarding', {
-                          params: { path: { clubId: clubId ?? '' } },
-                        })
-                        if (res.data) Linking.openURL(res.data.url)
-                        else setError(errorMessage(res.error))
-                      }}
-                    />
-                  ) : null}
-                  <Meta>
-                    Frais de service Padel JA :{' '}
-                    {(payments.feeCents / 100).toFixed(2).replace('.', ',')} € par paire
-                  </Meta>
-                  <Choices
-                    options={[
-                      { value: 'player', label: 'Payés par le joueur' },
-                      { value: 'club', label: 'Absorbés par le club' },
-                    ]}
-                    value={payments.feePaidByPlayer ? 'player' : 'club'}
-                    onChange={async (v) => {
-                      const res = await api.PUT('/clubs/{clubId}/payments/policy', {
-                        params: { path: { clubId: clubId ?? '' } },
-                        body: { feePaidByPlayer: v === 'player' },
-                      })
-                      if (res.data) setPayments(res.data)
-                      else setError(errorMessage(res.error))
-                    }}
-                  />
-                  <View style={styles.inline}>
-                    <Field
-                      label="Remboursé jusqu’à J- (vide = non)"
-                      value={refundDays}
-                      onChangeText={setRefundDays}
-                      keyboardType="number-pad"
-                    />
-                    <Field
-                      label="Retenue (€)"
-                      value={retained}
-                      onChangeText={setRetained}
-                      keyboardType="decimal-pad"
-                    />
-                    <Button
-                      label="Enregistrer"
-                      variant="contour"
-                      onPress={async () => {
-                        const res = await api.PUT('/clubs/{clubId}/payments/policy', {
-                          params: { path: { clubId: clubId ?? '' } },
-                          body: {
-                            refundDeadlineDays: refundDays.trim() ? Number(refundDays) : null,
-                            refundRetainedCents: Math.round(
-                              Number(retained.replace(',', '.') || 0) * 100,
-                            ),
-                          },
-                        })
-                        if (res.data) setPayments(res.data)
-                        else setError(errorMessage(res.error))
-                      }}
-                    />
-                  </View>
-                </>
-              ) : null}
-              {payments.disputes.map((d) => (
-                <Meta key={d.paymentId}>
-                  ▲ Litige ouvert · {d.tournament} · {(d.amountCents / 100).toFixed(2)} € · à
-                  traiter dans le tableau de bord Stripe
-                </Meta>
-              ))}
-            </>
-          ) : null}
-
-          {canEdit && club ? (
-            <>
-              <Button
-                label="Réseau de clubs (multi-sites)"
-                variant="discret"
-                onPress={() =>
-                  router.push({ pathname: '/reseau/[club]', params: { club: club.id } })
-                }
-              />
-              <Button
-                label="Ligues du club"
-                variant="contour"
-                onPress={() =>
-                  router.push({ pathname: '/ligues/[club]', params: { club: club.id } })
-                }
-              />
-              {isAdmin ? <BrandSettings key={club.id} club={club} /> : null}
-              <Button
-                label="Circuits multi-clubs"
-                variant="contour"
-                onPress={() =>
-                  router.push({ pathname: '/circuits/[club]', params: { club: club.id } })
-                }
-              />
-              <Button
-                label="Animations : americano, mexicano, montante"
-                variant="contour"
-                onPress={() =>
-                  router.push({ pathname: '/animations/[club]', params: { club: club.id } })
-                }
-              />
-              <Button
-                label="Espace club : calendrier et statistiques"
-                onPress={() =>
-                  router.push({ pathname: '/espace-club/[id]', params: { id: club.id } })
-                }
-              />
-            </>
-          ) : null}
-          {canEdit && club ? (
-            <Button
-              label="Écrans TV du club (Club Pro)"
-              variant="contour"
-              onPress={() => router.push({ pathname: '/ecrans/[id]', params: { id: club.id } })}
+          {club ? (
+            <ClubCourts
+              clubId={club.id}
+              courts={courts}
+              canEdit={canEdit}
+              desktop={false}
+              onChanged={load}
+              onError={(m) => setError(m)}
             />
           ) : null}
-          <Text style={styles.section}>PISTES</Text>
-          {courts.map((c) => (
-            <ListRow key={c.id}>
-              <Text style={styles.courtNumber}>P{c.position + 1}</Text>
-              <View style={styles.rowText}>
-                <Text style={styles.rowTitle}>{c.name}</Text>
-                <Meta>{courtDetail(c)}</Meta>
-              </View>
-              {canEdit ? (
-                <Switch
-                  value={c.active}
-                  onChange={() => toggleCourt(c)}
-                  label="Disponible"
-                  accessibilityLabel={`${c.name} disponible`}
-                />
-              ) : (
-                <Status
-                  status={c.active ? 'attente' : 'retard'}
-                  label={c.active ? 'DISPONIBLE' : 'INDISPONIBLE'}
-                />
-              )}
-            </ListRow>
-          ))}
-          {canEdit ? (
-            <View style={styles.inline}>
-              <View style={styles.grow}>
-                <Field label="Nouvelle piste" value={courtName} onChangeText={setCourtName} />
-              </View>
-              <Button label="Ajouter" variant="noir" onPress={addCourt} />
-            </View>
-          ) : null}
-          {canEdit && club && courts.length ? (
+          {canEdit && club ? (
             <>
-              <Text style={styles.section}>PLAN DU CLUB (MODE TV)</Text>
-              <Button
-                label="Ouvrir le plan du club"
-                variant="contour"
-                arrow
-                onPress={() => router.push('/plan')}
+              <Text style={styles.section}>OUTILS DU CLUB</Text>
+              <ClubTools
+                club={club}
+                payments={payments}
+                onPayments={setPayments}
+                onError={(m) => setError(m)}
+                desktop={false}
               />
+              {isAdmin ? <BrandSettings key={club.id} club={club} /> : null}
             </>
           ) : null}
 
@@ -554,5 +298,16 @@ const styles = StyleSheet.create({
     borderColor: colors.encre,
   },
   hover: { backgroundColor: colors.blanc },
+  deskMain: { padding: 32, gap: 20 },
+  deskSection: {
+    fontFamily: fonts.display,
+    fontSize: 48,
+    lineHeight: 52,
+    color: colors.encre,
+    borderBottomWidth: rules.section,
+    borderColor: colors.encre,
+    paddingBottom: 8,
+    marginTop: 12,
+  },
   team: { width: 540, borderLeftWidth: 1.5, borderColor: colors.encre },
 })

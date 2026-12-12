@@ -24,7 +24,10 @@ import {
   clubRoleSchema,
   clubSchema,
   clubStatsSchema,
+  clubToolsSchema,
   clubTvSchema,
+  courtImpactQuerySchema,
+  courtImpactSchema,
   courtSchema,
   createClubSchema,
   createCourtSchema,
@@ -52,7 +55,7 @@ import {
 import { z } from 'zod'
 import { ClubRoles, CurrentUser, Public } from '../auth/auth.decorators'
 import type { AuthUser } from '../auth/auth.types'
-import { ZodBody, ZodResponse } from '../common/zod'
+import { ZodBody, ZodQuery, ZodResponse } from '../common/zod'
 import { ClubStatsService } from './club-stats.service'
 import { ClubsService } from './clubs.service'
 import { MonthlyReportService } from './monthly-report.service'
@@ -206,6 +209,24 @@ export class ClubsController {
     @ZodBody(updateCourtSchema) body: UpdateCourtInput,
   ) {
     return this.clubs.updateCourt(clubId, courtId, body)
+  }
+
+  @Get(':clubId/courts/:courtId/impact')
+  @ClubRoles('ADMIN', 'JAP')
+  @ZodResponse(courtImpactSchema)
+  courtImpact(
+    @Param('clubId') clubId: string,
+    @Param('courtId') courtId: string,
+    @ZodQuery(courtImpactQuerySchema) query: { until?: string },
+  ) {
+    return this.clubs.courtImpact(clubId, courtId, query.until)
+  }
+
+  @Get(':clubId/tools')
+  @ClubRoles('ADMIN', 'JAP')
+  @ZodResponse(clubToolsSchema)
+  tools(@Param('clubId') clubId: string) {
+    return this.clubs.tools(clubId)
   }
 
   @Delete(':clubId/courts/:courtId')

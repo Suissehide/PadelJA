@@ -196,6 +196,9 @@ model Court {
   /// Court central : finales en priorité.
   isCentral   Boolean @default(false)
   active      Boolean @default(true)
+  /// Piste fermée : rouvre seule le lendemain de cette date (null = jusqu'à nouvel ordre) ; motif vu de l'équipe du club.
+  closedUntil  DateTime? @db.Date
+  closedReason String?
   /// Plan du club (PJA-105) : case de la grille (colonne, ligne) et orientation ; null = hors plan.
   mapX        Int?
   mapY        Int?

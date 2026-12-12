@@ -68,9 +68,41 @@ const courtFields = {
   mapX: courtSchema.shape.mapX.optional(),
   mapY: courtSchema.shape.mapY.optional(),
   mapVertical: z.boolean().optional(),
+  closedUntil: courtSchema.shape.closedUntil.optional(),
+  closedReason: courtSchema.shape.closedReason.optional(),
 }
 export const createCourtSchema = z.object(courtFields)
 export const updateCourtSchema = z.object(courtFields).partial()
+
+/** Fermeture envisagée jusqu'à cette date incluse (absente = jusqu'à nouvel ordre). */
+export const courtImpactQuerySchema = z.object({ until: z.iso.date().optional() })
+
+/** Avant de fermer une piste : tournois à venir qui ont des matchs prévus dessus. */
+export const courtImpactSchema = z.object({
+  tournaments: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      startsOn: z.iso.date(),
+      /** Matchs pas encore joués, placés sur la piste. */
+      matches: z.number().int(),
+    }),
+  ),
+})
+export type CourtImpact = z.infer<typeof courtImpactSchema>
+
+/** État de chaque outil du club, pour les cartes de la page Club. */
+export const clubToolsSchema = z.object({
+  leagues: z.object({ running: z.number().int(), total: z.number().int() }),
+  circuits: z.number().int(),
+  animations: z.object({ total: z.number().int(), lastOn: z.iso.date().nullable() }),
+  players: z.number().int(),
+  /** Club Pro et nombre de canaux TV configurés. */
+  tv: z.object({ pro: z.boolean(), channels: z.number().int() }),
+  /** Sites du réseau (1 = club seul). */
+  sites: z.number().int(),
+})
+export type ClubTools = z.infer<typeof clubToolsSchema>
 
 export const memberSchema = z.object({
   userId: z.string(),

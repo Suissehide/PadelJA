@@ -5,6 +5,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  type OnModuleInit,
 } from '@nestjs/common'
 import {
   type CreateClubInput,
@@ -25,6 +26,7 @@ import {
 import type { AuthUser } from '../auth/auth.types'
 import { loadEnv } from '../config/env'
 import type { Club, ClubRole, Invitation } from '../generated/prisma/client'
+import { JobsService } from '../jobs/jobs.service'
 import { LiveGateway } from '../live/live.gateway'
 import { MailService } from '../mail/mail.service'
 import { PrismaService } from '../prisma/prisma.service'
@@ -43,7 +45,19 @@ const COURT = {
   mapX: true,
   mapY: true,
   mapVertical: true,
+  closedUntil: true,
+  closedReason: true,
 } as const
+
+const isoDay = (d: Date) => d.toISOString().slice(0, 10)
+/** Date du jour (UTC, comme les colonnes DATE) à minuit. */
+const today = () => new Date(`${isoDay(new Date())}T00:00:00Z`)
+
+type CourtRow = { closedUntil: Date | null } & Record<string, unknown>
+const toCourt = <T extends CourtRow>(c: T) => ({
+  ...c,
+  closedUntil: c.closedUntil ? isoDay(c.closedUntil) : null,
+})
 
 export const hashToken = (token: string) => createHash('sha256').update(token).digest('hex')
 
@@ -87,14 +101,22 @@ const toInvitationDto = (i: Invitation) => ({
 const notFound = (what: string) => new NotFoundException({ code: 'NOT_FOUND', message: what })
 
 @Injectable()
-export class ClubsService {
+export class ClubsService implements OnModuleInit {
   private readonly env = loadEnv()
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly mail: MailService,
     private readonly live: LiveGateway,
+    private readonly jobs: JobsService,
   ) {}
+
+  async onModuleInit() {
+    // Chaque nuit, les pistes fermées jusqu'à hier rouvrent
+    await this.jobs.handle('courts.reopen', async () => void (await this.reopenDue()), {
+      cron: '5 0 * * *',
+    })
+  }
 
   /** Clubs de l'utilisateur et ses rôles dans chacun : alimente le sélecteur de club. */
   async mine(userId: string) {
@@ -208,12 +230,102 @@ export class ClubsService {
 
   // ---------- Pistes ----------
 
-  courts(clubId: string) {
-    return this.prisma.court.findMany({
+  async courts(clubId: string) {
+    const rows = await this.prisma.court.findMany({
       where: { clubId },
       select: COURT,
       orderBy: { position: 'asc' },
     })
+    return rows.map(toCourt)
+  }
+
+  /** Rouvre les pistes dont la date de fin de fermeture est passée. */
+  async reopenDue() {
+    const { count } = await this.prisma.court.updateMany({
+      where: { active: false, closedUntil: { lt: today() } },
+      data: { active: true, closedUntil: null, closedReason: null },
+    })
+    return count
+  }
+
+  /** Tournois à venir (pas à la corbeille) avec des matchs pas encore joués placés sur la piste. */
+  async courtImpact(clubId: string, courtId: string, until?: string) {
+    await this.courtOf(clubId, courtId)
+    const matches = await this.prisma.match.findMany({
+      where: {
+        courtId,
+        status: { notIn: ['FINISHED', 'WALKOVER', 'NOT_PLAYED'] },
+        stage: {
+          event: {
+            tournament: {
+              clubId,
+              deletedAt: null,
+              endsOn: { gte: today() },
+              ...(until ? { startsOn: { lte: new Date(`${until}T00:00:00Z`) } } : {}),
+            },
+          },
+        },
+      },
+      select: {
+        stage: {
+          select: {
+            event: { select: { tournament: { select: { id: true, name: true, startsOn: true } } } },
+          },
+        },
+      },
+    })
+    const byTournament = new Map<
+      string,
+      { id: string; name: string; startsOn: string; matches: number }
+    >()
+    for (const m of matches) {
+      const t = m.stage.event.tournament
+      const row = byTournament.get(t.id) ?? {
+        id: t.id,
+        name: t.name,
+        startsOn: isoDay(t.startsOn),
+        matches: 0,
+      }
+      row.matches += 1
+      byTournament.set(t.id, row)
+    }
+    return {
+      tournaments: [...byTournament.values()].sort((a, b) => a.startsOn.localeCompare(b.startsOn)),
+    }
+  }
+
+  /** Résumé des outils du club : de quoi dire sur chaque carte où on en est. */
+  async tools(clubId: string) {
+    const club = await this.prisma.club.findUnique({
+      where: { id: clubId },
+      select: { pro: true, tvConfig: true, organizationId: true },
+    })
+    if (!club) throw notFound('Club introuvable')
+    const [leagues, running, circuits, animations, lastAnimation, players, sites] =
+      await Promise.all([
+        this.prisma.league.count({ where: { clubId } }),
+        this.prisma.league.count({ where: { clubId, closedAt: null } }),
+        this.prisma.circuit.count({ where: { clubId } }),
+        this.prisma.animation.count({ where: { clubId } }),
+        this.prisma.animation.findFirst({
+          where: { clubId },
+          orderBy: { date: 'desc' },
+          select: { date: true },
+        }),
+        this.prisma.player.count({ where: { clubId } }),
+        club.organizationId
+          ? this.prisma.club.count({ where: { organizationId: club.organizationId } })
+          : Promise.resolve(1),
+      ])
+    const tv = tvConfigSchema.safeParse(club.tvConfig).data
+    return {
+      leagues: { running, total: leagues },
+      circuits,
+      animations: { total: animations, lastOn: lastAnimation ? isoDay(lastAnimation.date) : null },
+      players,
+      tv: { pro: club.pro, channels: club.pro ? (tv?.channels.length ?? 0) : 0 },
+      sites: Math.max(sites, 1),
+    }
   }
 
   /** Plan du club : les pistes (placées ou non) et les éléments posés. */
@@ -260,10 +372,12 @@ export class ClubsService {
   async createCourt(clubId: string, input: CreateCourtInput) {
     const position = input.position ?? (await this.prisma.court.count({ where: { clubId } }))
     try {
-      return await this.prisma.court.create({
-        data: { ...input, position, clubId },
-        select: COURT,
-      })
+      return toCourt(
+        await this.prisma.court.create({
+          data: { ...this.courtData(input), name: input.name, position, clubId },
+          select: COURT,
+        }),
+      )
     } catch (e) {
       throw this.duplicateCourt(e)
     }
@@ -271,8 +385,17 @@ export class ClubsService {
 
   async updateCourt(clubId: string, courtId: string, input: UpdateCourtInput) {
     await this.courtOf(clubId, courtId)
+    // Rouvrir efface la fermeture ; fermer garde la date et le motif donnés (rien = jusqu'à nouvel ordre)
+    const data = this.courtData(input)
+    if (input.active === true) Object.assign(data, { closedUntil: null, closedReason: null })
+    if (input.active === false) {
+      data.closedUntil ??= null
+      data.closedReason = input.closedReason?.trim() || null
+    }
     try {
-      return await this.prisma.court.update({ where: { id: courtId }, data: input, select: COURT })
+      return toCourt(
+        await this.prisma.court.update({ where: { id: courtId }, data, select: COURT }),
+      )
     } catch (e) {
       throw this.duplicateCourt(e)
     }
@@ -284,6 +407,17 @@ export class ClubsService {
     const used = await this.prisma.match.count({ where: { courtId } })
     if (used) await this.prisma.court.update({ where: { id: courtId }, data: { active: false } })
     else await this.prisma.court.delete({ where: { id: courtId } })
+  }
+
+  /** Champs d'une piste pour Prisma : la date de fin de fermeture passe en Date. */
+  private courtData(input: UpdateCourtInput) {
+    const { closedUntil, ...rest } = input
+    return {
+      ...rest,
+      ...(closedUntil === undefined
+        ? {}
+        : { closedUntil: closedUntil ? new Date(`${closedUntil}T00:00:00Z`) : null }),
+    } as Omit<UpdateCourtInput, 'closedUntil'> & { closedUntil?: Date | null }
   }
 
   private async courtOf(clubId: string, courtId: string) {
