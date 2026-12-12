@@ -405,7 +405,7 @@ export default function NewTournament() {
         <DeskBody desktop={desktop}>
           <Steps items={STEPS} active={step} onSelect={(i) => i < step && setStep(i)} />
 
-          {step === 0 ? <>{infoFields}</> : null}
+          {step === 0 ? infoFields : null}
 
           {step === 1 ? (
             <>

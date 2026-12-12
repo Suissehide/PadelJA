@@ -16,11 +16,12 @@ import {
 import type { ClubPayments, ClubRole, Court, Invitation, Member, MyClub } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
-import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { BrandSettings } from '@/components/BrandSettings'
 import { CourtMapEditor } from '@/components/CourtMapEditor'
-import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
+import { DeskButton, desk, Tag } from '@/components/Desk'
+import { DeskBody, deskScreen, PageHeader, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { CURRENT_CLUB, storage } from '@/lib/storage'
 
@@ -181,6 +182,187 @@ export default function ClubScreen() {
         </ScrollView>
       </SafeAreaView>
     )
+
+  if (desktop && club) {
+    // Un même membre peut cumuler plusieurs rôles : une ligne par personne
+    const people = [...new Set(members.map((m) => m.userId))].map((id) => {
+      const rows = members.filter((m) => m.userId === id)
+      return { m: rows[0] as Member, roles: rows.map((r) => r.role) }
+    })
+    const links = [
+      { label: 'Espace club : calendrier et statistiques', path: '/espace-club/[id]', key: 'id' },
+      { label: 'Ligues du club', path: '/ligues/[club]', key: 'club' },
+      { label: 'Circuits multi-clubs', path: '/circuits/[club]', key: 'club' },
+      {
+        label: 'Animations : americano, mexicano, montante',
+        path: '/animations/[club]',
+        key: 'club',
+      },
+      { label: 'Réseau de clubs (multi-sites)', path: '/reseau/[club]', key: 'club' },
+      { label: 'Écrans TV du club (Club Pro)', path: '/ecrans/[id]', key: 'id' },
+    ] as const
+    return (
+      <View style={styles.page}>
+        <PageHeader
+          kicker={`${club.name} · ${courts.length} piste${courts.length > 1 ? 's' : ''} · ${people.length} membre${people.length > 1 ? 's' : ''}`}
+          title="Club"
+        >
+          {clubs && clubs.length > 1 ? (
+            <Choices
+              options={clubs.map((c) => ({ value: c.id, label: c.name }))}
+              value={clubId}
+              onChange={choose}
+            />
+          ) : null}
+        </PageHeader>
+        <View style={desk.columns}>
+          <ScrollView style={desk.main}>
+            <Text style={styles.band}>Pistes</Text>
+            {courts.map((c) => (
+              <View key={c.id} style={styles.deskRow}>
+                <Text style={[desk.bigPiste, styles.courtCell]}>P{c.position + 1}</Text>
+                <View style={styles.rowText}>
+                  <Text style={desk.pair}>{c.name}</Text>
+                  <Text style={desk.body}>{courtDetail(c)}</Text>
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={!canEdit}
+                  onPress={() => toggleCourt(c)}
+                  accessibilityLabel={c.active ? 'Rendre indisponible' : 'Rendre disponible'}
+                >
+                  <Tag
+                    label={c.active ? 'Disponible' : 'Indisponible'}
+                    tone={c.active ? 'plain' : 'late'}
+                  />
+                </Pressable>
+              </View>
+            ))}
+            {canEdit ? (
+              <View style={[styles.deskRow, styles.addRow]}>
+                <View style={styles.grow}>
+                  <Field label="Nouvelle piste" value={courtName} onChangeText={setCourtName} />
+                </View>
+                <DeskButton label="Ajouter" onPress={addCourt} />
+              </View>
+            ) : null}
+            {canEdit && courts.length ? (
+              <>
+                <Text style={styles.band}>Plan du club (mode TV)</Text>
+                <View style={styles.pad}>
+                  <CourtMapEditor clubId={club.id} courts={courts} onChange={load} />
+                </View>
+              </>
+            ) : null}
+            {payments ? (
+              <>
+                <Text style={styles.band}>Paiement en ligne</Text>
+                <View style={styles.pad}>
+                  <Text style={desk.body}>
+                    {!payments.available
+                      ? 'Paiement en ligne pas encore ouvert sur Padel JA.'
+                      : payments.chargesEnabled
+                        ? 'Compte Stripe actif : les inscriptions payantes se règlent en ligne et arrivent sur le compte du club.'
+                        : payments.connected
+                          ? 'Compte Stripe à compléter avant de recevoir des paiements.'
+                          : 'Connectez le compte Stripe du club pour encaisser les inscriptions en ligne.'}
+                  </Text>
+                  {payments.disputes.map((d) => (
+                    <Text key={d.paymentId} style={desk.body}>
+                      ▲ Litige ouvert · {d.tournament} · {(d.amountCents / 100).toFixed(2)} €
+                    </Text>
+                  ))}
+                </View>
+              </>
+            ) : null}
+            {canEdit ? (
+              <>
+                <Text style={styles.band}>Outils du club</Text>
+                {links.map((l) => (
+                  <Pressable
+                    key={l.path}
+                    accessibilityRole="link"
+                    onPress={() =>
+                      router.push({ pathname: l.path, params: { [l.key]: club.id } } as never)
+                    }
+                    style={({ hovered }) => [styles.linkRow, hovered && styles.hover]}
+                  >
+                    <Text style={desk.data}>{l.label}</Text>
+                    <Text style={desk.data}>→</Text>
+                  </Pressable>
+                ))}
+              </>
+            ) : null}
+          </ScrollView>
+          <View style={styles.team}>
+            <ScrollView style={styles.grow}>
+              <Text style={styles.band}>Équipe et rôles</Text>
+              {people.map(({ m, roles }) => (
+                <View key={m.userId} style={styles.deskRow}>
+                  <View style={styles.rowText}>
+                    <Text style={desk.pair} numberOfLines={1}>
+                      {m.name || m.email}
+                    </Text>
+                    <Text style={desk.body}>{m.email}</Text>
+                  </View>
+                  {roles.map((r) => (
+                    <Tag key={r} label={ROLE_LABEL[r]} tone="called" />
+                  ))}
+                </View>
+              ))}
+              {invitations.map((i) => (
+                <View key={i.id} style={styles.deskRow}>
+                  <View style={styles.rowText}>
+                    <Text style={desk.pair} numberOfLines={1}>
+                      {i.email}
+                    </Text>
+                    <Text style={desk.body}>
+                      Invité comme {ROLE_LABEL[i.role].toLowerCase()} · expire le{' '}
+                      {new Date(i.expiresAt).toLocaleDateString('fr-FR')} ·{' '}
+                      <Text style={styles.underline} onPress={() => revoke(i.id)}>
+                        Révoquer
+                      </Text>
+                    </Text>
+                  </View>
+                  <Tag label="Invitation envoyée" tone="late" />
+                </View>
+              ))}
+            </ScrollView>
+            {canEdit ? (
+              <View style={styles.invite}>
+                <Text style={desk.h2}>Inviter</Text>
+                {error ? <ErrorText>{error}</ErrorText> : null}
+                <View style={styles.inline}>
+                  <View style={styles.grow}>
+                    <Field
+                      label="E-mail"
+                      value={email}
+                      onChangeText={setEmail}
+                      placeholder="adjoint@club.fr"
+                      keyboardType="email-address"
+                      autoCapitalize="none"
+                    />
+                  </View>
+                  <DeskButton
+                    label={`Inviter ${ROLE_LABEL[role].toLowerCase()}`}
+                    onPress={invite}
+                  />
+                </View>
+                {roleOptions.length > 1 ? (
+                  <Choices options={roleOptions} value={role} onChange={setRole} />
+                ) : null}
+                {message ? <Text style={desk.body}>{message}</Text> : null}
+                <Text style={desk.body}>
+                  Un adjoint saisit les scores et appelle les matchs. Il ne modifie ni les pistes,
+                  ni les tableaux, ni les inscriptions.
+                </Text>
+              </View>
+            ) : null}
+          </View>
+        </View>
+      </View>
+    )
+  }
 
   return (
     <SafeAreaView style={styles.page}>
@@ -460,4 +642,38 @@ const styles = StyleSheet.create({
   inline: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
   grow: { flex: 1 },
   text: { fontFamily: fonts.mono, fontSize: 15, color: colors.encre },
+  band: {
+    fontFamily: fonts.monoBold,
+    fontSize: 12,
+    color: colors.grisTexte,
+    textTransform: 'uppercase',
+    paddingHorizontal: 32,
+    paddingVertical: 12,
+    borderBottomWidth: 1.5,
+    borderColor: colors.encre,
+  },
+  deskRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 20,
+    paddingHorizontal: 32,
+    paddingVertical: 16,
+    borderBottomWidth: 1.5,
+    borderColor: colors.encre,
+  },
+  addRow: { alignItems: 'flex-end' },
+  courtCell: { width: 90 },
+  pad: { padding: 32, gap: 12 },
+  linkRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: 32,
+    paddingVertical: 14,
+    borderBottomWidth: 1.5,
+    borderColor: colors.encre,
+  },
+  hover: { backgroundColor: colors.blanc },
+  team: { width: 540, borderLeftWidth: 1.5, borderColor: colors.encre },
+  invite: { padding: 32, gap: 12, borderTopWidth: 1.5, borderColor: colors.encre },
+  underline: { textDecorationLine: 'underline' },
 })
