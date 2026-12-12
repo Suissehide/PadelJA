@@ -5,7 +5,6 @@ import {
   Header,
   Kicker,
   Meta,
-  SectionTitle,
   Title,
   useToast,
 } from '@padelja/design-system'
@@ -37,12 +36,22 @@ const PRO_FEATURES = [
   'API publique du club',
 ]
 
-const SIMULATIONS: { event: BillingSimulation['event']; label: string }[] = [
-  { event: 'cancel', label: 'Résilier en fin de période' },
-  { event: 'resume', label: 'Reprendre' },
-  { event: 'past_due', label: 'Paiement en échec' },
-  { event: 'end', label: 'Fin de l’abonnement' },
-]
+type SimEvent = BillingSimulation['event']
+const SIM_LABEL: Record<SimEvent, string> = {
+  subscribe: 'Paiement réussi',
+  cancel: 'Résilier en fin de période',
+  resume: 'Annuler la résiliation',
+  past_due: 'Paiement en échec',
+  end: 'Fin immédiate',
+}
+
+/** Événements Stripe qui ont un sens dans l'état simulé : on ne propose que ceux-là. */
+function simulationsFor(b: ClubBilling): SimEvent[] {
+  if (!isSubscribed(b.status)) return []
+  if (b.status === 'past_due') return ['subscribe', 'end']
+  if (b.cancelAt) return ['resume', 'end']
+  return ['cancel', 'past_due', 'end']
+}
 
 const euros = (cents: number, decimals = cents % 100 !== 0) =>
   `${(cents / 100).toFixed(decimals ? 2 : 0).replace('.', ',')} €`
@@ -151,7 +160,7 @@ export default function SubscriptionScreen() {
     })
     if (!res.data) return toast.error(errorMessage(res.error))
     setBilling(res.data)
-    toast.info(`Simulation : ${SIMULATIONS.find((s) => s.event === event)?.label.toLowerCase()}`)
+    toast.info(`Simulation : ${SIM_LABEL[event].toLowerCase()}`)
   }
 
   const isAdmin = !!club?.roles.includes('ADMIN')
@@ -239,24 +248,44 @@ export default function SubscriptionScreen() {
       </Meta>
     ) : null
 
+  /**
+   * Panneau de test (Stripe non configuré, hors production) : encadré en pointillés pour ne pas être
+   * pris pour l'écran réel, état simulé en une ligne, et seulement les événements possibles.
+   */
+  const simEvents = billing ? simulationsFor(billing) : []
   const simulation =
     isAdmin && billing?.mode === 'simulation' ? (
-      <View style={styles.simulation}>
-        <SectionTitle>SIMULATION · STRIPE NON CONFIGURÉ</SectionTitle>
-        <Meta>
-          Sans clé Stripe, l’abonnement démarre sans paiement et ces boutons rejouent ce que Stripe
-          enverrait. Ils disparaissent dès que Stripe est configuré.
-        </Meta>
-        <View style={styles.simButtons}>
-          {SIMULATIONS.map((s) => (
-            <Button
-              key={s.event}
-              label={s.label}
-              variant="discret"
-              onPress={() => simulate(s.event)}
-            />
-          ))}
+      <View style={styles.simulation} accessibilityLabel="Mode test : simulation de Stripe">
+        <View style={styles.simHead}>
+          <Text style={styles.simChip}>MODE TEST</Text>
+          <Text style={styles.simTitle}>STRIPE SIMULÉ</Text>
         </View>
+        <Text style={styles.simText}>
+          Stripe n’est pas configuré ici : aucun paiement réel. Ces boutons jouent ce que Stripe
+          enverrait, et disparaissent dès que Stripe est branché.
+        </Text>
+        <View style={styles.simState}>
+          <Text style={styles.simLabel}>ÉTAT SIMULÉ</Text>
+          <Text style={styles.simStateText}>
+            {state ? `${state.tag.label} · ${state.text}` : 'Pas d’abonnement.'}
+          </Text>
+        </View>
+        {simEvents.length ? (
+          <View style={styles.simButtons}>
+            {simEvents.map((event) => (
+              <Button
+                key={event}
+                label={SIM_LABEL[event]}
+                variant={event === 'end' || event === 'past_due' ? 'alerte' : 'contour'}
+                onPress={() => simulate(event)}
+              />
+            ))}
+          </View>
+        ) : (
+          <Text style={styles.simText}>
+            « Passer à Club Pro » démarre un abonnement simulé, sans page de paiement.
+          </Text>
+        )}
       </View>
     ) : null
 
@@ -405,7 +434,34 @@ const styles = StyleSheet.create({
   featureOnBlue: { color: colors.blanc, borderColor: colors.blanc },
   cardAction: { marginTop: 'auto', paddingTop: 8 },
   portal: { marginTop: 6 },
-  simulation: { gap: 8 },
+  simulation: {
+    gap: 12,
+    padding: 16,
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderColor: colors.encre,
+  },
+  simHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  simChip: {
+    fontFamily: fonts.monoBold,
+    fontSize: 11,
+    letterSpacing: 0.7,
+    color: colors.blanc,
+    backgroundColor: colors.encre,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+  },
+  simTitle: { fontFamily: fonts.display, fontSize: 24, lineHeight: 28, color: colors.encre },
+  simText: { fontFamily: fonts.mono, fontSize: 13, lineHeight: 19, color: colors.encre },
+  simState: {
+    gap: 4,
+    padding: 10,
+    backgroundColor: colors.blanc,
+    borderWidth: 1.5,
+    borderColor: colors.encre,
+  },
+  simLabel: { fontFamily: fonts.monoBold, fontSize: 11, color: colors.grisTexte },
+  simStateText: { fontFamily: fonts.monoMedium, fontSize: 13, lineHeight: 18, color: colors.encre },
   simButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   invoices: { gap: 12 },
   invoicesDesk: { width: 420, paddingVertical: 24, paddingHorizontal: 28 },
