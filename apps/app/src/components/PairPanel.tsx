@@ -5,6 +5,7 @@ import {
   ConfirmDialog,
   Dialog,
   Field,
+  FieldLabel,
   fonts,
   Menu,
   type MenuItem,
@@ -22,7 +23,7 @@ import type {
   ManualStatus,
   RegistrationDetail,
 } from '@padelja/shared'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { AvailabilityEditor } from '@/components/AvailabilityEditor'
 import {
@@ -106,6 +107,7 @@ function weightOf(players: { ranking: number | null; sex: 'M' | 'F' }[], men: bo
  * onglets Joueurs, Disponibilités, Notes ; les actions irréversibles dans « Actions », avec confirmation.
  */
 export function PairPanel({
+  open,
   reg,
   eventLabel,
   men,
@@ -117,6 +119,8 @@ export function PairPanel({
   nextWaiting,
   actions,
 }: {
+  /** Panneau ouvert ; fermé, il garde la dernière paire le temps de son animation de sortie. */
+  open: boolean
   reg: RegistrationDetail | null
   /** « P250 M ». */
   eventLabel: string
@@ -138,6 +142,13 @@ export function PairPanel({
   const [ask, setAsk] = useState<Ask | null>(null)
   const [form, setForm] = useState({ seed: '', reason: '', amount: '' })
   const [busy, setBusy] = useState(false)
+  // Autre paire (↑ ↓) : on quitte le remplacement en cours, l'onglet reste le même
+  const regId = reg?.id
+  // biome-ignore lint/correctness/useExhaustiveDependencies: remise à zéro au changement de paire
+  useEffect(() => {
+    setReplacing(null)
+    setAsk(null)
+  }, [regId])
 
   if (!reg) return null
   const r = reg
@@ -263,7 +274,7 @@ export function PairPanel({
   return (
     <>
       <SidePanel
-        open
+        open={open}
         onClose={onClose}
         label="Détail de la paire"
         position={position}
@@ -348,7 +359,7 @@ export function PairPanel({
         {tab === 'notes' ? (
           <>
             <TagEditor tags={r.tags} onChange={actions.setTags} />
-            <Text style={[styles.h, { color: c.grisTexte }]}>STATUT DANS L’ÉPREUVE</Text>
+            <FieldLabel>STATUT DANS L’ÉPREUVE</FieldLabel>
             <Choices
               size="petit"
               options={STATUSES}
@@ -360,7 +371,7 @@ export function PairPanel({
             </Meta>
             {r.payments.length ? (
               <>
-                <Text style={[styles.h, { color: c.grisTexte }]}>PAIEMENTS EN LIGNE</Text>
+                <FieldLabel>PAIEMENTS EN LIGNE</FieldLabel>
                 {r.payments.map((pay) => (
                   <Meta key={pay.id}>
                     Payé {euros(pay.amountCents)}
@@ -372,7 +383,7 @@ export function PairPanel({
             ) : null}
             {r.contactEmail || r.contactPhone ? (
               <>
-                <Text style={[styles.h, { color: c.grisTexte }]}>INSCRIPTION</Text>
+                <FieldLabel>INSCRIPTION</FieldLabel>
                 <Meta>
                   Inscrite en ligne · capitaine{' '}
                   {[r.contactEmail, r.contactPhone].filter(Boolean).join(' · ')}
@@ -483,5 +494,4 @@ const styles = StyleSheet.create({
   meta: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6, flexWrap: 'wrap' },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   replace: { gap: 12 },
-  h: { fontFamily: fonts.monoBold, fontSize: 11, letterSpacing: 0.5 },
 })

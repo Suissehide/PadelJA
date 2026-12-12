@@ -1,5 +1,15 @@
-import { type ReactNode, useEffect } from 'react'
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
+import {
+  AccessibilityInfo,
+  Animated,
+  Easing,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native'
 import { IconButton, TextLink } from './Button'
 import { Tabs } from './Nav'
 import { useTheme } from './theme'
@@ -9,7 +19,8 @@ import { fonts, rules } from './tokens'
  * Panneau latéral PJ-Panneau : s'ouvre par-dessus l'écran, à droite, sur un fond assombri (le menu reste visible).
  * Barre d'outils (↑ ↓ pour passer d'un élément à l'autre, actions, ✕), en-tête blanc, onglets, contenu qui défile.
  * À placer en dernier enfant d'une vue en `position: relative` qui occupe l'écran ; plein écran sur téléphone.
- * Se ferme au toucher du fond et avec Échap (web).
+ * Se ferme au toucher du fond et avec Échap (web). Entre en glissant depuis la droite, fond en fondu,
+ * et ressort de même avant de disparaître (pas d'animation si l'appareil demande de réduire les mouvements).
  */
 export function SidePanel<K extends string>({
   open,
@@ -48,18 +59,48 @@ export function SidePanel<K extends string>({
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [open, onClose])
-  if (!open) return null
+  // Reste affiché le temps de l'animation de sortie
+  const [shown, setShown] = useState(open)
+  const progress = useRef(new Animated.Value(open ? 1 : 0)).current
+  useEffect(() => {
+    if (open) setShown(true)
+    let cancelled = false
+    AccessibilityInfo.isReduceMotionEnabled()
+      .catch(() => false)
+      .then((reduce) => {
+        if (cancelled) return
+        Animated.timing(progress, {
+          toValue: open ? 1 : 0,
+          duration: reduce ? 0 : open ? 240 : 180,
+          easing: open ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic),
+          useNativeDriver: Platform.OS !== 'web',
+        }).start(({ finished }) => {
+          if (finished && !open) setShown(false)
+        })
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [open, progress])
+  if (!open && !shown) return null
+  const translateX = progress.interpolate({ inputRange: [0, 1], outputRange: [width, 0] })
   return (
-    <View style={styles.layer}>
-      <Pressable
-        accessibilityLabel="Fermer le panneau"
-        onPress={onClose}
-        style={[StyleSheet.absoluteFill, styles.scrim]}
-      />
-      <View
+    <View style={styles.layer} pointerEvents={open ? 'auto' : 'none'}>
+      <Animated.View style={[StyleSheet.absoluteFill, styles.scrim, { opacity: progress }]}>
+        <Pressable
+          accessibilityLabel="Fermer le panneau"
+          onPress={onClose}
+          style={StyleSheet.absoluteFill}
+        />
+      </Animated.View>
+      <Animated.View
         role="complementary"
         aria-label={label}
-        style={[styles.aside, { width, backgroundColor: c.papier, borderColor: c.encre }]}
+        style={[
+          styles.aside,
+          { width, backgroundColor: c.papier, borderColor: c.encre },
+          { transform: [{ translateX }] },
+        ]}
       >
         <View style={[styles.top, { backgroundColor: c.blanc, borderColor: c.encre }]}>
           <View style={styles.toolbar}>
@@ -96,7 +137,7 @@ export function SidePanel<K extends string>({
           {children}
         </ScrollView>
         {footer ? <View style={[styles.footer, { borderColor: c.encre }]}>{footer}</View> : null}
-      </View>
+      </Animated.View>
     </View>
   )
 }

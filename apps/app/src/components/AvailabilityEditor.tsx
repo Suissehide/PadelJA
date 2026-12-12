@@ -1,4 +1,13 @@
-import { Button, Chip, Field, fonts, Meta, TextLink, useTheme } from '@padelja/design-system'
+import {
+  Button,
+  Chip,
+  Field,
+  FieldLabel,
+  fonts,
+  Meta,
+  TextLink,
+  useTheme,
+} from '@padelja/design-system'
 import { parseSlots } from '@padelja/scheduler'
 import type { AvailabilitySlots } from '@padelja/shared'
 import { useState } from 'react'
@@ -91,7 +100,7 @@ export function AvailabilityEditor({
 
   return (
     <View style={styles.box}>
-      <Text style={[styles.h, { color: c.grisTexte }]}>CRÉNEAUX DISPONIBLES · SEMAINE TYPE</Text>
+      <FieldLabel>CRÉNEAUX DISPONIBLES · SEMAINE TYPE</FieldLabel>
       <View style={[styles.week, { borderColor: c.encre, backgroundColor: c.blanc }]}>
         {DAYS.map((d, i) => {
           const slots = week[i] ?? []
@@ -145,7 +154,7 @@ export function AvailabilityEditor({
         })}
       </View>
 
-      <Text style={[styles.h, { color: c.grisTexte }]}>EXCEPTIONS</Text>
+      <FieldLabel>EXCEPTIONS</FieldLabel>
       {exceptions.map((e, k) => (
         <View
           key={e.date}
@@ -199,7 +208,6 @@ export function AvailabilityEditor({
 
 const styles = StyleSheet.create({
   box: { gap: 10 },
-  h: { fontFamily: fonts.monoBold, fontSize: 11, letterSpacing: 0.5 },
   week: { borderWidth: 1.5 },
   day: { paddingVertical: 8, paddingHorizontal: 12, gap: 8 },
   dayRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
