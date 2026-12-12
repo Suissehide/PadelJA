@@ -376,7 +376,7 @@ async function main() {
   base = await app.getUrl()
 
   // 0. Club Pro (posé par la plateforme) : couleur, adresse des pages, écrans TV et sponsors
-  await prisma.club.update({ where: { id: CLUB }, data: { pro: true } })
+  await prisma.club.update({ where: { id: CLUB }, data: { pro: true, proManual: true } })
   await call(
     `/clubs/${CLUB}`,
     'PATCH',

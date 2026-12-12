@@ -54,6 +54,15 @@ const envSchema = z
     STRIPE_SECRET_KEY: z.string().optional(),
     /** Secret du point de terminaison webhook (Connect), whsec_… */
     STRIPE_WEBHOOK_SECRET: z.string().optional(),
+    /**
+     * Abonnement Club Pro (Stripe Billing, compte de la plateforme) : prix mensuel récurrent (price_…).
+     * Sans prix ou sans clé : simulation hors production (boutons de test), abonnement fermé en production.
+     */
+    STRIPE_PRO_PRICE_ID: z.string().optional(),
+    /** Taux de TVA appliqué au prix HT (txr_…, 20 % non inclus) ; facultatif. */
+    STRIPE_PRO_TAX_RATE_ID: z.string().optional(),
+    /** Secret du point de terminaison webhook du compte plateforme (abonnements), whsec_… */
+    STRIPE_BILLING_WEBHOOK_SECRET: z.string().optional(),
     /** Commission Padel JA par paire inscrite, en centimes. */
     PLATFORM_FEE_CENTS: z.coerce.number().int().min(0).default(100),
     /** SMS (PJA-60), jeton d'API SMSFactor : sans jeton, les SMS sont écrits dans le journal de l'API. */

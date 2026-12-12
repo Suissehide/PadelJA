@@ -64,7 +64,7 @@ describe.skipIf(!hasDatabase)('Back-office plateforme (base du seed)', () => {
 
   afterAll(async () => {
     await cleanup()
-    await prisma.club.update({ where: { id: 'club-demo' }, data: { pro: false } })
+    await prisma.club.update({ where: { id: 'club-demo' }, data: { pro: false, proManual: false } })
     delete RULES_VERSIONS['2027-2028']
     await prisma.$disconnect()
     await app.close()

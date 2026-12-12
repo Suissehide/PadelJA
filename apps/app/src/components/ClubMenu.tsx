@@ -37,6 +37,11 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
       selected: route === 'club' && vue === 'identite',
     },
     {
+      label: 'Abonnement',
+      href: '/abonnement',
+      selected: route === 'abonnement',
+    },
+    {
       label: 'Corbeille',
       href: '/corbeille',
       selected: route === 'corbeille' || route === 'supprime',
