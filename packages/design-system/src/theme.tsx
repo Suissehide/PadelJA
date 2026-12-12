@@ -21,3 +21,11 @@ export function ThemeProvider({
 }
 
 export const useTheme = () => useContext(ThemeContext)
+
+/**
+ * Cadre de focus d'un champ : 3 px dessiné à l'intérieur de la boîte (décalage négatif), par-dessus
+ * la bordure. Il ne déborde pas, donc un parent qui rogne (ScrollView, modale, panneau latéral) ne
+ * le coupe plus à gauche et à droite.
+ */
+export const focusRing = (color: string) =>
+  ({ outlineColor: color, outlineWidth: 3, outlineOffset: -3, outlineStyle: 'solid' }) as const
