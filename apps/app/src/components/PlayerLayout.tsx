@@ -2,7 +2,6 @@ import {
   Building2,
   CalendarDays,
   ChevronDown,
-  CircleUserRound,
   colors,
   fonts,
   Icon,
@@ -30,7 +29,7 @@ const initials = (name: string) =>
     .slice(0, 2)
     .toUpperCase()
 
-/** Onglets de l'espace joueur (maquette Web · Joueur, fiche JT). */
+/** Onglets de l'espace joueur (maquette Web · Joueur, fiche JT) ; Mon profil est dans le menu du compte. */
 const TABS: { route: string; label: string; short: string; icon: LucideIcon; href: Href }[] = [
   {
     route: 'mes-tournois',
@@ -45,13 +44,6 @@ const TABS: { route: string; label: string; short: string; icon: LucideIcon; hre
     short: 'Trouver',
     icon: Search,
     href: '/trouver',
-  },
-  {
-    route: 'profil-joueur',
-    label: 'Mon profil',
-    short: 'Profil',
-    icon: CircleUserRound,
-    href: '/profil-joueur',
   },
 ]
 
@@ -125,8 +117,8 @@ export function PlayerLayout({
       width={240}
       items={[
         { label: 'Mon profil', onPress: () => router.push('/profil-joueur') },
-        { label: 'Mes tournois', onPress: () => router.push('/mes-tournois') },
-        ...(clubs ? [{ label: 'Espace club', onPress: () => router.push('/') }] : []),
+        // Ordinateur : la bascule Joueur / Club est dans la barre ; téléphone : ici
+        ...(phone && clubs ? [{ label: 'Espace club', onPress: () => router.push('/') }] : []),
         {
           label: 'Se déconnecter',
           onPress: async () => {
