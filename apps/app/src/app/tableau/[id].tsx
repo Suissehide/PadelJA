@@ -117,7 +117,7 @@ export default function DrawScreen() {
       <Button
         label={view ? 'Régénérer le tableau' : 'Générer le tableau'}
         arrow
-        onPress={generate}
+        onPress={() => generate()}
       />
       {view ? (
         <Button
