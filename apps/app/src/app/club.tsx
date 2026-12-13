@@ -95,9 +95,9 @@ export default function ClubScreen() {
   if (vue === 'identite' && club && desktop)
     return (
       <View style={styles.page}>
-        <PageHeader kicker={`${club.name} · logo, couleur et adresse`} title="Identité" />
+        <PageHeader kicker={`${club.name} · nom, logo, couleur et adresse`} title="Identité" />
         {isAdmin ? (
-          <BrandSettings key={club.id} club={club} desktop />
+          <BrandSettings key={club.id} club={club} desktop onSaved={loadClubs} />
         ) : (
           <View style={styles.pad}>
             <Text style={desk.body}>Seul l’administrateur du club règle son identité.</Text>
@@ -112,13 +112,13 @@ export default function ClubScreen() {
         <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
           <Header style={desktop && deskScreen.header}>
             <Kicker style={desktop && deskScreen.kicker}>
-              {club.name.toUpperCase()} · LOGO, COULEUR ET ADRESSE
+              {club.name.toUpperCase()} · NOM, LOGO, COULEUR ET ADRESSE
             </Kicker>
             <Title style={desktop && deskScreen.title}>IDENTITÉ</Title>
           </Header>
           <DeskBody desktop={desktop}>
             {isAdmin ? (
-              <BrandSettings key={club.id} club={club} />
+              <BrandSettings key={club.id} club={club} onSaved={loadClubs} />
             ) : (
               <Meta>Seul l'administrateur du club règle son identité.</Meta>
             )}
@@ -223,7 +223,7 @@ export default function ClubScreen() {
                 onError={(m) => setError(m)}
                 desktop={false}
               />
-              {isAdmin ? <BrandSettings key={club.id} club={club} /> : null}
+              {isAdmin ? <BrandSettings key={club.id} club={club} onSaved={loadClubs} /> : null}
             </>
           ) : null}
 

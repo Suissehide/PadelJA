@@ -22,10 +22,9 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { HoverLink, MENU_WIDTH, RAIL_HOVER } from '@/components/Rail'
 import { api } from '@/lib/api'
 
-/** Pages ouvertes depuis la page Club (plan, statistiques, outils) : « Club » reste surligné. */
+/** Pages ouvertes depuis la page Club (plan, outils) : « Club » reste surligné. */
 const CLUB_PAGES = new Set([
   'plan',
-  'statistiques',
   'ligues',
   'circuits',
   'animations',
