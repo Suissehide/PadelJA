@@ -22,8 +22,19 @@ import { api, errorMessage } from '@/lib/api'
 
 const LOGO_PX = 256
 
-/** Identité du club : logo envoyé depuis l'appareil, couleur (contraste vérifié), adresse de la page, mention en pied de page. */
-export function BrandSettings({ club, desktop }: { club: MyClub; desktop?: boolean }) {
+/** Identité du club : nom et ville, logo envoyé depuis l'appareil, couleur (contraste vérifié), adresse de la page, mention en pied de page. */
+export function BrandSettings({
+  club,
+  desktop,
+  onSaved,
+}: {
+  club: MyClub
+  desktop?: boolean
+  /** Appelé après l'enregistrement : la page recharge le club (nom affiché dans l'en-tête). */
+  onSaved?: () => void
+}) {
+  const [name, setName] = useState(club.name)
+  const [city, setCity] = useState(club.city ?? '')
   const [color, setColor] = useState(club.color ?? '')
   const [logoUrl, setLogoUrl] = useState(club.logoUrl ?? '')
   const [logoName, setLogoName] = useState<string | null>(club.logoUrl ? 'Logo actuel' : null)
@@ -52,9 +63,12 @@ export function BrandSettings({ club, desktop }: { club: MyClub; desktop?: boole
   }
 
   async function save() {
+    if (!name.trim()) return toast.error('Indiquez le nom du club')
     const res = await api.PATCH('/clubs/{clubId}', {
       params: { path: { clubId: club.id } },
       body: {
+        name: name.trim(),
+        city: city.trim() || null,
         color: valid ? color : null,
         logoUrl: logoUrl || null,
         subdomain: subdomain || null,
@@ -62,9 +76,23 @@ export function BrandSettings({ club, desktop }: { club: MyClub; desktop?: boole
         hidePoweredBy: hide,
       },
     })
-    if (res.data) toast.success('Réglages enregistrés')
-    else toast.error(errorMessage(res.error))
+    if (!res.data) return toast.error(errorMessage(res.error))
+    toast.success('Réglages enregistrés')
+    onSaved?.()
   }
+
+  const nameFields = (
+    <>
+      <Field
+        label="Nom du club"
+        value={name}
+        onChangeText={setName}
+        placeholder="Padel Club de la Plage"
+        error={name.trim() ? undefined : 'Le nom est obligatoire'}
+      />
+      <Field label="Ville" value={city} onChangeText={setCity} placeholder="Biarritz" />
+    </>
+  )
 
   const logoBlock = (
     <FileDrop
@@ -122,7 +150,9 @@ export function BrandSettings({ club, desktop }: { club: MyClub; desktop?: boole
     return (
       <View style={styles.columns}>
         <ScrollView style={styles.left} contentContainerStyle={styles.colContent}>
-          <Text style={desk.h2}>Logo et couleurs du club</Text>
+          <Text style={desk.h2}>Nom du club</Text>
+          {nameFields}
+          <Text style={[desk.h2, styles.spaced]}>Logo et couleurs du club</Text>
           <View style={styles.tiles}>
             <View style={[styles.tile, styles.tileLight]}>
               <ClubLogo name={club.name} image={logoUrl || null} color={bg} size={80} round />
@@ -150,7 +180,7 @@ export function BrandSettings({ club, desktop }: { club: MyClub; desktop?: boole
             <ClubLogo name={club.name} image={logoUrl || null} color={bg} size={32} round />
             <View>
               <Text style={styles.tvTitle}>Votre tournoi</Text>
-              <Text style={styles.tvClub}>{club.name}</Text>
+              <Text style={styles.tvClub}>{name || club.name}</Text>
             </View>
           </View>
           <DeskButton label="Enregistrer →" onPress={save} />
@@ -161,6 +191,7 @@ export function BrandSettings({ club, desktop }: { club: MyClub; desktop?: boole
 
   return (
     <View style={styles.box}>
+      {nameFields}
       {logoBlock}
       {colorBlock}
 
@@ -202,6 +233,7 @@ const styles = StyleSheet.create({
   tileLight: { backgroundColor: colors.blanc, borderColor: colors.encre },
   onColor: { color: colors.blanc },
   grow: { flex: 1 },
+  spaced: { marginTop: 12 },
   tvHead: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 },
   tvTitle: {
     fontFamily: fonts.display,
