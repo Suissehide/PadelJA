@@ -82,7 +82,10 @@ function ReadOnly({
         <TrashBanner
           text={`LECTURE SEULE · ${line.when}. Rien ne peut être modifié tant que le tournoi n'est pas restauré.`}
           onRestore={() => restore(t, setError)}
-          link={{ label: 'Retour à la corbeille', onPress: () => router.push('/corbeille') }}
+          link={{
+            label: 'Retour à la corbeille',
+            onPress: () => router.push({ pathname: '/tournois', params: { vue: 'corbeille' } }),
+          }}
         />
         {desktop ? (
           <PageHeader kicker={`${t.name} · ${date} · supprimé`} title="Vue d'ensemble" />

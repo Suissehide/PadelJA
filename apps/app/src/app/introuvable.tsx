@@ -25,7 +25,11 @@ export default function MissingTournamentScreen() {
           </Text>
           <View style={[styles.buttons, !desktop && styles.stack]}>
             <Button label="Retour aux tournois" arrow onPress={() => router.replace('/tournois')} />
-            <Button label="Corbeille" variant="contour" onPress={() => router.push('/corbeille')} />
+            <Button
+              label="Corbeille"
+              variant="contour"
+              onPress={() => router.push({ pathname: '/tournois', params: { vue: 'corbeille' } })}
+            />
           </View>
         </View>
       </ScrollView>

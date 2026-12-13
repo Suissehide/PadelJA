@@ -12,7 +12,6 @@ import {
   type LucideIcon,
   PaletteIcon,
   Plus,
-  Trash2,
   Trophy,
 } from '@padelja/design-system'
 import type { MyClub, Tournament } from '@padelja/shared'
@@ -56,12 +55,12 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
       title: 'Tournois',
       items: [
         { label: 'Accueil', icon: House, href: '/', selected: route === '' },
-        { label: 'Tournois', icon: Trophy, href: '/tournois', selected: route === 'tournois' },
         {
-          label: 'Corbeille',
-          icon: Trash2,
-          href: '/corbeille',
-          selected: route === 'corbeille' || route === 'supprime',
+          label: 'Tournois',
+          icon: Trophy,
+          href: '/tournois',
+          // La corbeille est un onglet de Tournois (maquette Web 03)
+          selected: route === 'tournois' || route === 'corbeille' || route === 'supprime',
         },
       ],
     },

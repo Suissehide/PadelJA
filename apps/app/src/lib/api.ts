@@ -69,6 +69,7 @@ async function openGone(method: string, url: string, response: Response) {
     redirected = ''
   }, 2000)
   if (missing) router.replace('/introuvable')
-  else if (body?.details?.canRestore) router.replace({ pathname: '/corbeille', params: { id } })
+  else if (body?.details?.canRestore)
+    router.replace({ pathname: '/tournois', params: { vue: 'corbeille', id } })
   else router.replace({ pathname: '/supprime/[id]', params: { id } })
 }

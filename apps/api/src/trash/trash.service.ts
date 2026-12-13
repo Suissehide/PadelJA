@@ -157,7 +157,7 @@ export class TrashService implements OnModuleInit {
           where: { memberships: { some: { clubId: t.clubId, role: 'ADMIN' } } },
           select: { email: true },
         })
-    const url = `${loadEnv().APP_URL}/corbeille?id=${tournamentId}`
+    const url = `${loadEnv().APP_URL}/tournois?vue=corbeille&id=${tournamentId}`
     for (const a of admins)
       await this.mail.send(
         restoreRequestMail(a.email, t.name, user.name || user.email, message, url),

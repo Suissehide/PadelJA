@@ -104,7 +104,7 @@ export default function TournamentScreen() {
       body: { reason: reason.trim() },
     })
     if (failure) return setError(errorMessage(failure))
-    router.replace({ pathname: '/corbeille', params: { id } })
+    router.replace({ pathname: '/tournois', params: { vue: 'corbeille', id } })
   }
 
   if (!t)
