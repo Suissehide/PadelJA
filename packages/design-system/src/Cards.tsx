@@ -80,6 +80,46 @@ export function TournamentCard({
   )
 }
 
+/**
+ * Ligne cliquable : cadre blanc, intitulé, détail en gris et chevron à droite, comme la carte
+ * tournoi. Au survol, fond papier et ombre décalée. Pour les listes d'actions (« À faire »).
+ */
+export function LinkRow({
+  title,
+  detail,
+  onPress,
+}: {
+  title: string
+  detail?: string
+  onPress: () => void
+}) {
+  const c = useTheme()
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="link"
+      style={(state) => {
+        const { hovered } = state as typeof state & { hovered?: boolean }
+        return [
+          styles.linkRow,
+          { borderColor: c.encre, backgroundColor: c.blanc },
+          hovered && { backgroundColor: c.papier, boxShadow: `4px 4px 0 ${c.encre}` },
+        ]
+      }}
+    >
+      <View style={styles.linkBody}>
+        <Text style={[styles.linkTitle, { color: c.encre }]}>{title}</Text>
+        {detail ? (
+          <Text style={[styles.linkDetail, { color: c.grisTexte }]} numberOfLines={2}>
+            {detail}
+          </Text>
+        ) : null}
+      </View>
+      <Icon icon={ChevronRight} size={20} />
+    </Pressable>
+  )
+}
+
 /** QR code PJ-QR : image du QR dans un cadre blanc, libellé dessous. */
 export function QrCard({ uri, label, size = 140 }: { uri: string; label: string; size?: number }) {
   const c = useTheme()
@@ -96,6 +136,19 @@ export function QrCard({ uri, label, size = 140 }: { uri: string; label: string;
 }
 
 const styles = StyleSheet.create({
+  linkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 56,
+    paddingVertical: 10,
+    paddingLeft: 14,
+    paddingRight: 10,
+    borderWidth: rules.ligne,
+  },
+  linkBody: { flex: 1, minWidth: 0, gap: 2 },
+  linkTitle: { fontFamily: fonts.monoBold, fontSize: 14 },
+  linkDetail: { fontFamily: fonts.monoMedium, fontSize: 12 },
   card: { flexDirection: 'row', borderWidth: rules.ligne },
   go: {
     flexDirection: 'row',

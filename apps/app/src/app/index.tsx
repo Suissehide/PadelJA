@@ -8,8 +8,7 @@ import {
   fonts,
   KeyFigures,
   Kicker,
-  Label,
-  ListRow,
+  LinkRow,
   Meta,
   ResultRow,
   rules,
@@ -368,7 +367,6 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   mArrow: { fontFamily: fonts.monoBold, fontSize: 16, color: colors.encre },
-  todo: { flexDirection: 'column', alignItems: 'flex-start', gap: 4 },
   grow: { flex: 1 },
   deskBody: { flexDirection: 'row', padding: 32, gap: 40, alignItems: 'flex-start' },
   deskMain: { flex: 1 },
@@ -537,12 +535,12 @@ function Dashboard({
           <Text style={desk.h2}>À faire</Text>
           {todo.length ? null : <Meta>Rien à faire pour l'instant.</Meta>}
           {todo.map((t) => (
-            <Pressable key={t.id} accessibilityRole="link" onPress={() => open(t.id)}>
-              <ListRow style={styles.todo}>
-                <Label>{TODO[t.status]}</Label>
-                <Meta>{t.name}</Meta>
-              </ListRow>
-            </Pressable>
+            <LinkRow
+              key={t.id}
+              title={TODO[t.status] ?? ''}
+              detail={t.name}
+              onPress={() => open(t.id)}
+            />
           ))}
           <View style={styles.grow} />
           <Button label="Nouveau tournoi" arrow onPress={() => router.push('/tournoi-nouveau')} />
