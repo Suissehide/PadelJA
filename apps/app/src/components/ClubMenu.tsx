@@ -1,5 +1,21 @@
-import { ClubLogo, colors, fonts } from '@padelja/design-system'
-import type { MyClub } from '@padelja/shared'
+import {
+  ArrowLeftRight,
+  Building2,
+  ChartColumn,
+  ClubLogo,
+  CreditCard,
+  colors,
+  fonts,
+  Globe,
+  House,
+  Icon,
+  type LucideIcon,
+  PaletteIcon,
+  Plus,
+  Trash2,
+  Trophy,
+} from '@padelja/design-system'
+import type { MyClub, Tournament } from '@padelja/shared'
 import { type Href, Link, router } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -25,43 +41,91 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
   // Utilisateur vu par l'API (session ou en-tête de dev) plutôt que la session du navigateur seule
   const [me, setMe] = useState<{ name: string | null; email: string } | null>(null)
   const [club, setClub] = useState<MyClub | null>(null)
+  // Tournoi du jour : carte « En cours » qui mène au jour J (Terrains)
+  const [live, setLive] = useState<Tournament | null>(null)
   useEffect(() => {
     api.GET('/clubs').then(({ data }) => setClub(data?.[0] ?? null))
     api.GET('/me').then(({ data }) => setMe(data ?? null))
+    api
+      .GET('/tournaments')
+      .then(({ data }) => setLive(data?.find((t) => t.status === 'IN_PROGRESS') ?? null))
   }, [])
-  const items: { label: string; href: Href; selected: boolean }[] = [
-    { label: 'Accueil', href: '/', selected: route === '' },
-    { label: 'Tournois', href: '/tournois', selected: route === 'tournois' },
+  type Item = { label: string; icon: LucideIcon; href: Href; selected: boolean }
+  /** Menu en trois rubriques (maquette Web · Menu juge-arbitre, M3). */
+  const groups: { title: string; items: Item[] }[] = [
     {
-      label: 'Club',
-      href: '/club',
-      selected: (route === 'club' && !vue) || CLUB_PAGES.has(route),
-    },
-    ...(club
-      ? [
-          {
-            label: 'Page publique',
-            href: { pathname: '/espace-club/[id]', params: { id: club.id } } as Href,
-            selected: route === 'espace-club',
-          },
-        ]
-      : []),
-    {
-      label: 'Identité',
-      href: '/club?vue=identite',
-      selected: route === 'club' && vue === 'identite',
+      title: 'Tournois',
+      items: [
+        { label: 'Accueil', icon: House, href: '/', selected: route === '' },
+        { label: 'Tournois', icon: Trophy, href: '/tournois', selected: route === 'tournois' },
+        {
+          label: 'Corbeille',
+          icon: Trash2,
+          href: '/corbeille',
+          selected: route === 'corbeille' || route === 'supprime',
+        },
+      ],
     },
     {
-      label: 'Abonnement',
-      href: '/abonnement',
-      selected: route === 'abonnement',
+      title: 'Club',
+      items: [
+        {
+          label: 'Club',
+          icon: Building2,
+          href: '/club',
+          selected: (route === 'club' && !vue) || CLUB_PAGES.has(route),
+        },
+        ...(club
+          ? [
+              {
+                label: 'Page publique',
+                icon: Globe,
+                href: { pathname: '/espace-club/[id]', params: { id: club.id } } as Href,
+                selected: route === 'espace-club',
+              },
+            ]
+          : []),
+        {
+          label: 'Identité',
+          icon: PaletteIcon,
+          href: '/club?vue=identite',
+          selected: route === 'club' && vue === 'identite',
+        },
+        ...(club
+          ? [
+              {
+                label: 'Statistiques',
+                icon: ChartColumn,
+                href: { pathname: '/statistiques/[id]', params: { id: club.id } } as Href,
+                selected: route === 'statistiques',
+              },
+            ]
+          : []),
+      ],
     },
     {
-      label: 'Corbeille',
-      href: '/corbeille',
-      selected: route === 'corbeille' || route === 'supprime',
+      title: 'Compte',
+      items: [
+        {
+          label: 'Abonnement',
+          icon: CreditCard,
+          href: '/abonnement',
+          selected: route === 'abonnement',
+        },
+        ...(me
+          ? [
+              {
+                label: 'Espace joueur',
+                icon: ArrowLeftRight,
+                href: '/mes-tournois' as Href,
+                selected: false,
+              },
+            ]
+          : []),
+      ],
     },
   ]
+
   const name = me?.name || me?.email || ''
   const initials = name
     .split(/[\s@.]+/)
@@ -89,40 +153,50 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
         ) : null}
       </View>
       <ScrollView style={styles.nav} contentContainerStyle={styles.navContent}>
-        {items.map((item) => (
+        {live ? (
           <HoverLink
-            key={item.label}
-            href={item.href}
+            href={{ pathname: '/terrains/[id]', params: { id: live.id } }}
             role="link"
-            selected={item.selected}
-            style={(hovered) => [
-              styles.item,
-              item.selected ? styles.itemOn : hovered && styles.itemHover,
-            ]}
+            selected={false}
+            style={(hovered) => [styles.live, hovered && styles.liveHover]}
           >
-            <Text style={[styles.itemLabel, item.selected && styles.itemLabelOn]}>
-              {item.label}
+            <Text style={styles.liveKicker}>● EN COURS</Text>
+            <Text style={styles.liveName} numberOfLines={2}>
+              {live.name}
             </Text>
+            <Text style={styles.liveLink}>Jour J →</Text>
           </HoverLink>
-        ))}
+        ) : null}
         <Pressable
           accessibilityRole="button"
           onPress={() => router.push('/tournoi-nouveau')}
           style={styles.cta}
         >
-          <Text style={styles.ctaLabel}>+ Nouveau tournoi</Text>
+          <Icon icon={Plus} size={18} />
+          <Text style={styles.ctaLabel}>Nouveau tournoi</Text>
         </Pressable>
-        {/* Sélecteur d'espace : le même compte joue aussi des tournois */}
-        {me ? (
-          <HoverLink
-            href="/mes-tournois"
-            role="link"
-            selected={false}
-            style={(hovered) => [styles.item, styles.space, hovered && styles.itemHover]}
-          >
-            <Text style={styles.itemLabel}>Espace joueur →</Text>
-          </HoverLink>
-        ) : null}
+        {groups.map((g) => (
+          <View key={g.title}>
+            <Text style={styles.section}>{g.title.toUpperCase()}</Text>
+            {g.items.map((item) => (
+              <HoverLink
+                key={item.label}
+                href={item.href}
+                role="link"
+                selected={item.selected}
+                style={(hovered) => [
+                  styles.item,
+                  item.selected ? styles.itemOn : hovered && styles.itemHover,
+                ]}
+              >
+                <Icon icon={item.icon} size={18} color={item.selected ? '#00599C' : colors.blanc} />
+                <Text style={[styles.itemLabel, item.selected && styles.itemLabelOn]}>
+                  {item.label}
+                </Text>
+              </HoverLink>
+            ))}
+          </View>
+        ))}
       </ScrollView>
       <HoverLink
         href={me ? '/compte' : '/connexion'}
@@ -184,16 +258,49 @@ const styles = StyleSheet.create({
   clubInfo: { fontFamily: fonts.monoMedium, fontSize: 12, color: colors.blanc, marginTop: 4 },
   nav: { flex: 1, minHeight: 0 },
   navContent: { paddingVertical: 12, paddingBottom: 20 },
-  item: { height: 44, justifyContent: 'center', paddingHorizontal: 20 },
+  item: {
+    height: 42,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 20,
+  },
+  section: {
+    fontFamily: fonts.monoBold,
+    fontSize: 11,
+    letterSpacing: 0.9,
+    color: '#D6E6F5',
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 6,
+  },
+  live: { marginHorizontal: 20, marginTop: 4, padding: 12, gap: 6, backgroundColor: colors.encre },
+  liveHover: { backgroundColor: '#333333' },
+  liveKicker: { fontFamily: fonts.monoBold, fontSize: 11, letterSpacing: 0.6, color: colors.blanc },
+  liveName: {
+    fontFamily: fonts.display,
+    fontSize: 19,
+    lineHeight: 21,
+    color: colors.blanc,
+    textTransform: 'uppercase',
+  },
+  liveLink: {
+    fontFamily: fonts.monoMedium,
+    fontSize: 12,
+    color: colors.blanc,
+    textDecorationLine: 'underline',
+    alignSelf: 'flex-end',
+  },
   itemOn: { backgroundColor: colors.blanc },
-  space: { marginTop: 12 },
   itemHover: { backgroundColor: RAIL_HOVER },
   itemLabel: { fontFamily: fonts.monoMedium, fontSize: 15, color: colors.blanc },
   itemLabelOn: { color: '#00599C', fontFamily: fonts.monoBold },
   cta: {
     marginHorizontal: 20,
     marginTop: 12,
-    height: 48,
+    height: 46,
+    flexDirection: 'row',
+    gap: 8,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.blanc,
