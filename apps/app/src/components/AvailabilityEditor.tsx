@@ -1,31 +1,79 @@
 import {
-  Button,
-  Chip,
+  CalendarDays,
+  Check,
+  colors,
   Field,
   FieldLabel,
   fonts,
-  Meta,
-  TextLink,
+  Icon,
+  rules,
   useTheme,
+  X,
 } from '@padelja/design-system'
-import { parseSlots } from '@padelja/scheduler'
 import type { AvailabilitySlots } from '@padelja/shared'
-import { useState } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { createElement, useState } from 'react'
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 
 type Slot = { from: string; to: string }
 type Exception = { date: string; slots: Slot[] }
 
 const DAYS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']
-const EMPTY_WEEK: Slot[][] = [[], [], [], [], [], [], []]
+/** Trois moments par jour : une case cochée devient un créneau. */
+const MOMENTS = [
+  { key: 'matin', label: 'Matin', hours: '8h–12h', slot: { from: '08:00', to: '12:00' } },
+  { key: 'aprem', label: 'Après-midi', hours: '12h–18h', slot: { from: '12:00', to: '18:00' } },
+  { key: 'soir', label: 'Soir', hours: '18h–23h', slot: { from: '18:00', to: '23:00' } },
+] as const
+type MomentKey = (typeof MOMENTS)[number]['key']
 
-/** « 18:00-20:00 » → « 18h-20h » ; « 22:30 » garde ses minutes. */
-const hour = (t: string) =>
-  t
-    .replace(/^0(\d)/, '$1')
-    .replace(':00', 'h')
-    .replace(':', 'h')
-const slotLabel = (s: Slot) => `${hour(s.from)}-${hour(s.to)}`
+const minutes = (t: string) => {
+  const [h, m] = t.split(':').map(Number)
+  return (h ?? 0) * 60 + (m ?? 0)
+}
+/** Moments couverts par des créneaux (un créneau précis « 19h-21h » coche « Soir »). */
+const momentsOf = (slots: Slot[]): Set<MomentKey> =>
+  new Set(
+    MOMENTS.filter((m) =>
+      slots.some(
+        (s) => minutes(s.from) < minutes(m.slot.to) && minutes(s.to) > minutes(m.slot.from),
+      ),
+    ).map((m) => m.key),
+  )
+const slotsOf = (on: Set<MomentKey>): Slot[] =>
+  MOMENTS.filter((m) => on.has(m.key)).map((m) => ({ ...m.slot }))
+
+const ALL = new Set<MomentKey>(['matin', 'aprem', 'soir'])
+const PRESETS: { label: string; week: (MomentKey[] | 'all')[] | null }[] = [
+  { label: 'Toujours disponible', week: null },
+  {
+    label: 'Soirs + week-end',
+    week: [['soir'], ['soir'], ['soir'], ['soir'], ['soir'], 'all', 'all'],
+  },
+  { label: 'Week-end seulement', week: [[], [], [], [], [], 'all', 'all'] },
+]
+
+/** « Lun–Ven : soir · Sam–Dim : toute la journée ». */
+function summary(week: Set<MomentKey>[]) {
+  if (!week.some((d) => d.size)) return 'Disponible tout le temps : aucune contrainte.'
+  const label = (s: Set<MomentKey>) =>
+    s.size === 3
+      ? 'toute la journée'
+      : s.size === 0
+        ? 'indisponible'
+        : MOMENTS.filter((m) => s.has(m.key))
+            .map((m) => m.label.toLowerCase())
+            .join(' et ')
+  const parts: string[] = []
+  let i = 0
+  while (i < 7) {
+    const text = label(week[i] ?? new Set())
+    let j = i
+    while (j + 1 < 7 && label(week[j + 1] ?? new Set()) === text) j++
+    parts.push(`${DAYS[i]}${j > i ? `–${DAYS[j]}` : ''} : ${text}`)
+    i = j + 1
+  }
+  return parts.join(' · ')
+}
 
 /** « 2027-02-06 » → « Sam. 6 février ». */
 function dayLabel(date: string) {
@@ -34,50 +82,22 @@ function dayLabel(date: string) {
   const s = d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'long' })
   return s.charAt(0).toUpperCase() + s.slice(1)
 }
-
-/** Saisie en ligne d'un créneau ou d'une exception : un ou deux champs et « Ajouter ». */
-function AddInline({
-  fields,
-  onAdd,
-  onCancel,
-}: {
-  fields: { label: string; placeholder: string }[]
-  onAdd: (values: string[]) => string | null
-  onCancel: () => void
-}) {
-  const [values, setValues] = useState(fields.map(() => ''))
-  const [error, setError] = useState<string | null>(null)
-  const submit = () => {
-    const failure = onAdd(values)
-    setError(failure)
-  }
-  return (
-    <View style={styles.add}>
-      {fields.map((f, i) => (
-        <View key={f.label} style={styles.addField}>
-          <Field
-            label={f.label}
-            value={values[i] ?? ''}
-            onChangeText={(v) => setValues(values.map((x, k) => (k === i ? v : x)))}
-            placeholder={f.placeholder}
-            onSubmitEditing={submit}
-            autoFocus={i === 0}
-            error={i === fields.length - 1 ? error : null}
-          />
-        </View>
-      ))}
-      <View style={styles.addActions}>
-        <Button label="Ajouter" variant="contour" onPress={submit} />
-        <TextLink label="Annuler" onPress={onCancel} />
-      </View>
-    </View>
-  )
+/** « 27/03/2027 » ou « 2027-03-27 » → « 2027-03-27 ». */
+function isoDate(text: string) {
+  const t = text.trim()
+  if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t
+  const m = t.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/)
+  return m ? `${m[3]}-${m[2]?.padStart(2, '0')}-${m[1]?.padStart(2, '0')}` : null
 }
+const EXCEPTION_CHOICES: { key: 'off' | MomentKey; label: string }[] = [
+  { key: 'off', label: 'Indisponible' },
+  ...MOMENTS.map((m) => ({ key: m.key, label: m.label })),
+]
 
 /**
- * Disponibilités structurées (PJA-118) : semaine type (3 créneaux par jour au plus) et exceptions datées.
- * Rien de saisi : aucune contrainte ; dès qu'un jour a un créneau, un jour vide est indisponible.
- * Le planning des matchs en tient compte.
+ * Disponibilités (PJA-118), maquette Web · Joueur JP1 : trois moments par jour à cocher d'un
+ * toucher, raccourcis, phrase qui résume, exceptions datées. Rien de coché : aucune contrainte ;
+ * dès qu'un jour a un moment coché, un jour vide est indisponible. Le planning en tient compte.
  */
 export function AvailabilityEditor({
   value,
@@ -87,71 +107,136 @@ export function AvailabilityEditor({
   onChange: (v: AvailabilitySlots) => void
 }) {
   const c = useTheme()
-  const [week, setWeek] = useState<Slot[][]>(() => value?.week ?? EMPTY_WEEK)
+  const [week, setWeek] = useState<Set<MomentKey>[]>(() =>
+    Array.from({ length: 7 }, (_, i) => momentsOf(value?.week[i] ?? [])),
+  )
   const [exceptions, setExceptions] = useState<Exception[]>(() => value?.exceptions ?? [])
-  const [adding, setAdding] = useState<number | 'exception' | null>(null)
+  const [date, setDate] = useState('')
+  const [choice, setChoice] = useState<'off' | MomentKey>('off')
+  const [error, setError] = useState<string | null>(null)
+  // Champ date du web non contrôlé : le remettre à zéro en changeant sa clé (un `value` vidé
+  // à chaque frappe incomplète effacerait le jour et le mois déjà tapés).
+  const [dateKey, setDateKey] = useState(0)
 
-  const emit = (w: Slot[][], ex: Exception[]) => {
+  const emit = (w: Set<MomentKey>[], ex: Exception[]) => {
     setWeek(w)
     setExceptions(ex)
-    onChange(w.some((d) => d.length) || ex.length ? { week: w, exceptions: ex } : null)
+    const slots = w.map(slotsOf)
+    onChange(slots.some((d) => d.length) || ex.length ? { week: slots, exceptions: ex } : null)
   }
-  const constrained = week.some((d) => d.length)
+  const toggle = (day: number, m: MomentKey) =>
+    emit(
+      week.map((s, i) => {
+        if (i !== day) return s
+        const next = new Set(s)
+        if (next.has(m)) next.delete(m)
+        else next.add(m)
+        return next
+      }),
+      exceptions,
+    )
+  const preset = (p: (typeof PRESETS)[number]) =>
+    emit(
+      Array.from(
+        { length: 7 },
+        (_, i) => new Set(p.week ? (p.week[i] === 'all' ? ALL : (p.week[i] as MomentKey[])) : []),
+      ),
+      exceptions,
+    )
+  const same = (p: (typeof PRESETS)[number]) =>
+    week.every((s, i) => {
+      const want = p.week
+        ? p.week[i] === 'all'
+          ? ALL
+          : new Set(p.week[i] as MomentKey[])
+        : new Set()
+      return s.size === want.size && [...s].every((x) => want.has(x))
+    })
+  const addException = () => {
+    const d = isoDate(date)
+    if (!d || Number.isNaN(Date.parse(d))) return setError('Date attendue : JJ/MM/AAAA')
+    const slots = choice === 'off' ? [] : slotsOf(new Set([choice]))
+    emit(
+      week,
+      [...exceptions.filter((x) => x.date !== d), { date: d, slots }].sort((a, b) =>
+        a.date.localeCompare(b.date),
+      ),
+    )
+    setDate('')
+    setDateKey((k) => k + 1)
+    setError(null)
+  }
 
   return (
     <View style={styles.box}>
-      <FieldLabel>CRÉNEAUX DISPONIBLES · SEMAINE TYPE</FieldLabel>
-      <View style={[styles.week, { borderColor: c.encre, backgroundColor: c.blanc }]}>
-        {DAYS.map((d, i) => {
-          const slots = week[i] ?? []
+      <View style={styles.presets}>
+        {PRESETS.map((p) => {
+          const on = same(p)
           return (
-            <View
-              key={d}
-              style={[styles.day, i > 0 && { borderTopWidth: 1, borderColor: '#DDDDDD' }]}
+            <Pressable
+              key={p.label}
+              accessibilityRole="button"
+              accessibilityState={{ selected: on }}
+              onPress={() => preset(p)}
+              style={[styles.preset, { borderColor: c.encre }, on && { backgroundColor: c.encre }]}
             >
-              <View style={styles.dayRow}>
-                <Text style={[styles.dayName, { color: c.encre }]}>{d}</Text>
-                <View style={styles.chips}>
-                  {slots.length ? (
-                    slots.map((s, k) => (
-                      <Chip
-                        key={`${s.from}-${s.to}`}
-                        label={slotLabel(s)}
-                        onRemove={() =>
-                          emit(
-                            week.map((x, j) => (j === i ? x.filter((_, n) => n !== k) : x)),
-                            exceptions,
-                          )
-                        }
-                      />
-                    ))
-                  ) : (
-                    <Chip label={constrained ? 'Indisponible' : 'Libre'} muted />
-                  )}
-                </View>
-                {slots.length < 3 && adding !== i ? (
-                  <TextLink label="+ Créneau" onPress={() => setAdding(i)} />
-                ) : null}
-              </View>
-              {adding === i ? (
-                <AddInline
-                  fields={[{ label: `Créneau du ${d.toLowerCase()}.`, placeholder: '18h-20h' }]}
-                  onCancel={() => setAdding(null)}
-                  onAdd={([text]) => {
-                    const parsed = parseSlots(text ?? '')
-                    if (!parsed.length) return 'Format attendu : 18h-20h'
-                    emit(
-                      week.map((x, j) => (j === i ? [...x, ...parsed].slice(0, 3) : x)),
-                      exceptions,
-                    )
-                    setAdding(null)
-                    return null
-                  }}
-                />
-              ) : null}
-            </View>
+              <Text style={[styles.presetText, { color: on ? c.papier : c.encre }]}>{p.label}</Text>
+            </Pressable>
           )
         })}
+      </View>
+
+      <View style={styles.grid}>
+        <View style={styles.row}>
+          <View style={styles.dayCol} />
+          {MOMENTS.map((m) => (
+            <View key={m.key} style={styles.cell}>
+              <Text style={[styles.moment, { color: c.encre }]}>{m.label}</Text>
+              <Text style={[styles.hours, { color: c.grisTexte }]}>{m.hours}</Text>
+            </View>
+          ))}
+        </View>
+        {DAYS.map((d, i) => (
+          <View key={d} style={styles.row}>
+            <Text style={[styles.dayCol, styles.day, { color: c.encre }]}>{d}</Text>
+            {MOMENTS.map((m) => {
+              const on = week[i]?.has(m.key) ?? false
+              return (
+                <Pressable
+                  key={m.key}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: on }}
+                  accessibilityLabel={`${d} ${m.label}`}
+                  onPress={() => toggle(i, m.key)}
+                  style={(state) => {
+                    const { hovered } = state as typeof state & { hovered?: boolean }
+                    return [
+                      styles.cell,
+                      styles.box3,
+                      { borderColor: on ? c.encre : '#BBBBBB', backgroundColor: c.blanc },
+                      on && { backgroundColor: c.piste },
+                      !on && hovered && { backgroundColor: c.papier },
+                    ]
+                  }}
+                >
+                  {on ? (
+                    <View style={styles.on}>
+                      <Icon icon={Check} size={14} color={colors.blanc} strokeWidth={3} />
+                      <Text style={styles.onText}>Dispo</Text>
+                    </View>
+                  ) : (
+                    <Text style={[styles.off, { color: c.grisClair }]}>—</Text>
+                  )}
+                </Pressable>
+              )
+            })}
+          </View>
+        ))}
+      </View>
+
+      <View style={[styles.summary, { borderColor: c.encre, backgroundColor: c.blanc }]}>
+        <Icon icon={CalendarDays} size={16} />
+        <Text style={[styles.summaryText, { color: c.encre }]}>{summary(week)}</Text>
       </View>
 
       <FieldLabel>EXCEPTIONS</FieldLabel>
@@ -161,69 +246,161 @@ export function AvailabilityEditor({
           style={[styles.exception, { borderColor: c.encre, backgroundColor: c.blanc }]}
         >
           <Text style={[styles.exDate, { color: c.encre }]}>{dayLabel(e.date)}</Text>
-          <Text style={[styles.exSlots, { color: e.slots.length ? c.encre : c.alerte }]}>
-            {e.slots.length ? `${e.slots.map(slotLabel).join(', ')} seulement` : 'Indisponible'}
+          <Text style={[styles.exSlots, { color: e.slots.length ? '#00599C' : c.alerte }]}>
+            {e.slots.length
+              ? `${MOMENTS.filter((m) => momentsOf(e.slots).has(m.key))
+                  .map((m) => m.label)
+                  .join(', ')} seulement`
+              : 'Indisponible toute la journée'}
           </Text>
-          <TextLink
-            label="Retirer"
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Retirer l’exception du ${dayLabel(e.date)}`}
             onPress={() =>
               emit(
                 week,
                 exceptions.filter((_, n) => n !== k),
               )
             }
-          />
+            hitSlop={8}
+          >
+            <Icon icon={X} size={15} color={c.grisTexte} />
+          </Pressable>
         </View>
       ))}
-      {adding === 'exception' ? (
-        <AddInline
-          fields={[
-            { label: 'Date (AAAA-MM-JJ)', placeholder: '2027-02-06' },
-            { label: 'Créneaux (vide = indisponible)', placeholder: '14h-18h' },
-          ]}
-          onCancel={() => setAdding(null)}
-          onAdd={([date, text]) => {
-            const d = (date ?? '').trim()
-            if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || Number.isNaN(Date.parse(d)))
-              return 'Date attendue : AAAA-MM-JJ'
-            const slots = parseSlots(text ?? '')
-            if ((text ?? '').trim() && !slots.length) return 'Format attendu : 14h-18h'
-            emit(
-              week,
-              [...exceptions.filter((x) => x.date !== d), { date: d, slots }].sort((a, b) =>
-                a.date.localeCompare(b.date),
-              ),
-            )
-            setAdding(null)
-            return null
-          }}
-        />
-      ) : (
-        <TextLink label="+ Ajouter une exception" onPress={() => setAdding('exception')} />
-      )}
-      <Meta>Aucun créneau saisi = aucune contrainte. Le planning en tient compte.</Meta>
+      <View style={[styles.add, { borderColor: c.encre }]}>
+        <View style={styles.addDate}>
+          {Platform.OS === 'web' ? (
+            <View style={styles.webDate}>
+              <FieldLabel>DATE</FieldLabel>
+              {createElement('input', {
+                key: dateKey,
+                type: 'date',
+                onChange: (ev: { target: { value: string } }) => {
+                  setDate(ev.target.value)
+                  setError(null)
+                },
+                'aria-label': 'Date de l’exception',
+                style: {
+                  height: 44,
+                  boxSizing: 'border-box',
+                  border: `1.5px solid ${c.encre}`,
+                  background: c.blanc,
+                  padding: '0 10px',
+                  fontFamily: fonts.monoMedium,
+                  fontSize: 15,
+                  color: c.encre,
+                },
+              })}
+              {error ? <Text style={[styles.error, { color: c.alerte }]}>{error}</Text> : null}
+            </View>
+          ) : (
+            <Field
+              label="Date"
+              value={date}
+              onChangeText={setDate}
+              placeholder="JJ/MM/AAAA"
+              keyboardType="numbers-and-punctuation"
+              error={error}
+            />
+          )}
+        </View>
+        <View style={styles.addChoice}>
+          <FieldLabel>CE JOUR-LÀ</FieldLabel>
+          <View style={styles.choices}>
+            {EXCEPTION_CHOICES.map((x) => {
+              const on = choice === x.key
+              return (
+                <Pressable
+                  key={x.key}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: on }}
+                  onPress={() => setChoice(x.key)}
+                  style={[
+                    styles.choice,
+                    { borderColor: c.encre },
+                    on && { backgroundColor: c.encre },
+                  ]}
+                >
+                  <Text style={[styles.choiceText, { color: on ? c.papier : c.encre }]}>
+                    {x.label}
+                  </Text>
+                </Pressable>
+              )
+            })}
+          </View>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          onPress={addException}
+          disabled={!date}
+          style={[styles.addBtn, { backgroundColor: c.encre }, !date && { opacity: 0.4 }]}
+        >
+          <Text style={[styles.addBtnText, { color: c.papier }]}>AJOUTER</Text>
+        </Pressable>
+      </View>
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  box: { gap: 10 },
-  week: { borderWidth: 1.5 },
-  day: { paddingVertical: 8, paddingHorizontal: 12, gap: 8 },
-  dayRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  dayName: { width: 44, fontFamily: fonts.display, fontSize: 17, textTransform: 'uppercase' },
-  chips: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  box: { gap: 12 },
+  presets: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  preset: { height: 36, paddingHorizontal: 12, justifyContent: 'center', borderWidth: rules.ligne },
+  presetText: { fontFamily: fonts.monoBold, fontSize: 12 },
+  grid: { gap: 4 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  dayCol: { width: 52 },
+  day: { fontFamily: fonts.display, fontSize: 18, textTransform: 'uppercase' },
+  cell: { flex: 1, minWidth: 0 },
+  moment: { fontFamily: fonts.display, fontSize: 16 },
+  hours: { fontFamily: fonts.monoBold, fontSize: 10, marginTop: 2, marginBottom: 4 },
+  box3: { height: 42, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5 },
+  on: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  onText: { fontFamily: fonts.monoBold, fontSize: 12, color: colors.blanc },
+  off: { fontFamily: fonts.monoBold, fontSize: 12 },
+  summary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderWidth: rules.ligne,
+    borderLeftWidth: 5,
+  },
+  summaryText: { flex: 1, fontFamily: fonts.monoBold, fontSize: 13, lineHeight: 18 },
   exception: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     paddingVertical: 10,
     paddingHorizontal: 12,
-    borderWidth: 1.5,
+    borderWidth: rules.ligne,
   },
-  exDate: { width: 160, fontFamily: fonts.monoBold, fontSize: 13 },
-  exSlots: { flex: 1, fontFamily: fonts.monoMedium, fontSize: 13 },
-  add: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: 10 },
-  addField: { flexGrow: 1, flexBasis: 160 },
-  addActions: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 52 },
+  exDate: { width: 150, fontFamily: fonts.monoBold, fontSize: 13 },
+  exSlots: { flex: 1, fontFamily: fonts.monoBold, fontSize: 12 },
+  add: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'flex-end',
+    gap: 10,
+    padding: 12,
+    borderWidth: rules.ligne,
+    borderStyle: 'dashed',
+  },
+  addDate: { width: 180 },
+  webDate: { gap: 6 },
+  error: { fontFamily: fonts.monoBold, fontSize: 12 },
+  addChoice: { gap: 6, flexGrow: 1 },
+  choices: { flexDirection: 'row', flexWrap: 'wrap' },
+  choice: {
+    height: 44,
+    paddingHorizontal: 12,
+    justifyContent: 'center',
+    borderWidth: rules.ligne,
+    marginRight: -1.5,
+  },
+  choiceText: { fontFamily: fonts.display, fontSize: 15, textTransform: 'uppercase' },
+  addBtn: { height: 44, paddingHorizontal: 16, justifyContent: 'center' },
+  addBtnText: { fontFamily: fonts.display, fontSize: 16 },
 })
