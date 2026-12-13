@@ -15,7 +15,7 @@ import {
   Steps,
   useToastError,
 } from '@padelja/design-system'
-import type { AvailabilitySlots, RegistrationPage } from '@padelja/shared'
+import type { AvailabilitySlots, FavoritePartner, RegistrationPage } from '@padelja/shared'
 import { Link, router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
@@ -26,6 +26,7 @@ import { desk } from '@/components/Desk'
 import { TournamentGone, useTournamentGone } from '@/components/TournamentGone'
 import { useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
+import { useAccount } from '@/lib/space'
 
 type Sex = 'M' | 'F'
 type Player = {
@@ -172,6 +173,50 @@ export default function InscriptionPage() {
     paymentDue: boolean
   } | null>(null)
   const openedAt = useRef(Date.now())
+  // Espace joueur : connecté, le formulaire part du profil et propose les partenaires favoris
+  const account = useAccount()
+  const [partners, setPartners] = useState<FavoritePartner[]>([])
+  const [prefilled, setPrefilled] = useState(0)
+  useEffect(() => {
+    if (!account) return
+    setEmail((e) => e || account.email)
+    api.GET('/me/partners').then(({ data }) => setPartners(data ?? []))
+    api.GET('/me/player').then(({ data: p }) => {
+      if (!p?.saved) return
+      setPlayers(([first, second]) => [
+        first.licence
+          ? first
+          : {
+              licence: p.licence ?? '',
+              lastName: p.lastName,
+              firstName: p.firstName,
+              birthYear: p.birthYear ? String(p.birthYear) : '',
+              ranking: p.ranking ? String(p.ranking) : '',
+              sex: p.sex ?? first.sex,
+            },
+        second,
+      ])
+      setPhone((x) => x || (p.phone ?? ''))
+      if (p.availabilitySlots) {
+        setAvailabilitySlots(p.availabilitySlots)
+        setPrefilled((n) => n + 1)
+      }
+    })
+  }, [account])
+  const pickPartner = (f: FavoritePartner) => {
+    setPlayers(([first]) => [
+      first,
+      {
+        licence: f.licence,
+        lastName: f.lastName,
+        firstName: f.firstName,
+        birthYear: f.birthYear ? String(f.birthYear) : '',
+        ranking: f.ranking ? String(f.ranking) : '',
+        sex: f.sex,
+      },
+    ])
+    if (f.email) setPartnerEmail(f.email)
+  }
 
   const load = useCallback(async () => {
     const res = await api.GET('/public/tournaments/{code}/registration', {
@@ -218,8 +263,23 @@ export default function InscriptionPage() {
       },
     })
     setSending(false)
-    if (res.data) setDone(res.data)
-    else setError(errorMessage(res.error))
+    if (res.data) {
+      setDone(res.data)
+      // Connecté : le partenaire rejoint les favoris pour la prochaine inscription
+      const partner = players[1]
+      if (account && !solo && partner.licence)
+        api.POST('/me/partners', {
+          body: {
+            licence: partner.licence,
+            lastName: partner.lastName,
+            firstName: partner.firstName,
+            sex: partner.sex,
+            birthYear: partner.birthYear ? Number(partner.birthYear) : null,
+            ranking: partner.ranking ? Number(partner.ranking) : null,
+            email: partnerEmail.trim() || null,
+          },
+        })
+    } else setError(errorMessage(res.error))
     load()
   }
 
@@ -365,6 +425,21 @@ export default function InscriptionPage() {
                   . Chaque joueur paie sa part.
                 </Meta>
               ) : null}
+              {!solo && partners.length ? (
+                <View style={styles.block}>
+                  <Kicker>MES PARTENAIRES</Kicker>
+                  <View style={styles.inline}>
+                    {partners.map((f) => (
+                      <Button
+                        key={f.id}
+                        label={`${f.firstName} ${f.lastName.toUpperCase()}`}
+                        variant={players[1].licence === f.licence ? 'noir' : 'contour'}
+                        onPress={() => pickPartner(f)}
+                      />
+                    ))}
+                  </View>
+                </View>
+              ) : null}
               {(solo ? players.slice(0, 1) : players).map((p, i) => (
                 <PlayerFields
                   // biome-ignore lint/suspicious/noArrayIndexKey: joueur 1 et joueur 2
@@ -408,7 +483,12 @@ export default function InscriptionPage() {
                   onChangeText={setAvailability}
                   placeholder="Ex. pas avant 10 h le samedi"
                 />
-                <AvailabilityEditor value={availabilitySlots} onChange={setAvailabilitySlots} />
+                <AvailabilityEditor
+                  // Disponibilités du profil arrivées après l'ouverture : l'éditeur repart d'elles
+                  key={prefilled}
+                  value={availabilitySlots}
+                  onChange={setAvailabilitySlots}
+                />
               </View>
               {/* Anti-robot : invisible pour un humain, rempli par les robots */}
               {Platform.OS === 'web' ? (

@@ -6,6 +6,7 @@ import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-nat
 import { authClient } from '@/lib/auth'
 import { setLocale, useT } from '@/lib/i18n'
 import { SITE_URL } from '@/lib/site'
+import { useClubCount } from '@/lib/space'
 
 const initials = (name: string) =>
   name
@@ -22,6 +23,7 @@ const initials = (name: string) =>
 export function PlayerLayout({ route, children }: { route: string; children: ReactNode }) {
   const t = useT()
   const { data: session } = authClient.useSession()
+  const clubs = useClubCount()
   const [q, setQ] = useState('')
   const search = () => {
     const v = q.trim()
@@ -55,6 +57,17 @@ export function PlayerLayout({ route, children }: { route: string; children: Rea
         <Link href="/mes-tournois" style={[styles.link, route === 'mes-tournois' && styles.on]}>
           Mes tournois
         </Link>
+        {clubs !== null ? (
+          <Link href="/profil-joueur" style={[styles.link, route === 'profil-joueur' && styles.on]}>
+            Mon profil
+          </Link>
+        ) : null}
+        {/* Sélecteur d'espace : un JA (ou futur JA) passe à l'espace club */}
+        {clubs !== null ? (
+          <Link href={clubs ? '/' : '/club'} style={styles.link}>
+            {clubs ? 'Espace club' : 'Organiser un tournoi'}
+          </Link>
+        ) : null}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('common.language')}

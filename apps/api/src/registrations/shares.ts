@@ -53,7 +53,7 @@ export function autoRate(
     : { rateId: null, priceCents: base }
 }
 
-type Pay = {
+export type Pay = {
   shareId: string | null
   method: string
   status: string

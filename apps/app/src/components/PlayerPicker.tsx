@@ -1,7 +1,8 @@
-import { Choices, Field, PersonCard, PickList, TextLink } from '@padelja/design-system'
+import { Choices, Field, Meta, PersonCard, PickList, TextLink } from '@padelja/design-system'
 import type { ClubPlayer } from '@padelja/shared'
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
+import { api } from '@/lib/api'
 
 export type Sex = 'M' | 'F'
 export type PlayerForm = {
@@ -75,12 +76,25 @@ function PlayerFields({
   value,
   onChange,
   book,
+  clubId,
 }: {
   value: PlayerForm
   onChange: (p: PlayerForm) => void
   book: ClubPlayer[]
+  clubId?: string
 }) {
   const set = (k: keyof PlayerForm) => (v: string) => onChange({ ...value, [k]: v })
+  const [shared, setShared] = useState(false)
+  // Hors carnet : profil joueur Padel JA partagé par le joueur, retrouvé par sa licence exacte
+  async function lookup(licence: string, digits: string) {
+    if (!clubId) return
+    const { data } = await api.GET('/clubs/{clubId}/player-profiles/{licence}', {
+      params: { path: { clubId, licence: digits } },
+    })
+    if (!data) return
+    setShared(true)
+    onChange(fromBook(data, licence))
+  }
   return (
     <View style={styles.form}>
       <View style={styles.inline}>
@@ -92,7 +106,9 @@ function PlayerFields({
               // Licence déjà au carnet (joueur déjà venu au club) : la fiche se remplit d'elle-même
               const digits = licence.replace(/\D/g, '')
               const p = digits.length >= 7 && book.find((b) => b.licence.endsWith(digits))
+              setShared(false)
               onChange(p ? fromBook(p, licence) : { ...value, licence })
+              if (!p && digits.length >= 7) lookup(licence, digits)
             }}
             keyboardType="number-pad"
           />
@@ -145,6 +161,9 @@ function PlayerFields({
         value={value.sex}
         onChange={(sex) => onChange({ ...value, sex })}
       />
+      {shared ? (
+        <Meta>Profil joueur Padel JA : fiche remplie par le joueur, vérifiez-la.</Meta>
+      ) : null}
     </View>
   )
 }
@@ -158,12 +177,15 @@ export function PlayerSlot({
   value,
   onChange,
   book,
+  clubId,
   onCancel,
 }: {
   title: string
   value: PlayerForm
   onChange: (p: PlayerForm) => void
   book: ClubPlayer[]
+  /** Club du tournoi : une licence hors carnet est cherchée dans les profils joueurs partagés. */
+  clubId?: string
   /** Lien « Annuler » à côté du titre (remplacement d'un joueur). */
   onCancel?: () => void
 }) {
@@ -198,7 +220,7 @@ export function PlayerSlot({
     <PersonCard kicker={title} active action={onCancel ? 'Annuler' : undefined} onAction={onCancel}>
       {manual ? (
         <>
-          <PlayerFields value={value} onChange={onChange} book={book} />
+          <PlayerFields value={value} onChange={onChange} book={book} clubId={clubId} />
           <View style={styles.inline}>
             {isFilled(value) ? (
               <TextLink label="Valider ce joueur" onPress={() => setEditing(false)} />

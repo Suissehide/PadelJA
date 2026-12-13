@@ -82,7 +82,7 @@ export async function cancelLogin() {
   router.replace('/')
 }
 
-/** Fin de connexion depuis /connexion : retour à la page demandée, sinon l'accueil. */
-export async function leaveLogin() {
-  router.replace(((await takePendingReturn()) ?? '/') as Href)
+/** Fin de connexion depuis /connexion : retour à la page demandée, sinon l'accueil de l'espace. */
+export async function leaveLogin(home: Href = '/') {
+  router.replace(((await takePendingReturn()) ?? home) as Href)
 }

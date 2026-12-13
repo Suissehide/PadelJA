@@ -60,20 +60,35 @@ export class RegistrationService {
    */
   async knownPlayer(code: string, licence: string) {
     const t = await this.prisma.tournament.findUnique({ where: { code } })
-    const p =
-      t && t.status !== 'DRAFT' && !t.deletedAt
-        ? await this.prisma.player.findUnique({
-            where: { clubId_licence: { clubId: t.clubId, licence } },
-          })
-        : null
-    if (!p || p.hideName)
-      throw new NotFoundException({ code: 'NOT_FOUND', message: 'Licence inconnue du club' })
+    const unknown = new NotFoundException({
+      code: 'NOT_FOUND',
+      message: 'Licence inconnue du club',
+    })
+    if (!t || t.status === 'DRAFT' || t.deletedAt) throw unknown
+    const p = await this.prisma.player.findUnique({
+      where: { clubId_licence: { clubId: t.clubId, licence } },
+    })
+    if (p?.hideName) throw unknown
+    if (p)
+      return {
+        firstName: p.firstName,
+        lastName: p.lastName,
+        sex: p.sex,
+        birthYear: p.birthYear,
+        ranking: p.ranking,
+      }
+    // Pas encore venu au club : profil joueur Padel JA, si le joueur l'a partagé
+    const profile = await this.prisma.playerProfile.findFirst({
+      where: { licence, shareWithClubs: true, sex: { not: null } },
+      orderBy: { updatedAt: 'desc' },
+    })
+    if (!profile?.sex) throw unknown
     return {
-      firstName: p.firstName,
-      lastName: p.lastName,
-      sex: p.sex,
-      birthYear: p.birthYear,
-      ranking: p.ranking,
+      firstName: profile.firstName,
+      lastName: profile.lastName,
+      sex: profile.sex,
+      birthYear: profile.birthYear,
+      ranking: profile.ranking,
     }
   }
 

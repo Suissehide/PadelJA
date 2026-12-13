@@ -15,12 +15,18 @@ const ME = {
 export class MeService {
   constructor(private readonly prisma: PrismaService) {}
 
-  get(userId: string) {
-    return this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: ME })
+  /** Compte et nombre de clubs où il a un rôle : sans club, la connexion mène à l'espace joueur. */
+  async get(userId: string) {
+    const { _count, ...me } = await this.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: { ...ME, _count: { select: { memberships: true } } },
+    })
+    return { ...me, clubs: _count.memberships }
   }
 
-  update(userId: string, input: UpdateMeInput) {
-    return this.prisma.user.update({ where: { id: userId }, data: input, select: ME })
+  async update(userId: string, input: UpdateMeInput) {
+    await this.prisma.user.update({ where: { id: userId }, data: input })
+    return this.get(userId)
   }
 
   /** Export RGPD : tout ce que le compte contient, en JSON (sans jetons ni secrets). */

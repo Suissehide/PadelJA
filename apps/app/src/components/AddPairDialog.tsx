@@ -24,6 +24,7 @@ export function AddPairDialog({
   men,
   freeSpots,
   book,
+  clubId,
   onAdd,
 }: {
   open: boolean
@@ -34,6 +35,7 @@ export function AddPairDialog({
   men: boolean
   freeSpots: number
   book: ClubPlayer[]
+  clubId?: string
   /** Renvoie true si la paire est ajoutée : la fenêtre se ferme. */
   onAdd: (status: ManualStatus, players: [PlayerForm, PlayerForm]) => Promise<boolean>
 }) {
@@ -96,6 +98,7 @@ export function AddPairDialog({
               title={`JOUEUR ${i + 1}`}
               value={p}
               book={book}
+              clubId={clubId}
               onChange={(v) =>
                 setPair((old) => (i === 0 ? [v, old[1]] : [old[0], v]) as [PlayerForm, PlayerForm])
               }

@@ -112,6 +112,17 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
         >
           <Text style={styles.ctaLabel}>+ Nouveau tournoi</Text>
         </Pressable>
+        {/* Sélecteur d'espace : le même compte joue aussi des tournois */}
+        {me ? (
+          <HoverLink
+            href="/mes-tournois"
+            role="link"
+            selected={false}
+            style={(hovered) => [styles.item, styles.space, hovered && styles.itemHover]}
+          >
+            <Text style={styles.itemLabel}>Espace joueur →</Text>
+          </HoverLink>
+        ) : null}
       </ScrollView>
       <HoverLink
         href={me ? '/compte' : '/connexion'}
@@ -175,6 +186,7 @@ const styles = StyleSheet.create({
   navContent: { paddingVertical: 12, paddingBottom: 20 },
   item: { height: 44, justifyContent: 'center', paddingHorizontal: 20 },
   itemOn: { backgroundColor: colors.blanc },
+  space: { marginTop: 12 },
   itemHover: { backgroundColor: RAIL_HOVER },
   itemLabel: { fontFamily: fonts.monoMedium, fontSize: 15, color: colors.blanc },
   itemLabelOn: { color: '#00599C', fontFamily: fonts.monoBold },
