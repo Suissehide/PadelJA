@@ -222,7 +222,7 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
 }
 
 const styles = StyleSheet.create({
-  menu: { width: MENU_WIDTH, height: '100%', backgroundColor: colors.piste },
+  menu: { width: MENU_WIDTH, maxWidth: '100%', height: '100%', backgroundColor: colors.piste },
   // Même hauteur que l'en-tête des pages (166 px) : le club se centre dans la bande sous le logo
   headClub: {
     minHeight: 166,

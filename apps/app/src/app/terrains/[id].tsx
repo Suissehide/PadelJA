@@ -414,8 +414,9 @@ export default function CourtsScreen() {
           </Kicker>
           <Title style={desktop && deskScreen.title}>Terrains</Title>
         </Header>
-        {desktop ? (
-          <View style={styles.today}>
+        {/* Chiffres du jour et À faire : ordinateur et téléphone (maquette App M10) */}
+        {view.matches.length ? (
+          <View style={[styles.today, !desktop && styles.todayPhone]}>
             <KeyFigures
               items={[
                 { label: 'Joués', value: `${day.done}/${day.total}` },
@@ -653,6 +654,7 @@ export default function CourtsScreen() {
 
 const styles = StyleSheet.create({
   today: { gap: 12, paddingHorizontal: 32, paddingTop: 16 },
+  todayPhone: { paddingHorizontal: 0, paddingTop: 4 },
   todo: {
     gap: 6,
     padding: 12,

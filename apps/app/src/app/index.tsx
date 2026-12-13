@@ -23,6 +23,7 @@ import { type Href, router } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { ClubDrawerButton } from '@/components/ClubDrawer'
 import { DeskButton, desk, TableHead, TableRow, Tag } from '@/components/Desk'
 import {
   eventShortLabel,
@@ -583,6 +584,7 @@ function MobileHome({
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.mContent}>
         <View style={styles.mTop}>
+          <ClubDrawerButton route="" />
           <Pressable style={styles.mClub} onPress={() => router.push('/club')}>
             {club ? <ClubLogo name={club.name} image={club.logoUrl} size={36} round /> : null}
             <Text style={styles.mClubName} numberOfLines={2}>
