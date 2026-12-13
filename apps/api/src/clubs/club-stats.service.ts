@@ -139,7 +139,8 @@ export class ClubStatsService {
       where: { id: clubId },
       include: {
         tournaments: {
-          where: { status: { notIn: ['DRAFT', 'ARCHIVED'] } },
+          // Sans les tournois mis à la corbeille
+          where: { status: { notIn: ['DRAFT', 'ARCHIVED'] }, deletedAt: null },
           orderBy: { startsOn: 'asc' },
           include: { events: { orderBy: { createdAt: 'asc' } } },
         },

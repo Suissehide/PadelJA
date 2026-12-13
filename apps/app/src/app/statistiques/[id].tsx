@@ -31,6 +31,80 @@ const pct = (teams: number, capacity: number) =>
 const date = (d: string) =>
   new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
 
+type Row = ClubStats['tournaments'][number]
+
+/** Barre de remplissage : paires inscrites sur places offertes. */
+function FillBar({ teams, capacity }: { teams: number; capacity: number }) {
+  return (
+    <View
+      style={styles.bar}
+      accessibilityRole="progressbar"
+      accessibilityValue={{ min: 0, max: capacity, now: Math.min(teams, capacity) }}
+    >
+      <View style={[styles.fill, { flex: Math.min(teams, capacity) }]} />
+      <View style={{ flex: Math.max(capacity - teams, 0) }} />
+    </View>
+  )
+}
+
+/** Indicateurs tirés des tournois publiés (moyennes par tournoi, part en ligne, délai de remplissage). */
+function insights(s: ClubStats) {
+  const n = s.tournaments.length
+  const filled = s.tournaments.filter((t) => t.daysToFill !== null)
+  const total = s.totals.onlineCents + s.totals.onSiteCents
+  const best = s.categories
+    .filter((c) => c.capacity > 0)
+    .sort((a, b) => b.teams / b.capacity - a.teams / a.capacity)[0]
+  return [
+    {
+      label: 'Paires par tournoi',
+      value: n ? (s.totals.teams / n).toFixed(1).replace('.', ',') : '—',
+    },
+    { label: 'Recette par tournoi', value: n ? euros(total / n) : '—' },
+    {
+      label: 'Payé en ligne',
+      value: total ? `${Math.round((100 * s.totals.onlineCents) / total)} %` : '—',
+    },
+    {
+      label: 'Complet en moyenne',
+      value: filled.length
+        ? `${(filled.reduce((a, t) => a + (t.daysToFill ?? 0), 0) / filled.length).toFixed(1).replace('.', ',')} j`
+        : '—',
+    },
+    { label: 'Tournois complets', value: `${filled.length}/${n}` },
+    {
+      label: 'Catégorie la plus remplie',
+      value: best ? `${best.label} (${pct(best.teams, best.capacity)})` : '—',
+    },
+  ]
+}
+
+/** Paires et recettes par mois de tournoi, sur les 12 derniers mois qui en ont. */
+function monthly(s: ClubStats) {
+  const months = new Map<
+    string,
+    { key: string; teams: number; cents: number; tournaments: number }
+  >()
+  for (const t of s.tournaments) {
+    const key = t.startsOn.slice(0, 7)
+    const m = months.get(key) ?? { key, teams: 0, cents: 0, tournaments: 0 }
+    m.teams += t.teams
+    m.cents += t.onlineCents + t.onSiteCents
+    m.tournaments++
+    months.set(key, m)
+  }
+  return [...months.values()]
+    .sort((a, b) => a.key.localeCompare(b.key))
+    .slice(-12)
+    .map((m) => ({
+      ...m,
+      label: new Date(`${m.key}-01`).toLocaleDateString('fr-FR', {
+        month: 'short',
+        year: '2-digit',
+      }),
+    }))
+}
+
 function toCsv(s: ClubStats) {
   const rows = [
     [
@@ -92,6 +166,63 @@ export default function ClubStatsScreen() {
   const upcoming = s?.tournaments.filter((t) => t.upcoming).reverse() ?? []
   const past = s?.tournaments.filter((t) => !t.upcoming) ?? []
   const exportCsv = () => s && saveCsv('padelja-club.csv', toCsv(s))
+  const months = s ? monthly(s) : []
+  const maxTeams = Math.max(1, ...months.map((m) => m.teams))
+  const openTournament = (t: Row) =>
+    router.push({ pathname: '/tournoi/[id]', params: { id: t.id } })
+
+  const insightGrid = s ? (
+    <View style={styles.tiles}>
+      {insights(s).map((i) => (
+        <View key={i.label} style={styles.tile}>
+          <Meta>{i.label.toUpperCase()}</Meta>
+          <Text style={styles.mid}>{i.value}</Text>
+        </View>
+      ))}
+    </View>
+  ) : null
+
+  const monthChart = months.length ? (
+    <View style={styles.months}>
+      {months.map((m) => (
+        <View
+          key={m.key}
+          style={styles.month}
+          accessible
+          accessibilityLabel={`${m.label} : ${m.teams} paires, ${euros(m.cents)}`}
+        >
+          <Text style={styles.monthValue}>{m.teams}</Text>
+          <View style={styles.monthTrack}>
+            <View
+              style={[styles.monthBar, { height: `${Math.round((100 * m.teams) / maxTeams)}%` }]}
+            />
+          </View>
+          <Text style={styles.monthLabel}>{m.label}</Text>
+        </View>
+      ))}
+    </View>
+  ) : null
+
+  const deskTournament = (t: Row) => (
+    <View key={t.id} style={styles.block}>
+      <View style={styles.lineFlat}>
+        <Text style={[desk.data, styles.grow, styles.linkText]} onPress={() => openTournament(t)}>
+          {date(t.startsOn)} · {t.name}
+        </Text>
+        <Text style={desk.data}>
+          {t.teams}/{t.capacity} paires · {pct(t.teams, t.capacity)}
+          {t.daysToFill !== null ? ` · complet en ${t.daysToFill} j` : ''} ·{' '}
+          {euros(t.onlineCents + t.onSiteCents)}
+        </Text>
+      </View>
+      <FillBar teams={t.teams} capacity={t.capacity} />
+      {t.events.length > 1 ? (
+        <Text style={desk.small}>
+          {t.events.map((e) => `${e.label} ${e.teams}/${e.capacity}`).join(' · ')}
+        </Text>
+      ) : null}
+    </View>
+  )
 
   if (desktop)
     return (
@@ -115,7 +246,19 @@ export default function ClubStatsScreen() {
           <ScrollView style={desk.main} contentContainerStyle={styles.deskMain}>
             {s ? (
               <>
-                <Text style={desk.h2}>Remplissage par catégorie</Text>
+                <Text style={desk.h2}>Repères</Text>
+                {insightGrid}
+                {months.length ? (
+                  <>
+                    <Text style={[desk.h2, styles.gapTop]}>Paires inscrites par mois</Text>
+                    {monthChart}
+                  </>
+                ) : null}
+                {upcoming.length ? (
+                  <Text style={[desk.h2, styles.gapTop]}>À venir ({upcoming.length})</Text>
+                ) : null}
+                {upcoming.map(deskTournament)}
+                <Text style={[desk.h2, styles.gapTop]}>Remplissage par catégorie</Text>
                 {s.categories.length ? null : (
                   <Text style={desk.body}>
                     Pas encore d'inscriptions dans vos tournois publiés : le remplissage par
@@ -123,12 +266,15 @@ export default function ClubStatsScreen() {
                   </Text>
                 )}
                 {s.categories.map((c) => (
-                  <View key={c.label} style={styles.line}>
-                    <Text style={[desk.data, styles.grow]}>{c.label}</Text>
-                    <Text style={desk.data}>
-                      {c.tournaments} tournoi{c.tournaments > 1 ? 's' : ''} · {c.teams}/{c.capacity}{' '}
-                      paires · {pct(c.teams, c.capacity)}
-                    </Text>
+                  <View key={c.label} style={styles.block}>
+                    <View style={styles.lineFlat}>
+                      <Text style={[desk.data, styles.grow]}>{c.label}</Text>
+                      <Text style={desk.data}>
+                        {c.tournaments} tournoi{c.tournaments > 1 ? 's' : ''} · {c.teams}/
+                        {c.capacity} paires · {pct(c.teams, c.capacity)}
+                      </Text>
+                    </View>
+                    <FillBar teams={c.teams} capacity={c.capacity} />
                   </View>
                 ))}
                 <Text style={[desk.h2, styles.gapTop]}>Joueurs fidèles</Text>
@@ -145,17 +291,10 @@ export default function ClubStatsScreen() {
                     </Text>
                   </View>
                 ))}
-                {past.length ? <Text style={[desk.h2, styles.gapTop]}>Tournois passés</Text> : null}
-                {past.map((t) => (
-                  <View key={t.id} style={styles.line}>
-                    <Text style={[desk.data, styles.grow]}>
-                      {date(t.startsOn)} · {t.name}
-                    </Text>
-                    <Text style={desk.data}>
-                      {t.teams}/{t.capacity} paires · {euros(t.onlineCents + t.onSiteCents)}
-                    </Text>
-                  </View>
-                ))}
+                {past.length ? (
+                  <Text style={[desk.h2, styles.gapTop]}>Tournois passés ({past.length})</Text>
+                ) : null}
+                {past.map(deskTournament)}
               </>
             ) : null}
           </ScrollView>
@@ -179,21 +318,15 @@ export default function ClubStatsScreen() {
       </View>
     )
 
-  const row = (t: ClubStats['tournaments'][number]) => (
+  const row = (t: Row) => (
     <Card key={t.id}>
       <Meta>
         {date(t.startsOn)} · {STATUS_LABEL[t.status as keyof typeof STATUS_LABEL] ?? t.status}
       </Meta>
-      <Text
-        style={styles.name}
-        onPress={() => router.push({ pathname: '/tournoi/[id]', params: { id: t.id } })}
-      >
+      <Text style={styles.name} onPress={() => openTournament(t)}>
         {t.name}
       </Text>
-      <View style={styles.bar}>
-        <View style={[styles.fill, { flex: Math.min(t.teams, t.capacity) }]} />
-        <View style={{ flex: Math.max(t.capacity - t.teams, 0) }} />
-      </View>
+      <FillBar teams={t.teams} capacity={t.capacity} />
       <Meta>
         {t.teams}/{t.capacity} paires ({pct(t.teams, t.capacity)})
         {t.daysToFill !== null ? ` · complet en ${t.daysToFill} j` : ''} · en ligne{' '}
@@ -226,6 +359,10 @@ export default function ClubStatsScreen() {
                 <Text style={styles.big}>{euros(s.totals.onSiteCents)}</Text>
               </View>
             </View>
+            <H2>REPÈRES</H2>
+            {insightGrid}
+            {months.length ? <H2>PAIRES INSCRITES PAR MOIS</H2> : null}
+            {monthChart}
             <Button label="Exporter en CSV" variant="contour" onPress={exportCsv} />
             <MonthlyReportCard clubId={id} />
             <H2>À VENIR ({upcoming.length})</H2>
@@ -238,10 +375,13 @@ export default function ClubStatsScreen() {
               </Meta>
             )}
             {s.categories.map((c) => (
-              <Label key={c.label}>
-                {c.label} · {c.tournaments} tournoi{c.tournaments > 1 ? 's' : ''} · {c.teams}/
-                {c.capacity} paires ({pct(c.teams, c.capacity)})
-              </Label>
+              <View key={c.label} style={styles.block}>
+                <Label>
+                  {c.label} · {c.tournaments} tournoi{c.tournaments > 1 ? 's' : ''} · {c.teams}/
+                  {c.capacity} paires ({pct(c.teams, c.capacity)})
+                </Label>
+                <FillBar teams={c.teams} capacity={c.capacity} />
+              </View>
             ))}
             <H2>JOUEURS FIDÈLES ({s.players.length})</H2>
             {s.players.length ? null : (
@@ -268,6 +408,16 @@ const styles = StyleSheet.create({
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   tile: { borderWidth: rules.ligne, borderColor: colors.encre, padding: 12, minWidth: 180, gap: 4 },
   big: { fontFamily: fonts.display, fontSize: 32, color: colors.encre },
+  mid: { fontFamily: fonts.display, fontSize: 24, lineHeight: 28, color: colors.encre },
+  block: { gap: 6, paddingVertical: 10, borderBottomWidth: 1.5, borderColor: colors.encre },
+  lineFlat: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
+  linkText: { textDecorationLine: 'underline' },
+  months: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, height: 180 },
+  month: { flex: 1, alignItems: 'center', gap: 4, height: '100%', minWidth: 28 },
+  monthTrack: { flex: 1, width: '100%', justifyContent: 'flex-end' },
+  monthBar: { width: '100%', backgroundColor: colors.piste, minHeight: 2 },
+  monthValue: { fontFamily: fonts.monoBold, fontSize: 12, color: colors.encre },
+  monthLabel: { fontFamily: fonts.monoMedium, fontSize: 11, color: colors.grisTexte },
   name: { fontFamily: fonts.display, fontSize: 22, color: colors.encre },
   bar: { flexDirection: 'row', height: 10, borderWidth: 1, borderColor: colors.encre },
   fill: { backgroundColor: colors.encre },
