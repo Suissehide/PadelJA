@@ -92,13 +92,13 @@ export function PlayerLayout({
   )
   const searchBox = (
     <View style={[styles.search, phone && styles.searchPhone, focused && styles.searchFocus]}>
-      <Icon icon={Search} size={15} color={colors.grisClair} />
+      <Icon icon={Search} size={15} color="#D6E6F5" />
       <TextInput
         value={q}
         onChangeText={setQ}
         onSubmitEditing={() => searchTournament(q)}
         placeholder="Code ou nom du tournoi"
-        placeholderTextColor={colors.grisClair}
+        placeholderTextColor="#B8D3E8"
         accessibilityLabel="Rechercher un tournoi"
         autoCorrect={false}
         autoFocus={phone}
@@ -274,7 +274,7 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.papier },
   bar: {
     height: 68,
-    backgroundColor: colors.encre,
+    backgroundColor: colors.menu,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 16,
@@ -295,7 +295,7 @@ const styles = StyleSheet.create({
   },
   tabs: { flexDirection: 'row', alignSelf: 'stretch', marginLeft: 12 },
   tab: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14 },
-  tabHover: { backgroundColor: '#222222' },
+  tabHover: { backgroundColor: 'rgba(0,0,0,0.2)' },
   tabOn: { borderBottomWidth: 4, borderColor: colors.blanc },
   tabText: { fontFamily: fonts.monoMedium, fontSize: 14, color: colors.blanc },
   tabTextOn: { fontFamily: fonts.monoBold },
@@ -307,7 +307,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     borderWidth: 1.5,
-    borderColor: '#555555',
+    borderColor: 'rgba(255,255,255,0.5)',
     paddingHorizontal: 10,
   },
   searchPhone: { width: '100%' },
@@ -326,7 +326,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     borderWidth: 1.5,
-    borderColor: '#555555',
+    borderColor: 'rgba(255,255,255,0.5)',
     paddingHorizontal: 8,
   },
   boxText: { fontFamily: fonts.monoBold, fontSize: 12, color: colors.blanc },
@@ -358,9 +358,9 @@ const styles = StyleSheet.create({
     height: 38,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.piste,
+    backgroundColor: colors.blanc,
   },
-  initialsText: { fontFamily: fonts.display, fontSize: 16, color: colors.blanc },
+  initialsText: { fontFamily: fonts.display, fontSize: 16, color: colors.piste },
   login: {
     height: 38,
     justifyContent: 'center',
@@ -368,7 +368,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.blanc,
   },
   loginText: { fontFamily: fonts.display, fontSize: 16, color: colors.encre },
-  barPhone: { backgroundColor: colors.encre },
+  barPhone: { backgroundColor: colors.menu },
   rowPhone: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -382,10 +382,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.5,
-    borderColor: '#555555',
+    borderColor: 'rgba(255,255,255,0.5)',
   },
   searchRow: { paddingHorizontal: 16, paddingBottom: 12 },
-  tabsPhone: { flexDirection: 'row', borderTopWidth: 1.5, borderColor: '#333333' },
+  tabsPhone: { flexDirection: 'row', borderTopWidth: 1.5, borderColor: 'rgba(255,255,255,0.25)' },
   tabPhone: { flex: 1, alignItems: 'center', gap: 5, paddingTop: 8, paddingBottom: 9 },
   tabPhoneText: { fontFamily: fonts.monoMedium, fontSize: 11, color: colors.blanc },
 })

@@ -126,7 +126,7 @@ export function HoverLink({
   )
 }
 
-export const RAIL_HOVER = '#005699'
+export const RAIL_HOVER = colors.menuHover
 /** Largeur des menus latéraux bleus (tournoi et club). */
 export const MENU_WIDTH = 272
 
@@ -136,7 +136,7 @@ export const railText = StyleSheet.create({
 })
 
 const styles = StyleSheet.create({
-  rail: { width: MENU_WIDTH, height: '100%', backgroundColor: colors.piste },
+  rail: { width: MENU_WIDTH, height: '100%', backgroundColor: colors.menu },
   head: {},
   backWrap: { padding: 12 },
   back: {
@@ -163,6 +163,8 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: colors.blanc,
     backgroundColor: colors.piste,
+    borderWidth: 1.5,
+    borderColor: colors.blanc,
     paddingVertical: 5,
     paddingHorizontal: 7,
   },
