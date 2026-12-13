@@ -6,6 +6,9 @@
 export const colors = {
   piste: '#0068ad', // oklch(0.5 0.14 245)
   pisteHover: '#00599c', // oklch(0.45 0.14 245)
+  /** Bleu foncé des menus (menu du club, menu du tournoi, barre joueur) : maquette Web · Joueur en couleur, JC-B. */
+  menu: '#004c80',
+  menuHover: '#003d66',
   encre: '#111111',
   papier: '#F2EFE8',
   blanc: '#FFFFFF',

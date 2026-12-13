@@ -61,7 +61,7 @@ const styles = StyleSheet.create({
   drawer: {
     width: 300,
     maxWidth: '85%',
-    backgroundColor: colors.piste,
+    backgroundColor: colors.menu,
     borderRightWidth: 6,
     borderColor: colors.encre,
   },
