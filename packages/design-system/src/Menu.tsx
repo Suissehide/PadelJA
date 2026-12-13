@@ -1,6 +1,15 @@
-import { type ComponentRef, useRef, useState } from 'react'
-import { Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
-import { ChevronDown, Icon } from './Icon'
+import { type ComponentRef, type ReactNode, useRef, useState } from 'react'
+import {
+  Modal,
+  Pressable,
+  type StyleProp,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+  type ViewStyle,
+} from 'react-native'
+import { Check, ChevronDown, Icon } from './Icon'
 import { useTheme } from './theme'
 import { fonts, rules } from './tokens'
 
@@ -10,6 +19,8 @@ export type MenuItem = {
   detail?: string
   /** Action destructrice : en orange. */
   danger?: boolean
+  /** Choix en cours (langue…) : coche à droite. */
+  selected?: boolean
   onPress: () => void
 }
 
@@ -21,10 +32,18 @@ export function Menu({
   label = 'Actions',
   items,
   width = 300,
+  trigger,
+  triggerLabel,
+  triggerStyle,
 }: {
   label?: string
   items: readonly MenuItem[]
   width?: number
+  /** Bouton d'ouverture dessiné par l'appelant (barre noire, avatar), à la place du bouton « Actions ». */
+  trigger?: (state: { open: boolean; hovered: boolean }) => ReactNode
+  /** Nom lu par les lecteurs d'écran pour un `trigger` sans texte. */
+  triggerLabel?: string
+  triggerStyle?: StyleProp<ViewStyle>
 }) {
   const c = useTheme()
   const anchor = useRef<ComponentRef<typeof View>>(null)
@@ -40,12 +59,13 @@ export function Menu({
       <Pressable
         ref={anchor}
         accessibilityRole="button"
-        accessibilityLabel={`Plus d'actions`}
+        accessibilityLabel={triggerLabel ?? `Plus d'actions`}
         accessibilityState={{ expanded: !!at }}
         onPress={open}
         disabled={!items.length}
         style={(state) => {
           const { hovered } = state as typeof state & { hovered?: boolean }
+          if (trigger) return [triggerStyle, hoveredStyle(hovered || !!at)]
           return [
             styles.button,
             { borderColor: c.encre, backgroundColor: hovered || at ? c.papier : c.blanc },
@@ -53,8 +73,17 @@ export function Menu({
           ]
         }}
       >
-        <Text style={[styles.buttonText, { color: c.encre }]}>{label}</Text>
-        <Icon icon={ChevronDown} size={15} />
+        {(state) => {
+          const { hovered } = state as typeof state & { hovered?: boolean }
+          return trigger ? (
+            trigger({ open: !!at, hovered: !!hovered })
+          ) : (
+            <>
+              <Text style={[styles.buttonText, { color: c.encre }]}>{label}</Text>
+              <Icon icon={ChevronDown} size={15} />
+            </>
+          )
+        }}
       </Pressable>
       <Modal visible={!!at} transparent animationType="none" onRequestClose={close}>
         <Pressable accessibilityLabel="Fermer le menu" style={styles.fill} onPress={close} />
@@ -77,6 +106,9 @@ export function Menu({
               <Pressable
                 key={item.label}
                 accessibilityRole="menuitem"
+                accessibilityState={
+                  item.selected === undefined ? undefined : { checked: item.selected }
+                }
                 onPress={() => {
                   close()
                   item.onPress()
@@ -89,9 +121,12 @@ export function Menu({
                   },
                 ]}
               >
-                <Text style={[styles.itemText, { color: item.danger ? c.alerte : c.encre }]}>
-                  {item.label}
-                </Text>
+                <View style={styles.itemRow}>
+                  <Text style={[styles.itemText, { color: item.danger ? c.alerte : c.encre }]}>
+                    {item.label}
+                  </Text>
+                  {item.selected ? <Icon icon={Check} size={15} strokeWidth={3} /> : null}
+                </View>
                 {item.detail ? (
                   <Text style={[styles.detail, { color: c.grisTexte }]}>{item.detail}</Text>
                 ) : null}
@@ -103,6 +138,9 @@ export function Menu({
     </>
   )
 }
+
+/** Survol ou menu ouvert d'un `trigger` sur fond sombre : léger éclaircissement. */
+const hoveredStyle = (on: boolean) => (on ? { opacity: 0.85 } : null)
 
 const styles = StyleSheet.create({
   button: {
@@ -124,6 +162,7 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   item: { paddingVertical: 12, paddingHorizontal: 14, gap: 3 },
+  itemRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   itemText: { fontFamily: fonts.monoBold, fontSize: 13, lineHeight: 19 },
   detail: { fontFamily: fonts.monoMedium, fontSize: 11, lineHeight: 16 },
 })

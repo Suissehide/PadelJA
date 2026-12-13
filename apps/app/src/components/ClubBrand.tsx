@@ -22,10 +22,14 @@ export function ClubBrandBar({ brand }: { brand?: PublicBrand | null }) {
   )
 }
 
-/** Mention « Propulsé par Padel JA », masquable en Club Pro. */
+/**
+ * Mention « Propulsé par Padel JA » : seulement sous les couleurs d'un club Club Pro (marque
+ * blanche), où l'on ne voit pas sinon que c'est Padel JA ; masquable par le club. Sur les pages
+ * Padel JA elles-mêmes, elle ferait doublon (demande de Léo, 13/12/2026).
+ */
 export function PoweredBy({ brand }: { brand?: PublicBrand | null }) {
   const t = useT()
-  if (brand && !brand.poweredBy) return null
+  if (!brand?.poweredBy) return null
   return (
     <Text style={styles.powered} onPress={() => Linking.openURL(SITE_URL)}>
       {t('common.poweredBy')}

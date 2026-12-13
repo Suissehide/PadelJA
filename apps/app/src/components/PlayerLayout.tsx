@@ -7,16 +7,17 @@ import {
   fonts,
   Icon,
   type LucideIcon,
+  Menu,
   Search,
   Trophy,
   User,
 } from '@padelja/design-system'
-import { LOCALES } from '@padelja/shared'
+import { LOCALE_NAMES, LOCALES } from '@padelja/shared'
 import { type Href, Link, router } from 'expo-router'
 import { type ReactNode, useState } from 'react'
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { HoverLink } from '@/components/Rail'
-import { authClient } from '@/lib/auth'
+import { authClient, endSession } from '@/lib/auth'
 import { setLocale, useT } from '@/lib/i18n'
 import { SITE_URL } from '@/lib/site'
 import { useAccount } from '@/lib/space'
@@ -86,7 +87,7 @@ export function PlayerLayout({
   const clubs = account?.clubs ?? null
   const [q, setQ] = useState('')
   const [searching, setSearching] = useState(false)
-  const next = LOCALES[(LOCALES.indexOf(t.locale) + 1) % LOCALES.length] ?? 'fr'
+  const [focused, setFocused] = useState(false)
   const name = session?.user.name || session?.user.email || account?.email || ''
 
   const logo = (
@@ -98,7 +99,7 @@ export function PlayerLayout({
     </Link>
   )
   const searchBox = (
-    <View style={[styles.search, phone && styles.searchPhone]}>
+    <View style={[styles.search, phone && styles.searchPhone, focused && styles.searchFocus]}>
       <Icon icon={Search} size={15} color={colors.grisClair} />
       <TextInput
         value={q}
@@ -109,22 +110,40 @@ export function PlayerLayout({
         accessibilityLabel="Rechercher un tournoi"
         autoCorrect={false}
         autoFocus={phone}
-        style={styles.searchInput}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        // Pas d'anneau du navigateur sur le champ : c'est le cadre qui s'éclaire (fond noir)
+        style={[styles.searchInput, Platform.OS === 'web' && noOutline]}
       />
     </View>
   )
+  // Compte : menu de l'espace joueur (profil, espace club, déconnexion), pas la page du JA
   const accountButton = connected ? (
-    <Pressable
-      accessibilityRole="link"
-      accessibilityLabel={`Mon compte, ${name}`}
-      onPress={() => router.push('/compte')}
-      style={styles.account}
-    >
-      <View style={styles.initials}>
-        <Text style={styles.initialsText}>{initials(name)}</Text>
-      </View>
-      {phone ? null : <Icon icon={ChevronDown} size={13} />}
-    </Pressable>
+    <Menu
+      triggerLabel={`Mon compte, ${name}`}
+      triggerStyle={styles.account}
+      width={240}
+      items={[
+        { label: 'Mon profil', onPress: () => router.push('/profil-joueur') },
+        { label: 'Mes tournois', onPress: () => router.push('/mes-tournois') },
+        ...(clubs ? [{ label: 'Espace club', onPress: () => router.push('/') }] : []),
+        {
+          label: 'Se déconnecter',
+          onPress: async () => {
+            await endSession()
+            router.replace('/mes-tournois')
+          },
+        },
+      ]}
+      trigger={() => (
+        <>
+          <View style={styles.initials}>
+            <Text style={styles.initialsText}>{initials(name)}</Text>
+          </View>
+          {phone ? null : <Icon icon={ChevronDown} size={13} />}
+        </>
+      )}
+    />
   ) : (
     <Pressable
       accessibilityRole="link"
@@ -208,15 +227,23 @@ export function PlayerLayout({
         ) : null}
         <View style={styles.grow} />
         {searchBox}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('common.language')}
-          onPress={() => setLocale(next)}
-          style={styles.box}
-        >
-          <Text style={styles.boxText}>{t.locale.toUpperCase()}</Text>
-          <Icon icon={ChevronDown} size={13} color={colors.blanc} />
-        </Pressable>
+        {/* Langue : vraie liste (Français, English, Español), la langue en cours cochée */}
+        <Menu
+          triggerLabel={t('common.language')}
+          triggerStyle={styles.box}
+          width={180}
+          items={LOCALES.map((l) => ({
+            label: LOCALE_NAMES[l],
+            selected: l === t.locale,
+            onPress: () => setLocale(l),
+          }))}
+          trigger={() => (
+            <>
+              <Text style={styles.boxText}>{t.locale.toUpperCase()}</Text>
+              <Icon icon={ChevronDown} size={13} color={colors.blanc} />
+            </>
+          )}
+        />
         {/* Passage à l'autre espace : bascule si le compte a un club, sinon créer le club */}
         {connected && clubs ? (
           <View style={styles.space} accessibilityRole="tablist" accessibilityLabel="Espace">
@@ -248,6 +275,8 @@ export function PlayerLayout({
     </View>
   )
 }
+
+const noOutline = { outlineStyle: 'none' } as object
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.papier },
@@ -290,6 +319,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
   },
   searchPhone: { width: '100%' },
+  searchFocus: { borderColor: colors.blanc },
   searchInput: {
     flex: 1,
     minWidth: 0,
