@@ -12,20 +12,23 @@ import {
   ListRow,
   Meta,
   rules,
+  SidePanel,
   Steps,
   useToastError,
 } from '@padelja/design-system'
 import type { AvailabilitySlots, FavoritePartner, RegistrationPage } from '@padelja/shared'
-import { Link, router, useLocalSearchParams } from 'expo-router'
+import { type Href, Link, router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { AvailabilityEditor } from '@/components/AvailabilityEditor'
 import { ClubBrandBar, PoweredBy } from '@/components/ClubBrand'
 import { desk } from '@/components/Desk'
+import { MeCard, PartnerPicker } from '@/components/RegisterPair'
 import { TournamentGone, useTournamentGone } from '@/components/TournamentGone'
 import { useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
+import { SITE_URL } from '@/lib/site'
 import { useAccount } from '@/lib/space'
 
 type Sex = 'M' | 'F'
@@ -67,12 +70,13 @@ const day = (iso: string) =>
   })
 
 function PlayerFields({
-  n,
+  title,
   code,
   value,
   onChange,
 }: {
-  n: number
+  /** « TOI », « TON PARTENAIRE », « MON PARTENAIRE »… */
+  title: string
   code: string
   value: Player
   onChange: (p: Player) => void
@@ -101,7 +105,7 @@ function PlayerFields({
   }
   return (
     <View style={styles.block}>
-      <Kicker>JOUEUR {n}</Kicker>
+      <Kicker>{title}</Kicker>
       <Field
         label="Licence FFT"
         value={value.licence}
@@ -177,12 +181,60 @@ export default function InscriptionPage() {
   const account = useAccount()
   const [partners, setPartners] = useState<FavoritePartner[]>([])
   const [prefilled, setPrefilled] = useState(0)
+  // Panneaux « Mes infos » et « Autre partenaire » (maquette JI-B2, JI-B3) : on garde l'état
+  // d'avant l'ouverture pour « Annuler »
+  const [panel, setPanel] = useState<'me' | 'partner' | null>(null)
+  const before = useRef<{ players: [Player, Player]; phone: string; email: string } | null>(null)
+  const [saveProfile, setSaveProfile] = useState(true)
+  const [addFavorite, setAddFavorite] = useState(true)
+  const openPanel = (k: 'me' | 'partner') => {
+    before.current = { players, phone, email: k === 'me' ? email : partnerEmail }
+    if (k === 'partner') setPlayers(([first]) => [first, empty(players[1].sex)])
+    setPanel(k)
+  }
+  const cancelPanel = () => {
+    const b = before.current
+    if (b) {
+      setPlayers(b.players)
+      setPhone(b.phone)
+      if (panel === 'me') setEmail(b.email)
+      else setPartnerEmail(b.email)
+    }
+    setPanel(null)
+  }
+  const validateMe = () => {
+    setPanel(null)
+    const me = players[0]
+    if (!saveProfile || !me.firstName.trim() || !me.lastName.trim()) return
+    api
+      .PUT('/me/player', {
+        body: {
+          licence: me.licence.trim() || null,
+          firstName: me.firstName,
+          lastName: me.lastName,
+          sex: me.sex,
+          birthYear: me.birthYear ? Number(me.birthYear) : null,
+          ranking: me.ranking ? Number(me.ranking) : null,
+          clubName: profile.current?.clubName ?? '',
+          phone: phone.trim(),
+          availabilitySlots,
+          shareWithClubs: true,
+        },
+      })
+      .then(({ data }) => {
+        if (data && profile.current) profile.current.saved = true
+      })
+  }
+  // Profil jamais enregistré : la première inscription le crée, la suivante est déjà remplie
+  const profile = useRef<{ saved: boolean; clubName: string | null } | null>(null)
   useEffect(() => {
     if (!account) return
     setEmail((e) => e || account.email)
     api.GET('/me/partners').then(({ data }) => setPartners(data ?? []))
+    // Profil enregistré, ou à défaut la proposition tirée du compte et des inscriptions passées
     api.GET('/me/player').then(({ data: p }) => {
-      if (!p?.saved) return
+      if (!p) return
+      profile.current = { saved: p.saved, clubName: p.clubName }
       setPlayers(([first, second]) => [
         first.licence
           ? first
@@ -265,9 +317,26 @@ export default function InscriptionPage() {
     setSending(false)
     if (res.data) {
       setDone(res.data)
+      // Connecté sans profil enregistré : on garde ce qui vient d'être saisi pour la prochaine fois
+      const me = players[0]
+      if (account && profile.current && !profile.current.saved && me.lastName && me.firstName)
+        api.PUT('/me/player', {
+          body: {
+            licence: me.licence.trim() || null,
+            firstName: me.firstName,
+            lastName: me.lastName,
+            sex: me.sex,
+            birthYear: me.birthYear ? Number(me.birthYear) : null,
+            ranking: me.ranking ? Number(me.ranking) : null,
+            clubName: profile.current.clubName ?? '',
+            phone: phone.trim(),
+            availabilitySlots,
+            shareWithClubs: true,
+          },
+        })
       // Connecté : le partenaire rejoint les favoris pour la prochaine inscription
       const partner = players[1]
-      if (account && !solo && partner.licence)
+      if (account && !solo && partner.licence && addFavorite)
         api.POST('/me/partners', {
           body: {
             licence: partner.licence,
@@ -425,58 +494,107 @@ export default function InscriptionPage() {
                   . Chaque joueur paie sa part.
                 </Meta>
               ) : null}
-              {!solo && partners.length ? (
-                <View style={styles.block}>
-                  <Kicker>MES PARTENAIRES</Kicker>
-                  <View style={styles.inline}>
-                    {partners.map((f) => (
-                      <Button
-                        key={f.id}
-                        label={`${f.firstName} ${f.lastName.toUpperCase()}`}
-                        variant={players[1].licence === f.licence ? 'noir' : 'contour'}
-                        onPress={() => pickPartner(f)}
-                      />
-                    ))}
-                  </View>
-                </View>
-              ) : null}
-              {(solo ? players.slice(0, 1) : players).map((p, i) => (
-                <PlayerFields
-                  // biome-ignore lint/suspicious/noArrayIndexKey: joueur 1 et joueur 2
-                  key={i}
-                  n={i + 1}
-                  code={code}
-                  value={p}
-                  onChange={(v) =>
-                    setPlayers(players.map((x, j) => (j === i ? v : x)) as [Player, Player])
-                  }
-                />
-              ))}
-              <View style={styles.block}>
-                <Kicker>{solo ? 'CONTACT' : 'CAPITAINE'}</Kicker>
-                <Field
-                  label="E-mail"
-                  value={email}
-                  onChangeText={setEmail}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                />
-                {solo ? null : (
-                  <Field
-                    label="E-mail du joueur 2 (facultatif)"
-                    value={partnerEmail}
-                    onChangeText={setPartnerEmail}
-                    keyboardType="email-address"
-                    autoCapitalize="none"
-                    placeholder="Il reçoit le lien pour payer sa part"
+              {account ? (
+                <>
+                  <Text style={styles.section}>MOI</Text>
+                  <MeCard
+                    me={players[0]}
+                    phone={phone}
+                    onChange={(me) => setPlayers(([, second]) => [me, second])}
+                    onPhone={setPhone}
+                    onEdit={() => openPanel('me')}
                   />
+                  {solo ? null : (
+                    <>
+                      <Text style={styles.section}>MON PARTENAIRE</Text>
+                      {partners.length ? (
+                        <PartnerPicker
+                          partners={partners}
+                          selected={players[1].licence}
+                          me={players[0]}
+                          gender={event.gender}
+                          eventLabel={event.label}
+                          email={partnerEmail}
+                          onEmail={setPartnerEmail}
+                          onPick={(f) => {
+                            pickPartner(f)
+                            setPartnerEmail(f.email ?? '')
+                          }}
+                          onOther={() => openPanel('partner')}
+                          onSolo={() => setMode('SOLO')}
+                        />
+                      ) : (
+                        <>
+                          <PlayerFields
+                            title="SON IDENTITÉ"
+                            code={code}
+                            value={players[1]}
+                            onChange={(v) => setPlayers(([first]) => [first, v])}
+                          />
+                          <Field
+                            label="Son e-mail (facultatif)"
+                            value={partnerEmail}
+                            onChangeText={setPartnerEmail}
+                            keyboardType="email-address"
+                            autoCapitalize="none"
+                            placeholder="Il reçoit le lien pour payer sa part"
+                          />
+                        </>
+                      )}
+                      {partners.length &&
+                      players[1].licence &&
+                      !partners.some((f) => f.licence === players[1].licence) ? (
+                        <Meta>
+                          Partenaire choisi : {players[1].firstName} {players[1].lastName} (
+                          {players[1].licence}).
+                        </Meta>
+                      ) : null}
+                    </>
+                  )}
+                </>
+              ) : (
+                (solo ? players.slice(0, 1) : players).map((p, i) => (
+                  <PlayerFields
+                    // biome-ignore lint/suspicious/noArrayIndexKey: toi et ton partenaire
+                    key={i}
+                    title={i ? 'TON PARTENAIRE' : 'TOI'}
+                    code={code}
+                    value={p}
+                    onChange={(v) =>
+                      setPlayers(players.map((x, j) => (j === i ? v : x)) as [Player, Player])
+                    }
+                  />
+                ))
+              )}
+              <View style={styles.block}>
+                <Kicker>{account ? 'DISPONIBILITÉS' : solo ? 'CONTACT' : 'CAPITAINE'}</Kicker>
+                {account ? null : (
+                  <>
+                    <Field
+                      label="E-mail"
+                      value={email}
+                      onChangeText={setEmail}
+                      keyboardType="email-address"
+                      autoCapitalize="none"
+                    />
+                    {solo ? null : (
+                      <Field
+                        label="E-mail du joueur 2 (facultatif)"
+                        value={partnerEmail}
+                        onChangeText={setPartnerEmail}
+                        keyboardType="email-address"
+                        autoCapitalize="none"
+                        placeholder="Il reçoit le lien pour payer sa part"
+                      />
+                    )}
+                    <Field
+                      label="Mobile"
+                      value={phone}
+                      onChangeText={setPhone}
+                      keyboardType="phone-pad"
+                    />
+                  </>
                 )}
-                <Field
-                  label="Mobile"
-                  value={phone}
-                  onChangeText={setPhone}
-                  keyboardType="phone-pad"
-                />
                 <Field
                   label="Disponibilités (facultatif)"
                   value={availability}
@@ -506,11 +624,15 @@ export default function InscriptionPage() {
               ) : null}
               <Checkbox checked={consent} onChange={setConsent}>
                 <Meta>
-                  Vos données servent uniquement à organiser ce tournoi (inscription, tableaux,
-                  convocations, classement transmis à la FFT) et sont anonymisées 24 mois après (les
-                  résultats restent, sans nom). Sur les pages publiques, le nom des moins de 15 ans
-                  est réduit à « Prénom N. » ; chacun peut demander au juge-arbitre de masquer son
-                  nom.
+                  Vos données servent uniquement à ce tournoi et sont anonymisées après 24 mois (
+                  <Link
+                    href={`${SITE_URL}/confidentialite` as Href}
+                    target="_blank"
+                    style={styles.legalLink}
+                  >
+                    en savoir plus
+                  </Link>
+                  ).
                 </Meta>
               </Checkbox>
               {desktop ? null : submitButton}
@@ -521,6 +643,91 @@ export default function InscriptionPage() {
         <ErrorText>{error}</ErrorText>
       ) : null}
       <PoweredBy brand={page?.brand} />
+    </>
+  )
+
+  const panels = (
+    <>
+      <SidePanel
+        open={panel === 'me'}
+        onClose={cancelPanel}
+        label="Mes infos"
+        width={480}
+        head={<Text style={styles.panelTitle}>MES INFOS</Text>}
+        footer={
+          <View style={styles.inline}>
+            <Button label="Valider" onPress={validateMe} />
+            <Button label="Annuler" variant="discret" onPress={cancelPanel} />
+          </View>
+        }
+      >
+        <View style={styles.panelBody}>
+          <PlayerFields
+            title="MOI"
+            code={code}
+            value={players[0]}
+            onChange={(v) => setPlayers(([, second]) => [v, second])}
+          />
+          <Field
+            label="Mobile (convocations)"
+            value={phone}
+            onChangeText={setPhone}
+            keyboardType="phone-pad"
+          />
+          <Field
+            label="E-mail"
+            value={email}
+            onChangeText={setEmail}
+            keyboardType="email-address"
+            autoCapitalize="none"
+          />
+          <Checkbox
+            checked={saveProfile}
+            onChange={setSaveProfile}
+            label="Enregistrer aussi dans mon profil"
+            detail="Décoché : ne change que cette inscription."
+          />
+        </View>
+      </SidePanel>
+      <SidePanel
+        open={panel === 'partner'}
+        onClose={cancelPanel}
+        label="Autre partenaire"
+        width={480}
+        head={<Text style={styles.panelTitle}>AUTRE PARTENAIRE</Text>}
+        footer={
+          <View style={styles.inline}>
+            <Button
+              label={players[1].firstName ? `Choisir ${players[1].firstName}` : 'Choisir'}
+              disabled={!players[1].licence || !players[1].lastName}
+              onPress={() => setPanel(null)}
+            />
+            <Button label="Annuler" variant="discret" onPress={cancelPanel} />
+          </View>
+        }
+      >
+        <View style={styles.panelBody}>
+          <PlayerFields
+            title="SA LICENCE REMPLIT SA FICHE"
+            code={code}
+            value={players[1]}
+            onChange={(v) => setPlayers(([first]) => [first, v])}
+          />
+          <Field
+            label="Son e-mail (facultatif)"
+            value={partnerEmail}
+            onChangeText={setPartnerEmail}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            placeholder="Il reçoit le lien pour payer sa part"
+          />
+          <Checkbox
+            checked={addFavorite}
+            onChange={setAddFavorite}
+            label="Ajouter à mes partenaires favoris"
+          />
+        </View>
+      </SidePanel>
     </>
   )
 
@@ -569,6 +776,7 @@ export default function InscriptionPage() {
           <View style={styles.grow} />
           {done ? null : submitButton}
         </View>
+        {panels}
       </View>
     )
   }
@@ -578,11 +786,15 @@ export default function InscriptionPage() {
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {body}
       </ScrollView>
+      {panels}
     </SafeAreaView>
   )
 }
 
 const styles = StyleSheet.create({
+  panelTitle: { fontFamily: fonts.display, fontSize: 28, color: colors.encre },
+  panelBody: { gap: 14, padding: 20 },
+  legalLink: { textDecorationLine: 'underline' },
   deskMain: { padding: 48, gap: 14, maxWidth: 900 },
   total: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
   totalValue: { fontFamily: fonts.display, fontSize: 56, lineHeight: 60, color: colors.encre },
