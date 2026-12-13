@@ -41,7 +41,15 @@ const EVENT_ROUTES = new Set([
   'impression',
 ])
 /** Pages joueur (maquettes « Web · Joueur ») : barre noire en haut, sans rail. */
-const PLAYER_ROUTES = new Set(['t', 'c', 'inscription', 'mes-tournois', 'profil-joueur', 'podium'])
+const PLAYER_ROUTES = new Set([
+  't',
+  'c',
+  'inscription',
+  'mes-tournois',
+  'profil-joueur',
+  'trouver',
+  'podium',
+])
 /** Largeur à partir de laquelle l'espace JA passe en mise en page bureau (maquettes Web). */
 export const DESKTOP_MIN = 1024
 
@@ -275,6 +283,13 @@ export function WebShell({ children }: { children: ReactNode }) {
         <View style={styles.resultsBody}>{children}</View>
       </View>
     ) : null
+  // Téléphone, écrans propres à l'espace joueur : barre joueur avec ses onglets
+  if (phone && PLAYER_SPACE.has(ctx.route))
+    return (
+      <PlayerLayout route={ctx.route} phone>
+        {children}
+      </PlayerLayout>
+    )
   if (phone)
     return day?.status === 'IN_PROGRESS' && ctx.tournamentId ? (
       <DayLayout tournamentId={ctx.tournamentId} route={ctx.route}>

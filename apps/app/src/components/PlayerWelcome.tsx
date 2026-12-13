@@ -1,8 +1,7 @@
 import { Button, Check, colors, fonts, Icon, rules } from '@padelja/design-system'
 import { router } from 'expo-router'
 import { useState } from 'react'
-import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
-import { SITE_URL } from '@/lib/site'
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 
 /**
  * Compte joueur neuf, sans inscription (maquette Web · Joueur J11, J11m) : trois étapes pour
@@ -51,7 +50,7 @@ export function PlayerWelcome({
             label="Chercher"
             variant="contour"
             arrow
-            onPress={() => Linking.openURL(`${SITE_URL}/tournois`)}
+            onPress={() => router.push('/trouver')}
           />
         }
       />

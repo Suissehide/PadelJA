@@ -1,12 +1,25 @@
-import { ArrowRight, ChevronDown, colors, fonts, Icon } from '@padelja/design-system'
+import {
+  Building2,
+  CalendarDays,
+  ChevronDown,
+  CircleUserRound,
+  colors,
+  fonts,
+  Icon,
+  type LucideIcon,
+  Search,
+  Trophy,
+  User,
+} from '@padelja/design-system'
 import { LOCALES } from '@padelja/shared'
 import { type Href, Link, router } from 'expo-router'
 import { type ReactNode, useState } from 'react'
-import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { HoverLink } from '@/components/Rail'
 import { authClient } from '@/lib/auth'
 import { setLocale, useT } from '@/lib/i18n'
 import { SITE_URL } from '@/lib/site'
-import { useClubCount } from '@/lib/space'
+import { useAccount } from '@/lib/space'
 
 const initials = (name: string) =>
   name
@@ -16,58 +29,185 @@ const initials = (name: string) =>
     .slice(0, 2)
     .toUpperCase()
 
+/** Onglets de l'espace joueur (maquette Web · Joueur, fiche JT). */
+const TABS: { route: string; label: string; short: string; icon: LucideIcon; href: Href }[] = [
+  {
+    route: 'mes-tournois',
+    label: 'Mes tournois',
+    short: 'Mes tournois',
+    icon: CalendarDays,
+    href: '/mes-tournois',
+  },
+  {
+    route: 'trouver',
+    label: 'Trouver un tournoi',
+    short: 'Trouver',
+    icon: Search,
+    href: '/trouver',
+  },
+  {
+    route: 'profil-joueur',
+    label: 'Mon profil',
+    short: 'Profil',
+    icon: CircleUserRound,
+    href: '/profil-joueur',
+  },
+]
+
+/** Un code de tournoi (6 caractères) ouvre le tournoi, sinon la recherche par ville. */
+export function searchTournament(v: string) {
+  const q = v.trim()
+  if (!q) return
+  if (/^[A-Za-z0-9]{6}$/.test(q))
+    router.push({ pathname: '/t/[code]', params: { code: q.toUpperCase() } })
+  else router.push({ pathname: '/trouver', params: { ville: q } })
+}
+
 /**
- * Mise en page bureau des pages joueur (maquettes « Web · Joueur ») : barre noire avec la
- * recherche de tournoi, « Trouver un tournoi », « Mes tournois », la langue et le compte.
+ * Barre du haut des pages joueur (maquette Web · Joueur, fiche JT) : logo et repère « JOUEUR »,
+ * trois onglets, recherche, langue, passage à l'espace club, compte. Sans session : pas
+ * d'onglets, bouton « Se connecter ». Sur téléphone (`phone`) : logo, recherche, compte, puis
+ * les onglets en dessous.
  */
-export function PlayerLayout({ route, children }: { route: string; children: ReactNode }) {
+export function PlayerLayout({
+  route,
+  phone,
+  children,
+}: {
+  route: string
+  phone?: boolean
+  children: ReactNode
+}) {
   const t = useT()
   const { data: session } = authClient.useSession()
-  const clubs = useClubCount()
+  // Compte vu par l'API (session ou en-tête de dev), comme le menu du club
+  const account = useAccount()
+  const connected = !!session || !!account
+  const clubs = account?.clubs ?? null
   const [q, setQ] = useState('')
-  const search = () => {
-    const v = q.trim()
-    if (!v) return
-    // Un code de tournoi (6 caractères) ouvre la page du tournoi, sinon la recherche du site
-    if (/^[A-Za-z0-9]{6}$/.test(v))
-      router.push({ pathname: '/t/[code]', params: { code: v.toUpperCase() } })
-    else Linking.openURL(`${SITE_URL}/tournois?q=${encodeURIComponent(v)}`)
-  }
+  const [searching, setSearching] = useState(false)
   const next = LOCALES[(LOCALES.indexOf(t.locale) + 1) % LOCALES.length] ?? 'fr'
+  const name = session?.user.name || session?.user.email || account?.email || ''
+
+  const logo = (
+    <Link href={(connected ? '/mes-tournois' : SITE_URL) as Href} asChild>
+      <Pressable accessibilityRole="link" style={styles.logoLink}>
+        <Text style={[styles.logo, phone && styles.logoPhone]}>PADEL JA</Text>
+        <Text style={styles.tag}>JOUEUR</Text>
+      </Pressable>
+    </Link>
+  )
+  const searchBox = (
+    <View style={[styles.search, phone && styles.searchPhone]}>
+      <Icon icon={Search} size={15} color={colors.grisClair} />
+      <TextInput
+        value={q}
+        onChangeText={setQ}
+        onSubmitEditing={() => searchTournament(q)}
+        placeholder="Code ou nom du tournoi"
+        placeholderTextColor={colors.grisClair}
+        accessibilityLabel="Rechercher un tournoi"
+        autoCorrect={false}
+        autoFocus={phone}
+        style={styles.searchInput}
+      />
+    </View>
+  )
+  const accountButton = connected ? (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={`Mon compte, ${name}`}
+      onPress={() => router.push('/compte')}
+      style={styles.account}
+    >
+      <View style={styles.initials}>
+        <Text style={styles.initialsText}>{initials(name)}</Text>
+      </View>
+      {phone ? null : <Icon icon={ChevronDown} size={13} />}
+    </Pressable>
+  ) : (
+    <Pressable
+      accessibilityRole="link"
+      onPress={() => router.push('/connexion')}
+      style={styles.login}
+    >
+      <Text style={styles.loginText}>SE CONNECTER</Text>
+    </Pressable>
+  )
+
+  if (phone) {
+    // Téléphone : la barre n'apparaît que sur les écrans propres à l'espace joueur
+    return (
+      <View style={styles.page}>
+        <View style={styles.barPhone}>
+          <View style={styles.rowPhone}>
+            {logo}
+            <View style={styles.grow} />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Rechercher un tournoi"
+              onPress={() => setSearching((v) => !v)}
+              style={styles.iconBox}
+            >
+              <Icon icon={Search} size={18} color={colors.blanc} />
+            </Pressable>
+            {accountButton}
+          </View>
+          {searching ? <View style={styles.searchRow}>{searchBox}</View> : null}
+          {connected ? (
+            <View style={styles.tabsPhone} accessibilityRole="tablist">
+              {TABS.map((tab) => {
+                const on = tab.route === route
+                return (
+                  <Link key={tab.route} href={tab.href} asChild>
+                    <Pressable
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: on }}
+                      style={[styles.tabPhone, on && styles.tabOn]}
+                    >
+                      <Icon icon={tab.icon} size={18} color={colors.blanc} />
+                      <Text style={[styles.tabPhoneText, on && styles.tabTextOn]}>{tab.short}</Text>
+                    </Pressable>
+                  </Link>
+                )
+              })}
+            </View>
+          ) : null}
+        </View>
+        <View style={styles.grow}>{children}</View>
+      </View>
+    )
+  }
+
   return (
     <View style={styles.page}>
       <View style={styles.bar}>
-        <Link href={`${SITE_URL}` as Href} style={styles.logo}>
-          PADEL JA
-        </Link>
-        <TextInput
-          value={q}
-          onChangeText={setQ}
-          onSubmitEditing={search}
-          placeholder="Code ou nom du tournoi"
-          placeholderTextColor={colors.grisClair}
-          accessibilityLabel="Rechercher un tournoi"
-          autoCorrect={false}
-          style={styles.search}
-        />
+        {logo}
+        {connected ? (
+          <View style={styles.tabs} accessibilityRole="tablist">
+            {TABS.map((tab) => {
+              const on = tab.route === route
+              return (
+                <HoverLink
+                  key={tab.route}
+                  href={tab.href}
+                  role="tab"
+                  selected={on}
+                  style={(hovered) => [
+                    styles.tab,
+                    (on || hovered) && styles.tabHover,
+                    on && styles.tabOn,
+                  ]}
+                >
+                  <Icon icon={tab.icon} size={16} color={colors.blanc} />
+                  <Text style={[styles.tabText, on && styles.tabTextOn]}>{tab.label}</Text>
+                </HoverLink>
+              )
+            })}
+          </View>
+        ) : null}
         <View style={styles.grow} />
-        <Link href={`${SITE_URL}/tournois` as Href} style={styles.link}>
-          Trouver un tournoi
-        </Link>
-        <Link href="/mes-tournois" style={[styles.link, route === 'mes-tournois' && styles.on]}>
-          Mes tournois
-        </Link>
-        {clubs !== null ? (
-          <Link href="/profil-joueur" style={[styles.link, route === 'profil-joueur' && styles.on]}>
-            Mon profil
-          </Link>
-        ) : null}
-        {/* Sélecteur d'espace : un JA (ou futur JA) passe à l'espace club */}
-        {clubs !== null ? (
-          <Link href={clubs ? '/' : '/club'} style={styles.link}>
-            {clubs ? 'Espace club' : 'Organiser un tournoi'}
-          </Link>
-        ) : null}
+        {searchBox}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('common.language')}
@@ -77,17 +217,32 @@ export function PlayerLayout({ route, children }: { route: string; children: Rea
           <Text style={styles.boxText}>{t.locale.toUpperCase()}</Text>
           <Icon icon={ChevronDown} size={13} color={colors.blanc} />
         </Pressable>
-        <Pressable
-          accessibilityRole="link"
-          accessibilityLabel={session ? `Mon compte, ${session.user.name}` : 'Connexion'}
-          onPress={() => router.push(session ? '/compte' : '/connexion')}
-          style={[styles.box, styles.avatar]}
-        >
-          <Text style={styles.avatarText}>
-            {session ? initials(session.user.name || session.user.email) : null}
-          </Text>
-          {session ? null : <Icon icon={ArrowRight} size={16} color={colors.blanc} />}
-        </Pressable>
+        {/* Passage à l'autre espace : bascule si le compte a un club, sinon créer le club */}
+        {connected && clubs ? (
+          <View style={styles.space} accessibilityRole="tablist" accessibilityLabel="Espace">
+            <View
+              style={[styles.spaceCell, styles.spaceOn]}
+              accessibilityState={{ selected: true }}
+            >
+              <Icon icon={User} size={14} />
+              <Text style={[styles.spaceText, styles.spaceTextOn]}>JOUEUR</Text>
+            </View>
+            <Link href="/" asChild>
+              <Pressable accessibilityRole="tab" style={styles.spaceCell}>
+                <Icon icon={Building2} size={14} color={colors.blanc} />
+                <Text style={styles.spaceText}>CLUB</Text>
+              </Pressable>
+            </Link>
+          </View>
+        ) : connected && clubs === 0 ? (
+          <Link href="/club" asChild>
+            <Pressable style={styles.organize}>
+              <Icon icon={Trophy} size={14} color={colors.blanc} />
+              <Text style={styles.organizeText}>Organiser un tournoi</Text>
+            </Pressable>
+          </Link>
+        ) : null}
+        {accountButton}
       </View>
       <View style={styles.grow}>{children}</View>
     </View>
@@ -101,33 +256,114 @@ const styles = StyleSheet.create({
     backgroundColor: colors.encre,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 28,
-    paddingHorizontal: 32,
+    gap: 16,
+    paddingHorizontal: 28,
   },
+  logoLink: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   logo: { fontFamily: fonts.display, fontSize: 28, color: colors.blanc },
-  search: {
-    width: 420,
-    height: 40,
-    borderWidth: 1.5,
-    borderColor: colors.blanc,
+  logoPhone: { fontSize: 24 },
+  tag: {
+    fontFamily: fonts.monoBold,
+    fontSize: 10,
+    letterSpacing: 0.8,
     color: colors.blanc,
-    paddingHorizontal: 12,
-    fontFamily: fonts.monoMedium,
-    fontSize: 14,
-  },
-  grow: { flex: 1 },
-  link: { fontFamily: fonts.monoBold, fontSize: 14, color: colors.blanc, paddingVertical: 4 },
-  on: { borderBottomWidth: 3, borderColor: colors.blanc },
-  box: {
-    height: 36,
-    minWidth: 36,
     borderWidth: 1.5,
     borderColor: colors.blanc,
-    paddingHorizontal: 10,
+    paddingHorizontal: 5,
+    paddingVertical: 3,
+  },
+  tabs: { flexDirection: 'row', alignSelf: 'stretch', marginLeft: 12 },
+  tab: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14 },
+  tabHover: { backgroundColor: '#222222' },
+  tabOn: { borderBottomWidth: 4, borderColor: colors.blanc },
+  tabText: { fontFamily: fonts.monoMedium, fontSize: 14, color: colors.blanc },
+  tabTextOn: { fontFamily: fonts.monoBold },
+  grow: { flex: 1 },
+  search: {
+    width: 250,
+    height: 38,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 8,
+    borderWidth: 1.5,
+    borderColor: '#555555',
+    paddingHorizontal: 10,
+  },
+  searchPhone: { width: '100%' },
+  searchInput: {
+    flex: 1,
+    minWidth: 0,
+    height: '100%',
+    color: colors.blanc,
+    fontFamily: fonts.monoMedium,
+    fontSize: 13,
+  },
+  box: {
+    height: 38,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderWidth: 1.5,
+    borderColor: '#555555',
+    paddingHorizontal: 8,
   },
   boxText: { fontFamily: fonts.monoBold, fontSize: 12, color: colors.blanc },
-  avatar: { backgroundColor: colors.blanc },
-  avatarText: { fontFamily: fonts.display, fontSize: 18, color: colors.encre },
+  space: { flexDirection: 'row', height: 38, borderWidth: 1.5, borderColor: colors.blanc },
+  spaceCell: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12 },
+  spaceOn: { backgroundColor: colors.blanc },
+  spaceText: { fontFamily: fonts.display, fontSize: 15, color: colors.blanc },
+  spaceTextOn: { color: colors.encre },
+  organize: {
+    height: 38,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderWidth: 1.5,
+    borderColor: colors.blanc,
+    paddingHorizontal: 12,
+  },
+  organizeText: { fontFamily: fonts.monoBold, fontSize: 13, color: colors.blanc },
+  account: {
+    height: 38,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingRight: 6,
+    backgroundColor: colors.blanc,
+  },
+  initials: {
+    width: 38,
+    height: 38,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.piste,
+  },
+  initialsText: { fontFamily: fonts.display, fontSize: 16, color: colors.blanc },
+  login: {
+    height: 38,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    backgroundColor: colors.blanc,
+  },
+  loginText: { fontFamily: fonts.display, fontSize: 16, color: colors.encre },
+  barPhone: { backgroundColor: colors.encre },
+  rowPhone: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: 12,
+    paddingHorizontal: 16,
+  },
+  iconBox: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderColor: '#555555',
+  },
+  searchRow: { paddingHorizontal: 16, paddingBottom: 12 },
+  tabsPhone: { flexDirection: 'row', borderTopWidth: 1.5, borderColor: '#333333' },
+  tabPhone: { flex: 1, alignItems: 'center', gap: 5, paddingTop: 8, paddingBottom: 9 },
+  tabPhoneText: { fontFamily: fonts.monoMedium, fontSize: 11, color: colors.blanc },
 })
