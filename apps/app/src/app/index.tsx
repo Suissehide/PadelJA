@@ -33,6 +33,7 @@ import {
 import { api, errorMessage } from '@/lib/api'
 import { authClient } from '@/lib/auth'
 import { takePendingReturn } from '@/lib/loginRedirect'
+import { AFTER_LOGIN, spaceHome } from '@/lib/space'
 import { PENDING_INVITATION, storage } from '@/lib/storage'
 
 /** Accueil commun iOS, Android et web : code tournoi (public) et, en dev, l'espace arbitre (route protégée). */
@@ -56,13 +57,18 @@ export default function Home() {
       })
   }, [])
 
-  // Retour de connexion (lien magique, Google / Apple) : invitation en attente, sinon page réservée demandée
+  // Retour de connexion (lien magique, Google / Apple) : invitation en attente, sinon page réservée
+  // demandée, sinon l'espace du compte (joueur sans club, sinon le dernier utilisé)
   useEffect(() => {
     if (!session) return
     storage.get(PENDING_INVITATION).then(async (token) => {
       if (token) return router.replace({ pathname: '/invitation', params: { token } })
       const back = await takePendingReturn()
-      if (back) router.replace(back as Href)
+      if (back) return router.replace(back as Href)
+      if (!(await storage.get(AFTER_LOGIN))) return
+      await storage.remove(AFTER_LOGIN)
+      const home = await spaceHome()
+      if (home !== '/') router.replace(home)
     })
   }, [session])
 

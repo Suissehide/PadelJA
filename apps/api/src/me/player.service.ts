@@ -6,6 +6,7 @@ import { loadEnv } from '../config/env'
 import { RankingService } from '../draws/ranking.service'
 import { PrismaService } from '../prisma/prisma.service'
 import { eventLabel } from '../public/registration.mails'
+import { type Pay, shareBalances } from '../registrations/shares'
 import { type PlayedMatch, playerStats } from './player-stats'
 
 const DONE = ['FINISHED', 'WALKOVER']
@@ -55,12 +56,18 @@ export class PlayerService {
         OR: [
           { members: { some: { player: { email } } } },
           { registrations: { some: { contactEmail: email } } },
+          // Partenaire inscrit par l'autre joueur : son e-mail est sur sa part (lien de paiement)
+          { registrations: { some: { shares: { some: { email } } } } },
         ],
       },
       include: {
         members: { include: { player: true }, orderBy: { position: 'asc' } },
         registrations: {
-          include: { event: { include: { tournament: { include: { club: true } } } } },
+          include: {
+            event: { include: { tournament: { include: { club: true } } } },
+            shares: { include: { player: true }, orderBy: { createdAt: 'asc' } },
+            payments: true,
+          },
         },
         convocations: { orderBy: { createdAt: 'desc' } },
         matchesAsA: {
@@ -82,6 +89,8 @@ export class PlayerService {
   }
 
   async tournaments(userId: string): Promise<MyTournaments> {
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } })
+    const email = user.email.toLowerCase()
     const rows = await this.data(userId)
     const today = new Date(new Date().toDateString())
     const list: MyTournaments['tournaments'] = []
@@ -125,6 +134,9 @@ export class PlayerService {
           status: r.status,
           upcoming: t.endsOn >= today,
           convocationId: team.convocations.find((c) => c.tournamentId === t.id)?.id ?? null,
+          // Le lien de gestion est celui du contact de l'inscription : pas pour le partenaire
+          manageToken: r.contactEmail?.toLowerCase() === email ? r.manageToken : null,
+          shares: this.shares(team.members, r, email),
           matches: mine,
         })
       }
@@ -140,6 +152,39 @@ export class PlayerService {
       },
       tournaments: list,
     }
+  }
+
+  /** Parts de la paire dans l'ordre des joueurs, avec ce qui reste à payer sur chacune. */
+  private shares(
+    members: { playerId: string; position: number }[],
+    r: {
+      contactEmail: string | null
+      shares: {
+        id: string
+        priceCents: number
+        playerId: string
+        email: string | null
+        payToken: string
+        player: { firstName: string; lastName: string; email: string | null }
+      }[]
+      payments: Pay[]
+    },
+    email: string,
+  ) {
+    const position = (playerId: string) =>
+      members.find((m) => m.playerId === playerId)?.position ?? 9
+    const shares = [...r.shares].sort((a, b) => position(a.playerId) - position(b.playerId))
+    const balances = shareBalances(shares, r.payments)
+    const own = (s: (typeof shares)[number]) => (s.email ?? s.player.email)?.toLowerCase() === email
+    // Personne à mon e-mail dans la paire : je suis le contact, ma part est celle du joueur 1
+    const anyOwn = shares.some(own)
+    return shares.map((s, i) => ({
+      player: `${s.player.firstName} ${s.player.lastName}`,
+      mine: anyOwn ? own(s) : i === 0 && r.contactEmail?.toLowerCase() === email,
+      priceCents: s.priceCents,
+      remainingCents: balances[i]?.remainingCents ?? 0,
+      payToken: s.payToken,
+    }))
   }
 
   /**

@@ -99,6 +99,51 @@ model User {
   pushTokens     PushToken[]
   matchEvents    MatchEvent[]
   tournamentLogs TournamentLog[]
+  playerProfile  PlayerProfile?
+  partners       FavoritePartner[]
+}
+
+/// Profil joueur (espace joueur, 13/12/2026) : saisi une fois, repris à chaque inscription.
+model PlayerProfile {
+  userId            String     @id
+  user              User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  licence           String?
+  firstName         String
+  lastName          String
+  sex               PlayerSex?
+  /// Année de naissance seulement (minimisation RGPD).
+  birthYear         Int?
+  ranking           Int?
+  /// Club d'appartenance (texte libre, comme dans MOJA).
+  clubName          String?
+  phone             String?
+  /// Semaine type, reprise dans les disponibilités de l'inscription.
+  availabilitySlots Json?
+  /// Les juges-arbitres peuvent retrouver ce profil par la licence pour remplir une inscription.
+  shareWithClubs    Boolean    @default(true)
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  @@index([licence])
+}
+
+/// Partenaire favori d'un joueur : la paire se remplit en un clic à l'inscription.
+model FavoritePartner {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  licence   String
+  firstName String
+  lastName  String
+  sex       PlayerSex
+  birthYear Int?
+  ranking   Int?
+  /// Pour lui envoyer le lien de paiement de sa part.
+  email     String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@unique([userId, licence])
 }
 
 enum ClubRole {

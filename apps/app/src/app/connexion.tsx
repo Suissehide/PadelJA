@@ -28,6 +28,8 @@ import { authCallbackURL, authClient } from '@/lib/auth'
 import { setDevUser, useDevUser } from '@/lib/devUser'
 import { cancelLogin, leaveLogin } from '@/lib/loginRedirect'
 import { SITE_URL } from '@/lib/site'
+import { AFTER_LOGIN, spaceHome } from '@/lib/space'
+import { storage } from '@/lib/storage'
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const CODE_LENGTH = 6
@@ -112,6 +114,7 @@ export default function Connexion() {
     setError(null)
     setLinkUsed(false)
     setBusy(true)
+    await storage.set(AFTER_LOGIN, '1')
     const { error: failure } = await authClient.signIn.magicLink({
       email: value,
       callbackURL: authCallbackURL(),
@@ -127,7 +130,7 @@ export default function Connexion() {
     setChecking(true)
     const { error: failure } = await authClient.signIn.emailOtp({ email: sentTo, otp: value })
     setChecking(false)
-    if (!failure) return leaveLogin()
+    if (!failure) return leaveLogin(await spaceHome())
     const count = failures + 1
     setFailures(count)
     setProblem(codeProblem(failure.code, count))
@@ -166,12 +169,13 @@ export default function Connexion() {
 
   async function social(provider: 'google' | 'apple') {
     setError(null)
+    await storage.set(AFTER_LOGIN, '1')
     const { error: failure } = await authClient.signIn.social({
       provider,
       callbackURL: authCallbackURL(),
     })
     if (failure) setFailure(failure.message ?? 'Connexion impossible')
-    else leaveLogin()
+    else leaveLogin(await spaceHome())
   }
 
   const mailbox = sentTo ? mailboxFor(sentTo) : undefined
@@ -363,7 +367,7 @@ export default function Connexion() {
               <Button
                 label="Dev : reprendre le compte du seed"
                 variant="discret"
-                onPress={() => setDevUser(true).then(leaveLogin)}
+                onPress={() => setDevUser(true).then(() => leaveLogin())}
               />
             ) : null}
             <Button label="Retour" variant="discret" onPress={cancelLogin} />

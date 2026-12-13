@@ -465,6 +465,7 @@ export default function EventScreen() {
       present={presence.get(shownReg.teamId)}
       due={due.get(shownReg.id)}
       book={book}
+      clubId={clubId}
       nextWaiting={waiting[0] && waiting[0].id !== shownReg.id ? pairNames(waiting[0]) : undefined}
       actions={{
         setStatus: (s) => setRegStatus(shownReg.id, s),
@@ -492,6 +493,7 @@ export default function EventScreen() {
       men={event.gender === 'MEN'}
       freeSpots={list.freeSpots}
       book={book}
+      clubId={clubId}
       onAdd={add}
     />
   )

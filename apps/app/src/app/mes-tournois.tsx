@@ -6,12 +6,14 @@ import {
   Kicker,
   Meta,
   NextMatchCard,
+  PaymentRow,
+  type PaymentState,
   ResultRow,
   Title,
   TournamentCard,
   useToastError,
 } from '@padelja/design-system'
-import type { MyTournaments } from '@padelja/shared'
+import { type MyPayments, type MyTournaments, PAYMENT_METHOD_LABELS } from '@padelja/shared'
 import { router } from 'expo-router'
 import { useEffect, useState } from 'react'
 import {
@@ -37,6 +39,104 @@ const STATUS: Record<string, string> = {
   WAITLIST: "Liste d'attente",
   PENDING_VALIDATION: 'En attente de validation',
   WITHDRAWN: 'Retirée',
+  SOLO: 'Seul, en attente de partenaire',
+}
+const amount = (cents: number) =>
+  `${(cents / 100).toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} €`
+const STATE: Record<string, PaymentState> = {
+  SUCCEEDED: 'paye',
+  REFUNDED: 'rembourse',
+  PARTIALLY_REFUNDED: 'partiel',
+  DISPUTED: 'litige',
+  DISPUTE_LOST: 'litige',
+  CANCELLED: 'echec',
+}
+
+type Row = MyTournaments['tournaments'][number]
+
+/** Ce qui reste à faire sur une inscription à venir : payer sa part (ou celle du partenaire), la gérer. */
+function Actions({ t }: { t: Row }) {
+  if (!t.upcoming) return null
+  const mine = t.shares.find((s) => s.mine)
+  const others = t.shares.filter((s) => !s.mine && s.remainingCents > 0)
+  return (
+    <View style={styles.actions}>
+      {others.map((s) => (
+        <Meta key={s.payToken}>
+          Part de {s.player} : {amount(s.remainingCents)} à régler
+        </Meta>
+      ))}
+      <View style={styles.inline}>
+        {mine && mine.remainingCents > 0 ? (
+          <Button
+            label={`Payer ma part · ${amount(mine.remainingCents)}`}
+            onPress={() =>
+              router.push({
+                pathname: '/inscription/payer/[token]',
+                params: { token: mine.payToken },
+              })
+            }
+          />
+        ) : null}
+        {!mine?.remainingCents && others[0] ? (
+          <Button
+            label="Payer la part restante"
+            variant="contour"
+            onPress={() =>
+              router.push({
+                pathname: '/inscription/payer/[token]',
+                params: { token: others[0]?.payToken as string },
+              })
+            }
+          />
+        ) : null}
+        {t.manageToken ? (
+          <Button
+            label="Gérer mon inscription"
+            variant="contour"
+            onPress={() =>
+              router.push({
+                pathname: '/inscription/gerer/[token]',
+                params: { token: t.manageToken as string },
+              })
+            }
+          />
+        ) : null}
+      </View>
+    </View>
+  )
+}
+
+/** Historique des paiements : parts réglées en ligne ou sur place, remboursements. */
+function Payments({ list, compact }: { list: MyPayments; compact?: boolean }) {
+  if (!list.length) return null
+  const mode = (p: MyPayments[number]) =>
+    p.method === 'ONLINE' ? 'En ligne' : (PAYMENT_METHOD_LABELS[p.method] ?? p.method)
+  return (
+    <View style={styles.payments}>
+      <Text style={desk.h2}>Mes paiements</Text>
+      {list.map((p) =>
+        compact ? (
+          // Téléphone : la ligne de caisse (colonnes) n'y tient pas
+          <ResultRow
+            key={p.id}
+            title={`${p.tournament} · ${p.for}`}
+            meta={`${new Date(p.at).toLocaleDateString('fr-FR')} · ${mode(p)}${p.refundedCents ? ` · ${amount(p.refundedCents)} remboursés` : ''}`}
+            value={amount(p.amountCents - p.refundedCents)}
+          />
+        ) : (
+          <PaymentRow
+            key={p.id}
+            team={`${p.tournament} · ${p.for}`}
+            event={`${p.event} · ${new Date(p.at).toLocaleDateString('fr-FR')}`}
+            amount={amount(p.amountCents - p.refundedCents)}
+            mode={mode(p)}
+            state={p.method === 'WAIVED' ? 'offert' : (STATE[p.status] ?? 'paye')}
+          />
+        ),
+      )}
+    </View>
+  )
 }
 const time = (d: string) =>
   new Date(d).toLocaleString('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit' })
@@ -53,6 +153,8 @@ function nextMatch(d: MyTournaments | null) {
 export default function MyTournamentsScreen() {
   const desktop = useDesktop()
   const [d, setD] = useState<MyTournaments | null>(null)
+  const [payments, setPayments] = useState<MyPayments>([])
+  const [who, setWho] = useState('')
   const [, setError] = useToastError()
   const [copied, setCopied] = useState(false)
 
@@ -60,6 +162,20 @@ export default function MyTournamentsScreen() {
     api
       .GET('/me/tournaments')
       .then((res) => (res.data ? setD(res.data) : setError(errorMessage(res.error))))
+    api.GET('/me/payments').then(({ data }) => setPayments(data ?? []))
+    // En-tête de la maquette J6 : « THOMAS DUPONT · LICENCE 4520 118 · 1 240 PTS »
+    api.GET('/me/player').then(({ data: p }) => {
+      if (!p?.saved) return
+      setWho(
+        [
+          `${p.firstName} ${p.lastName}`,
+          p.licence && `licence ${p.licence}`,
+          p.ranking && `${p.ranking.toLocaleString('fr-FR')} pts`,
+        ]
+          .filter(Boolean)
+          .join(' · '),
+      )
+    })
   }, [])
 
   const webcal = d?.calendarUrl.replace(/^https?:/, 'webcal:')
@@ -89,9 +205,11 @@ export default function MyTournamentsScreen() {
       <ScrollView contentContainerStyle={styles.deskPage}>
         <PageHeader
           kicker={
-            d
-              ? `${d.stats.tournaments} tournoi${d.stats.tournaments > 1 ? 's' : ''} · ${d.stats.played} matchs · ${d.stats.won} victoire${d.stats.won > 1 ? 's' : ''}`
-              : ''
+            who
+              ? who.toUpperCase()
+              : d
+                ? `${d.stats.tournaments} tournoi${d.stats.tournaments > 1 ? 's' : ''} · ${d.stats.played} matchs · ${d.stats.won} victoire${d.stats.won > 1 ? 's' : ''}`
+                : ''
           }
           title="Mes tournois"
         >
@@ -102,11 +220,25 @@ export default function MyTournamentsScreen() {
               onPress={() => webcal && Linking.openURL(webcal)}
             />
           ) : null}
+          <Button
+            label="Mon profil"
+            variant="contour"
+            onPress={() => router.push('/profil-joueur')}
+          />
         </PageHeader>
         <View style={styles.deskCols}>
           <View style={styles.deskCol}>
             <Text style={desk.h2}>À venir</Text>
-            {upcoming.length ? upcoming.map(card) : <Meta>Aucune inscription à venir.</Meta>}
+            {upcoming.length ? (
+              upcoming.map((t) => (
+                <View key={`${t.code}${t.event}`} style={styles.item}>
+                  {card(t)}
+                  <Actions t={t} />
+                </View>
+              ))
+            ) : (
+              <Meta>Aucune inscription à venir.</Meta>
+            )}
             {next?.m.scheduledAt ? (
               <NextMatchCard
                 compact
@@ -125,7 +257,16 @@ export default function MyTournamentsScreen() {
           </View>
           <View style={styles.deskCol}>
             <Text style={desk.h2}>Liste d'attente</Text>
-            {waiting.length ? waiting.map(card) : <Meta>Aucune liste d'attente.</Meta>}
+            {waiting.length ? (
+              waiting.map((t) => (
+                <View key={`${t.code}${t.event}`} style={styles.item}>
+                  {card(t)}
+                  <Actions t={t} />
+                </View>
+              ))
+            ) : (
+              <Meta>Aucune liste d'attente.</Meta>
+            )}
             {waiting.length ? <Meta>Tu seras prévenu si une place se libère.</Meta> : null}
           </View>
           <View style={styles.deskCol}>
@@ -144,6 +285,7 @@ export default function MyTournamentsScreen() {
         </View>
         {d ? (
           <View style={styles.deskPad}>
+            <Payments list={payments} />
             <PlayerStats />
           </View>
         ) : null}
@@ -161,6 +303,7 @@ export default function MyTournamentsScreen() {
               : ''}
           </Kicker>
           <Title style={desktop && deskScreen.title}>Mes tournois</Title>
+          {who ? <Meta>{who}</Meta> : null}
         </Header>
         <DeskBody desktop={desktop}>
           {d && !d.tournaments.length ? (
@@ -248,8 +391,15 @@ export default function MyTournamentsScreen() {
                   onPress={() => router.push({ pathname: '/t/[code]', params: { code: t.code } })}
                 />
               </View>
+              <Actions t={t} />
             </View>
           ))}
+          <Payments list={payments} compact />
+          <Button
+            label="Mon profil joueur"
+            variant="contour"
+            onPress={() => router.push('/profil-joueur')}
+          />
         </DeskBody>
       </ScrollView>
     </SafeAreaView>
@@ -265,6 +415,8 @@ const styles = StyleSheet.create({
   content: { padding: 20, gap: 12, maxWidth: 720, width: '100%', alignSelf: 'center' },
   inline: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   item: { gap: 8 },
+  actions: { gap: 6 },
+  payments: { gap: 8, marginBottom: 24 },
   hero: { backgroundColor: colors.piste, padding: 16, gap: 4 },
   heroKicker: { fontFamily: fonts.monoBold, fontSize: 12, color: colors.blanc },
   heroTime: {

@@ -134,6 +134,7 @@ export function PairPanel({
   present,
   due,
   book,
+  clubId,
   nextWaiting,
   rates = [],
   actions,
@@ -151,6 +152,8 @@ export function PairPanel({
   /** Reste à payer en centimes ; undefined : inconnu. */
   due?: number
   book: ClubPlayer[]
+  /** Club du tournoi, pour retrouver un profil joueur partagé par la licence. */
+  clubId?: string
   /** Première paire en attente, à qui la place est proposée en cas de désistement. */
   nextWaiting?: string
   /** Tarifs réduits de l'épreuve (par joueur). */
@@ -314,6 +317,7 @@ export function PairPanel({
                       value={replacing.player}
                       onChange={(player) => setReplacing({ position: pos, player })}
                       book={book}
+                      clubId={clubId}
                       onCancel={() => setReplacing(null)}
                     />
                     {newWeight ? (

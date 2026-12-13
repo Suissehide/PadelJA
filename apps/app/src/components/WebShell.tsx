@@ -11,6 +11,7 @@ import { PlayerLayout } from '@/components/PlayerLayout'
 import { HoverLink, Rail, railText } from '@/components/Rail'
 import { api } from '@/lib/api'
 import { useLive } from '@/lib/live'
+import { PLAYER_SPACE, rememberSpace } from '@/lib/space'
 
 /** Écrans dont l'id est celui du tournoi, et écrans d'une épreuve (id = épreuve, tournamentId en paramètre). */
 const TOURNAMENT_ROUTES = new Set([
@@ -40,7 +41,7 @@ const EVENT_ROUTES = new Set([
   'impression',
 ])
 /** Pages joueur (maquettes « Web · Joueur ») : barre noire en haut, sans rail. */
-const PLAYER_ROUTES = new Set(['t', 'c', 'inscription', 'mes-tournois', 'podium'])
+const PLAYER_ROUTES = new Set(['t', 'c', 'inscription', 'mes-tournois', 'profil-joueur', 'podium'])
 /** Largeur à partir de laquelle l'espace JA passe en mise en page bureau (maquettes Web). */
 export const DESKTOP_MIN = 1024
 
@@ -258,6 +259,12 @@ export function WebShell({ children }: { children: ReactNode }) {
   const { width } = useWindowDimensions()
   const ctx = useContext()
   const phone = Platform.OS !== 'web' || width < DESKTOP_MIN
+  // Dernier espace ouvert (joueur ou club) : la prochaine connexion y mène
+  useEffect(() => {
+    if (PLAYER_SPACE.has(ctx.route)) rememberSpace('joueur')
+    else if (ctx.tournamentId || (GENERAL.has(ctx.route) && !NEUTRAL.has(ctx.route)))
+      rememberSpace('club')
+  }, [ctx.route, ctx.tournamentId])
   // Téléphone, tournoi en cours : barre du bas du jour J sur ses écrans
   const day = useTournamentDetail(phone && DAY_ROUTES.has(ctx.route) ? ctx.tournamentId : undefined)
   // Poules et tableau d'une épreuve : une seule rubrique « Résultats », bascule en tête de page
@@ -319,6 +326,9 @@ const GENERAL = new Set([
   'introuvable',
   'supprime',
 ])
+
+/** Écrans du menu du club ouverts aussi depuis l'espace joueur : ils ne changent pas d'espace. */
+const NEUTRAL = new Set(['compte', 'introuvable', 'supprime'])
 
 const hhmm = (iso: string) =>
   new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })

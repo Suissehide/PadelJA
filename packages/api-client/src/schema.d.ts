@@ -1172,6 +1172,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/player": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MeController_playerProfile"];
+        put: operations["MeController_savePlayerProfile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/partners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MeController_partners"];
+        put?: never;
+        post: operations["MeController_addPartner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/partners/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["MeController_removePartner"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MeController_payments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/tournaments": {
         parameters: {
             query?: never;
@@ -1244,6 +1308,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["CalendarController_calendar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clubs/{clubId}/player-profiles/{licence}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ClubPlayerProfilesController_find"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2460,6 +2540,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["PublicController_share"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/og/{page}/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicController_og"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/tournaments/{code}/og.png": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicController_ogPng"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7225,6 +7337,255 @@ export interface operations {
             };
         };
     };
+    MeController_playerProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        licence: string | null;
+                        firstName: string;
+                        lastName: string;
+                        /** @enum {string|null} */
+                        sex: "M" | "F" | null;
+                        birthYear: number | null;
+                        ranking: number | null;
+                        clubName: string | null;
+                        phone: string | null;
+                        availabilitySlots: {
+                            week: {
+                                from: string;
+                                to: string;
+                            }[][];
+                            exceptions: {
+                                date: string;
+                                slots: {
+                                    from: string;
+                                    to: string;
+                                }[];
+                            }[];
+                        } | null;
+                        shareWithClubs: boolean;
+                        saved: boolean;
+                    };
+                };
+            };
+        };
+    };
+    MeController_savePlayerProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    licence?: string | null;
+                    firstName: string;
+                    lastName: string;
+                    /**
+                     * @default null
+                     * @enum {string|null}
+                     */
+                    sex?: "M" | "F" | null;
+                    /** @default null */
+                    birthYear?: number | null;
+                    /** @default null */
+                    ranking?: number | null;
+                    clubName?: string | null;
+                    phone?: string | null;
+                    /** @default null */
+                    availabilitySlots?: {
+                        week: {
+                            from: string;
+                            to: string;
+                        }[][];
+                        exceptions: {
+                            date: string;
+                            slots: {
+                                from: string;
+                                to: string;
+                            }[];
+                        }[];
+                    } | null;
+                    /** @default true */
+                    shareWithClubs?: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        licence: string | null;
+                        firstName: string;
+                        lastName: string;
+                        /** @enum {string|null} */
+                        sex: "M" | "F" | null;
+                        birthYear: number | null;
+                        ranking: number | null;
+                        clubName: string | null;
+                        phone: string | null;
+                        availabilitySlots: {
+                            week: {
+                                from: string;
+                                to: string;
+                            }[][];
+                            exceptions: {
+                                date: string;
+                                slots: {
+                                    from: string;
+                                    to: string;
+                                }[];
+                            }[];
+                        } | null;
+                        shareWithClubs: boolean;
+                        saved: boolean;
+                    };
+                };
+            };
+        };
+    };
+    MeController_partners: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        licence: string;
+                        firstName: string;
+                        lastName: string;
+                        /** @enum {string} */
+                        sex: "M" | "F";
+                        birthYear: number | null;
+                        ranking: number | null;
+                        email: string | null;
+                        id: string;
+                    }[];
+                };
+            };
+        };
+    };
+    MeController_addPartner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    licence: string;
+                    firstName: string;
+                    lastName: string;
+                    /** @enum {string} */
+                    sex: "M" | "F";
+                    /** @default null */
+                    birthYear?: number | null;
+                    /** @default null */
+                    ranking?: number | null;
+                    /**
+                     * Format: email
+                     * @default null
+                     */
+                    email?: string | null;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        licence: string;
+                        firstName: string;
+                        lastName: string;
+                        /** @enum {string} */
+                        sex: "M" | "F";
+                        birthYear: number | null;
+                        ranking: number | null;
+                        email: string | null;
+                        id: string;
+                    };
+                };
+            };
+        };
+    };
+    MeController_removePartner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MeController_payments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        at: string;
+                        tournament: string;
+                        code: string;
+                        event: string;
+                        for: string;
+                        amountCents: number;
+                        refundedCents: number;
+                        method: string;
+                        status: string;
+                    }[];
+                };
+            };
+        };
+    };
     MeController_tournaments: {
         parameters: {
             query?: never;
@@ -7258,6 +7619,16 @@ export interface operations {
                             status: string;
                             upcoming: boolean;
                             convocationId: string | null;
+                            /** @default null */
+                            manageToken: string | null;
+                            /** @default [] */
+                            shares: {
+                                player: string;
+                                mine: boolean;
+                                priceCents: number;
+                                remainingCents: number;
+                                payToken: string;
+                            }[];
                             matches: {
                                 scheduledAt: string | null;
                                 court: string | null;
@@ -7355,6 +7726,8 @@ export interface operations {
                         japLevel: "JAP1" | "JAP2" | "JAP3" | null;
                         platformAdmin: boolean;
                         impersonatedBy?: string | null;
+                        /** @default 0 */
+                        clubs: number;
                     };
                 };
             };
@@ -7409,6 +7782,8 @@ export interface operations {
                         japLevel: "JAP1" | "JAP2" | "JAP3" | null;
                         platformAdmin: boolean;
                         impersonatedBy?: string | null;
+                        /** @default 0 */
+                        clubs: number;
                     };
                 };
             };
@@ -7447,6 +7822,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    ClubPlayerProfilesController_find: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                licence: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        licence: string;
+                        lastName: string;
+                        firstName: string;
+                        /** @enum {string} */
+                        sex: "M" | "F";
+                        birthYear: number | null;
+                        ranking: number | null;
+                        email: string | null;
+                        phone: string | null;
+                    };
+                };
             };
         };
     };
@@ -12087,6 +12493,45 @@ export interface operations {
                         imagePath: string;
                     };
                 };
+            };
+        };
+    };
+    PublicController_og: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                page: string;
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicController_ogPng: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
