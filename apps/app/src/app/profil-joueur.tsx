@@ -20,6 +20,7 @@ import { useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { AvailabilityEditor } from '@/components/AvailabilityEditor'
+import { licenceLabel } from '@/components/PlayerPicker'
 import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 
@@ -133,7 +134,7 @@ export default function PlayerProfileScreen() {
           <Kicker style={desktop && deskScreen.kicker}>
             {[
               identity,
-              f.licence && `LICENCE ${f.licence}`,
+              f.licence && `LICENCE ${licenceLabel(f.licence)}`,
               f.ranking && `${Number(f.ranking).toLocaleString('fr-FR')} PTS`,
             ]
               .filter(Boolean)

@@ -28,6 +28,7 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { desk } from '@/components/Desk'
+import { licenceLabel } from '@/components/PlayerPicker'
 import { PlayerStats } from '@/components/PlayerStats'
 import { DeskBody, deskScreen, PageHeader, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
@@ -169,7 +170,7 @@ export default function MyTournamentsScreen() {
       setWho(
         [
           `${p.firstName} ${p.lastName}`,
-          p.licence && `licence ${p.licence}`,
+          p.licence && `licence ${licenceLabel(p.licence)}`,
           p.ranking && `${p.ranking.toLocaleString('fr-FR')} pts`,
         ]
           .filter(Boolean)
@@ -220,11 +221,6 @@ export default function MyTournamentsScreen() {
               onPress={() => webcal && Linking.openURL(webcal)}
             />
           ) : null}
-          <Button
-            label="Mon profil"
-            variant="contour"
-            onPress={() => router.push('/profil-joueur')}
-          />
         </PageHeader>
         <View style={styles.deskCols}>
           <View style={styles.deskCol}>
