@@ -426,16 +426,20 @@ export function PageHeader({
   kicker,
   title,
   back,
+  tone,
   children,
 }: {
   kicker?: string
   title: string
   /** Bouton retour en tête (« ← Club ») : pages ouvertes depuis une autre page, hors menu. */
   back?: { label: string; onPress: () => void }
+  /** « piste » : titre blanc sur aplat bleu (espace joueur, maquette JC-B). */
+  tone?: 'piste'
   children?: ReactNode
 }) {
+  const blue = tone === 'piste'
   return (
-    <View style={styles.header}>
+    <View style={[styles.header, blue && styles.headerBlue]}>
       <View style={[styles.headerText, back && styles.headerTextBack]}>
         {back ? (
           <View style={styles.kickerRow}>
@@ -443,9 +447,9 @@ export function PageHeader({
             {kicker ? <Text style={[styles.kicker, styles.shrink]}>{kicker}</Text> : null}
           </View>
         ) : kicker ? (
-          <Text style={styles.kicker}>{kicker}</Text>
+          <Text style={[styles.kicker, blue && styles.kickerBlue]}>{kicker}</Text>
         ) : null}
-        <Text style={styles.title} numberOfLines={2}>
+        <Text style={[styles.title, blue && styles.titleBlue]} numberOfLines={2}>
           {title}
         </Text>
       </View>
@@ -617,6 +621,9 @@ const styles = StyleSheet.create({
     borderBottomWidth: 4,
     borderBottomColor: colors.encre,
   },
+  headerBlue: { backgroundColor: colors.piste },
+  kickerBlue: { color: '#D6E6F5' },
+  titleBlue: { color: colors.blanc },
   // Espace pour les accents des capitales (É, È) au-dessus du titre
   headerText: { flex: 1, minWidth: 0, gap: 24 },
   headerTextBack: { gap: 14 },
