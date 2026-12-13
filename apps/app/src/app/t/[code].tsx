@@ -24,6 +24,7 @@ import { DrawBracket } from '@/components/DrawBracket'
 import { LanguagePicker } from '@/components/LanguagePicker'
 import { PhotoGallery } from '@/components/PhotoGallery'
 import { PUBLIC_TABS, PublicBand, type PublicTab, usePublicLive } from '@/components/PublicBand'
+import { isBefore, PublicBefore, PublicSoon } from '@/components/PublicBefore'
 import { ShareButton } from '@/components/ShareButton'
 import { SponsorStrip } from '@/components/SponsorStrip'
 import { TournamentGone, useTournamentGone } from '@/components/TournamentGone'
@@ -58,6 +59,13 @@ export default function PublicTournamentScreen() {
       : tr('public.timeTbd')
 
   const t = view?.tournament
+  // Avant le premier match : « Avant le tournoi », Poules et Photos masqués s'ils sont vides
+  const before = view ? isBefore(view) : false
+  const tabs = TABS.filter(
+    (x) => !before || (x !== 'photos' && (x !== 'pools' || !!view?.events.some((e) => e.pools))),
+  )
+  const tabLabel = (x: PublicTab) =>
+    before && x === 'live' ? tr('public.tab.before') : tr(`public.tab.${x}`)
   const gone = useTournamentGone(code, !view && !!error)
   if (gone) return <TournamentGone gone={gone} />
   return (
@@ -132,10 +140,10 @@ export default function PublicTournamentScreen() {
           {error ? <Text style={styles.error}>{error}</Text> : null}
           <View style={styles.tabs}>
             <BottomNav
-              items={TABS.map((x) => tr(`public.tab.${x}`))}
-              active={tr(`public.tab.${tab}`)}
+              items={tabs.map(tabLabel)}
+              active={tabLabel(tab)}
               onSelect={(label) => {
-                const x = TABS.find((t) => tr(`public.tab.${t}`) === label)
+                const x = tabs.find((t) => tabLabel(t) === label)
                 if (x) setTab(x)
               }}
             />
@@ -160,7 +168,8 @@ export default function PublicTournamentScreen() {
               />
             </View>
           ) : null}
-          {tab === 'live' && view?.courtMap?.length ? (
+          {tab === 'live' && before && view ? <PublicBefore view={view} desktop={false} /> : null}
+          {tab === 'live' && !before && view?.courtMap?.length ? (
             <View
               style={[styles.block, styles.mapBlock]}
               onLayout={(e) => setMapWidth(e.nativeEvent.layout.width)}
@@ -171,7 +180,7 @@ export default function PublicTournamentScreen() {
               ) : null}
             </View>
           ) : null}
-          {tab === 'live'
+          {tab === 'live' && !before
             ? view?.courts.map((c) => {
                 const onCourt = view.matches.filter((m) => m.court === c)
                 const live = onCourt.find((m) => m.status === 'IN_PROGRESS')
@@ -202,6 +211,9 @@ export default function PublicTournamentScreen() {
                 )
               })
             : null}
+          {tab === 'schedule' && view && before && !view.matches.some((m) => m.teamA && m.teamB) ? (
+            <PublicSoon kind="schedule" view={view} />
+          ) : null}
           {tab === 'schedule'
             ? view?.matches.map((m) => (
                 <View key={m.id} style={styles.row}>
@@ -233,7 +245,10 @@ export default function PublicTournamentScreen() {
               ))
             : null}
 
-          {tab === 'draws'
+          {tab === 'draws' && view && !view.events.some((e) => e.draw) ? (
+            <PublicSoon kind="draw" view={view} />
+          ) : null}
+          {tab === 'draws' && view?.events.some((e) => e.draw)
             ? view?.events.map((e) => (
                 <View key={e.id} style={styles.block}>
                   <Text style={styles.section}>{e.label}</Text>
@@ -490,7 +505,8 @@ function PublicDesk({
             : setTab(x)
         }
       />
-      {tab === 'live' ? (
+      {tab === 'live' && isBefore(view) ? <PublicBefore view={view} desktop /> : null}
+      {tab === 'live' && !isBefore(view) ? (
         <View style={desk.columns}>
           <View style={[desk.main, styles.deskMain]}>
             <Text style={desk.h2}>{tr('public.status.inProgress')}</Text>
@@ -521,7 +537,10 @@ function PublicDesk({
           </View>
         </View>
       ) : null}
-      {tab === 'schedule' ? (
+      {tab === 'schedule' && !view.matches.some((m) => m.teamA && m.teamB) ? (
+        <PublicSoon kind="schedule" view={view} />
+      ) : null}
+      {tab === 'schedule' && view.matches.some((m) => m.teamA && m.teamB) ? (
         <View style={styles.deskMain}>
           {view.matches.map((m) => (
             <Line key={m.id} m={m} now={now} />
@@ -563,7 +582,8 @@ function PublicDesk({
           {!view.events.some((e) => e.pools) ? <Meta>{tr('public.noPools')}</Meta> : null}
         </View>
       ) : null}
-      {tab === 'draws' ? (
+      {tab === 'draws' && !drawEvents.length ? <PublicSoon kind="draw" view={view} /> : null}
+      {tab === 'draws' && drawEvents.length ? (
         <View>
           <View style={styles.eventBar}>
             {drawEvents.length ? (

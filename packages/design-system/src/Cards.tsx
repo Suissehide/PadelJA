@@ -1,4 +1,5 @@
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
+import { ChevronRight, Icon } from './Icon'
 import { useTheme } from './theme'
 import { fonts, rules } from './tokens'
 
@@ -12,6 +13,7 @@ export function TournamentCard({
   places,
   full,
   onPress,
+  action,
 }: {
   day: string
   month: string
@@ -22,6 +24,8 @@ export function TournamentCard({
   places?: string
   full?: boolean
   onPress?: () => void
+  /** Cliquable : texte du lien à droite (« Voir le détail ») ; par défaut une flèche seule. */
+  action?: string
 }) {
   const c = useTheme()
   return (
@@ -29,7 +33,15 @@ export function TournamentCard({
       disabled={!onPress}
       onPress={onPress}
       accessibilityRole={onPress ? 'link' : undefined}
-      style={[styles.card, { borderColor: c.encre, backgroundColor: c.blanc }]}
+      accessibilityHint={onPress ? (action ?? 'Ouvrir le tournoi') : undefined}
+      style={(state) => {
+        const { hovered } = state as typeof state & { hovered?: boolean }
+        return [
+          styles.card,
+          { borderColor: c.encre, backgroundColor: c.blanc },
+          onPress && hovered && { backgroundColor: c.papier, boxShadow: `4px 4px 0 ${c.encre}` },
+        ]
+      }}
     >
       <View style={[styles.date, { backgroundColor: c.encre }]}>
         <Text style={[styles.day, { color: c.blanc }]}>{day}</Text>
@@ -49,6 +61,13 @@ export function TournamentCard({
           </View>
         ) : null}
       </View>
+      {/* Cliquable : une flèche (et un libellé) à droite, pour qu'on comprenne qu'on peut ouvrir la carte */}
+      {onPress ? (
+        <View style={[styles.go, { borderColor: c.encre }]}>
+          {action ? <Text style={[styles.goText, { color: c.encre }]}>{action}</Text> : null}
+          <Icon icon={ChevronRight} size={22} />
+        </View>
+      ) : null}
     </Pressable>
   )
 }
@@ -70,6 +89,14 @@ export function QrCard({ uri, label, size = 140 }: { uri: string; label: string;
 
 const styles = StyleSheet.create({
   card: { flexDirection: 'row', borderWidth: rules.ligne },
+  go: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    borderLeftWidth: rules.ligne,
+  },
+  goText: { fontFamily: fonts.monoBold, fontSize: 12 },
   date: { width: 72, alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 12 },
   day: { fontFamily: fonts.display, fontSize: 34, lineHeight: 36 },
   month: { fontFamily: fonts.monoBold, fontSize: 11 },

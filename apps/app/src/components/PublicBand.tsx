@@ -3,6 +3,7 @@ import type { PublicLive } from '@padelja/shared'
 import { router } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { View } from 'react-native'
+import { isBefore, useCountdown } from '@/components/PublicBefore'
 import { ShareButton } from '@/components/ShareButton'
 import { api, errorMessage } from '@/lib/api'
 import { publicDay, useT } from '@/lib/i18n'
@@ -54,6 +55,9 @@ export function PublicBand({
   const done = view.matches.filter((m) => DONE.has(m.status)).length
   const live = view.matches.some((m) => m.status === 'IN_PROGRESS')
   const finished = t.status === 'FINISHED' || t.status === 'EXPORTED'
+  // Avant le premier match (maquette JV) : « Avant le tournoi », Poules et Photos masqués tant qu'ils sont vides
+  const before = isBefore(view)
+  const countdown = useCountdown(t.startsOn)
   return (
     <TournamentHero
       color={view.brand?.color}
@@ -73,7 +77,7 @@ export function PublicBand({
         code: t.code,
       })}
       title={t.name}
-      live={live ? `En direct · ${done}/${view.matches.length}` : null}
+      live={live ? `En direct · ${done}/${view.matches.length}` : before ? countdown : null}
       action={
         // Inscriptions ouvertes : le lien d'inscription, déjà présent sur téléphone, manquait sur ordinateur
         t.status === 'REGISTRATION_OPEN' ? (
@@ -92,10 +96,15 @@ export function PublicBand({
         )
       }
       tabs={{
-        items: PUBLIC_TABS.filter((x) => x !== 'results' || finished).map((x) => ({
-          key: x,
-          label: tr(`public.tab.${x}`),
-        })),
+        items: PUBLIC_TABS.filter((x) => x !== 'results' || finished)
+          .filter(
+            (x) =>
+              !before || (x !== 'photos' && (x !== 'pools' || view.events.some((e) => e.pools))),
+          )
+          .map((x) => ({
+            key: x,
+            label: before && x === 'live' ? tr('public.tab.before') : tr(`public.tab.${x}`),
+          })),
         active: tab ?? ('' as PublicTab),
         onSelect: (x) =>
           onTab
