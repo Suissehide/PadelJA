@@ -23,7 +23,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { BackButton } from '@/components/BackButton'
-import { DeskButton, desk } from '@/components/Desk'
+import { DeskButton, DeskSide, desk } from '@/components/Desk'
 import { PageHeader, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 
@@ -251,7 +251,7 @@ export default function ClubPublicPage() {
             <Text style={[desk.h2, styles.gapTop]}>Ajouter un tournoi</Text>
             {addButtons}
           </ScrollView>
-          <View style={desk.side}>
+          <DeskSide>
             <Text style={desk.h2}>Lien de la page</Text>
             <View style={styles.urlBox}>
               <Text style={styles.url} selectable>
@@ -289,7 +289,7 @@ export default function ClubPublicPage() {
             <Text style={[desk.label, styles.link]} onPress={openStats}>
               Statistiques du club →
             </Text>
-          </View>
+          </DeskSide>
         </View>
       </View>
     )

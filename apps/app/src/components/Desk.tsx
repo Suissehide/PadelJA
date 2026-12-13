@@ -1,6 +1,14 @@
 import { Button, colors, fonts, type MatchStatus, Status } from '@padelja/design-system'
 import type { ReactNode } from 'react'
-import { Pressable, StyleSheet, Text, type TextStyle, View, type ViewStyle } from 'react-native'
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  type TextStyle,
+  View,
+  type ViewStyle,
+} from 'react-native'
 
 /**
  * Briques des écrans bureau (maquettes Web) : tableau à colonnes fixes, étiquette de statut,
@@ -126,6 +134,15 @@ export function Tag({ label, tone }: { label: string; tone: Tone }) {
 }
 
 /** Bouton des en-têtes bureau : le composant Button (PJ-Bouton) du design system. */
+/** Colonne de droite des pages bureau : défile quand son contenu dépasse la hauteur de l'écran. */
+export function DeskSide({ children }: { children: ReactNode }) {
+  return (
+    <ScrollView style={styles.side} contentContainerStyle={styles.sideContent}>
+      {children}
+    </ScrollView>
+  )
+}
+
 export function DeskButton({
   label,
   onPress,
@@ -142,6 +159,9 @@ export function DeskButton({
 }
 
 const styles = StyleSheet.create({
+  side: { width: 400, flexGrow: 0, borderLeftWidth: 1.5, borderColor: colors.encre },
+  // flexGrow : un espaceur flex: 1 pousse encore les derniers liens en bas quand tout tient
+  sideContent: { flexGrow: 1, padding: 28, gap: 16 },
   head: {
     flexDirection: 'row',
     gap: 16,
