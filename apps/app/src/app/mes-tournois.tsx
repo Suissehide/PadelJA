@@ -15,7 +15,7 @@ import {
 } from '@padelja/design-system'
 import { type MyPayments, type MyTournaments, PAYMENT_METHOD_LABELS } from '@padelja/shared'
 import { router } from 'expo-router'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   Linking,
   Platform,
@@ -28,6 +28,8 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { desk } from '@/components/Desk'
+import { ManageRegistrationPanel } from '@/components/ManageRegistration'
+import { PaySharePanel } from '@/components/PayShare'
 import { licenceLabel } from '@/components/PlayerPicker'
 import { PlayerStats } from '@/components/PlayerStats'
 import { PlayerWelcome } from '@/components/PlayerWelcome'
@@ -36,13 +38,27 @@ import { api, errorMessage } from '@/lib/api'
 import { useAccount } from '@/lib/space'
 
 const STATUS: Record<string, string> = {
-  CONFIRMED: 'Inscrite',
+  CONFIRMED: 'Inscrit',
   WILDCARD: 'Wild card',
   QUALIFYING: 'Qualifications',
   WAITLIST: "Liste d'attente",
   PENDING_VALIDATION: 'En attente de validation',
-  WITHDRAWN: 'Retirée',
-  SOLO: 'Seul, en attente de partenaire',
+  WITHDRAWN: 'Retiré',
+  SOLO: 'Inscrit, en attente de partenaire',
+}
+/** Mon partenaire (pas moi) : l'autre part de la paire, sinon l'autre nom de « A / B ». */
+const partnerOf = (t: { pair: string; shares: { player: string; mine: boolean }[] }) => {
+  const mine = t.shares.find((s) => s.mine)?.player
+  const other = t.shares.find((s) => !s.mine)?.player
+  if (other) return other
+  const names = t.pair.split(' / ')
+  return names.length > 1 ? (names.find((n) => n !== mine) ?? null) : null
+}
+/** « Inscrit, avec Hugo Martin », « Liste d'attente, avec … », « Inscrit, en attente de partenaire ». */
+const statusLine = (t: Parameters<typeof partnerOf>[0] & { status: string }) => {
+  const label = STATUS[t.status] ?? t.status
+  const partner = t.status === 'SOLO' ? null : partnerOf(t)
+  return partner ? `${label}, avec ${partner}` : label
 }
 const amount = (cents: number) =>
   `${(cents / 100).toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} €`
@@ -58,7 +74,15 @@ const STATE: Record<string, PaymentState> = {
 type Row = MyTournaments['tournaments'][number]
 
 /** Ce qui reste à faire sur une inscription à venir : payer sa part (ou celle du partenaire), la gérer. */
-function Actions({ t }: { t: Row }) {
+function Actions({
+  t,
+  onManage,
+  onPay,
+}: {
+  t: Row
+  onManage: (token: string) => void
+  onPay: (payToken: string) => void
+}) {
   if (!t.upcoming) return null
   const mine = t.shares.find((s) => s.mine)
   const others = t.shares.filter((s) => !s.mine && s.remainingCents > 0)
@@ -73,36 +97,21 @@ function Actions({ t }: { t: Row }) {
         {mine && mine.remainingCents > 0 ? (
           <Button
             label={`Payer ma part · ${amount(mine.remainingCents)}`}
-            onPress={() =>
-              router.push({
-                pathname: '/inscription/payer/[token]',
-                params: { token: mine.payToken },
-              })
-            }
+            onPress={() => onPay(mine.payToken)}
           />
         ) : null}
         {!mine?.remainingCents && others[0] ? (
           <Button
             label="Payer la part restante"
             variant="contour"
-            onPress={() =>
-              router.push({
-                pathname: '/inscription/payer/[token]',
-                params: { token: others[0]?.payToken as string },
-              })
-            }
+            onPress={() => onPay(others[0]?.payToken as string)}
           />
         ) : null}
         {t.manageToken ? (
           <Button
             label="Gérer mon inscription"
             variant="contour"
-            onPress={() =>
-              router.push({
-                pathname: '/inscription/gerer/[token]',
-                params: { token: t.manageToken as string },
-              })
-            }
+            onPress={() => onManage(t.manageToken as string)}
           />
         ) : null}
       </View>
@@ -162,11 +171,17 @@ export default function MyTournamentsScreen() {
   const [copied, setCopied] = useState(false)
   const [profileDone, setProfileDone] = useState(false)
   const account = useAccount()
-
-  useEffect(() => {
+  // « Gérer mon inscription » s'ouvre en panneau latéral, la liste est relue à la fermeture
+  const [managing, setManaging] = useState<string | null>(null)
+  const [paying, setPaying] = useState<string | null>(null)
+  const loadTournaments = useCallback(() => {
     api
       .GET('/me/tournaments')
       .then((res) => (res.data ? setD(res.data) : setError(errorMessage(res.error))))
+  }, [])
+
+  useEffect(() => {
+    loadTournaments()
     api.GET('/me/payments').then(({ data }) => setPayments(data ?? []))
     // En-tête de la maquette J6 : « THOMAS DUPONT · LICENCE 4520 118 · 1 240 PTS »
     api.GET('/me/player').then(({ data: p }) => {
@@ -182,7 +197,7 @@ export default function MyTournamentsScreen() {
           .join(' · '),
       )
     })
-  }, [])
+  }, [loadTournaments])
 
   const webcal = d?.calendarUrl.replace(/^https?:/, 'webcal:')
   const open = (t: MyTournaments['tournaments'][number]) =>
@@ -196,8 +211,8 @@ export default function MyTournamentsScreen() {
       month={new Date(t.startsOn).toLocaleDateString('fr-FR', { month: 'short' })}
       title={t.name}
       club={t.club}
-      events={`${t.event} · avec ${t.pair}`}
-      places={STATUS[t.status] ?? t.status}
+      events={t.event}
+      places={statusLine(t)}
       onPress={() => open(t)}
     />
   )
@@ -260,7 +275,7 @@ export default function MyTournamentsScreen() {
               upcoming.map((t) => (
                 <View key={`${t.code}${t.event}`} style={styles.item}>
                   {card(t)}
-                  <Actions t={t} />
+                  <Actions t={t} onManage={setManaging} onPay={setPaying} />
                 </View>
               ))
             ) : (
@@ -288,7 +303,7 @@ export default function MyTournamentsScreen() {
               waiting.map((t) => (
                 <View key={`${t.code}${t.event}`} style={styles.item}>
                   {card(t)}
-                  <Actions t={t} />
+                  <Actions t={t} onManage={setManaging} onPay={setPaying} />
                 </View>
               ))
             ) : (
@@ -303,7 +318,7 @@ export default function MyTournamentsScreen() {
               <Pressable key={`${t.code}${t.event}`} onPress={() => open(t)}>
                 <ResultRow
                   title={t.name}
-                  meta={`${new Date(t.startsOn).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })} · ${t.event} · avec ${t.pair}`}
+                  meta={`${new Date(t.startsOn).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })} · ${t.event}${partnerOf(t) ? ` · avec ${partnerOf(t)}` : ''}`}
                   value={`${t.matches.filter((m) => m.won).length} V · ${t.matches.filter((m) => m.won === false).length} D`}
                 />
               </Pressable>
@@ -316,6 +331,20 @@ export default function MyTournamentsScreen() {
             <PlayerStats />
           </View>
         ) : null}
+        <ManageRegistrationPanel
+          token={managing}
+          onClose={() => {
+            setManaging(null)
+            loadTournaments()
+          }}
+        />
+        <PaySharePanel
+          token={paying}
+          onClose={() => {
+            setPaying(null)
+            loadTournaments()
+          }}
+        />
       </ScrollView>
     )
   }
@@ -412,7 +441,7 @@ export default function MyTournamentsScreen() {
                   onPress={() => router.push({ pathname: '/t/[code]', params: { code: t.code } })}
                 />
               </View>
-              <Actions t={t} />
+              <Actions t={t} onManage={setManaging} onPay={setPaying} />
             </View>
           ))}
           <Payments list={payments} compact />
@@ -422,6 +451,20 @@ export default function MyTournamentsScreen() {
             onPress={() => router.push('/profil-joueur')}
           />
         </DeskBody>
+        <ManageRegistrationPanel
+          token={managing}
+          onClose={() => {
+            setManaging(null)
+            loadTournaments()
+          }}
+        />
+        <PaySharePanel
+          token={paying}
+          onClose={() => {
+            setPaying(null)
+            loadTournaments()
+          }}
+        />
       </ScrollView>
     </SafeAreaView>
   )

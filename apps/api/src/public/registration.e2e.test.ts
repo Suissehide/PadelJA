@@ -154,6 +154,40 @@ describe.skipIf(!hasDatabase)('Inscription en ligne (base du seed)', () => {
     expect((await get('/public/registrations/inconnu-inconnu-inconnu')).code).toBe('NOT_FOUND')
   })
 
+  it('retour à l’étape Paire : le renvoi modifie l’inscription, sa place est gardée', async () => {
+    const reg = await prisma.registration.findFirstOrThrow({
+      where: { eventId, status: 'CONFIRMED', manageToken: { not: null } },
+      include: { team: { include: { members: { include: { player: true } } } } },
+    })
+    const token = reg.manageToken ?? ''
+    const keep = reg.team.members.find((m) => m.position === 1)?.player
+    const before = await prisma.registration.count({ where: { eventId } })
+    const edited = pair(9, { replaceToken: token, email: 'modifie@example.test' })
+    edited.players[0] = {
+      licence: keep?.licence ?? '',
+      firstName: keep?.firstName ?? '',
+      lastName: keep?.lastName ?? '',
+      sex: 'M',
+      birthYear: 1990,
+      ranking: 500,
+    }
+    const res = await register(edited)
+    expect(res.status).toBe(201)
+    expect(res.body.status).toBe('CONFIRMED')
+    expect(res.body.manageUrl.endsWith(token)).toBe(true)
+    expect(await prisma.registration.count({ where: { eventId } })).toBe(before)
+    const after = await prisma.registration.findUniqueOrThrow({
+      where: { id: reg.id },
+      include: { team: { include: { members: { include: { player: true } } } } },
+    })
+    expect(after.contactEmail).toBe('modifie@example.test')
+    expect(after.team.members.map((m) => m.player.licence).sort()).toEqual(
+      [keep?.licence, edited.players[1]?.licence].sort(),
+    )
+    // Lien inconnu : refusé, rien n'est créé
+    expect((await register(pair(10, { replaceToken: 'inconnu-inconnu-inconnu' }))).status).toBe(404)
+  })
+
   it('paire hors catégorie : à valider, puis décision du JAP journalisée', async () => {
     const mixed = pair(6)
     mixed.players[1] = { ...mixed.players[1], sex: 'F' } as (typeof mixed.players)[number]

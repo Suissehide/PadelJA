@@ -11,6 +11,7 @@ import {
   User,
 } from '@padelja/design-system'
 import type { FavoritePartner } from '@padelja/shared'
+import { useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 
 export type RegPlayer = {
@@ -59,13 +60,24 @@ export function MeCard({
     me.birthYear && `NÉ EN ${me.birthYear}`,
     phone || 'MOBILE MANQUANT',
   ].filter(Boolean)
-  const missing = {
+  const empty = {
     licence: !me.licence.trim(),
     lastName: !me.lastName.trim(),
     firstName: !me.firstName.trim(),
     phone: !phone.trim(),
   }
-  const count = Object.values(missing).filter(Boolean).length
+  // Un champ manquant reste affiché une fois qu'on a commencé à le remplir (sinon il disparaît
+  // dès la première lettre)
+  const [typed, setTyped] = useState<Partial<Record<keyof typeof empty, true>>>({})
+  const type = (k: keyof typeof empty) => typed[k] || setTyped((t) => ({ ...t, [k]: true }))
+  const missing = {
+    licence: empty.licence || !!typed.licence,
+    lastName: empty.lastName || !!typed.lastName,
+    firstName: empty.firstName || !!typed.firstName,
+    phone: empty.phone || !!typed.phone,
+  }
+  const count = Object.values(empty).filter(Boolean).length
+  const shown = Object.values(missing).some(Boolean)
   return (
     <View style={styles.card}>
       <View style={styles.row}>
@@ -81,22 +93,27 @@ export function MeCard({
           <Text style={styles.editText}>Modifier</Text>
         </Pressable>
       </View>
-      {count ? (
+      {shown ? (
         <View style={styles.missing}>
-          <View style={styles.warnRow}>
-            <Icon icon={TriangleAlert} size={14} color={colors.alerte} />
-            <Text style={styles.warn}>
-              Il manque {count} info{count > 1 ? 's' : ''} pour t’inscrire : elles iront aussi dans
-              ton profil
-            </Text>
-          </View>
+          {count ? (
+            <View style={styles.warnRow}>
+              <Icon icon={TriangleAlert} size={14} color={colors.alerte} />
+              <Text style={styles.warn}>
+                Il manque {count} info{count > 1 ? 's' : ''} pour t’inscrire : elles iront aussi
+                dans ton profil
+              </Text>
+            </View>
+          ) : null}
           <View style={styles.fields}>
             {missing.licence ? (
               <View style={styles.field}>
                 <Field
                   label="Licence FFT"
                   value={me.licence}
-                  onChangeText={(licence) => onChange({ ...me, licence })}
+                  onChangeText={(licence) => {
+                    type('licence')
+                    onChange({ ...me, licence })
+                  }}
                   keyboardType="number-pad"
                 />
               </View>
@@ -106,7 +123,10 @@ export function MeCard({
                 <Field
                   label="Nom"
                   value={me.lastName}
-                  onChangeText={(lastName) => onChange({ ...me, lastName })}
+                  onChangeText={(lastName) => {
+                    type('lastName')
+                    onChange({ ...me, lastName })
+                  }}
                   autoCapitalize="characters"
                 />
               </View>
@@ -116,7 +136,10 @@ export function MeCard({
                 <Field
                   label="Prénom"
                   value={me.firstName}
-                  onChangeText={(firstName) => onChange({ ...me, firstName })}
+                  onChangeText={(firstName) => {
+                    type('firstName')
+                    onChange({ ...me, firstName })
+                  }}
                 />
               </View>
             ) : null}
@@ -125,7 +148,10 @@ export function MeCard({
                 <Field
                   label="Mobile (convocations)"
                   value={phone}
-                  onChangeText={onPhone}
+                  onChangeText={(v) => {
+                    type('phone')
+                    onPhone(v)
+                  }}
                   keyboardType="phone-pad"
                 />
               </View>
@@ -241,7 +267,7 @@ export function PartnerPicker({
         </Pressable>
         <Pressable accessibilityRole="button" onPress={onSolo} style={styles.dashed}>
           <Icon icon={User} size={15} />
-          <Text style={styles.dashedText}>Seul : le JA me trouve un partenaire</Text>
+          <Text style={styles.dashedText}>Seul</Text>
         </Pressable>
       </View>
     </View>

@@ -13200,6 +13200,7 @@ export interface operations {
                     /** @default  */
                     website?: string;
                     elapsedMs: number;
+                    replaceToken?: string;
                 };
             };
         };

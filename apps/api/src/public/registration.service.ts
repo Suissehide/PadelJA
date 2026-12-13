@@ -265,6 +265,14 @@ export class RegistrationService {
     if (!event) throw new NotFoundException({ code: 'NOT_FOUND', message: 'Épreuve introuvable' })
     if (event.tournament.deletedAt || !isOpen(event.tournament, event))
       throw conflict('REGISTRATION_CLOSED', 'Les inscriptions de cette épreuve sont closes')
+    // Retour à l'étape Paire : l'inscription envoyée est modifiée, tant que rien n'est payé
+    const previous = input.replaceToken ? await this.changeable(input.replaceToken) : null
+    if (previous?.payments.some((p) => !['PENDING', 'FAILED', 'CANCELLED'].includes(p.status)))
+      throw conflict(
+        'ALREADY_PAID',
+        'Une part est déjà payée : contacte le juge-arbitre pour changer la paire',
+      )
+    const replaced = previous?.eventId === eventId ? previous : null
     const [a, b] = input.players
     const solo = !b
     if (b && a.licence === b.licence)
@@ -308,13 +316,14 @@ export class RegistrationService {
           }) as [EntryPlayer, EntryPlayer],
           event.tournament.rulesVersion,
         )
-    const manageToken = randomBytes(24).toString('base64url')
+    const manageToken = replaced?.manageToken ?? randomBytes(24).toString('base64url')
     // Verrou par épreuve : deux paires sur la dernière place, une seule l'obtient (l'autre en attente)
     const reg = await this.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${eventId}))`
       const taken = await tx.registration.findFirst({
         where: {
           eventId,
+          ...(replaced ? { id: { not: replaced.id } } : {}),
           status: { not: 'WITHDRAWN' },
           team: { members: { some: { playerId: { in: players.map((p) => p.id) } } } },
         },
@@ -324,7 +333,9 @@ export class RegistrationService {
       const inMain = await tx.registration.count({
         where: { eventId, status: { in: [...MAIN] } },
       })
-      const full = inMain >= event.maxTeams - event.blockedSpots
+      // Une paire modifiée garde sa place (ou son rang d'attente)
+      const kept = replaced && (MAIN as readonly string[]).includes(replaced.status)
+      const full = !kept && inMain >= event.maxTeams - event.blockedSpots
       // Seul : ne prend pas de place tant que le JA ne l'a pas associé
       const status = solo
         ? 'SOLO'
@@ -333,24 +344,40 @@ export class RegistrationService {
           : full
             ? 'WAITLIST'
             : 'CONFIRMED'
+      const data = {
+        status,
+        validationReasons: reasons,
+        waitlistRank:
+          status === 'WAITLIST'
+            ? replaced?.status === 'WAITLIST'
+              ? replaced.waitlistRank
+              : 1e6
+            : null,
+        weight: solo ? null : pairWeight(players.map((p) => p.ranking)),
+        contactEmail: input.email,
+        contactPhone: input.phone,
+        availability: input.availability || null,
+        availabilitySlots: input.availabilitySlots ?? Prisma.DbNull,
+      } satisfies Prisma.RegistrationUncheckedUpdateInput
+      const members = players.map((p, i) => ({ playerId: p.id, position: i + 1 }))
+      if (replaced) {
+        await tx.teamMember.deleteMany({ where: { teamId: replaced.teamId } })
+        await tx.teamMember.createMany({
+          data: members.map((m) => ({ ...m, teamId: replaced.teamId })),
+        })
+        return tx.registration.update({
+          where: { id: replaced.id },
+          // Plus de place tenue : le délai de paiement repart (ou disparaît)
+          data: { ...data, offerExpiresAt: null },
+        })
+      }
       return tx.registration.create({
         data: {
+          ...data,
           event: { connect: { id: eventId } },
-          status,
-          validationReasons: reasons,
-          waitlistRank: status === 'WAITLIST' ? 1e6 : null,
-          weight: solo ? null : pairWeight(players.map((p) => p.ranking)),
           source: 'ONLINE',
           manageToken,
-          contactEmail: input.email,
-          contactPhone: input.phone,
-          availability: input.availability || null,
-          availabilitySlots: input.availabilitySlots ?? Prisma.DbNull,
-          team: {
-            create: {
-              members: { create: players.map((p, i) => ({ playerId: p.id, position: i + 1 })) },
-            },
-          },
+          team: { create: { members: { create: members } } },
         },
       })
     })
@@ -364,11 +391,25 @@ export class RegistrationService {
           data: { email: emails[i] },
         })
     await this.registrations.renumber(eventId)
-    await this.registrations.log(event.tournamentId, null, 'registration.online', {
-      registrationId: reg.id,
-      status: reg.status,
-      players: players.map((p) => `${p.lastName} ${p.firstName} (${p.licence})`),
-    })
+    await this.registrations.log(
+      event.tournamentId,
+      null,
+      replaced ? 'registration.edited' : 'registration.online',
+      {
+        registrationId: reg.id,
+        status: reg.status,
+        players: players.map((p) => `${p.lastName} ${p.firstName} (${p.licence})`),
+      },
+    )
+    // Autre épreuve choisie en revenant au formulaire : l'ancienne inscription est désistée
+    if (previous && !replaced)
+      await this.registrations.withdraw(
+        previous.event.tournamentId,
+        previous.eventId,
+        previous.id,
+        null,
+        true,
+      )
     // Épreuve payante : la place est tenue jusqu'au paiement, puis rendue à la liste d'attente
     const payable = isPayable(event, event.tournament.club) && reg.status === 'CONFIRMED'
     const payBefore = payable ? new Date(Date.now() + payHours(event) * 3_600_000) : null

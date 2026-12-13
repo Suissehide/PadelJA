@@ -259,6 +259,11 @@ export const onlineRegistrationSchema = z.object({
   website: z.string().default(''),
   /** Anti-robot : millisecondes depuis l'ouverture du formulaire. */
   elapsedMs: z.number().int().min(0),
+  /**
+   * Lien de gestion d'une inscription déjà envoyée : le formulaire la modifie (retour à
+   * l'étape Paire) au lieu d'en créer une deuxième.
+   */
+  replaceToken: z.string().min(20).max(64).optional(),
 })
 export type OnlineRegistrationInput = z.infer<typeof onlineRegistrationSchema>
 
