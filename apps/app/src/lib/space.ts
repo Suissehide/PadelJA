@@ -16,7 +16,7 @@ const LAST_SPACE = 'padelja_space'
 export const AFTER_LOGIN = 'padelja_after_login'
 
 /** Écrans propres à l'espace joueur ; les écrans publics (tournoi, inscription) n'en changent pas. */
-export const PLAYER_SPACE = new Set(['mes-tournois', 'profil-joueur'])
+export const PLAYER_SPACE = new Set(['mes-tournois', 'profil-joueur', 'trouver'])
 
 /** Dernier espace ouvert, pour y revenir à la prochaine connexion. */
 export function rememberSpace(space: Space) {
