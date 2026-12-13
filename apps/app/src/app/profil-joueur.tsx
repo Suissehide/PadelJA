@@ -5,6 +5,7 @@ import {
   Choices,
   colors,
   Field,
+  fonts,
   Header,
   Kicker,
   Label,
@@ -17,7 +18,7 @@ import {
 } from '@padelja/design-system'
 import type { AvailabilitySlots, FavoritePartner, MyPlayerProfile } from '@padelja/shared'
 import { useEffect, useState } from 'react'
-import { ScrollView, StyleSheet, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { AvailabilityEditor } from '@/components/AvailabilityEditor'
 import { licenceLabel } from '@/components/PlayerPicker'
@@ -127,6 +128,10 @@ export default function PlayerProfileScreen() {
   }
 
   const identity = [f.firstName, f.lastName].filter(Boolean).join(' ')
+  // Jauge du profil (maquette J12) : licence, nom et prénom, naissance, mobile, club
+  const filled = [f.licence, f.firstName && f.lastName, f.birthYear, f.phone, f.clubName].filter(
+    (v) => !!v?.trim(),
+  ).length
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
@@ -139,9 +144,20 @@ export default function PlayerProfileScreen() {
             ]
               .filter(Boolean)
               .join(' · ')
-              .toUpperCase() || ' '}
+              .toUpperCase() || (filled < 5 ? 'PROFIL À COMPLÉTER' : ' ')}
           </Kicker>
           <Title style={desktop && deskScreen.title}>MON PROFIL</Title>
+          {filled < 5 ? (
+            <View style={styles.gauge} accessibilityLabel={`Profil rempli : ${filled} sur 5`}>
+              <View style={styles.gaugeHead}>
+                <Text style={styles.gaugeText}>PROFIL</Text>
+                <Text style={styles.gaugeText}>{filled} / 5</Text>
+              </View>
+              <View style={styles.gaugeBar}>
+                <View style={[styles.gaugeFill, { width: `${filled * 20}%` }]} />
+              </View>
+            </View>
+          ) : null}
         </Header>
         <DeskBody desktop={desktop}>
           <View style={styles.form}>
@@ -312,6 +328,11 @@ export default function PlayerProfileScreen() {
 }
 
 const styles = StyleSheet.create({
+  gauge: { width: 280, maxWidth: '100%', gap: 8, marginTop: 8 },
+  gaugeHead: { flexDirection: 'row', justifyContent: 'space-between' },
+  gaugeText: { fontFamily: fonts.monoBold, fontSize: 12, color: colors.encre },
+  gaugeBar: { height: 10, borderWidth: 1.5, borderColor: colors.encre },
+  gaugeFill: { height: '100%', backgroundColor: colors.piste },
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, maxWidth: 720, width: '100%', alignSelf: 'center' },
   form: { gap: 12, maxWidth: 720, width: '100%' },

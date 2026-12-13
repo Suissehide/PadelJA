@@ -30,8 +30,10 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { desk } from '@/components/Desk'
 import { licenceLabel } from '@/components/PlayerPicker'
 import { PlayerStats } from '@/components/PlayerStats'
+import { PlayerWelcome } from '@/components/PlayerWelcome'
 import { DeskBody, deskScreen, PageHeader, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
+import { useAccount } from '@/lib/space'
 
 const STATUS: Record<string, string> = {
   CONFIRMED: 'Inscrite',
@@ -158,6 +160,8 @@ export default function MyTournamentsScreen() {
   const [who, setWho] = useState('')
   const [, setError] = useToastError()
   const [copied, setCopied] = useState(false)
+  const [profileDone, setProfileDone] = useState(false)
+  const account = useAccount()
 
   useEffect(() => {
     api
@@ -167,6 +171,7 @@ export default function MyTournamentsScreen() {
     // En-tête de la maquette J6 : « THOMAS DUPONT · LICENCE 4520 118 · 1 240 PTS »
     api.GET('/me/player').then(({ data: p }) => {
       if (!p?.saved) return
+      setProfileDone(true)
       setWho(
         [
           `${p.firstName} ${p.lastName}`,
@@ -196,6 +201,32 @@ export default function MyTournamentsScreen() {
       onPress={() => open(t)}
     />
   )
+
+  // Compte neuf, aucune inscription : écran d'accueil en trois étapes (maquette J11, J11m)
+  if (d && !d.tournaments.length) {
+    const welcome = (
+      <PlayerWelcome email={account?.email ?? ''} profileDone={profileDone} desktop={desktop} />
+    )
+    const kicker = `Nouveau compte${account?.email ? ` · ${account.email}` : ''}`
+    if (desktop)
+      return (
+        <ScrollView contentContainerStyle={styles.deskPage}>
+          <PageHeader kicker={kicker.toUpperCase()} title="Bienvenue" />
+          {welcome}
+        </ScrollView>
+      )
+    return (
+      <SafeAreaView style={styles.page}>
+        <ScrollView contentContainerStyle={styles.content}>
+          <Header>
+            <Kicker>{kicker.toUpperCase()}</Kicker>
+            <Title>Bienvenue</Title>
+          </Header>
+          {welcome}
+        </ScrollView>
+      </SafeAreaView>
+    )
+  }
 
   if (desktop) {
     const upcoming = d?.tournaments.filter((t) => t.upcoming && t.status !== 'WAITLIST') ?? []
@@ -302,12 +333,6 @@ export default function MyTournamentsScreen() {
           {who ? <Meta>{who}</Meta> : null}
         </Header>
         <DeskBody desktop={desktop}>
-          {d && !d.tournaments.length ? (
-            <Meta>
-              Aucune inscription avec l'e-mail de ce compte. Inscrivez-vous avec la même adresse
-              pour retrouver vos tournois ici.
-            </Meta>
-          ) : null}
           {d ? <PlayerStats /> : null}
           {d?.stats.categories.length ? (
             <Meta>Catégories jouées : {d.stats.categories.join(', ')}</Meta>
