@@ -1,11 +1,12 @@
-import { BottomNav, colors, fonts, Meta, rules, Title } from '@padelja/design-system'
+import { BottomNav, colors, fonts, Meta, rules, Tabs, Title } from '@padelja/design-system'
 import type { Tournament } from '@padelja/shared'
 import { STATUS_LABEL } from '@padelja/shared'
-import { router } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { DeskButton, desk, TableHead, TableRow, Tag } from '@/components/Desk'
+import { TrashList, useTrash } from '@/components/TrashList'
 import { PageHeader, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 
@@ -17,9 +18,15 @@ const longDate = (iso: string) =>
     year: 'numeric',
   })
 
-/** Tous les tournois du JA, du plus récent au plus ancien (menu « Tournois »). */
+/**
+ * Tous les tournois du JA, du plus récent au plus ancien (menu « Tournois »), et l'onglet Corbeille
+ * (`?vue=corbeille`, maquette Web 03 / 03b).
+ */
 export default function TournamentsScreen() {
   const desktop = useDesktop()
+  const { vue, id } = useLocalSearchParams<{ vue?: string; id?: string }>()
+  const tab: 'tous' | 'corbeille' = vue === 'corbeille' ? 'corbeille' : 'tous'
+  const trash = useTrash()
   const [list, setList] = useState<Tournament[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
@@ -37,37 +44,62 @@ export default function TournamentsScreen() {
     router.push({ pathname: desktop ? '/vue/[id]' : '/tournoi/[id]', params: { id } })
   const empty = list?.length === 0 ? <Meta>Aucun tournoi pour l'instant.</Meta> : null
   const loading = list ? null : <Meta>{error ?? 'Chargement…'}</Meta>
+  const count = (n: number | undefined) => (n === undefined ? '' : ` · ${n}`)
+  const tabs = (
+    <Tabs
+      items={[
+        { key: 'tous', label: `Tournois${count(list?.length)}` },
+        { key: 'corbeille', label: `Corbeille${count(trash.items?.length)}` },
+      ]}
+      active={tab}
+      onSelect={(k) =>
+        router.setParams({ vue: k === 'corbeille' ? 'corbeille' : undefined, id: undefined })
+      }
+    />
+  )
+  const trashList = (
+    <TrashList items={trash.items} reload={trash.load} openedId={id} desktop={desktop} />
+  )
 
   if (desktop)
     return (
       <ScrollView style={styles.page}>
         <PageHeader
-          kicker={list ? `${list.length} TOURNOI${list.length > 1 ? 'S' : ''}` : ' '}
+          kicker={
+            list
+              ? `${list.length} TOURNOI${list.length > 1 ? 'S' : ''}${trash.items?.length ? ` · ${trash.items.length} DANS LA CORBEILLE` : ''}`
+              : ' '
+          }
           title="Tournois"
         >
           <DeskButton label="Nouveau tournoi" onPress={() => router.push('/tournoi-nouveau')} />
         </PageHeader>
-        <View style={styles.body}>
-          <TableHead columns={COLUMNS} />
-          {list?.map((t) => {
-            const live = t.status === 'IN_PROGRESS'
-            return (
-              <TableRow key={t.id} columns={COLUMNS} live={live} onPress={() => open(t.id)}>
-                <Tag
-                  label={STATUS_LABEL[t.status]}
-                  tone={live ? 'live' : t.status === 'FINISHED' ? 'done' : 'plain'}
-                />
-                <Text style={[desk.pair, live && desk.onLive]} numberOfLines={1}>
-                  {t.name}
-                </Text>
-                <Text style={[desk.data, live && desk.onLive]}>{longDate(t.startsOn)}</Text>
-                <Text style={[desk.data, live && desk.onLive]}>{t.code}</Text>
-              </TableRow>
-            )
-          })}
-          {empty}
-          {loading}
-        </View>
+        {tabs}
+        {tab === 'corbeille' ? (
+          <View style={styles.body}>{trashList}</View>
+        ) : (
+          <View style={styles.body}>
+            <TableHead columns={COLUMNS} />
+            {list?.map((t) => {
+              const live = t.status === 'IN_PROGRESS'
+              return (
+                <TableRow key={t.id} columns={COLUMNS} live={live} onPress={() => open(t.id)}>
+                  <Tag
+                    label={STATUS_LABEL[t.status]}
+                    tone={live ? 'live' : t.status === 'FINISHED' ? 'done' : 'plain'}
+                  />
+                  <Text style={[desk.pair, live && desk.onLive]} numberOfLines={1}>
+                    {t.name}
+                  </Text>
+                  <Text style={[desk.data, live && desk.onLive]}>{longDate(t.startsOn)}</Text>
+                  <Text style={[desk.data, live && desk.onLive]}>{t.code}</Text>
+                </TableRow>
+              )
+            })}
+            {empty}
+            {loading}
+          </View>
+        )}
       </ScrollView>
     )
 
@@ -75,28 +107,35 @@ export default function TournamentsScreen() {
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.mContent}>
         <Title>Tournois</Title>
-        <View style={styles.mList}>
-          {list?.map((t) => (
-            <Pressable
-              key={t.id}
-              accessibilityRole="link"
-              onPress={() => open(t.id)}
-              style={styles.mRow}
-            >
-              <View style={styles.grow}>
-                <Text style={styles.mTitle} numberOfLines={1}>
-                  {t.name}
-                </Text>
-                <Meta>
-                  {longDate(t.startsOn)} · {STATUS_LABEL[t.status]}
-                </Meta>
-              </View>
-              <Text style={styles.mArrow}>→</Text>
-            </Pressable>
-          ))}
-        </View>
-        {empty}
-        {loading}
+        <View style={styles.mTabs}>{tabs}</View>
+        {tab === 'corbeille' ? (
+          trashList
+        ) : (
+          <>
+            <View style={styles.mList}>
+              {list?.map((t) => (
+                <Pressable
+                  key={t.id}
+                  accessibilityRole="link"
+                  onPress={() => open(t.id)}
+                  style={styles.mRow}
+                >
+                  <View style={styles.grow}>
+                    <Text style={styles.mTitle} numberOfLines={1}>
+                      {t.name}
+                    </Text>
+                    <Meta>
+                      {longDate(t.startsOn)} · {STATUS_LABEL[t.status]}
+                    </Meta>
+                  </View>
+                  <Text style={styles.mArrow}>→</Text>
+                </Pressable>
+              ))}
+            </View>
+            {empty}
+            {loading}
+          </>
+        )}
       </ScrollView>
       <BottomNav
         items={['Accueil', 'Tournois', 'Compte']}
@@ -125,6 +164,7 @@ const styles = StyleSheet.create({
   body: { padding: 32 },
   grow: { flex: 1, minWidth: 0 },
   mContent: { padding: 16, gap: 14 },
+  mTabs: { marginHorizontal: -16 },
   mList: { borderTopWidth: rules.ligne, borderColor: colors.encre, marginHorizontal: -16 },
   mRow: {
     flexDirection: 'row',
