@@ -17,13 +17,13 @@ import {
   useToastError,
 } from '@padelja/design-system'
 import type { AvailabilitySlots, FavoritePartner, RegistrationPage } from '@padelja/shared'
-import { type Href, Link, router, useLocalSearchParams } from 'expo-router'
+import { type Href, Link, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { AvailabilityEditor } from '@/components/AvailabilityEditor'
 import { ClubBrandBar, PoweredBy } from '@/components/ClubBrand'
 import { desk } from '@/components/Desk'
+import { ManageRegistrationPanel } from '@/components/ManageRegistration'
 import { MeCard, PartnerPicker } from '@/components/RegisterPair'
 import { TournamentGone, useTournamentGone } from '@/components/TournamentGone'
 import { useDesktop } from '@/components/WebShell'
@@ -57,7 +57,7 @@ const amount = (cents: number) =>
 const euros = (cents: number) => (cents ? `${amount(cents)} par joueur` : '')
 const MODES: { value: 'PAIR' | 'SOLO'; label: string }[] = [
   { value: 'PAIR', label: 'Avec un partenaire' },
-  { value: 'SOLO', label: 'Seul, le JA me trouve un partenaire' },
+  { value: 'SOLO', label: 'Seul' },
 ]
 const day = (iso: string) =>
   new Date(iso).toLocaleString('fr-FR', {
@@ -164,7 +164,7 @@ export default function InscriptionPage() {
   const [partnerEmail, setPartnerEmail] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
-  const [availability, setAvailability] = useState('')
+  // Disponibilités : celles du profil joueur, plus saisies à l'inscription (demande de Léo, 13/12)
   const [availabilitySlots, setAvailabilitySlots] = useState<AvailabilitySlots>(null)
   const [consent, setConsent] = useState(false)
   const [website, setWebsite] = useState('')
@@ -177,13 +177,20 @@ export default function InscriptionPage() {
     paymentDue: boolean
   } | null>(null)
   const openedAt = useRef(Date.now())
+  // Retour à l'étape Paire : le renvoi modifie l'inscription envoyée au lieu d'en créer une autre
+  const [replaceToken, setReplaceToken] = useState<string | undefined>()
+  const manageToken = done?.manageUrl.split('/').pop() ?? ''
+  const backToForm = () => {
+    setReplaceToken(manageToken)
+    setPanel(null)
+    setDone(null)
+  }
   // Espace joueur : connecté, le formulaire part du profil et propose les partenaires favoris
   const account = useAccount()
   const [partners, setPartners] = useState<FavoritePartner[]>([])
-  const [prefilled, setPrefilled] = useState(0)
   // Panneaux « Mes infos » et « Autre partenaire » (maquette JI-B2, JI-B3) : on garde l'état
   // d'avant l'ouverture pour « Annuler »
-  const [panel, setPanel] = useState<'me' | 'partner' | null>(null)
+  const [panel, setPanel] = useState<'me' | 'partner' | 'manage' | null>(null)
   const before = useRef<{ players: [Player, Player]; phone: string; email: string } | null>(null)
   const [saveProfile, setSaveProfile] = useState(true)
   const [addFavorite, setAddFavorite] = useState(true)
@@ -251,7 +258,6 @@ export default function InscriptionPage() {
       setPhone((x) => x || (p.phone ?? ''))
       if (p.availabilitySlots) {
         setAvailabilitySlots(p.availabilitySlots)
-        setPrefilled((n) => n + 1)
       }
     })
   }, [account])
@@ -307,11 +313,12 @@ export default function InscriptionPage() {
         email: email.trim(),
         partnerEmail: solo ? undefined : partnerEmail.trim() || undefined,
         phone: phone.trim(),
-        availability,
+        availability: '',
         availabilitySlots,
         consent: consent as true,
         website,
         elapsedMs: Date.now() - openedAt.current,
+        replaceToken,
       },
     })
     setSending(false)
@@ -357,9 +364,11 @@ export default function InscriptionPage() {
       label={
         sending
           ? 'Envoi…'
-          : !event || event.freeSpots
-            ? 'S’inscrire'
-            : 'S’inscrire en liste d’attente'
+          : replaceToken
+            ? 'Enregistrer les modifications'
+            : !event || event.freeSpots
+              ? 'S’inscrire'
+              : 'S’inscrire en liste d’attente'
       }
       arrow
       disabled={sending || !consent || !event}
@@ -411,25 +420,14 @@ export default function InscriptionPage() {
             Garde ce lien pour modifier ton contact ou te désister :
           </Meta>
           {done.paymentDue ? (
-            <Button
-              label="Payer ma part →"
-              onPress={() =>
-                router.push({
-                  pathname: '/inscription/gerer/[token]',
-                  params: { token: done.manageUrl.split('/').pop() ?? '' },
-                })
-              }
-            />
+            <Button label="Payer ma part →" onPress={() => setPanel('manage')} />
           ) : null}
-          <Link
-            href={{
-              pathname: '/inscription/gerer/[token]',
-              params: { token: done.manageUrl.split('/').pop() ?? '' },
-            }}
-            style={styles.link}
-          >
+          <Text accessibilityRole="link" onPress={() => setPanel('manage')} style={styles.link}>
             Gérer mon inscription
-          </Link>
+          </Text>
+          <Text accessibilityRole="link" onPress={backToForm} style={styles.link}>
+            Modifier la paire
+          </Text>
           <Link
             href={{ pathname: '/t/[code]', params: { code: code.toUpperCase() } }}
             style={styles.link}
@@ -566,48 +564,34 @@ export default function InscriptionPage() {
                   />
                 ))
               )}
-              <View style={styles.block}>
-                <Kicker>{account ? 'DISPONIBILITÉS' : solo ? 'CONTACT' : 'CAPITAINE'}</Kicker>
-                {account ? null : (
-                  <>
+              {account ? null : (
+                <View style={styles.block}>
+                  <Kicker>{solo ? 'CONTACT' : 'CAPITAINE'}</Kicker>
+                  <Field
+                    label="E-mail"
+                    value={email}
+                    onChangeText={setEmail}
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                  />
+                  {solo ? null : (
                     <Field
-                      label="E-mail"
-                      value={email}
-                      onChangeText={setEmail}
+                      label="E-mail du joueur 2 (facultatif)"
+                      value={partnerEmail}
+                      onChangeText={setPartnerEmail}
                       keyboardType="email-address"
                       autoCapitalize="none"
+                      placeholder="Il reçoit le lien pour payer sa part"
                     />
-                    {solo ? null : (
-                      <Field
-                        label="E-mail du joueur 2 (facultatif)"
-                        value={partnerEmail}
-                        onChangeText={setPartnerEmail}
-                        keyboardType="email-address"
-                        autoCapitalize="none"
-                        placeholder="Il reçoit le lien pour payer sa part"
-                      />
-                    )}
-                    <Field
-                      label="Mobile"
-                      value={phone}
-                      onChangeText={setPhone}
-                      keyboardType="phone-pad"
-                    />
-                  </>
-                )}
-                <Field
-                  label="Disponibilités (facultatif)"
-                  value={availability}
-                  onChangeText={setAvailability}
-                  placeholder="Ex. pas avant 10 h le samedi"
-                />
-                <AvailabilityEditor
-                  // Disponibilités du profil arrivées après l'ouverture : l'éditeur repart d'elles
-                  key={prefilled}
-                  value={availabilitySlots}
-                  onChange={setAvailabilitySlots}
-                />
-              </View>
+                  )}
+                  <Field
+                    label="Mobile"
+                    value={phone}
+                    onChangeText={setPhone}
+                    keyboardType="phone-pad"
+                  />
+                </View>
+              )}
               {/* Anti-robot : invisible pour un humain, rempli par les robots */}
               {Platform.OS === 'web' ? (
                 <TextInput
@@ -648,6 +632,18 @@ export default function InscriptionPage() {
 
   const panels = (
     <>
+      <ManageRegistrationPanel
+        token={panel === 'manage' && done ? manageToken : null}
+        onClose={() => setPanel(null)}
+        onEditPair={backToForm}
+        onChange={(r) => {
+          // Désistée depuis le panneau : le formulaire revient pour une nouvelle inscription
+          if (r.status !== 'WITHDRAWN') return
+          setPanel(null)
+          setDone(null)
+          setReplaceToken(undefined)
+        }}
+      />
       <SidePanel
         open={panel === 'me'}
         onClose={cancelPanel}
@@ -743,6 +739,15 @@ export default function InscriptionPage() {
           <Steps
             items={[solo ? 'Joueur' : 'Paire', 'Paiement', 'Confirmation']}
             active={done ? (done.paymentDue ? 1 : 2) : 0}
+            // Inscription envoyée : « Paire » rouvre le formulaire, « Paiement » la gestion
+            onSelect={
+              done
+                ? (i) => {
+                    if (i === 0) backToForm()
+                    else if (i === 1 && done.paymentDue) setPanel('manage')
+                  }
+                : undefined
+            }
           />
           {body}
         </ScrollView>

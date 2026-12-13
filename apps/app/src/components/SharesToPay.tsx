@@ -76,6 +76,11 @@ export function SharesToPay({
           onPress={() => onPay(null)}
         />
       ) : null}
+      {!payable && unpaid.length ? (
+        // « À RÉGLER » n'est pas un bouton : le club n'encaisse pas en ligne, ou la place
+        // n'est pas (encore) tenue (liste d'attente, en attente de validation)
+        <Text style={styles.meta}>Paiement en ligne indisponible pour cette inscription.</Text>
+      ) : null}
       <Text style={styles.meta}>La place est confirmée quand les deux parts sont réglées.</Text>
     </View>
   )

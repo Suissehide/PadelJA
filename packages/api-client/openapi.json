@@ -34750,6 +34750,11 @@
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 9007199254740991
+                  },
+                  "replaceToken": {
+                    "type": "string",
+                    "minLength": 20,
+                    "maxLength": 64
                   }
                 },
                 "required": [
