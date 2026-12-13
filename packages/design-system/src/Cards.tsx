@@ -14,6 +14,7 @@ export function TournamentCard({
   full,
   onPress,
   action,
+  tone,
 }: {
   day: string
   month: string
@@ -26,6 +27,8 @@ export function TournamentCard({
   onPress?: () => void
   /** Cliquable : texte du lien à droite (« Voir le détail ») ; par défaut une flèche seule. */
   action?: string
+  /** Couleur du bloc date : bleu (inscrit), orange (liste d'attente) ; noir par défaut. */
+  tone?: 'piste' | 'alerte'
 }) {
   const c = useTheme()
   return (
@@ -43,7 +46,12 @@ export function TournamentCard({
         ]
       }}
     >
-      <View style={[styles.date, { backgroundColor: c.encre }]}>
+      <View
+        style={[
+          styles.date,
+          { backgroundColor: tone === 'piste' ? c.piste : tone === 'alerte' ? c.alerte : c.encre },
+        ]}
+      >
         <Text style={[styles.day, { color: c.blanc }]}>{day}</Text>
         <Text style={[styles.month, { color: c.blanc }]}>{month.toUpperCase()}</Text>
       </View>

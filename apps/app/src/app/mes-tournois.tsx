@@ -213,6 +213,7 @@ export default function MyTournamentsScreen() {
       club={t.club}
       events={t.event}
       places={statusLine(t)}
+      tone={!t.upcoming ? undefined : t.status === 'WAITLIST' ? 'alerte' : 'piste'}
       onPress={() => open(t)}
     />
   )
@@ -226,7 +227,7 @@ export default function MyTournamentsScreen() {
     if (desktop)
       return (
         <ScrollView contentContainerStyle={styles.deskPage}>
-          <PageHeader kicker={kicker.toUpperCase()} title="Bienvenue" />
+          <PageHeader kicker={kicker.toUpperCase()} title="Bienvenue" tone="piste" />
           {welcome}
         </ScrollView>
       )
@@ -259,11 +260,12 @@ export default function MyTournamentsScreen() {
                 : ''
           }
           title="Mes tournois"
+          tone="piste"
         >
           {d ? (
             <Button
               label="Ajouter au calendrier (.ics)"
-              variant="contour"
+              variant="blanc"
               onPress={() => webcal && Linking.openURL(webcal)}
             />
           ) : null}
