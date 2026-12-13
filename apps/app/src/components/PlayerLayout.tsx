@@ -117,16 +117,16 @@ export function PlayerLayout({
       />
     </View>
   )
-  // Compte : menu de l'espace joueur (déconnexion), pas la page du JA
+  // Compte : menu de l'espace joueur (profil, espace club, déconnexion), pas la page du JA
   const accountButton = connected ? (
     <Menu
       triggerLabel={`Mon compte, ${name}`}
       triggerStyle={styles.account}
       width={240}
-      // Mon profil et Mes tournois sont déjà des onglets, Espace club la bascule de la barre :
-      // seul le téléphone, sans bascule, garde Espace club ici
       items={[
-        ...(phone && clubs ? [{ label: 'Espace club', onPress: () => router.push('/') }] : []),
+        { label: 'Mon profil', onPress: () => router.push('/profil-joueur') },
+        { label: 'Mes tournois', onPress: () => router.push('/mes-tournois') },
+        ...(clubs ? [{ label: 'Espace club', onPress: () => router.push('/') }] : []),
         {
           label: 'Se déconnecter',
           onPress: async () => {
