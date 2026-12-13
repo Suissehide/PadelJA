@@ -30,6 +30,11 @@ const SEXES: { value: Sex; label: string }[] = [
   { value: 'M', label: 'Homme' },
   { value: 'F', label: 'Femme' },
 ]
+/** Profil : on peut ne pas préciser (demandé à l'inscription, selon l'épreuve). */
+const PROFILE_SEXES: { value: Sex | 'N'; label: string }[] = [
+  ...SEXES,
+  { value: 'N', label: 'Je ne précise pas' },
+]
 const text = (v: number | string | null | undefined) => (v == null ? '' : String(v))
 const num = (v: string) => (v.trim() ? Number(v.replace(/\D/g, '')) || null : null)
 const emptyPartner = { licence: '', lastName: '', firstName: '', email: '', sex: 'M' as Sex }
@@ -228,7 +233,15 @@ export default function PlayerProfileScreen() {
               placeholder="Club de ta licence"
             />
             <Label>Sexe</Label>
-            <Choices options={SEXES} value={sex} onChange={setSex} />
+            <Choices
+              options={PROFILE_SEXES}
+              value={sex ?? 'N'}
+              onChange={(v) => setSex(v === 'N' ? null : v)}
+            />
+            <Meta>
+              Pour les épreuves Messieurs, Dames, Mixte. « Je ne précise pas » : on te le demandera
+              à l’inscription.
+            </Meta>
 
             <SectionTitle>Disponibilités habituelles</SectionTitle>
             <Meta>Reprises dans chaque inscription, tu peux les changer au cas par cas.</Meta>
