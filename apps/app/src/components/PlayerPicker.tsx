@@ -67,6 +67,9 @@ export const fromBook = (p: ClubPlayer, licence = p.licence): PlayerForm => ({
   sex: p.sex,
 })
 
+/** Licence lisible, comme sur les maquettes : « 4520 118 ». */
+export const licenceLabel = (licence: string) => licence.replace(/^(\d{4})(\d+)$/, '$1 $2')
+
 /** « 1 840e » ou « NC ». */
 export const rankLabel = (ranking: string | number | null | undefined) =>
   ranking ? `${Number(ranking).toLocaleString('fr-FR')}e` : 'NC'
