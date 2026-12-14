@@ -55,7 +55,10 @@ const nextConfig: NextConfig = {
   ],
   turbopack: {
     resolveAlias: {
-      'react-native': 'react-native-web',
+      // react-native-web, plus les modules natifs qu'il n'a pas (src/shims/react-native.js)
+      'react-native': './src/shims/react-native.js',
+      // Registre des images de react-native-svg : celui de react-native-web (react-native n'est pas installé dans l'image Docker)
+      '@react-native/assets-registry/registry': 'react-native-web/dist/modules/AssetRegistry',
       // Les écrans repris de l'app Expo : liens et paramètres d'URL servis par Next
       'expo-router': './src/shims/expo-router.tsx',
       'expo-router/head': './src/shims/head.tsx',
