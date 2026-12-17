@@ -343,6 +343,7 @@ const GENERAL = new Set([
   'tournoi-nouveau',
   'import',
   'club',
+  'club-nouveau',
   'compte',
   'espace-club',
   'statistiques',

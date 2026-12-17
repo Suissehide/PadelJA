@@ -16031,6 +16031,15 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
+                    },
+                    "chosenSpace": {
+                      "default": null,
+                      "nullable": true,
+                      "type": "string",
+                      "enum": [
+                        "PLAYER",
+                        "CLUB"
+                      ]
                     }
                   },
                   "required": [
@@ -16077,6 +16086,13 @@
                       "JAP1",
                       "JAP2",
                       "JAP3"
+                    ]
+                  },
+                  "chosenSpace": {
+                    "type": "string",
+                    "enum": [
+                      "PLAYER",
+                      "CLUB"
                     ]
                   }
                 }
@@ -16126,6 +16142,15 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
+                    },
+                    "chosenSpace": {
+                      "default": null,
+                      "nullable": true,
+                      "type": "string",
+                      "enum": [
+                        "PLAYER",
+                        "CLUB"
+                      ]
                     }
                   },
                   "required": [

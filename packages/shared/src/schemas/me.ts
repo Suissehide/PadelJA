@@ -3,6 +3,10 @@ import { japLevelSchema, playerSexSchema } from './enums'
 import { availabilitySlotsSchema, licenceSchema } from './registrations'
 
 /** Profil du compte connecté (JAP, adjoint, admin de club). */
+/** Espace choisi à la première connexion (« Tu viens pour… ») : jouer ou organiser. */
+export const accountSpaceSchema = z.enum(['PLAYER', 'CLUB'])
+export type AccountSpace = z.infer<typeof accountSpaceSchema>
+
 export const meSchema = z.object({
   id: z.string(),
   email: z.string(),
@@ -15,6 +19,8 @@ export const meSchema = z.object({
   impersonatedBy: z.string().nullable().optional(),
   /** Clubs où le compte a un rôle (admin, JAP, adjoint) : 0 = joueur seulement, pas d'espace club. */
   clubs: z.number().int().default(0),
+  /** Réponse à « Tu viens pour… » ; null : jamais posée (compte neuf ou antérieur). */
+  chosenSpace: accountSpaceSchema.nullable().default(null),
 })
 
 export const updateMeSchema = z
@@ -26,6 +32,7 @@ export const updateMeSchema = z
       .regex(/^\d{7,8}$/, 'La licence FFT compte 7 ou 8 chiffres')
       .nullable(),
     japLevel: japLevelSchema.nullable(),
+    chosenSpace: accountSpaceSchema,
   })
   .partial()
 

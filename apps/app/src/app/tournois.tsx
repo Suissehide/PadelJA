@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { DeskButton, desk, TableHead, TableRow, Tag } from '@/components/Desk'
+import { EmptyTournaments } from '@/components/Onboarding'
 import { TrashList, useTrash } from '@/components/TrashList'
 import { PageHeader, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
@@ -42,7 +43,6 @@ export default function TournamentsScreen() {
   // Bureau : la vue d'ensemble ; téléphone : le menu du tournoi
   const open = (id: string) =>
     router.push({ pathname: desktop ? '/vue/[id]' : '/tournoi/[id]', params: { id } })
-  const empty = list?.length === 0 ? <Meta>Aucun tournoi pour l'instant.</Meta> : null
   const loading = list ? null : <Meta>{error ?? 'Chargement…'}</Meta>
   const count = (n: number | undefined) => (n === undefined ? '' : ` · ${n}`)
   const tabs = (
@@ -77,6 +77,10 @@ export default function TournamentsScreen() {
         {tabs}
         {tab === 'corbeille' ? (
           <View style={styles.body}>{trashList}</View>
+        ) : list?.length === 0 ? (
+          <View style={styles.body}>
+            <EmptyTournaments desktop />
+          </View>
         ) : (
           <View style={styles.body}>
             <TableHead columns={COLUMNS} />
@@ -96,7 +100,6 @@ export default function TournamentsScreen() {
                 </TableRow>
               )
             })}
-            {empty}
             {loading}
           </View>
         )}
@@ -110,6 +113,8 @@ export default function TournamentsScreen() {
         <View style={styles.mTabs}>{tabs}</View>
         {tab === 'corbeille' ? (
           trashList
+        ) : list?.length === 0 ? (
+          <EmptyTournaments desktop={false} />
         ) : (
           <>
             <View style={styles.mList}>
@@ -132,7 +137,6 @@ export default function TournamentsScreen() {
                 </Pressable>
               ))}
             </View>
-            {empty}
             {loading}
           </>
         )}

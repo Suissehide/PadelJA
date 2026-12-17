@@ -24,6 +24,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-n
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { ClubDrawerButton } from '@/components/ClubDrawer'
 import { DeskButton, desk, TableHead, TableRow, Tag } from '@/components/Desk'
+import { FirstSteps, PlayerToo, useCurrentClub } from '@/components/Onboarding'
 import {
   eventShortLabel,
   PageHeader,
@@ -47,10 +48,13 @@ export default function Home() {
   const [mine, setMine] = useState<Tournament[] | null>(null)
   const [mineError, setMineError] = useState<string | null>(null)
   const [platformAdmin, setPlatformAdmin] = useState(false)
+  // Aucun tournoi : les 3 étapes vers le premier (maquette Web · JA sans données, JV-A1 / JV-A2)
+  const firstSteps = mine?.length === 0
+  const current = useCurrentClub(firstSteps)
 
   // Marque blanche (PJA-99) : sur le sous-domaine ou le domaine d'un club, on ouvre la page du club ;
   // sinon, sans compte, l'accueil (réservé) ouvre la connexion
-  // biome-ignore lint/correctness/useExhaustiveDependencies: une seule fois, quand la session est connue
+  // biome-ignore lint/correctness/useExhaustiveDependencies: quand la session est connue, puis à la déconnexion
   useEffect(() => {
     if (isPending) return
     // Compte de dev du seed (en-tête x-dev-user-id) : connecté sans session
@@ -68,7 +72,7 @@ export default function Home() {
         data ? router.replace({ pathname: '/clubs/[id]', params: { id: data.clubId } }) : toLogin(),
       )
       .catch(toLogin)
-  }, [isPending])
+  }, [isPending, !!session])
 
   // Retour de connexion (lien magique, Google / Apple) : invitation en attente, sinon page réservée
   // demandée, sinon l'espace du compte (joueur sans club, sinon le dernier utilisé)
@@ -142,6 +146,34 @@ export default function Home() {
   if (desktop && mine?.length)
     return <Dashboard mine={mine} name={session?.user.name ?? ''} open={openTournament} />
 
+  if (desktop && firstSteps && current.club !== undefined)
+    return (
+      <ScrollView style={styles.page}>
+        <PageHeader
+          kicker={
+            current.club ? `${current.club.name} · JUGE-ARBITRE` : 'JUGE-ARBITRE · COMPTE CRÉÉ'
+          }
+          title={current.club ? 'Accueil' : 'Bienvenue'}
+        />
+        <View style={styles.deskBody}>
+          <View style={styles.deskMain}>
+            <FirstSteps club={current.club} courts={current.courts} desktop />
+          </View>
+          <View style={styles.deskSide}>
+            {codeForm}
+            <PlayerToo />
+            {platformAdmin ? (
+              <Button
+                label="Back-office plateforme"
+                variant="discret"
+                onPress={() => router.push('/plateforme')}
+              />
+            ) : null}
+          </View>
+        </View>
+      </ScrollView>
+    )
+
   if (desktop)
     return (
       <ScrollView style={styles.page}>
@@ -214,6 +246,21 @@ export default function Home() {
 
   if (mine?.length)
     return <MobileHome mine={mine} name={session?.user.name ?? ''} open={openTournament} />
+
+  if (session && firstSteps && current.club !== undefined)
+    return (
+      <SafeAreaView style={styles.page}>
+        <ScrollView contentContainerStyle={styles.content}>
+          <View style={styles.header}>
+            <Kicker>{current.club ? current.club.name.toUpperCase() : 'COMPTE CRÉÉ'}</Kicker>
+            <Title>{current.club ? 'ACCUEIL' : 'BIENVENUE'}</Title>
+          </View>
+          <FirstSteps club={current.club} courts={current.courts} desktop={false} />
+          {codeForm}
+          <PlayerToo />
+        </ScrollView>
+      </SafeAreaView>
+    )
 
   return (
     <SafeAreaView style={styles.page}>

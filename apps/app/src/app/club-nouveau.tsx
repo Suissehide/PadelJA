@@ -1,9 +1,12 @@
 import {
   Button,
   Checkbox,
+  ClubLogo,
+  ColorPicker,
   colors,
   Field,
   fonts,
+  HEX_COLOR,
   Header,
   Kicker,
   Title,
@@ -12,85 +15,156 @@ import {
 import { DPA_VERSION } from '@padelja/shared'
 import { router } from 'expo-router'
 import { useState } from 'react'
-import { ScrollView, StyleSheet, Text } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
+import { PageHeader, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { CURRENT_CLUB, storage } from '@/lib/storage'
 
 const orNull = (s: string) => s.trim() || null
 
-/** Création d'un club : identité, horaires, et acceptation horodatée du contrat de sous-traitance. */
+/**
+ * Création d'un club (maquette Web · JA sans données, JV-N) : identité, horaires, couleur au
+ * nuancier, logo facultatif, aperçu en direct, et acceptation horodatée du contrat de sous-traitance.
+ */
 export default function NewClub() {
   const desktop = useDesktop()
   const [name, setName] = useState('')
   const [address, setAddress] = useState('')
   const [city, setCity] = useState('')
   const [openingHours, setOpeningHours] = useState('')
-  const [color, setColor] = useState('')
+  const [color, setColor] = useState<string | null>(null)
   const [logoUrl, setLogoUrl] = useState('')
   const [dpa, setDpa] = useState(false)
+  const [busy, setBusy] = useState(false)
   const [, setError] = useToastError()
 
   async function create() {
     if (!dpa) return setError('Accepte le contrat de sous-traitance pour créer le club')
+    setBusy(true)
     const { data, error: failure } = await api.POST('/clubs', {
       body: {
         name,
         address: orNull(address),
         city: orNull(city),
         openingHours: orNull(openingHours),
-        color: orNull(color),
+        color: color && HEX_COLOR.test(color) ? color : null,
         logoUrl: orNull(logoUrl),
         dpaAccepted: true,
       },
     })
+    setBusy(false)
     if (!data) return setError(errorMessage(failure))
     await storage.set(CURRENT_CLUB, data.id)
+    // Étape suivante : les pistes, sur la page du club
     router.replace('/club')
   }
 
-  return (
-    <SafeAreaView style={styles.page}>
-      <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
-        <Header style={desktop && deskScreen.header}>
-          <Kicker style={desktop && deskScreen.kicker}>NOUVEAU CLUB</Kicker>
-          <Title style={desktop && deskScreen.title}>CRÉER UN CLUB</Title>
-        </Header>
-        <DeskBody desktop={desktop}>
-          <Field label="Nom du club" value={name} onChangeText={setName} />
+  const shown = name.trim() || 'Ton club'
+  const tint = color && HEX_COLOR.test(color) ? color : colors.piste
+  const logo = <ClubLogo name={shown} image={orNull(logoUrl)} color={tint} size={56} round />
+
+  const form = (
+    <View style={styles.form}>
+      <Field label="Nom du club" value={name} onChangeText={setName} />
+      <View style={desktop ? styles.row : styles.form}>
+        <View style={desktop ? styles.wide : undefined}>
           <Field label="Adresse" value={address} onChangeText={setAddress} />
+        </View>
+        <View style={desktop ? styles.narrow : undefined}>
           <Field label="Ville" value={city} onChangeText={setCity} />
+        </View>
+      </View>
+      <Field
+        label="Horaires d'ouverture"
+        value={openingHours}
+        onChangeText={setOpeningHours}
+        placeholder="Lun–Ven 9h–23h, Sam–Dim 8h–22h"
+      />
+      <ColorPicker label="Couleur du club" value={color} onChange={setColor} />
+      <View style={styles.logoRow}>
+        {logo}
+        <View style={styles.grow}>
           <Field
-            label="Horaires d'ouverture"
-            value={openingHours}
-            onChangeText={setOpeningHours}
-            placeholder="Lun-Ven 9h-23h, Sam-Dim 8h-22h"
-          />
-          <Field
-            label="Couleur du club"
-            value={color}
-            onChangeText={setColor}
-            placeholder="#0068AD"
-            autoCapitalize="none"
-          />
-          <Field
-            label="Logo (adresse de l'image)"
+            label="Logo · facultatif (adresse de l'image)"
             value={logoUrl}
             onChangeText={setLogoUrl}
             placeholder="https://…"
             autoCapitalize="none"
           />
-          <Checkbox checked={dpa} onChange={setDpa}>
-            <Text style={styles.text}>
-              J'accepte, au nom du club, le contrat de sous-traitance des données personnelles
-              (version {DPA_VERSION}). Padel JA traite les données des joueurs pour le compte du
-              club.
+        </View>
+      </View>
+      <Text style={styles.help}>Sans logo, les initiales du club sur sa couleur.</Text>
+      <Checkbox checked={dpa} onChange={setDpa}>
+        <Text style={styles.text}>
+          J'accepte, au nom du club, le contrat de sous-traitance des données personnelles (version{' '}
+          {DPA_VERSION}). Padel JA traite les données des joueurs pour le compte du club.
+        </Text>
+      </Checkbox>
+      <View style={styles.buttons}>
+        <Button
+          label={busy ? 'Création…' : 'Créer le club'}
+          arrow
+          onPress={create}
+          disabled={!name.trim() || busy}
+        />
+        <Button label="Annuler" variant="discret" onPress={() => router.replace('/club')} />
+      </View>
+    </View>
+  )
+
+  const preview = (
+    <View style={styles.preview}>
+      <Text style={styles.kicker}>APERÇU</Text>
+      <View style={styles.menu}>
+        <Text style={styles.menuLogo}>PADEL JA</Text>
+        <View style={styles.menuClub}>
+          <ClubLogo name={shown} image={orNull(logoUrl)} color={tint} size={40} round inverse />
+          <View style={styles.grow}>
+            <Text style={styles.menuName} numberOfLines={2}>
+              {shown}
             </Text>
-          </Checkbox>
-          <Button label="Créer le club" arrow onPress={create} disabled={!name.trim()} />
-          <Button label="Retour" variant="discret" onPress={() => router.back()} />
-        </DeskBody>
+            {city.trim() ? <Text style={styles.menuCity}>{city.trim()}</Text> : null}
+          </View>
+        </View>
+      </View>
+      <Text style={styles.help}>Dans ton menu.</Text>
+      <View style={styles.public}>
+        <View style={[styles.publicBand, { backgroundColor: tint }]}>
+          <Text style={styles.publicKicker} numberOfLines={1}>
+            {[city.trim(), address.trim()].filter(Boolean).join(' · ').toUpperCase() || ' '}
+          </Text>
+          <Text style={styles.publicName}>{shown}</Text>
+        </View>
+        <Text style={styles.publicText}>Tournois à venir, inscriptions en ligne, résultats.</Text>
+      </View>
+      <Text style={styles.help}>Sur la page publique du club.</Text>
+    </View>
+  )
+
+  if (desktop)
+    return (
+      <ScrollView style={styles.page}>
+        <PageHeader
+          back={{ label: 'Club', onPress: () => router.replace('/club') }}
+          kicker="Nouveau club"
+          title="Créer ton club"
+        />
+        <View style={styles.desk}>
+          <View style={styles.deskForm}>{form}</View>
+          {preview}
+        </View>
+      </ScrollView>
+    )
+
+  return (
+    <SafeAreaView style={styles.page}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <Header>
+          <Kicker>NOUVEAU CLUB</Kicker>
+          <Title>CRÉER TON CLUB</Title>
+        </Header>
+        {form}
       </ScrollView>
     </SafeAreaView>
   )
@@ -98,6 +172,61 @@ export default function NewClub() {
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.papier },
-  content: { padding: 20, gap: 12, maxWidth: 520, width: '100%' },
-  text: { flex: 1, fontFamily: fonts.mono, fontSize: 14, color: colors.encre },
+  content: { padding: 20, gap: 16 },
+  desk: { flexDirection: 'row', gap: 56, paddingHorizontal: 32, paddingVertical: 28 },
+  deskForm: { width: 560, maxWidth: '100%' },
+  form: { gap: 16 },
+  row: { flexDirection: 'row', gap: 12 },
+  wide: { flex: 1.4 },
+  narrow: { flex: 1 },
+  grow: { flex: 1, minWidth: 0 },
+  logoRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
+  buttons: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 16 },
+  text: { flex: 1, fontFamily: fonts.mono, fontSize: 13, lineHeight: 19, color: colors.encre },
+  help: { fontFamily: fonts.monoMedium, fontSize: 12, color: colors.grisTexte },
+  kicker: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
+  preview: { gap: 12, width: 340 },
+  menu: { width: 240, backgroundColor: colors.menu },
+  menuLogo: {
+    fontFamily: fonts.display,
+    fontSize: 24,
+    color: colors.blanc,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderBottomWidth: 1.5,
+    borderColor: colors.blanc,
+  },
+  menuClub: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 16,
+    borderBottomWidth: 4,
+    borderColor: colors.encre,
+  },
+  menuName: {
+    fontFamily: fonts.display,
+    fontSize: 16,
+    lineHeight: 18,
+    color: colors.blanc,
+    textTransform: 'uppercase',
+  },
+  menuCity: { fontFamily: fonts.monoMedium, fontSize: 12, color: colors.blanc, marginTop: 4 },
+  public: { backgroundColor: colors.blanc, borderWidth: 1.5, borderColor: colors.encre },
+  publicBand: { padding: 16, gap: 6 },
+  publicKicker: { fontFamily: fonts.monoBold, fontSize: 11, color: colors.blanc },
+  publicName: {
+    fontFamily: fonts.display,
+    fontSize: 30,
+    lineHeight: 32,
+    color: colors.blanc,
+    textTransform: 'uppercase',
+  },
+  publicText: {
+    fontFamily: fonts.monoMedium,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.grisTexte,
+    padding: 16,
+  },
 })

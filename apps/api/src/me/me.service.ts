@@ -9,6 +9,7 @@ const ME = {
   licence: true,
   japLevel: true,
   platformAdmin: true,
+  chosenSpace: true,
 } as const
 
 @Injectable()

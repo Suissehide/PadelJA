@@ -23,12 +23,21 @@ export function rememberSpace(space: Space) {
   storage.set(LAST_SPACE, space)
 }
 
-/** Page d'arrivée après la connexion : espace joueur sans club, sinon le dernier espace utilisé. */
+/**
+ * Page d'arrivée après la connexion. Avec un club : le dernier espace utilisé. Sans club : l'espace
+ * choisi à la première connexion ; un compte neuf (ni choix, ni inscription) répond d'abord à
+ * « Tu viens pour… » (/bienvenue).
+ */
 export async function spaceHome(): Promise<Href> {
   const { data } = await api.GET('/me').catch(() => ({ data: undefined }))
   if (!data) return '/'
-  if (data.clubs === 0) return '/mes-tournois'
-  return (await storage.get(LAST_SPACE)) === 'joueur' ? '/mes-tournois' : '/'
+  if (data.clubs > 0) return (await storage.get(LAST_SPACE)) === 'joueur' ? '/mes-tournois' : '/'
+  if (data.chosenSpace === 'CLUB') return '/'
+  if (data.chosenSpace === 'PLAYER') return '/mes-tournois'
+  // Déjà inscrit à un tournoi (par un JA, ou par son partenaire) : c'est un joueur
+  const mine = await api.GET('/me/tournaments').catch(() => ({ data: undefined }))
+  const t = mine.data?.tournaments
+  return Array.isArray(t) && t.length ? '/mes-tournois' : '/bienvenue'
 }
 
 /**

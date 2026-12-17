@@ -22,14 +22,7 @@ import { HoverLink, MENU_WIDTH, RAIL_HOVER } from '@/components/Rail'
 import { api } from '@/lib/api'
 
 /** Pages ouvertes depuis la page Club (plan, outils) : « Club » reste surligné. */
-const CLUB_PAGES = new Set([
-  'plan',
-  'ligues',
-  'circuits',
-  'animations',
-  'reseau',
-  'ecrans',
-])
+const CLUB_PAGES = new Set(['plan', 'ligues', 'circuits', 'animations', 'reseau', 'ecrans'])
 
 /**
  * Menu noir de l'espace club (maquette PJ-Menu-Club) : logo, club, navigation, bouton
@@ -38,11 +31,15 @@ const CLUB_PAGES = new Set([
 export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
   // Utilisateur vu par l'API (session ou en-tête de dev) plutôt que la session du navigateur seule
   const [me, setMe] = useState<{ name: string | null; email: string } | null>(null)
-  const [club, setClub] = useState<MyClub | null>(null)
+  // undefined : chargement ; null : aucun club (compte neuf)
+  const [club, setClub] = useState<MyClub | null | undefined>(undefined)
   // Tournoi du jour : carte « En cours » qui mène au jour J (Terrains)
   const [live, setLive] = useState<Tournament | null>(null)
   useEffect(() => {
-    api.GET('/clubs').then(({ data }) => setClub(data?.[0] ?? null))
+    api
+      .GET('/clubs')
+      .then(({ data }) => setClub(data?.[0] ?? null))
+      .catch(() => setClub(null))
     api.GET('/me').then(({ data }) => setMe(data ?? null))
     api
       .GET('/tournaments')
@@ -71,7 +68,7 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
           label: 'Club',
           icon: Building2,
           href: '/club',
-          selected: (route === 'club' && !vue) || CLUB_PAGES.has(route),
+          selected: (route === 'club' && !vue) || route === 'club-nouveau' || CLUB_PAGES.has(route),
         },
         ...(club
           ? [
@@ -83,14 +80,15 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
               },
             ]
           : []),
-        {
-          label: 'Identité',
-          icon: PaletteIcon,
-          href: '/club?vue=identite',
-          selected: route === 'club' && vue === 'identite',
-        },
+        // Sans club, Identité, Statistiques et Abonnement n'ont rien à montrer : masqués
         ...(club
           ? [
+              {
+                label: 'Identité',
+                icon: PaletteIcon,
+                href: '/club?vue=identite' as Href,
+                selected: route === 'club' && vue === 'identite',
+              },
               {
                 label: 'Statistiques',
                 icon: ChartColumn,
@@ -104,12 +102,16 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
     {
       title: 'Compte',
       items: [
-        {
-          label: 'Abonnement',
-          icon: CreditCard,
-          href: '/abonnement',
-          selected: route === 'abonnement',
-        },
+        ...(club
+          ? [
+              {
+                label: 'Abonnement',
+                icon: CreditCard,
+                href: '/abonnement' as Href,
+                selected: route === 'abonnement',
+              },
+            ]
+          : []),
         ...(me
           ? [
               {
@@ -148,6 +150,23 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
               </View>
             </Pressable>
           </Link>
+        ) : null}
+        {club === null ? (
+          // Compte neuf (maquette Web · JA sans données, JV-A1) : le bloc du club invite à le créer
+          <HoverLink
+            href="/club-nouveau"
+            role="link"
+            selected={false}
+            style={(hovered) => [styles.noClub, hovered && styles.itemHover]}
+          >
+            <View style={styles.noClubIcon}>
+              <Icon icon={Plus} size={16} color={colors.blanc} />
+            </View>
+            <View style={styles.grow}>
+              <Text style={styles.clubName}>Pas encore de club</Text>
+              <Text style={styles.noClubLink}>Créer mon club →</Text>
+            </View>
+          </HoverLink>
         ) : null}
       </View>
       <ScrollView style={styles.nav} contentContainerStyle={styles.navContent}>
@@ -255,6 +274,33 @@ const styles = StyleSheet.create({
   },
   clubInfo: { fontFamily: fonts.monoMedium, fontSize: 12, color: colors.blanc, marginTop: 4 },
   nav: { flex: 1, minHeight: 0 },
+  noClub: {
+    marginHorizontal: 20,
+    marginTop: 14,
+    padding: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,0.7)',
+  },
+  noClubIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: colors.blanc,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  noClubLink: {
+    fontFamily: fonts.monoBold,
+    fontSize: 12,
+    color: colors.blanc,
+    textDecorationLine: 'underline',
+    marginTop: 5,
+  },
   navContent: { paddingVertical: 12, paddingBottom: 20 },
   item: {
     height: 42,

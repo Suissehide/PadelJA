@@ -70,6 +70,12 @@ model Verification {
 
 // ---------- Utilisateurs et clubs ----------
 
+/// Espace d'arrivée choisi par le compte : joueur ou club (juge-arbitre). On change à tout moment.
+enum AccountSpace {
+  PLAYER
+  CLUB
+}
+
 enum JapLevel {
   JAP1
   JAP2
@@ -89,6 +95,8 @@ model User {
   japLevel      JapLevel?
   /// Back-office plateforme (PJA-78) : équipe Padel JA uniquement, posé en base.
   platformAdmin Boolean   @default(false)
+  /// Espace choisi à la première connexion (« Tu viens pour… ») : on ne pose la question qu'une fois.
+  chosenSpace   AccountSpace?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
