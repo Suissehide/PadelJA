@@ -16,6 +16,7 @@ import { useEffect, useState } from 'react'
 import { Linking, StyleSheet, Text, View } from 'react-native'
 import { Tag } from '@/components/Desk'
 import { api, errorMessage } from '@/lib/api'
+import { openStripe } from '@/lib/payments'
 
 /** État du paiement en ligne en une phrase (carte « Paiement en ligne » et réglages). */
 export function paymentsSummary(p: ClubPayments) {
@@ -100,7 +101,7 @@ export function PaymentDialog({
     setBusy(true)
     const res = await api.POST('/clubs/{clubId}/payments/onboarding', { params })
     setBusy(false)
-    if (res.data) Linking.openURL(res.data.url)
+    if (res.data) openStripe(res.data.url)
     else toast.error(errorMessage(res.error))
   }
 

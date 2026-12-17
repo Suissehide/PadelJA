@@ -51,6 +51,8 @@ const NAMES = {
 }
 /** Second club du JAP démo : choix du club, tournois d'un autre club. */
 const CLUB2 = 'club-demo-2'
+/** Compte joueur démo (espace joueur) : licence 6100000, rattaché à ses tournois par l'e-mail. */
+const PLAYER_EMAIL = 'joueur@padelja.dev'
 const INVITED = 'nathan.roux@example.test'
 
 const prisma = new PrismaClient({
@@ -363,6 +365,7 @@ async function clean() {
   })
   await prisma.player.deleteMany({ where: { licence: { startsWith: '61' } } })
   await prisma.club.deleteMany({ where: { id: CLUB2 } })
+  await prisma.favoritePartner.deleteMany({ where: { user: { email: PLAYER_EMAIL } } })
 }
 
 async function main() {
@@ -404,8 +407,8 @@ async function main() {
 
   // 1. Tournoi terminé il y a trois semaines
   const past = await createTournament(NAMES.past, iso(-21), iso(-20), [
-    { category: 'P250', gender: 'MEN', maxTeams: 8, priceCents: 5000 },
-    { category: 'P100', gender: 'WOMEN', maxTeams: 8, priceCents: 4000 },
+    { category: 'P250', gender: 'MEN', maxTeams: 8, priceCents: 2500 },
+    { category: 'P100', gender: 'WOMEN', maxTeams: 8, priceCents: 2000 },
   ])
   await status(past.id, 'REGISTRATION_OPEN')
   const [pm, pw] = past.events
@@ -441,8 +444,8 @@ async function main() {
 
   // 2. Tournoi en cours aujourd'hui : TMC messieurs, poules dames
   const live = await createTournament(NAMES.live, iso(0), iso(1), [
-    { category: 'P100', gender: 'MEN', maxTeams: 16, priceCents: 4000 },
-    { category: 'P25', gender: 'WOMEN', maxTeams: 8, priceCents: 3000 },
+    { category: 'P100', gender: 'MEN', maxTeams: 16, priceCents: 2000 },
+    { category: 'P25', gender: 'WOMEN', maxTeams: 8, priceCents: 1500 },
   ])
   await status(live.id, 'REGISTRATION_OPEN')
   const [lm, lw] = live.events
@@ -547,8 +550,8 @@ async function main() {
 
   // 3. Tournoi à venir, inscriptions ouvertes
   const next = await createTournament(NAMES.next, iso(30), iso(31), [
-    { category: 'P250', gender: 'MEN', maxTeams: 16, priceCents: 5000 },
-    { category: 'P100', gender: 'MIXED', maxTeams: 12, priceCents: 4000 },
+    { category: 'P250', gender: 'MEN', maxTeams: 16, priceCents: 2500 },
+    { category: 'P100', gender: 'MIXED', maxTeams: 12, priceCents: 2000 },
   ])
   await status(next.id, 'REGISTRATION_OPEN')
   const [nm, nx] = next.events
@@ -565,7 +568,7 @@ async function main() {
     gender: 'WOMEN',
     matchFormat: 'A1',
     maxTeams: 4,
-    priceCents: 3000,
+    priceCents: 1500,
   })
   const ladyPairs = pairs(women, 6, 1)
   for (const pair of ladyPairs.slice(0, 5)) await online(ladies.id, pair)
@@ -578,11 +581,48 @@ async function main() {
       'POST',
       { promote: false },
     )
+  // Tarifs par joueur : membres du club et moins de 18 ans d'office, étudiant au choix du JAP
+  await prisma.player.updateMany({
+    where: { clubId: CLUB, licence: { in: men.slice(1, 8).map((p) => p.licence) } },
+    data: { clubName: 'Padel Club Bordeaux Lac' },
+  })
+  for (const e of [nm, nx]) {
+    const rates = await call(`/tournaments/${next.id}/events/${e?.id}/rates`, 'PUT', {
+      rates: [
+        { label: 'Membre du club', kind: 'MEMBER', priceCents: 1500 },
+        { label: 'Moins de 18 ans', kind: 'YOUTH', priceCents: 1000 },
+        { label: 'Étudiant', kind: 'OTHER', priceCents: 1800 },
+      ],
+    })
+    const regs = await call(`/tournaments/${next.id}/events/${e?.id}/registrations`)
+    const r = regs.registrations.find((x: Any) => x.status === 'CONFIRMED' && x.shares?.length)
+    const student = rates.find((x: Any) => x.kind === 'OTHER')
+    if (r && student)
+      await call(
+        `/tournaments/${next.id}/events/${e?.id}/registrations/${r.id}/shares/${r.shares.at(-1).id}/rate`,
+        'PUT',
+        { rateId: student.id },
+      )
+  }
+  // Le joueur démo s'inscrit en ligne avec un partenaire qui paiera sa part ; deux joueurs seuls à associer
+  const form = { phone: '0612345678', consent: true, website: '', elapsedMs: 45_000 }
+  await call(`/public/events/${nm?.id}/registrations`, 'POST', {
+    ...form,
+    players: [men[0], men[21]].map((p) => ({ ...p, birthYear: 1994 })),
+    email: PLAYER_EMAIL,
+    partnerEmail: 'mathis.garnier@example.test',
+  })
+  for (const p of [men[22], men[23]] as Player[])
+    await call(`/public/events/${nm?.id}/registrations`, 'POST', {
+      ...form,
+      players: [{ ...p, birthYear: 1990 }],
+      email: `${p.firstName.toLowerCase()}.${p.licence}@example.test`,
+    })
 
   // 4. Brouillon, pas encore ouvert
   await createTournament(NAMES.draft, iso(45), iso(45), [
-    { category: 'P25', gender: 'MEN', maxTeams: 12, priceCents: 2500 },
-    { category: 'P25', gender: 'WOMEN', maxTeams: 8, priceCents: 2500 },
+    { category: 'P25', gender: 'MEN', maxTeams: 12, priceCents: 1200 },
+    { category: 'P25', gender: 'WOMEN', maxTeams: 8, priceCents: 1200 },
   ])
 
   // 5. Circuit du club : trois étapes
@@ -640,14 +680,15 @@ async function main() {
     })
 
   await more(past, live)
+  await playerSpace()
 
   await app.close()
   console.log(
     [
       `Démo prête (club-demo, connexion ${JAP_EMAIL}) :`,
       `  ${NAMES.past} (${past.code}) : terminé, résultats complets`,
-      `  ${NAMES.live} (${live.code}) : en cours, 7 matchs joués, 2 en jeu, convocations`,
-      `  ${NAMES.next} (${next.code}) : inscriptions ouvertes, attente, à valider, désistement`,
+      `  ${NAMES.live} (${live.code}) : en cours, 7 matchs joués, 2 en jeu (un rappel), convocations, parts payées, offertes, saisie annulée`,
+      `  ${NAMES.next} (${next.code}) : inscriptions ouvertes, tarifs réduits, joueurs seuls, attente, à valider, désistement`,
       `  ${NAMES.draft} : brouillon`,
       `  ${NAMES.league}, ${NAMES.circuit}, ${NAMES.animation}`,
       '  Club Pro : couleur, écrans TV, sponsors, invitation en attente',
@@ -656,9 +697,41 @@ async function main() {
       `  ${NAMES.published} : tableaux publiés, tirage en direct entamé, piste fermée, convocations e-mail et SMS`,
       `  ${NAMES.trashed} : dans la corbeille ; ${NAMES.duplicate} : copie en brouillon`,
       `  ${NAMES.mexicano}, ${NAMES.montante}, ${NAMES.mix} ; second club (Padel Arena Mérignac)`,
+      `  Espace joueur : ${PLAYER_EMAIL} (profil, partenaires favoris, tournois, paiements)`,
       `  Licence à essayer dans le formulaire public : ${men[0]?.licence}`,
     ].join('\n'),
   )
+}
+
+/** Espace joueur : profil repris à l'inscription, partenaires favoris, tournois et paiements par l'e-mail. */
+async function playerSpace() {
+  const user = (await prisma.user.findUniqueOrThrow({ where: { email: PLAYER_EMAIL } })).id
+  const lucas = men[0] as Player
+  await prisma.player.updateMany({
+    where: { licence: lucas.licence },
+    data: { email: PLAYER_EMAIL },
+  })
+  const slot = [{ from: '18:00', to: '22:00' }]
+  await call(
+    '/me/player',
+    'PUT',
+    {
+      ...lucas,
+      birthYear: 1994,
+      clubName: 'Padel Club Bordeaux Lac',
+      phone: '0612345678',
+      availabilitySlots: {
+        week: [slot, [], slot, [], slot, [{ from: '09:00', to: '20:00' }], []],
+        exceptions: [],
+      },
+    },
+    user,
+  )
+  for (const [p, email] of [
+    [men[21], 'mathis.garnier@example.test'],
+    [women[0], null],
+  ] as const)
+    await call('/me/partners', 'POST', { ...p, birthYear: 1995, email }, user)
 }
 
 type Created = Awaited<ReturnType<typeof createTournament>>
@@ -703,9 +776,9 @@ const veterans = men.slice(12, 24).map((p) => ({ ...p, birthYear: 1972 + (p.rank
 async function more(past: Created, live: Created) {
   // A. Open d'été : archivé, après export MOJA ; TDL, TEE (consolante) et poules des plus de 45 ans
   const summer = await createTournament(NAMES.archived, iso(-140), iso(-139), [
-    { category: 'P500', gender: 'MEN', maxTeams: 8, priceCents: 6000 },
-    { category: 'P250', gender: 'MIXED', maxTeams: 8, priceCents: 5000 },
-    { category: 'P100', gender: 'MEN', maxTeams: 6, priceCents: 4000, ageGroup: 'PLUS_45' },
+    { category: 'P500', gender: 'MEN', maxTeams: 8, priceCents: 3000 },
+    { category: 'P250', gender: 'MIXED', maxTeams: 8, priceCents: 2500 },
+    { category: 'P100', gender: 'MEN', maxTeams: 6, priceCents: 2000, ageGroup: 'PLUS_45' },
   ])
   await status(summer.id, 'REGISTRATION_OPEN')
   const [sm, sx, sv] = summer.events
@@ -768,7 +841,7 @@ async function more(past: Created, live: Created) {
       category: 'P25',
       gender: 'MEN',
       maxTeams: 4,
-      priceCents: 1500,
+      priceCents: 750,
       ageGroup: 'U18',
       blockedSpots: 1,
       matchFormat: 'B2',
@@ -777,7 +850,7 @@ async function more(past: Created, live: Created) {
       category: 'P25',
       gender: 'WOMEN',
       maxTeams: 4,
-      priceCents: 1500,
+      priceCents: 750,
       ageGroup: 'U18',
       matchFormat: 'B2',
     },
@@ -813,8 +886,8 @@ async function more(past: Created, live: Created) {
 
   // C. Open du Nouvel An : tableaux publiés, tirage en direct entamé, piste fermée, convocations
   const ny = await createTournament(NAMES.published, iso(3), iso(4), [
-    { category: 'P250', gender: 'MEN', maxTeams: 8, priceCents: 5000 },
-    { category: 'P100', gender: 'WOMEN', maxTeams: 8, priceCents: 4000 },
+    { category: 'P250', gender: 'MEN', maxTeams: 8, priceCents: 2500 },
+    { category: 'P100', gender: 'WOMEN', maxTeams: 8, priceCents: 2000 },
   ])
   await status(ny.id, 'REGISTRATION_OPEN')
   const [nym, nyw] = ny.events
@@ -854,7 +927,7 @@ async function more(past: Created, live: Created) {
 
   // D. Corbeille et duplication
   const rain = await createTournament(NAMES.trashed, iso(10), iso(10), [
-    { category: 'P25', gender: 'MIXED', maxTeams: 8, priceCents: 2000 },
+    { category: 'P25', gender: 'MIXED', maxTeams: 8, priceCents: 1000 },
   ])
   await status(rain.id, 'REGISTRATION_OPEN')
   await register(
@@ -914,29 +987,81 @@ async function more(past: Created, live: Created) {
   const regs = await prisma.registration.findMany({
     where: { event: { tournamentId: live.id }, status: 'CONFIRMED', payments: { none: {} } },
     orderBy: { createdAt: 'asc' },
-    take: 3,
-    select: { id: true, event: { select: { priceCents: true } } },
+    take: 5,
+    select: {
+      id: true,
+      teamId: true,
+      shares: { orderBy: { createdAt: 'asc' }, select: { id: true, priceCents: true } },
+    },
   })
   const onlineStates = [
     { status: 'SUCCEEDED', refunded: 0 },
     { status: 'PARTIALLY_REFUNDED', refunded: 0.5 },
     { status: 'REFUNDED', refunded: 1 },
   ] as const
-  for (const [i, r] of regs.entries()) {
+  for (const [i, r] of regs.slice(0, 3).entries()) {
     const o = onlineStates[i]
     if (!o) continue
+    const pair = r.shares.reduce((sum, s) => sum + s.priceCents, 0)
     await prisma.payment.create({
       data: {
         registrationId: r.id,
-        amountCents: r.event.priceCents,
+        amountCents: pair,
         feeCents: 100,
         method: 'ONLINE',
         status: o.status,
-        refundedCents: Math.round(r.event.priceCents * o.refunded),
+        refundedCents: Math.round(pair * o.refunded),
         stripePaymentIntentId: `pi_demo_${r.id}`,
       },
     })
   }
+  // Parts : un joueur a payé la sienne en ligne, son partenaire pas encore
+  const [half, mixed] = regs.slice(3)
+  const halfShare = half?.shares[0]
+  if (half && halfShare)
+    await prisma.payment.create({
+      data: {
+        registrationId: half.id,
+        shareId: halfShare.id,
+        amountCents: halfShare.priceCents,
+        feeCents: 60,
+        method: 'ONLINE',
+        status: 'SUCCEEDED',
+        stripePaymentIntentId: `pi_demo_${halfShare.id}`,
+      },
+    })
+  // Part offerte par l'organisateur, et une saisie d'espèces annulée par le JAP
+  if (mixed?.shares[0] && mixed.shares[1]) {
+    await call(`/tournaments/${live.id}/payments/on-site`, 'POST', {
+      teamId: mixed.teamId,
+      shareId: mixed.shares[0].id,
+      method: 'WAIVED',
+      note: 'Joueur de l’équipe d’organisation',
+      clientRef: `demo-waived-${mixed.id}`,
+    })
+    await call(`/tournaments/${live.id}/payments/on-site`, 'POST', {
+      teamId: mixed.teamId,
+      shareId: mixed.shares[1].id,
+      method: 'CASH',
+      clientRef: `demo-cash-${mixed.id}`,
+    })
+    const cash = await prisma.payment.findFirstOrThrow({
+      where: { registrationId: mixed.id, method: 'CASH' },
+    })
+    await call(`/tournaments/${live.id}/payments/${cash.id}`, 'PATCH', {
+      status: 'CANCELLED',
+      note: 'Saisi sur la mauvaise paire',
+    })
+  }
+
+  // Rappel d'un match appelé : la paire absente clignote sur l'écran TV
+  const onCourt = (await call(`/tournaments/${live.id}/schedule`)).matches.find(
+    (m: Any) => m.status === 'IN_PROGRESS' && m.teamBId,
+  )
+  if (onCourt)
+    await call(`/tournaments/${live.id}/matches/${onCourt.id}/recall`, 'POST', {
+      teamIds: [onCourt.teamBId],
+    })
 
   // F. Autres animations : mexicano en cours, montante terminée, mix par équipes
   const names = (list: Player[]) => list.map((p) => `${p.firstName} ${p.lastName}`)
@@ -1009,7 +1134,7 @@ async function more(past: Created, live: Created) {
     'Open de la Arena',
     iso(14),
     iso(14),
-    [{ category: 'P100', gender: 'MEN', maxTeams: 12, priceCents: 3500 }],
+    [{ category: 'P100', gender: 'MEN', maxTeams: 12, priceCents: 1750 }],
     CLUB2,
   )
   await status(arena.id, 'REGISTRATION_OPEN')

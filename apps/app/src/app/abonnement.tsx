@@ -16,11 +16,12 @@ import {
 } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
-import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Tag } from '@/components/Desk'
 import { deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
+import { openStripe } from '@/lib/payments'
 import { CURRENT_CLUB, storage } from '@/lib/storage'
 
 /** Formule gratuite (grille tarifaire : gratuit le jour J, 1 € par paire payé par les joueurs). */
@@ -62,12 +63,6 @@ const shortDate = (iso: string) =>
     .toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' })
     .replaceAll('/', '.')
 
-/** Page Stripe (Checkout, portail) : même onglet sur le web, navigateur sur mobile. */
-const open = (url: string) => {
-  if (Platform.OS === 'web') window.location.assign(url)
-  else Linking.openURL(url)
-}
-
 /** État de l'abonnement en une phrase, avec son étiquette de statut. */
 function summary(b: ClubBilling): { tag: Parameters<typeof Tag>[0]; text: string } | null {
   if (b.status === 'past_due')
@@ -105,6 +100,7 @@ export default function SubscriptionScreen() {
   const desktop = useDesktop()
   const toast = useToast()
   const [club, setClub] = useState<MyClub | null>(null)
+  const [noClub, setNoClub] = useState(false)
   const [billing, setBilling] = useState<ClubBilling | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -121,6 +117,7 @@ export default function SubscriptionScreen() {
       const saved = await storage.get(CURRENT_CLUB)
       const current = data.find((c) => c.id === saved) ?? data[0] ?? null
       setClub(current)
+      setNoClub(!current)
       if (current) load(current.id)
     })()
   }, [load])
@@ -149,7 +146,7 @@ export default function SubscriptionScreen() {
       toast.success('Abonnement Club Pro activé (simulation)')
       return load(club.id)
     }
-    open(res.data.url)
+    openStripe(res.data.url)
   }
 
   const simulate = async (event: BillingSimulation['event']) => {
@@ -366,7 +363,15 @@ export default function SubscriptionScreen() {
           </Kicker>
           <Title style={desktop && deskScreen.title}>ABONNEMENT</Title>
         </Header>
-        {desktop ? (
+        {noClub ? (
+          <View style={styles.mobile}>
+            <Meta>
+              L’abonnement se prend pour un club. Crée le tien pour organiser des tournois, ou
+              demande une invitation à son administrateur.
+            </Meta>
+            <Button label="Créer un club" arrow onPress={() => router.push('/club-nouveau')} />
+          </View>
+        ) : desktop ? (
           <View style={styles.columns}>
             <View style={styles.left}>
               <View style={styles.cards}>

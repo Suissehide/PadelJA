@@ -100,7 +100,13 @@ export class PaymentsService implements OnModuleInit {
     }
   }
 
-  /** Lien d'onboarding Stripe : crée le compte Standard du club à la première demande. */
+  /**
+   * Lien d'onboarding Stripe : crée le compte du club à la première demande. Accounts v2 (Stripe
+   * refuse POST /v1/accounts aux nouvelles intégrations Connect) : configuration « merchant »
+   * pour les paiements directs, Dashboard Stripe complet (comme un compte Standard), frais et
+   * pertes à la charge de Stripe. Le compte reste lisible en v1 (accounts.retrieve, account.updated).
+   * Le club saisit son nom et son identité dans l'onboarding Stripe.
+   */
   async onboarding(clubId: string) {
     const club = await this.club(clubId)
     const stripe = this.client()
@@ -111,21 +117,31 @@ export class PaymentsService implements OnModuleInit {
           where: { id: clubId },
           data: {
             stripeAccountId: (
-              await stripe.accounts.create({
-                type: 'standard',
-                country: 'FR',
-                business_profile: { name: club.name },
+              // Plateforme française : le nom et l'identité ne passent que par l'onboarding
+              // Stripe (ou des « account tokens »), pas par l'API
+              await stripe.v2.core.accounts.create({
+                dashboard: 'full',
+                identity: { country: 'FR' },
+                configuration: {
+                  merchant: { capabilities: { card_payments: { requested: true } } },
+                },
+                defaults: {
+                  currency: 'eur',
+                  locales: ['fr-FR'],
+                  responsibilities: { fees_collector: 'stripe', losses_collector: 'stripe' },
+                },
               })
             ).id,
           },
         })
       ).stripeAccountId
     const back = `${this.env.APP_URL}/club`
-    const link = await stripe.accountLinks.create({
+    const link = await stripe.v2.core.accountLinks.create({
       account: accountId ?? '',
-      type: 'account_onboarding',
-      refresh_url: back,
-      return_url: back,
+      use_case: {
+        type: 'account_onboarding',
+        account_onboarding: { refresh_url: back, return_url: back },
+      },
     })
     return { url: link.url }
   }

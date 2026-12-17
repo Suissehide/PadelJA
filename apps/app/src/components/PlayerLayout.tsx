@@ -123,7 +123,8 @@ export function PlayerLayout({
           label: 'Se déconnecter',
           onPress: async () => {
             await endSession()
-            router.replace('/mes-tournois')
+            // Pas /mes-tournois : réservée, son 401 laissait « Connexion requise » en toast sur /connexion
+            router.replace('/connexion')
           },
         },
       ]}

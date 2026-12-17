@@ -11,7 +11,7 @@ import {
   useToast,
   useToastError,
 } from '@padelja/design-system'
-import { type Href, Link, useLocalSearchParams } from 'expo-router'
+import { type Href, Link, router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
 import {
   ActivityIndicator,
@@ -370,7 +370,9 @@ export default function Connexion() {
                 onPress={() => setDevUser(true).then(() => leaveLogin())}
               />
             ) : null}
-            <Button label="Retour" variant="discret" onPress={cancelLogin} />
+            {router.canGoBack() ? (
+              <Button label="Retour" variant="discret" onPress={cancelLogin} />
+            ) : null}
           </>
         )}
       </ScrollView>

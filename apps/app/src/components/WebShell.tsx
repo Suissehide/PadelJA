@@ -44,6 +44,8 @@ const EVENT_ROUTES = new Set([
 const PLAYER_ROUTES = new Set([
   't',
   'c',
+  // Page publique du club vue par un visiteur : même barre que le tournoi, pour en sortir
+  'clubs',
   'inscription',
   'mes-tournois',
   'profil-joueur',
@@ -245,16 +247,27 @@ let lastTournament: string | undefined
 let lastEvent: string | undefined
 
 /** Tournoi et épreuve de l'écran affiché, d'après la route. */
-function useContext(): { route: string; tournamentId?: string; eventId?: string; vue?: string } {
+function useContext(): {
+  route: string
+  tournamentId?: string
+  eventId?: string
+  vue?: string
+  depuis?: string
+} {
   const route = usePathname().split('/')[1] ?? ''
-  const params = useGlobalSearchParams<{ id?: string; tournamentId?: string; vue?: string }>()
+  const params = useGlobalSearchParams<{
+    id?: string
+    tournamentId?: string
+    vue?: string
+    depuis?: string
+  }>()
   if (TOURNAMENT_ROUTES.has(route) && params.id) lastTournament = params.id
   else if (EVENT_ROUTES.has(route) && params.tournamentId) {
     lastTournament = params.tournamentId
     lastEvent = params.id
   } else if (['import', 'club', 'ecrans'].includes(route) && params.tournamentId)
     lastTournament = params.tournamentId
-  else return { route, vue: params.vue }
+  else return { route, vue: params.vue, depuis: params.depuis }
   return { route, tournamentId: lastTournament, eventId: lastEvent, vue: params.vue }
 }
 
@@ -298,6 +311,9 @@ export function WebShell({ children }: { children: ReactNode }) {
     ) : (
       (results ?? <>{children}</>)
     )
+  // Page publique du club ouverte depuis l'espace club : le JA garde son menu pour y revenir
+  if (ctx.route === 'clubs' && ctx.depuis === 'club')
+    return <DeskLayout rail={<ClubMenu route="espace-club" />}>{children}</DeskLayout>
   if (PLAYER_ROUTES.has(ctx.route)) return <PlayerLayout route={ctx.route}>{children}</PlayerLayout>
   if (ctx.tournamentId)
     return (
