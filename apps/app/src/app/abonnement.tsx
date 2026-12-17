@@ -19,6 +19,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Tag } from '@/components/Desk'
+import { NoClub } from '@/components/Onboarding'
 import { deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { openStripe } from '@/lib/payments'
@@ -364,13 +365,8 @@ export default function SubscriptionScreen() {
           <Title style={desktop && deskScreen.title}>ABONNEMENT</Title>
         </Header>
         {noClub ? (
-          <View style={styles.mobile}>
-            <Meta>
-              L’abonnement se prend pour un club. Crée le tien pour organiser des tournois, ou
-              demande une invitation à son administrateur.
-            </Meta>
-            <Button label="Créer un club" arrow onPress={() => router.push('/club-nouveau')} />
-          </View>
+          // Sans club (maquette Web · JA sans données, JV-C) : l'abonnement se prend pour un club
+          <NoClub desktop={desktop} />
         ) : desktop ? (
           <View style={styles.columns}>
             <View style={styles.left}>

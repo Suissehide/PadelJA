@@ -22,6 +22,7 @@ import { ClubCourts } from '@/components/ClubCourts'
 import { useClubTeam } from '@/components/ClubTeam'
 import { ClubTools } from '@/components/ClubTools'
 import { desk } from '@/components/Desk'
+import { NoClub } from '@/components/Onboarding'
 import { DeskBody, deskScreen, PageHeader, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { CURRENT_CLUB, storage } from '@/lib/storage'
@@ -77,18 +78,20 @@ export default function ClubScreen() {
     storage.set(CURRENT_CLUB, id)
   }
 
+  // Sans club (maquette Web · JA sans données, JV-C) : créer le sien ou s'y faire inviter
   if (clubs && clubs.length === 0)
     return (
       <SafeAreaView style={styles.page}>
-        <View style={styles.content}>
-          <Title>CLUB</Title>
-          <Text style={styles.text}>
-            Tu n'es membre d'aucun club. Crée le tien, ou demande une invitation à son
-            administrateur.
-          </Text>
-          <Button label="Créer un club" arrow onPress={() => router.push('/club-nouveau')} />
-          <BackButton onPress={() => router.replace('/')} />
-        </View>
+        <ScrollView>
+          {desktop ? (
+            <PageHeader kicker="Pas encore de club" title="Club" />
+          ) : (
+            <View style={styles.content}>
+              <Title>CLUB</Title>
+            </View>
+          )}
+          <NoClub desktop={desktop} />
+        </ScrollView>
       </SafeAreaView>
     )
 

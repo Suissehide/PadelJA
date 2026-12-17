@@ -7728,6 +7728,11 @@ export interface operations {
                         impersonatedBy?: string | null;
                         /** @default 0 */
                         clubs: number;
+                        /**
+                         * @default null
+                         * @enum {string|null}
+                         */
+                        chosenSpace: "PLAYER" | "CLUB" | null;
                     };
                 };
             };
@@ -7764,6 +7769,8 @@ export interface operations {
                     licence?: string | null;
                     /** @enum {string|null} */
                     japLevel?: "JAP1" | "JAP2" | "JAP3" | null;
+                    /** @enum {string} */
+                    chosenSpace?: "PLAYER" | "CLUB";
                 };
             };
         };
@@ -7784,6 +7791,11 @@ export interface operations {
                         impersonatedBy?: string | null;
                         /** @default 0 */
                         clubs: number;
+                        /**
+                         * @default null
+                         * @enum {string|null}
+                         */
+                        chosenSpace: "PLAYER" | "CLUB" | null;
                     };
                 };
             };

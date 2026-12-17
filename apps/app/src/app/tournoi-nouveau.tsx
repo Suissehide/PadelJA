@@ -21,6 +21,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { DeskButton, desk } from '@/components/Desk'
+import { NeedClub } from '@/components/Onboarding'
 import { DeskBody, deskScreen, PageHeader, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { CURRENT_CLUB, storage } from '@/lib/storage'
@@ -47,6 +48,8 @@ export default function NewTournament() {
   const desktop = useDesktop()
   const [step, setStep] = useState(0)
   const [club, setClub] = useState<MyClub | null>(null)
+  // Compte sans aucun club (maquette Web · JA sans données, JV-NT) : bloqué dès l'ouverture
+  const [noClub, setNoClub] = useState(false)
   const [courts, setCourts] = useState<Court[]>([])
   const [name, setName] = useState('')
   const [startsOn, setStartsOn] = useState(nextSaturday())
@@ -84,6 +87,7 @@ export default function NewTournament() {
   useEffect(() => {
     ;(async () => {
       const { data } = await api.GET('/clubs')
+      if (data && data.length === 0) return setNoClub(true)
       const saved = await storage.get(CURRENT_CLUB)
       const mine = (data ?? []).filter((c) => c.roles.some((r) => r !== 'ASSISTANT'))
       const chosen = mine.find((c) => c.id === saved) ?? mine[0] ?? null
@@ -268,8 +272,12 @@ export default function NewTournament() {
         <PageHeader kicker={club?.name ?? ' '} title="Nouveau tournoi">
           <Steps items={DESK_STEPS} active={step} onSelect={(i) => i < step && setStep(i)} />
         </PageHeader>
+        {noClub ? <NeedClub desktop /> : null}
         {step === 0 ? (
-          <View style={desk.columns}>
+          <View
+            style={[desk.columns, noClub && styles.locked]}
+            pointerEvents={noClub ? 'none' : 'auto'}
+          >
             <ScrollView
               style={[styles.col, styles.narrow]}
               contentContainerStyle={styles.colContent}
@@ -401,55 +409,65 @@ export default function NewTournament() {
           <Title style={desktop && deskScreen.title}>NOUVEAU TOURNOI</Title>
         </Header>
         <DeskBody desktop={desktop}>
-          <Steps items={STEPS} active={step} onSelect={(i) => i < step && setStep(i)} />
+          {noClub ? <NeedClub desktop={false} /> : null}
+          <View
+            style={[styles.mobileForm, noClub && styles.locked]}
+            pointerEvents={noClub ? 'none' : 'auto'}
+          >
+            <Steps items={STEPS} active={step} onSelect={(i) => i < step && setStep(i)} />
 
-          {step === 0 ? infoFields : null}
+            {step === 0 ? infoFields : null}
 
-          {step === 1 ? (
-            <>
-              <SectionTitle>
-                {events.length} ÉPREUVE{events.length > 1 ? 'S' : ''} ·{' '}
-                {events.reduce((n, e) => n + e.maxTeams, 0)} PAIRES MAX
-              </SectionTitle>
-              {events.map((e) => (
-                <ListRow key={e.key}>
-                  <Text style={styles.eventCode}>
-                    {e.category} {GENDER_LABEL[e.gender]}
-                  </Text>
-                  <Meta style={styles.grow}>
-                    Format {e.matchFormat} · {e.maxTeams} paires
-                    {e.priceCents ? ` · ${e.priceCents / 100} €` : ''}
-                  </Meta>
-                  <Button
-                    label="Retirer"
-                    variant="discret"
-                    onPress={() => setEvents(events.filter((x) => x.key !== e.key))}
-                  />
-                </ListRow>
-              ))}
-              <SectionTitle>AJOUTER UNE ÉPREUVE</SectionTitle>
-              {eventForm}
-              <Button label="+ Ajouter l'épreuve" variant="contour" onPress={addEvent} />
-            </>
-          ) : null}
+            {step === 1 ? (
+              <>
+                <SectionTitle>
+                  {events.length} ÉPREUVE{events.length > 1 ? 'S' : ''} ·{' '}
+                  {events.reduce((n, e) => n + e.maxTeams, 0)} PAIRES MAX
+                </SectionTitle>
+                {events.map((e) => (
+                  <ListRow key={e.key}>
+                    <Text style={styles.eventCode}>
+                      {e.category} {GENDER_LABEL[e.gender]}
+                    </Text>
+                    <Meta style={styles.grow}>
+                      Format {e.matchFormat} · {e.maxTeams} paires
+                      {e.priceCents ? ` · ${e.priceCents / 100} €` : ''}
+                    </Meta>
+                    <Button
+                      label="Retirer"
+                      variant="discret"
+                      onPress={() => setEvents(events.filter((x) => x.key !== e.key))}
+                    />
+                  </ListRow>
+                ))}
+                <SectionTitle>AJOUTER UNE ÉPREUVE</SectionTitle>
+                {eventForm}
+                <Button label="+ Ajouter l'épreuve" variant="contour" onPress={addEvent} />
+              </>
+            ) : null}
 
-          {step === 2 ? (
-            <>
-              <SectionTitle>PISTES UTILISÉES</SectionTitle>
-              {courtFields}
-            </>
-          ) : null}
+            {step === 2 ? (
+              <>
+                <SectionTitle>PISTES UTILISÉES</SectionTitle>
+                {courtFields}
+              </>
+            ) : null}
 
-          {step < 2 ? (
-            <Button label={`Continuer : ${STEPS[step + 1]?.toLowerCase()}`} arrow onPress={next} />
-          ) : (
-            <Button label="Créer le tournoi" arrow onPress={create} disabled={!club} />
-          )}
-          <Button
-            label={step ? 'Étape précédente' : 'Annuler'}
-            variant="discret"
-            onPress={() => (step ? setStep(step - 1) : router.back())}
-          />
+            {step < 2 ? (
+              <Button
+                label={`Continuer : ${STEPS[step + 1]?.toLowerCase()}`}
+                arrow
+                onPress={next}
+              />
+            ) : (
+              <Button label="Créer le tournoi" arrow onPress={create} disabled={!club} />
+            )}
+            <Button
+              label={step ? 'Étape précédente' : 'Annuler'}
+              variant="discret"
+              onPress={() => (step ? setStep(step - 1) : router.back())}
+            />
+          </View>
         </DeskBody>
       </ScrollView>
     </SafeAreaView>
@@ -457,6 +475,8 @@ export default function NewTournament() {
 }
 
 const styles = StyleSheet.create({
+  locked: { opacity: 0.35 },
+  mobileForm: { gap: 12 },
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, maxWidth: 620, width: '100%' },
   eventCode: { fontFamily: fonts.display, fontSize: 28, color: colors.piste, minWidth: 96 },

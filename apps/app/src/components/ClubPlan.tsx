@@ -85,10 +85,11 @@ export function PlanItem({
   const { w, h } = footprint(item)
   const meta = MAP_ITEMS[item.kind]
   const small = w * h === 1
+  const icon = MAP_ICONS[item.kind]
   return (
     <View style={[styles.item, { width: w * cell, height: h * cell }, style]}>
-      {MAP_ICONS[item.kind] ? (
-        <Icon icon={MAP_ICONS[item.kind]} size={Math.max(11, cell * 0.34)} color={colors.blanc} />
+      {icon ? (
+        <Icon icon={icon} size={Math.max(11, cell * 0.34)} color={colors.blanc} />
       ) : (
         <Text style={[styles.itemIcon, { fontSize: Math.max(10, cell * 0.3) }]}>{meta.short}</Text>
       )}
