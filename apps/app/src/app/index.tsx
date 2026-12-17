@@ -32,6 +32,7 @@ import {
 } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { authClient } from '@/lib/auth'
+import { devUserId } from '@/lib/devUser'
 import { takePendingReturn } from '@/lib/loginRedirect'
 import { AFTER_LOGIN, spaceHome } from '@/lib/space'
 import { PENDING_INVITATION, storage } from '@/lib/storage'
@@ -39,7 +40,7 @@ import { PENDING_INVITATION, storage } from '@/lib/storage'
 /** Accueil commun iOS, Android et web : code tournoi (public) et, en dev, l'espace arbitre (route protégée). */
 export default function Home() {
   const desktop = useDesktop()
-  const { data: session } = authClient.useSession()
+  const { data: session, isPending } = authClient.useSession()
   const [code, setCode] = useState('')
   const [found, setFound] = useState<PublicTournament | null>(null)
   const [codeError, setCodeError] = useState<string | null>(null)
@@ -47,15 +48,27 @@ export default function Home() {
   const [mineError, setMineError] = useState<string | null>(null)
   const [platformAdmin, setPlatformAdmin] = useState(false)
 
-  // Marque blanche (PJA-99) : sur le sous-domaine ou le domaine d'un club, on ouvre la page du club
+  // Marque blanche (PJA-99) : sur le sous-domaine ou le domaine d'un club, on ouvre la page du club ;
+  // sinon, sans compte, l'accueil (réservé) ouvre la connexion
+  // biome-ignore lint/correctness/useExhaustiveDependencies: une seule fois, quand la session est connue
   useEffect(() => {
-    if (Platform.OS !== 'web' || /^(localhost|127\.|\[::1\])/.test(window.location.hostname)) return
+    if (isPending) return
+    // Compte de dev du seed (en-tête x-dev-user-id) : connecté sans session
+    const toLogin = () =>
+      devUserId().then((dev) => {
+        if (!session && !dev) router.replace('/connexion')
+      })
+    if (Platform.OS !== 'web' || /^(localhost|127\.|\[::1\])/.test(window.location.hostname)) {
+      toLogin()
+      return
+    }
     api
       .GET('/public/clubs/brand', { params: { query: { host: window.location.hostname } } })
-      .then(({ data }) => {
-        if (data) router.replace({ pathname: '/clubs/[id]', params: { id: data.clubId } })
-      })
-  }, [])
+      .then(({ data }) =>
+        data ? router.replace({ pathname: '/clubs/[id]', params: { id: data.clubId } }) : toLogin(),
+      )
+      .catch(toLogin)
+  }, [isPending])
 
   // Retour de connexion (lien magique, Google / Apple) : invitation en attente, sinon page réservée
   // demandée, sinon l'espace du compte (joueur sans club, sinon le dernier utilisé)
@@ -79,12 +92,18 @@ export default function Home() {
         .then(({ data }) => setPlatformAdmin(!!data?.platformAdmin && !data.impersonatedBy))
   }, [session])
 
+  // Sans compte (après la déconnexion) : rien à lister, pas d'erreur « Connexion requise »
   useEffect(() => {
-    api
-      .GET('/tournaments')
-      .then(({ data, error }) => (data ? setMine(data) : setMineError(errorMessage(error))))
-      .catch(() => setMineError('Serveur injoignable'))
-  }, [])
+    if (isPending) return
+    setMineError(null)
+    devUserId().then((dev) => {
+      if (!session && !dev) return setMine([])
+      api
+        .GET('/tournaments')
+        .then(({ data, error }) => (data ? setMine(data) : setMineError(errorMessage(error))))
+        .catch(() => setMineError('Serveur injoignable'))
+    })
+  }, [session, isPending])
 
   async function search() {
     setFound(null)

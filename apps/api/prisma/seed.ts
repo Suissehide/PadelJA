@@ -69,6 +69,7 @@ async function main() {
     ['adjoint-demo', 'adjoint@padelja.dev', 'Adjoint démo'],
     ['admin-demo', 'admin@padelja.dev', 'Admin du club'],
     ['autre-demo', 'autre@padelja.dev', 'JAP d’un autre club'],
+    ['joueur-demo', 'joueur@padelja.dev', 'Lucas Martin'],
   ] as const) {
     await prisma.user.upsert({ where: { email }, update: {}, create: { id, email, name } })
   }
@@ -126,7 +127,7 @@ async function main() {
   ] as const) {
     await prisma.event.upsert({
       where: { id },
-      update: {},
+      update: { priceCents: 2000 },
       create: {
         id,
         tournamentId: tournament.id,
@@ -136,7 +137,7 @@ async function main() {
         matchFormat: 'A1',
         drawFormat: 'POULES',
         maxTeams: 16,
-        priceCents: 4000,
+        priceCents: 2000,
       },
     })
   }

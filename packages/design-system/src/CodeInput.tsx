@@ -84,12 +84,12 @@ export function CodeInput({
       <TextInput
         ref={input}
         value={value}
+        // Pas de maxLength : il couperait un code collé avec espace (« 688 102 ») avant le nettoyage
         onChangeText={(text) => onChangeText(text.replace(/\D/g, '').slice(0, length))}
         onFocus={() => setFocus(true)}
         onBlur={() => setFocus(false)}
         editable={!disabled}
         autoFocus={autoFocus}
-        maxLength={length}
         keyboardType="number-pad"
         inputMode="numeric"
         autoComplete="one-time-code"

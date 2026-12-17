@@ -98,7 +98,9 @@ export default function ClubPublicPage() {
   const openTournament = (tid: string) =>
     router.push({ pathname: '/tournoi/[id]', params: { id: tid } })
   const openStats = () => router.push({ pathname: '/statistiques/[id]', params: { id } })
-  const openPage = () => router.push({ pathname: '/clubs/[id]', params: { id } })
+  // « depuis: club » : la page publique garde le menu du club pour revenir à l'espace club
+  const openPage = () =>
+    router.push({ pathname: '/clubs/[id]', params: { id, depuis: 'club' } })
   const brand = clubPalette(colors, club?.color).piste
 
   const card = (t: Tournament) => {

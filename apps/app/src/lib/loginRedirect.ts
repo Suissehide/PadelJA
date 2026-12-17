@@ -76,10 +76,10 @@ export async function takePendingReturn() {
   return path
 }
 
-/** « Retour » sans se connecter : on oublie la page demandée. */
+/** « Retour » sans se connecter : on oublie la page demandée (l'accueil, réservé, renverrait ici). */
 export async function cancelLogin() {
   await takePendingReturn()
-  router.replace('/')
+  if (router.canGoBack()) router.back()
 }
 
 /** Fin de connexion depuis /connexion : retour à la page demandée, sinon l'accueil de l'espace. */

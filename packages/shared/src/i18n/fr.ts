@@ -119,6 +119,28 @@ export const fr = {
     'Cette adresse ne mène à aucune page de Padel JA. Le lien a peut-être été mal copié, ou la page a changé de place.',
   'notFound.home': 'Retour à l’accueil',
   'notFound.back': 'Page précédente',
+  'club.public.metaTitle': 'Tournois de padel · {club}',
+  'club.public.metaDescription':
+    'Calendrier des tournois de padel de {club} : inscriptions en ligne et résultats.',
+  'club.public.notFound': 'Club introuvable',
+  'club.public.openOne': 'Inscriptions ouvertes pour {n} tournoi.',
+  'club.public.openMany': 'Inscriptions ouvertes pour {n} tournois.',
+  'club.public.upcomingOne': '{n} tournoi à venir.',
+  'club.public.upcomingMany': '{n} tournois à venir.',
+  'club.public.calendar': 'Calendrier',
+  'club.public.results': 'Résultats',
+  'club.public.empty':
+    '{club} n’a pas encore annoncé son prochain tournoi. Les dates apparaîtront ici dès leur publication.',
+  'club.public.live': 'EN DIRECT',
+  'club.public.registrationOpen': 'INSCRIPTIONS OUVERTES',
+  'club.public.registrationClosed': 'INSCRIPTIONS CLOSES',
+  'club.public.follow': 'Suivre le direct',
+  'club.public.register': 'S’inscrire',
+  'club.public.seeResults': 'Voir les résultats',
+  'club.public.morePast': 'Voir les {n} plus anciens',
+  'club.public.lessPast': 'Voir moins',
+  'club.public.back': 'Retour',
+  'club.public.backToClub': 'Espace club',
 } as const
 
 export type MessageKey = keyof typeof fr
