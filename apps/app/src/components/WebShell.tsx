@@ -265,7 +265,7 @@ function useContext(): {
   else if (EVENT_ROUTES.has(route) && params.tournamentId) {
     lastTournament = params.tournamentId
     lastEvent = params.id
-  } else if (['import', 'club', 'ecrans'].includes(route) && params.tournamentId)
+  } else if (['import', 'club', 'ecrans', 'aide'].includes(route) && params.tournamentId)
     lastTournament = params.tournamentId
   else return { route, vue: params.vue, depuis: params.depuis }
   return { route, tournamentId: lastTournament, eventId: lastEvent, vue: params.vue }

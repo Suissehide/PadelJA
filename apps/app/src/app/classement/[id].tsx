@@ -6,6 +6,7 @@ import {
   Kicker,
   ListRow,
   Meta,
+  TextLink,
   Title,
   useToast,
   useToastError,
@@ -193,6 +194,10 @@ export default function RankingScreen() {
               Le fichier se génère quand tous les points sont réglés. Il s’importe tel quel dans
               MOJA : points par joueur, rang partagé au rang le moins favorable.
             </Text>
+            <TextLink
+              label="Importer et clôturer dans MOJA : le tuto"
+              onPress={() => router.push({ pathname: '/aide/moja', params: { tournamentId: id } })}
+            />
             <View style={styles.grow} />
             <DeskButton
               label={data?.exportedAt ? 'Générer à nouveau' : 'Générer le fichier'}
@@ -263,6 +268,10 @@ export default function RankingScreen() {
             Tournoi à passer « Terminé » avant l’export. Points par joueur ; rang partagé = rang le
             moins favorable.
           </Meta>
+          <TextLink
+            label="Importer et clôturer dans MOJA : le tuto"
+            onPress={() => router.push({ pathname: '/aide/moja', params: { tournamentId: id } })}
+          />
         </DeskBody>
       </ScrollView>
     </SafeAreaView>

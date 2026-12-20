@@ -11,6 +11,7 @@ import {
   ListRow,
   Meta,
   SectionTitle,
+  TextLink,
   Title,
   TriangleAlert,
   useToastError,
@@ -405,6 +406,15 @@ export default function ImportScreen() {
         </Header>
         <DeskBody desktop={desktop}>
           <Meta>Le fichier est lu sur ton appareil ; seules les paires sont envoyées.</Meta>
+          <TextLink
+            label="Où trouver l’export dans MOJA ? Le tuto"
+            onPress={() =>
+              router.push({
+                pathname: '/aide/moja',
+                params: params.tournamentId ? { tournamentId: params.tournamentId } : {},
+              })
+            }
+          />
           {desktop ? (
             <FileDrop
               label="Export MOJA (Excel ou CSV)"
