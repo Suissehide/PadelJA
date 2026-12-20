@@ -6,7 +6,6 @@ import {
   Kicker,
   ListRow,
   Meta,
-  TextLink,
   Title,
   useToast,
   useToastError,
@@ -17,6 +16,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Platform, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { DeskButton, desk } from '@/components/Desk'
+import { MojaHelpButton } from '@/components/MojaGuide'
 import { DeskBody, deskScreen, PageHeader, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 
@@ -122,6 +122,7 @@ export default function RankingScreen() {
     return (
       <View style={styles.page}>
         <PageHeader kicker="Transmission des résultats à la FFT" title="Export MOJA">
+          <MojaHelpButton tournamentId={id} />
           <Text style={styles.count}>
             {ok}/{checks.length}
           </Text>
@@ -194,10 +195,6 @@ export default function RankingScreen() {
               Le fichier se génère quand tous les points sont réglés. Il s’importe tel quel dans
               MOJA : points par joueur, rang partagé au rang le moins favorable.
             </Text>
-            <TextLink
-              label="Importer et clôturer dans MOJA : le tuto"
-              onPress={() => router.push({ pathname: '/aide/moja', params: { tournamentId: id } })}
-            />
             <View style={styles.grow} />
             <DeskButton
               label={data?.exportedAt ? 'Générer à nouveau' : 'Générer le fichier'}
@@ -231,6 +228,7 @@ export default function RankingScreen() {
           <Title style={desktop && deskScreen.title}>Classement</Title>
         </Header>
         <DeskBody desktop={desktop}>
+          <MojaHelpButton tournamentId={id} />
           {data?.events.map((e) => (
             <View key={e.eventId} style={styles.section}>
               <Kicker>
@@ -268,10 +266,6 @@ export default function RankingScreen() {
             Tournoi à passer « Terminé » avant l’export. Points par joueur ; rang partagé = rang le
             moins favorable.
           </Meta>
-          <TextLink
-            label="Importer et clôturer dans MOJA : le tuto"
-            onPress={() => router.push({ pathname: '/aide/moja', params: { tournamentId: id } })}
-          />
         </DeskBody>
       </ScrollView>
     </SafeAreaView>
