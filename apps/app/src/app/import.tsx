@@ -11,7 +11,6 @@ import {
   ListRow,
   Meta,
   SectionTitle,
-  TextLink,
   Title,
   TriangleAlert,
   useToastError,
@@ -33,6 +32,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { BackButton } from '@/components/BackButton'
 import { type Column, DeskButton, desk, TableHead, TableRow, Tag } from '@/components/Desk'
 import { Stat } from '@/components/LiveBoard'
+import { MojaHelpButton } from '@/components/MojaGuide'
 import { DeskBody, deskScreen, PageHeader, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { CURRENT_CLUB, MOJA_TEMPLATES, storage } from '@/lib/storage'
@@ -320,6 +320,7 @@ export default function ImportScreen() {
           kicker={`${file?.name ?? 'Export'} · lu à ${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`}
           title="Import MOJA"
         >
+          <MojaHelpButton tournamentId={tournament.id} />
           <View style={styles.stats}>
             <Stat label="Ajouts" value={String(diff.added.length)} filled="piste" />
             <Stat label="Modifiées" value={String(diff.changed.length)} />
@@ -406,15 +407,7 @@ export default function ImportScreen() {
         </Header>
         <DeskBody desktop={desktop}>
           <Meta>Le fichier est lu sur ton appareil ; seules les paires sont envoyées.</Meta>
-          <TextLink
-            label="Où trouver l’export dans MOJA ? Le tuto"
-            onPress={() =>
-              router.push({
-                pathname: '/aide/moja',
-                params: params.tournamentId ? { tournamentId: params.tournamentId } : {},
-              })
-            }
-          />
+          <MojaHelpButton tournamentId={params.tournamentId} />
           {desktop ? (
             <FileDrop
               label="Export MOJA (Excel ou CSV)"
