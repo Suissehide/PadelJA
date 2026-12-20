@@ -7,6 +7,7 @@ import {
   Header,
   Icon,
   Kicker,
+  LinkRow,
   Meta,
   rules,
   Status,
@@ -221,6 +222,13 @@ export default function TournamentScreen() {
           {!canEditEvents(t.status) ? (
             <Meta>Tableaux publiés : les épreuves ne se modifient plus.</Meta>
           ) : null}
+
+          <Text style={styles.section}>MOJA</Text>
+          <LinkRow
+            title="Tuto MOJA"
+            detail="Récupérer les inscrits Ten’Up, renvoyer le classement, clôturer sous 24 h"
+            onPress={() => router.push({ pathname: '/aide/moja', params: { tournamentId: t.id } })}
+          />
 
           {/* Page publique, écran TV et affiche : « Partager » ; le reste est dans le menu du tournoi */}
           <Text style={styles.section}>APPEL DES MATCHS</Text>
