@@ -320,7 +320,7 @@ export default function ImportScreen() {
           kicker={`${file?.name ?? 'Export'} · lu à ${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`}
           title="Import MOJA"
         >
-          <MojaHelpButton tournamentId={tournament.id} />
+          <MojaHelpButton tournamentId={tournament.id} header />
           <View style={styles.stats}>
             <Stat label="Ajouts" value={String(diff.added.length)} filled="piste" />
             <Stat label="Modifiées" value={String(diff.changed.length)} />
@@ -399,15 +399,19 @@ export default function ImportScreen() {
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
-        <Header style={desktop && deskScreen.header}>
-          <Kicker style={desktop && deskScreen.kicker}>
-            {tournament?.name.toUpperCase() ?? club?.name.toUpperCase() ?? ' '}
-          </Kicker>
-          <Title style={desktop && deskScreen.title}>IMPORT MOJA</Title>
-        </Header>
+        {desktop ? (
+          <PageHeader kicker={tournament?.name ?? club?.name ?? ' '} title="Import MOJA">
+            <MojaHelpButton tournamentId={params.tournamentId} header />
+          </PageHeader>
+        ) : (
+          <Header>
+            <Kicker>{tournament?.name.toUpperCase() ?? club?.name.toUpperCase() ?? ' '}</Kicker>
+            <Title>IMPORT MOJA</Title>
+          </Header>
+        )}
         <DeskBody desktop={desktop}>
+          {desktop ? null : <MojaHelpButton tournamentId={params.tournamentId} />}
           <Meta>Le fichier est lu sur ton appareil ; seules les paires sont envoyées.</Meta>
-          <MojaHelpButton tournamentId={params.tournamentId} />
           {desktop ? (
             <FileDrop
               label="Export MOJA (Excel ou CSV)"

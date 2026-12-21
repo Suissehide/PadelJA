@@ -122,7 +122,7 @@ export default function RankingScreen() {
     return (
       <View style={styles.page}>
         <PageHeader kicker="Transmission des résultats à la FFT" title="Export MOJA">
-          <MojaHelpButton tournamentId={id} />
+          <MojaHelpButton tournamentId={id} header />
           <Text style={styles.count}>
             {ok}/{checks.length}
           </Text>
