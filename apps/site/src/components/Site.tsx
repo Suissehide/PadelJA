@@ -635,8 +635,8 @@ export function Pricing() {
       </View>
       <Text style={[site.p, { marginTop: 18, maxWidth: 900 }]}>
         <Text style={{ color: colors.pisteHover, fontFamily: fonts.monoBold }}>1 € par joueur</Text>{' '}
-        sur les inscriptions payées en ligne, affiché au joueur ou absorbé par le club. Le jour J
-        reste gratuit, l'abonnement Club Pro est facultatif.
+        sur les inscriptions payées en ligne, ajouté au prix du joueur ou pris sur la recette du
+        club. Le jour J reste gratuit, l'abonnement Club Pro est facultatif.
       </Text>
     </View>
   )
