@@ -13,6 +13,8 @@ import { ImpersonationBanner } from '@/components/ImpersonationBanner'
 import { OfflineBanner } from '@/components/OfflineBanner'
 import { WebShell } from '@/components/WebShell'
 import { api } from '@/lib/api'
+// Garde l'invite d'installation du navigateur, envoyée une seule fois au chargement
+import '@/lib/install'
 import { useTrackRoute } from '@/lib/loginRedirect'
 import { Sentry } from '@/lib/sentry'
 import { useHotUpdates } from '@/lib/updates'

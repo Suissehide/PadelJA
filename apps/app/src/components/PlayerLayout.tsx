@@ -18,6 +18,7 @@ import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-na
 import { HoverLink } from '@/components/Rail'
 import { authClient, endSession } from '@/lib/auth'
 import { setLocale, useT } from '@/lib/i18n'
+import { useInstall } from '@/lib/install'
 import { SITE_URL } from '@/lib/site'
 import { useAccount } from '@/lib/space'
 
@@ -75,6 +76,7 @@ export function PlayerLayout({
   const { data: session } = authClient.useSession()
   // Compte vu par l'API (session ou en-tête de dev), comme le menu du club
   const account = useAccount()
+  const install = useInstall().state
   const connected = !!session || !!account
   const clubs = account?.clubs ?? null
   const [q, setQ] = useState('')
@@ -119,6 +121,9 @@ export function PlayerLayout({
         { label: 'Mon profil', onPress: () => router.push('/profil-joueur') },
         // Ordinateur : la bascule Joueur / Club est dans la barre ; téléphone : ici
         ...(phone && clubs ? [{ label: 'Espace club', onPress: () => router.push('/') }] : []),
+        ...(install === 'installed'
+          ? []
+          : [{ label: "Installer l'app", onPress: () => router.push('/installer') }]),
         {
           label: 'Se déconnecter',
           onPress: async () => {

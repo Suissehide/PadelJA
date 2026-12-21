@@ -5,6 +5,7 @@ import {
   ClubLogo,
   CreditCard,
   colors,
+  Download,
   fonts,
   Globe,
   House,
@@ -20,6 +21,7 @@ import { useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { HoverLink, MENU_WIDTH, RAIL_HOVER } from '@/components/Rail'
 import { api } from '@/lib/api'
+import { useInstall } from '@/lib/install'
 
 /** Pages ouvertes depuis la page Club (plan, outils) : « Club » reste surligné. */
 const CLUB_PAGES = new Set(['plan', 'ligues', 'circuits', 'animations', 'reseau', 'ecrans'])
@@ -33,6 +35,7 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
   const [me, setMe] = useState<{ name: string | null; email: string } | null>(null)
   // undefined : chargement ; null : aucun club (compte neuf)
   const [club, setClub] = useState<MyClub | null | undefined>(undefined)
+  const install = useInstall().state
   // Tournoi du jour : carte « En cours » qui mène au jour J (Terrains)
   const [live, setLive] = useState<Tournament | null>(null)
   useEffect(() => {
@@ -121,7 +124,17 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
                 selected: false,
               },
             ]
-          : []),
+          : []),        // Pas de lien une fois l'app ouverte depuis son icône
+        ...(install === 'installed'
+          ? []
+          : [
+              {
+                label: "Installer l'app",
+                icon: Download,
+                href: '/installer' as Href,
+                selected: false,
+              },
+            ]),
       ],
     },
   ]

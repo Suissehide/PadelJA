@@ -24,7 +24,7 @@ const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? ''
 const PARAMS_EVENT = 'padelja-params'
 /** Premiers segments des routes de l'app (sous-domaine app.) ; `/clubs` seul reste la page vitrine. Même liste dans next.config.ts. */
 const APP_ROUTES =
-  /^\/(?:(a|affiche|animation|animations|arbitres|auth|balles|bilan|c|caisse|circuits|classement|club-nouveau|club|compte|connexion|convocations|ecrans|espace-club|import|inscription|invitation|jour-j|ligue|ligues|mes-tournois|podium|score|t|tournoi-nouveau|tournoi|tv|verification|widget)(?:\/|$|\?)|clubs\/|\?)/
+  /^\/(?:(a|affiche|animation|animations|arbitres|auth|balles|bilan|c|caisse|circuits|classement|club-nouveau|club|compte|connexion|convocations|ecrans|espace-club|import|inscription|installer|invitation|jour-j|ligue|ligues|mes-tournois|podium|score|t|tournoi-nouveau|tournoi|tv|verification|widget)(?:\/|$|\?)|clubs\/|\?)/
 
 /** Adresse finale d'un lien : paramètres `[x]` remplacés, routes de l'app préfixées. */
 export function resolveHref(href: Href): string {
