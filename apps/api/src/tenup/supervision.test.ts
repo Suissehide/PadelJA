@@ -177,6 +177,50 @@ describe('supervision du connecteur (PJA-86)', () => {
     expect(await s.crawl(http, noWait)).toMatchObject({ failed: 5, cut: true })
   })
 
+  it('file d’attente Cloudflare (200) : coupure immédiate, rien de mis en cache ni d’écrit', async () => {
+    const { s, db } = service()
+    const site = fakeTenup(10, () => FICHE)
+    const queue =
+      '<html><head><title>Waiting Room</title></head><body class="cf-waiting-room">…</body></html>'
+    const http = (async (url: string) =>
+      url.includes('/tournoi/1002')
+        ? new Response(queue, { headers: { server: 'cloudflare' } })
+        : site.http(url)) as unknown as typeof fetch
+    const run = await s.crawl(http, noWait)
+    expect(run).toMatchObject({ saved: 2, cut: true })
+    expect(site.calls.filter((u) => u.includes('/tournoi/'))).toHaveLength(2)
+    expect(db.pages.has(`${ORIGIN}/tournoi/1002`)).toBe(false)
+    expect(db.state).toMatchObject({ cutReason: 'AUTO' })
+    expect(db.state.lastFailures).toEqual([
+      { url: `${ORIGIN}/tournoi/1002`, reason: expect.stringMatching(/Cloudflare/) },
+    ])
+    expect(sentry.captureMessage.mock.calls[0]?.[0]).toMatch(/Cloudflare/)
+  })
+
+  it('défi Cloudflare dès le robots.txt : coupure, aucune autre requête', async () => {
+    const { s } = service()
+    const calls: string[] = []
+    const http = (async (url: string) => {
+      calls.push(url)
+      return new Response('', { status: 403, headers: { 'cf-mitigated': 'challenge' } })
+    }) as unknown as typeof fetch
+    expect(await s.crawl(http, noWait)).toMatchObject({ requests: 1, cut: true })
+    expect(calls).toEqual([`${ORIGIN}/robots.txt`])
+  })
+
+  it('fiche collée bloquée par Cloudflare : message clair, connecteur pas coupé', async () => {
+    const { s } = service()
+    const http = (async () =>
+      new Response('', {
+        status: 503,
+        headers: { server: 'cloudflare' },
+      })) as unknown as typeof fetch
+    await expect(s.lookup(`${ORIGIN}/tournoi/1000`, http)).rejects.toMatchObject({
+      response: { code: 'TENUP_BLOCKED' },
+    })
+    expect(await s.isActive()).toBe(true)
+  })
+
   it('sitemap sans aucun club : coupure sans lire de fiche', async () => {
     const { s, db } = service()
     const http = (async (url: string) =>
