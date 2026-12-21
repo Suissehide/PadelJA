@@ -1,4 +1,4 @@
-import type { TenupTournament } from '@padelja/shared'
+import { type TenupTournament, tenupTournamentSchema } from '@padelja/shared'
 
 /**
  * Lecture d'une fiche tournoi Ten'Up (relevée le 20/12/2026 sur des fiches padel réelles).
@@ -86,14 +86,20 @@ export function enclosingObject(text: string, key: string): unknown {
 const isoDay = (v: unknown) =>
   typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null
 
-/** Fiche lue, ou null si la page n'a pas la forme attendue (Ten'Up a changé, ou pas du padel). */
-export function parseTournament(html: string): TenupTournament | null {
+/**
+ * Lecture d'une fiche (PJA-86) : `fiche` validée par le schéma, `otherSport` pour un tournoi de
+ * tennis (normal, ignoré), sinon `error` : la page n'a plus la forme attendue (Ten'Up a changé).
+ */
+export type FicheRead = { fiche: TenupTournament } | { otherSport: true } | { error: string }
+
+export function readFiche(html: string): FicheRead {
   const raw = enclosingObject(nextData(html), '"epreuves":') as RawFiche | null
-  if (!raw?.entete || !Array.isArray(raw.epreuves)) return null
-  if (raw.pratique && raw.pratique !== 'PADEL') return null
+  if (!raw?.entete || !Array.isArray(raw.epreuves))
+    return { error: 'données du tournoi introuvables' }
+  if (raw.pratique && raw.pratique !== 'PADEL') return { otherSport: true }
   const { libelle, dateDebut, dateFin } = raw.entete
   const startsOn = isoDay(dateDebut)
-  if (!libelle || !startsOn) return null
+  if (!libelle || !startsOn) return { error: 'en-tête sans nom ni date' }
   const club = raw.tournoi?.club
   const seen = new Set<string>()
   const events: TenupTournament['events'] = []
@@ -117,7 +123,7 @@ export function parseTournament(html: string): TenupTournament | null {
     .map((e) => isoDay(e.dateClotureInscription))
     .filter((d): d is string => !!d)
     .sort()
-  return {
+  const parsed = tenupTournamentSchema.safeParse({
     name: libelle.trim().slice(0, 200),
     startsOn,
     endsOn: isoDay(dateFin) ?? startsOn,
@@ -125,5 +131,16 @@ export function parseTournament(html: string): TenupTournament | null {
     city: (raw.tournoi?.ville ?? '').trim().slice(0, 120),
     events,
     registrationClosesAt: closes[0] ?? null,
+  })
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0]
+    return { error: `refusée par le schéma : ${issue?.path.join('.')} ${issue?.message}` }
   }
+  return { fiche: parsed.data }
+}
+
+/** Fiche lue, ou null si la page n'a pas la forme attendue (Ten'Up a changé, ou pas du padel). */
+export function parseTournament(html: string): TenupTournament | null {
+  const read = readFiche(html)
+  return 'fiche' in read ? read.fiche : null
 }

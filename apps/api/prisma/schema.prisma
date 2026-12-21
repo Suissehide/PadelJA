@@ -883,6 +883,27 @@ model TenupPage {
   fetchedAt    DateTime
 }
 
+/// Supervision d'une source externe (PJA-86) : coupure automatique ou manuelle et bilan du dernier passage.
+model ConnectorState {
+  source         DataSource @id
+  /// Coupée : plus aucune requête vers la source ; l'app retombe sur l'import MOJA.
+  cutAt          DateTime?
+  /// AUTO (seuil d'échec dépassé) ou MANUAL (back-office plateforme)
+  cutReason      String?
+  /// Compte qui a coupé (MANUAL) ; « system » pour une coupure automatique
+  cutBy          String?
+  lastRunAt      DateTime?
+  lastRunEndedAt DateTime?
+  lastRequests   Int        @default(0)
+  /// Fiches lues (nouvelles ou modifiées) au dernier passage, dont celles en échec
+  lastChecked    Int        @default(0)
+  lastFailed     Int        @default(0)
+  lastSaved      Int        @default(0)
+  /// Échantillon des pages en échec (adresse publique et raison), jamais leur contenu
+  lastFailures   Json?
+  updatedAt      DateTime   @updatedAt
+}
+
 /// SMS envoyé (PJA-60) : journal, accusé de réception du fournisseur, coût par tournoi.
 model SmsMessage {
   id           String   @id @default(cuid())

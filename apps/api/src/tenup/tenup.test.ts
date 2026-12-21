@@ -102,13 +102,13 @@ describe('client', () => {
 describe('interrupteur', () => {
   it('désactivé : aucune requête vers Ten’Up', async () => {
     let calls = 0
-    const service = new TenupService({} as never, {} as never)
+    const service = new TenupService({} as never, {} as never, {} as never)
     service.enabled = false
     const http = (async () => {
       calls++
       return new Response('')
     }) as unknown as typeof fetch
-    expect(await service.crawl(http)).toEqual({ requests: 0, saved: 0 })
+    expect(await service.crawl(http)).toMatchObject({ requests: 0, saved: 0 })
     expect(calls).toBe(0)
   })
 })
@@ -132,7 +132,7 @@ describe('fiche collée (PJA-85)', () => {
       expect(() => ficheUrl(bad)).toThrow()
   })
   it('connecteur coupé : aucune lecture', async () => {
-    const service = new TenupService({} as never, {} as never)
+    const service = new TenupService({} as never, {} as never, {} as never)
     service.enabled = false
     const http = vi.fn()
     await expect(service.lookup('https://tenup.fft.fr/tournoi/1', http)).rejects.toThrow(

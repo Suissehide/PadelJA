@@ -6,9 +6,18 @@ import {
   type OnModuleInit,
   UnprocessableEntityException,
 } from '@nestjs/common'
-import { type TenupFiche, type TenupTournament, tenupTournamentSchema } from '@padelja/shared'
+import {
+  TENUP_FAILURE_THRESHOLD,
+  type TenupConnector,
+  type TenupFiche,
+  type TenupTournament,
+  tenupTournamentSchema,
+} from '@padelja/shared'
+import * as Sentry from '@sentry/nestjs'
 import { loadEnv } from '../config/env'
+import type { Prisma } from '../generated/prisma/client'
 import { JobsService } from '../jobs/jobs.service'
+import { MailService } from '../mail/mail.service'
 import { PrismaService } from '../prisma/prisma.service'
 import { type PageCache, TenupClient } from './client'
 import {
@@ -20,7 +29,8 @@ import {
   tournamentId,
   tournamentLinks,
 } from './discovery'
-import { parseTournament } from './fiche'
+import { parseTournament, readFiche } from './fiche'
+import { RunHealth } from './health'
 
 export const TENUP_JOB = 'tenup.crawl'
 /** Requêtes par passage nocturne : 600 × 5 s ≈ 50 min ; les clubs les moins récemment lus d'abord. */
@@ -50,16 +60,34 @@ const invalidLink = () =>
     message: 'Colle l’adresse de la fiche du tournoi (tenup.fft.fr/tournoi/…)',
   })
 
-/** Connecteur Ten'Up public (PJA-84) : passage nocturne, désactivé tant que TENUP_CONNECTOR_ENABLED ≠ true. */
+const SOURCE = 'TENUP' as const
+
+/**
+ * Connecteur Ten'Up public (PJA-84) : passage nocturne, désactivé tant que TENUP_CONNECTOR_ENABLED ≠ true.
+ * Supervision (PJA-86) : coupure automatique au-delà de 20 % de fiches en échec, alerte Sentry et
+ * e-mail à l'équipe, coupure manuelle depuis le back-office plateforme.
+ */
 @Injectable()
 export class TenupService implements OnModuleInit {
   private readonly logger = new Logger(TenupService.name)
+  /** TENUP_CONNECTOR_ENABLED : le connecteur est configuré (il peut être coupé, voir `isActive`). */
   enabled = loadEnv().TENUP_CONNECTOR_ENABLED
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly jobs: JobsService,
+    private readonly mail: MailService,
   ) {}
+
+  private state() {
+    return this.prisma.connectorState.findUnique({ where: { source: SOURCE } })
+  }
+
+  /** Configuré et pas coupé (automatiquement ou depuis le back-office). Sans configuration, aucune lecture en base. */
+  async isActive() {
+    if (!this.enabled) return false
+    return !(await this.state())?.cutAt
+  }
 
   async onModuleInit() {
     await this.jobs.handle(TENUP_JOB, () => this.crawl().then(() => undefined), {
@@ -83,7 +111,7 @@ export class TenupService implements OnModuleInit {
    * (périmètre PJA-82). Relue au plus une fois par jour ; robots.txt relu chaque jour.
    */
   async lookup(raw: string, http: typeof fetch = fetch): Promise<TenupFiche> {
-    if (!this.enabled)
+    if (!(await this.isActive()))
       throw new NotFoundException({
         code: 'TENUP_DISABLED',
         message: 'Connecteur Ten’Up désactivé',
@@ -134,23 +162,77 @@ export class TenupService implements OnModuleInit {
     return { ...parsed.data, sourceUrl: url }
   }
 
+  /**
+   * Passage nocturne. Chaque fiche nouvelle ou modifiée est lue et validée (Zod) avant écriture ;
+   * au-delà du seuil d'échec, le passage s'arrête net, le connecteur se coupe et l'équipe est alertée.
+   * Une coupure manuelle faite pendant le passage l'arrête au club suivant.
+   */
   async crawl(http: typeof fetch = fetch, wait?: (ms: number) => Promise<unknown>) {
-    if (!this.enabled) return { requests: 0, saved: 0 }
+    if (!(await this.isActive()))
+      return { requests: 0, checked: 0, failed: 0, saved: 0, cut: false }
+    const startedAt = new Date()
+    await this.prisma.connectorState.upsert({
+      where: { source: SOURCE },
+      update: { lastRunAt: startedAt, lastRunEndedAt: null },
+      create: { source: SOURCE, lastRunAt: startedAt },
+    })
     const client = new TenupClient(this.cache, http, wait)
+    const health = new RunHealth()
+    let saved = 0
+    try {
+      saved = await this.pass(client, health)
+    } finally {
+      await this.endRun(client, health, saved)
+    }
+    this.logger.log(
+      `Ten'Up : ${client.requests} requêtes, ${health.checked} fiches lues, ${health.failed} en échec, ${saved} enregistrées`,
+    )
+    return {
+      requests: client.requests,
+      checked: health.checked,
+      failed: health.failed,
+      saved,
+      cut: health.tripped,
+    }
+  }
+
+  private async pass(client: TenupClient, health: RunHealth) {
     await client.loadRobots(TENUP_ORIGIN)
 
     // Sitemap des clubs (ou index de sitemaps) : codes de club
     const codes = new Set<string>()
     const queue = [CLUBS_SITEMAP]
+    let read = false
+    let unchanged = false
     while (queue.length && client.requests < REQUEST_BUDGET / 10) {
       const url = queue.shift() as string
       const page = await client.get(url)
-      if (!page.body) continue
+      if (!page.body) {
+        unchanged = true
+        continue
+      }
+      read = true
       for (const loc of sitemapUrls(page.body)) {
         if (loc.endsWith('.xml')) queue.push(loc)
         const code = clubCode(loc)
         if (code) codes.add(code)
       }
+    }
+    // Sitemap lu mais sans aucun club : sa structure a changé
+    if (read && !codes.size) {
+      health.break(CLUBS_SITEMAP, 'sitemap des clubs sans aucun club')
+      return 0
+    }
+    // Sitemap inchangé (304) : les pages de club déjà connues
+    const known = unchanged
+      ? await this.prisma.tenupPage.findMany({
+          where: { url: { startsWith: `${TENUP_ORIGIN}/club/` } },
+          select: { url: true },
+        })
+      : []
+    for (const { url } of known) {
+      const code = clubCode(url)
+      if (code) codes.add(code)
     }
 
     // Clubs les moins récemment lus d'abord, dans le budget du passage
@@ -168,29 +250,162 @@ export class TenupService implements OnModuleInit {
     let saved = 0
     for (const clubUrl of urls) {
       if (client.requests >= REQUEST_BUDGET) break
+      // Coupure manuelle pendant le passage : on s'arrête là
+      if ((await this.state())?.cutAt) break
       const club = await client.get(clubUrl)
       if (!club.body || !club.changed) continue
       for (const link of tournamentLinks(club.body)) {
         if (client.requests >= REQUEST_BUDGET || !client.allowed(link)) continue
-        const fiche = await client.get(link)
+        let fiche: Awaited<ReturnType<TenupClient['get']>>
+        try {
+          fiche = await client.get(link)
+        } catch (error) {
+          // Ten'Up refuse ou ne répond plus (blocage, panne) : compté comme un échec
+          health.fail(link, error instanceof Error ? error.message : String(error))
+          if (health.tripped) return saved
+          continue
+        }
         if (!fiche.body || !fiche.changed) continue
-        const parsed = tenupTournamentSchema.safeParse(parseTournament(fiche.body))
-        if (!parsed.success) continue
+        const read = readFiche(fiche.body)
+        if ('otherSport' in read) continue
+        if ('error' in read) {
+          // Jamais d'écriture d'une fiche invalide
+          health.fail(link, read.error)
+          if (health.tripped) return saved
+          continue
+        }
+        health.ok()
         const row = {
-          data: parsed.data,
+          data: read.fiche,
           sourceUrl: link,
           hash: (await this.cache.get(link))?.hash ?? '',
           fetchedAt: new Date(),
         }
         await this.prisma.externalTournament.upsert({
-          where: { source_externalId: { source: 'TENUP', externalId: tournamentId(link) } },
+          where: { source_externalId: { source: SOURCE, externalId: tournamentId(link) } },
           update: row,
-          create: { source: 'TENUP', externalId: tournamentId(link), ...row },
+          create: { source: SOURCE, externalId: tournamentId(link), ...row },
         })
         saved++
       }
     }
-    this.logger.log(`Ten'Up : ${client.requests} requêtes, ${saved} fiches enregistrées`)
-    return { requests: client.requests, saved }
+    return saved
+  }
+
+  /** Bilan du passage enregistré pour le back-office ; coupure et alerte si le seuil est dépassé. */
+  private async endRun(client: TenupClient, health: RunHealth, saved: number) {
+    const tripped = health.tripped
+    const now = new Date()
+    await this.prisma.connectorState.update({
+      where: { source: SOURCE },
+      data: {
+        lastRunEndedAt: now,
+        lastRequests: client.requests,
+        lastChecked: health.checked,
+        lastFailed: health.failed,
+        lastSaved: saved,
+        lastFailures: health.failures as Prisma.InputJsonValue,
+        ...(tripped ? { cutAt: now, cutReason: 'AUTO', cutBy: 'system' } : {}),
+      },
+    })
+    if (!tripped) return
+    const why =
+      health.broken ??
+      `${Math.round(health.rate * 100)} % de fiches en échec (${health.failed} sur ${health.checked}, seuil ${TENUP_FAILURE_THRESHOLD * 100} %)`
+    await this.prisma.auditLog.create({
+      data: {
+        actorId: 'system',
+        action: 'tenup.cut',
+        target: SOURCE,
+        after: { reason: 'AUTO', why } as Prisma.InputJsonValue,
+      },
+    })
+    await this.alert(why, health.failures)
+  }
+
+  /** Alerte immédiate : Sentry (événement d'erreur) et e-mail à l'équipe plateforme. */
+  private async alert(why: string, failures: { url: string; reason: string }[]) {
+    const subject = `Connecteur Ten'Up coupé automatiquement : ${why}`
+    this.logger.error(subject)
+    Sentry.captureMessage(subject, {
+      level: 'error',
+      tags: { connector: 'tenup', cut: 'auto' },
+      fingerprint: ['tenup-connector-cut'],
+      extra: { failures },
+    })
+    const sample = failures.map((f) => `- ${f.url} : ${f.reason}`).join('\n')
+    const text = `Le connecteur Ten'Up s'est coupé : ${why}.
+
+Aucune fiche invalide n'a été enregistrée. Les juges-arbitres ne voient plus le départ « Coller le lien Ten'Up » et gardent l'import MOJA.
+Ten'Up a sans doute changé la structure de ses pages : corriger la lecture des fiches, puis le remettre en marche depuis le back-office plateforme.
+
+Pages en échec (échantillon) :
+${sample}`
+    const admins = await this.prisma.user.findMany({
+      where: { platformAdmin: true },
+      select: { email: true },
+    })
+    for (const { email } of admins)
+      await this.mail
+        .send({ to: email, subject, text, html: `<pre>${escapeHtml(text)}</pre>` })
+        .catch((error) => this.logger.error(`Alerte Ten'Up non envoyée à ${email}`, error))
+  }
+
+  /** État pour le back-office plateforme. */
+  async connector(): Promise<TenupConnector> {
+    const s = await this.state()
+    return {
+      configured: this.enabled,
+      active: this.enabled && !s?.cutAt,
+      cut: s?.cutAt
+        ? {
+            reason: s.cutReason === 'MANUAL' ? 'MANUAL' : 'AUTO',
+            at: s.cutAt.toISOString(),
+            by: s.cutBy,
+          }
+        : null,
+      lastRun: s?.lastRunAt
+        ? {
+            startedAt: s.lastRunAt.toISOString(),
+            endedAt: s.lastRunEndedAt?.toISOString() ?? null,
+            requests: s.lastRequests,
+            checked: s.lastChecked,
+            failed: s.lastFailed,
+            saved: s.lastSaved,
+            failureRate: s.lastChecked ? s.lastFailed / s.lastChecked : 0,
+          }
+        : null,
+      failures: Array.isArray(s?.lastFailures)
+        ? (s.lastFailures as { url: string; reason: string }[])
+        : [],
+      threshold: TENUP_FAILURE_THRESHOLD,
+    }
+  }
+
+  /** Coupure ou remise en marche manuelle, journalisée : effective dès la prochaine requête. */
+  async setActive(actorId: string, active: boolean) {
+    const before = await this.connector()
+    const data = active
+      ? { cutAt: null, cutReason: null, cutBy: null }
+      : { cutAt: new Date(), cutReason: 'MANUAL', cutBy: actorId }
+    if (active || !before.cut)
+      await this.prisma.connectorState.upsert({
+        where: { source: SOURCE },
+        update: data,
+        create: { source: SOURCE, ...data },
+      })
+    await this.prisma.auditLog.create({
+      data: {
+        actorId,
+        action: active ? 'tenup.resume' : 'tenup.cut',
+        target: SOURCE,
+        before: { active: before.active, cut: before.cut } as Prisma.InputJsonValue,
+        after: { active } as Prisma.InputJsonValue,
+      },
+    })
+    return this.connector()
   }
 }
+
+const escapeHtml = (s: string) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
