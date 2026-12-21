@@ -63,6 +63,8 @@ export const eventInputSchema = eventFields.extend({
   ageGroup: eventFields.shape.ageGroup.default('SENIOR'),
   blockedSpots: eventFields.shape.blockedSpots.default(0),
   priceCents: eventFields.shape.priceCents.default(0),
+  /** Formule choisie dès la création (récap de « Nouveau tournoi ») ; absente = à choisir ensuite. */
+  drawFormat: z.string().max(60).nullable().optional(),
 })
 // Sans valeurs par défaut : un PATCH partiel ne remet pas à zéro les places bloquées, le prix ou l'âge
 export const updateEventSchema = eventFields.partial().extend({
