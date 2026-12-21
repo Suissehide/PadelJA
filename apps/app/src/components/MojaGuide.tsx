@@ -24,9 +24,16 @@ export const MOJA_URL = 'https://moja.fft.fr'
 export const MOJA_MANUAL_URL = 'https://moja.fft.fr/moja/documents/FFT_MOJA_ManuelUtilisateur.pdf'
 
 /** Bouton « Tuto MOJA » en tête des pages Import et Export MOJA : ouvre la page d'aide. */
-export function MojaHelpButton({ tournamentId }: { tournamentId?: string }) {
+export function MojaHelpButton({
+  tournamentId,
+  header,
+}: {
+  tournamentId?: string
+  /** Dans les actions d'un PageHeader : calé en bas, sur la ligne du filet. */
+  header?: boolean
+}) {
   return (
-    <View style={styles.help}>
+    <View style={header ? styles.helpHeader : styles.help}>
       <Button
         label="Tuto MOJA"
         icon={Info}
@@ -173,6 +180,7 @@ export function GuideWarning({ title, children }: { title: string; children: Rea
 
 const styles = StyleSheet.create({
   help: { alignSelf: 'flex-start' },
+  helpHeader: { alignSelf: 'flex-end' },
   screen: { borderWidth: rules.ligne, minWidth: 220, overflow: 'hidden' },
   bar: { paddingHorizontal: 10, paddingVertical: 6 },
   barText: { fontFamily: fonts.monoBold, fontSize: 11, letterSpacing: 0.8, color: '#FFFFFF' },
