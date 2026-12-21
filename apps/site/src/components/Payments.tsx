@@ -16,7 +16,7 @@ const WAYS: readonly PayWayProps[] = [
     by: 'Stripe',
     tag: 'Disponible',
     price: '1 €',
-    unit: 'par joueur pour Padel JA, payé par le joueur ou absorbé par le club',
+    unit: 'par joueur payé en ligne, à chaque fois. Le club l’ajoute au prix du joueur ou le prend sur sa recette',
     example: 'Part à 20 € : le joueur paie 21 €, le club reçoit ≈ 19,43 €',
     rows: [
       [

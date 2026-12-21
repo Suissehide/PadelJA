@@ -10,7 +10,7 @@ const QUESTIONS = [
   ],
   [
     'Qui paie le 1 € par joueur ?',
-    'Le joueur, ou le club s’il préfère l’absorber. Il ne s’applique qu’aux inscriptions payées en ligne.',
+    'Il est prélevé sur chaque part payée en ligne. Le club choisit seulement où : ajouté au prix (le joueur paie 21 € pour une part à 20 €) ou pris sur sa recette. Rien sur les paiements sur place.',
   ],
   [
     'Qui encaisse les inscriptions ?',

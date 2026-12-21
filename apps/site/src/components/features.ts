@@ -40,7 +40,7 @@ export const FEATURES: Feature[] = [
     faq: [
       [
         'Qui paie les frais ?',
-        '1 € par joueur, payé par le joueur ou absorbé par le club. Les frais bancaires de Stripe sont à la charge du club.',
+        '1 € par joueur payé en ligne, ajouté au prix ou pris sur la recette du club, au choix du club. Les frais bancaires de Stripe sont à sa charge.',
       ],
       ['Et le paiement sur place ?', 'Possible, et suivi dans la même liste.'],
       ['Les remboursements ?', "Depuis l'app, en un geste."],
