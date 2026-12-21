@@ -2516,6 +2516,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/platform/tenup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TenupPlatformController_state"];
+        put: operations["TenupPlatformController_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/tournaments/{code}/podium.png": {
         parameters: {
             query?: never;
@@ -12505,6 +12521,96 @@ export interface operations {
                         /** Format: date */
                         registrationClosesAt: string | null;
                         sourceUrl: string;
+                    };
+                };
+            };
+        };
+    };
+    TenupPlatformController_state: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        configured: boolean;
+                        active: boolean;
+                        cut: {
+                            /** @enum {string} */
+                            reason: "AUTO" | "MANUAL";
+                            at: string;
+                            by: string | null;
+                        } | null;
+                        lastRun: {
+                            startedAt: string;
+                            endedAt: string | null;
+                            requests: number;
+                            checked: number;
+                            failed: number;
+                            saved: number;
+                            failureRate: number;
+                        } | null;
+                        failures: {
+                            url: string;
+                            reason: string;
+                        }[];
+                        threshold: number;
+                    };
+                };
+            };
+        };
+    };
+    TenupPlatformController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    active: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        configured: boolean;
+                        active: boolean;
+                        cut: {
+                            /** @enum {string} */
+                            reason: "AUTO" | "MANUAL";
+                            at: string;
+                            by: string | null;
+                        } | null;
+                        lastRun: {
+                            startedAt: string;
+                            endedAt: string | null;
+                            requests: number;
+                            checked: number;
+                            failed: number;
+                            saved: number;
+                            failureRate: number;
+                        } | null;
+                        failures: {
+                            url: string;
+                            reason: string;
+                        }[];
+                        threshold: number;
                     };
                 };
             };

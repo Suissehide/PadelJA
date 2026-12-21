@@ -34,3 +34,41 @@ export type TenupFiche = z.infer<typeof tenupFicheSchema>
 export const tenupStatusSchema = z.object({ enabled: z.boolean() })
 
 export const tenupLookupQuerySchema = z.object({ url: z.string().trim().min(1).max(500) })
+
+/** Seuil de coupure automatique (PJA-86) : plus de 20 % de fiches en échec sur un passage. */
+export const TENUP_FAILURE_THRESHOLD = 0.2
+/** Fiches lues avant d'appliquer le seuil : quelques échecs isolés ne coupent pas le connecteur. */
+export const TENUP_MIN_SAMPLE = 5
+
+/** État du connecteur Ten'Up pour le back-office plateforme (PJA-86). */
+export const tenupConnectorSchema = z.object({
+  /** TENUP_CONNECTOR_ENABLED : sans lui, le connecteur ne tourne jamais. */
+  configured: z.boolean(),
+  /** Configuré et non coupé : passages nocturnes et départ « Coller le lien Ten'Up » proposés. */
+  active: z.boolean(),
+  cut: z
+    .object({
+      reason: z.enum(['AUTO', 'MANUAL']),
+      at: z.string(),
+      by: z.string().nullable(),
+    })
+    .nullable(),
+  lastRun: z
+    .object({
+      startedAt: z.string(),
+      endedAt: z.string().nullable(),
+      requests: z.number().int(),
+      checked: z.number().int(),
+      failed: z.number().int(),
+      saved: z.number().int(),
+      failureRate: z.number(),
+    })
+    .nullable(),
+  /** Échantillon des fiches en échec du dernier passage : adresse publique et raison. */
+  failures: z.array(z.object({ url: z.string(), reason: z.string() })),
+  threshold: z.number(),
+})
+export type TenupConnector = z.infer<typeof tenupConnectorSchema>
+
+/** Coupure ou remise en marche manuelle depuis le back-office (effective au passage suivant). */
+export const tenupConnectorUpdateSchema = z.object({ active: z.boolean() })

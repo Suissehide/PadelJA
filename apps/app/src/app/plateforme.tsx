@@ -7,12 +7,14 @@ import {
   Kicker,
   rules as lines,
   Meta,
+  StatRow,
+  Status,
   Title,
   useToastError,
   useToastSuccess,
 } from '@padelja/design-system'
 import { currentRulesVersion, getRules } from '@padelja/fft-rules'
-import type { PlatformClub } from '@padelja/shared'
+import type { PlatformClub, TenupConnector } from '@padelja/shared'
 import { router } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -25,6 +27,14 @@ type Search = {
   users: { id: string; email: string; name: string }[]
 }
 type Audit = { id: string; actorId: string; action: string; target: string; createdAt: string }
+const when = (iso: string) =>
+  new Date(iso).toLocaleString('fr-FR', {
+    timeZone: 'Europe/Paris',
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
 const euros = (c: number) => `${(c / 100).toFixed(2).replace('.', ',')} €`
 const TEMPLATE_EXAMPLE = JSON.stringify(
   {
@@ -54,6 +64,7 @@ export default function PlatformScreen() {
   const [activatesOn, setActivatesOn] = useState('')
   const [rulesJson, setRulesJson] = useState(() => JSON.stringify(getRules(), null, 2))
   const [audit, setAudit] = useState<Audit[]>([])
+  const [tenup, setTenup] = useState<TenupConnector | null>(null)
   const [, setInfo] = useToastSuccess()
   const [, setError] = useToastError()
 
@@ -66,6 +77,7 @@ export default function PlatformScreen() {
   )
   useEffect(() => {
     loadAudit()
+    api.GET('/platform/tenup').then(({ data }) => data && setTenup(data))
   }, [loadAudit])
   useEffect(() => {
     if (q.trim().length < 2) return setFound(null)
@@ -103,6 +115,19 @@ export default function PlatformScreen() {
     if (!data) return done('', e)
     await setImpersonation(data)
     router.replace('/')
+  }
+  async function toggleTenup() {
+    if (!tenup) return
+    const { data, error: e } = await api.PUT('/platform/tenup', {
+      body: { active: !tenup.active },
+    })
+    if (data) setTenup(data)
+    done(
+      data?.active
+        ? 'Connecteur Ten’Up remis en marche'
+        : 'Connecteur Ten’Up coupé : plus aucune requête',
+      e,
+    )
   }
   async function saveTemplate() {
     try {
@@ -201,6 +226,8 @@ export default function PlatformScreen() {
           </View>
         ) : null}
 
+        {tenup ? <TenupSection state={tenup} onToggle={toggleTenup} /> : null}
+
         <H2>GABARIT D’IMPORT MOJA</H2>
         <Meta>
           Même identifiant = nouvelle version. Les clubs l’utilisent au prochain import, sans mise
@@ -242,6 +269,76 @@ export default function PlatformScreen() {
         ))}
       </ScrollView>
     </SafeAreaView>
+  )
+}
+
+/** Connecteur Ten'Up (PJA-86) : état, dernier passage, pages en échec, coupure manuelle. */
+function TenupSection({ state, onToggle }: { state: TenupConnector; onToggle: () => void }) {
+  const run = state.lastRun
+  const label = !state.configured
+    ? 'NON CONFIGURÉ'
+    : state.cut?.reason === 'AUTO'
+      ? 'COUPÉ AUTOMATIQUEMENT'
+      : state.cut
+        ? 'COUPÉ À LA MAIN'
+        : 'ACTIF'
+  return (
+    <>
+      <H2>CONNECTEUR TEN’UP</H2>
+      <View style={styles.row}>
+        <Status status={state.active ? 'attente' : 'retard'} label={label} />
+        {state.cut ? (
+          <Meta style={styles.grow}>
+            depuis le {when(state.cut.at)}
+            {state.cut.by && state.cut.by !== 'system' ? ` · ${state.cut.by}` : ''}
+          </Meta>
+        ) : null}
+      </View>
+      <Meta>
+        {state.configured
+          ? `Coupure automatique au-delà de ${Math.round(state.threshold * 100)} % de fiches en échec sur un passage. Coupé, il ne fait plus aucune requête et l’app ne propose plus que l’import MOJA.`
+          : 'TENUP_CONNECTOR_ENABLED n’est pas à true sur ce serveur : aucune requête vers Ten’Up.'}
+      </Meta>
+      {run ? (
+        <View>
+          <StatRow
+            title="Dernier passage"
+            value={when(run.startedAt)}
+            detail={run.endedAt ? `${run.requests} requêtes` : 'en cours'}
+          />
+          <StatRow
+            title="Fiches lues"
+            value={String(run.checked)}
+            detail={`${run.saved} enregistrées`}
+          />
+          <StatRow
+            title="Taux d’échec"
+            value={`${Math.round(run.failureRate * 100)} %`}
+            detail={`${run.failed} fiches en échec`}
+            bar={{ value: Math.round(run.failureRate * 100), max: 100 }}
+          />
+        </View>
+      ) : state.configured ? (
+        <Meta>Aucun passage pour l’instant (chaque nuit à 3 h).</Meta>
+      ) : null}
+      {state.failures.length ? (
+        <View>
+          <Meta>Pages en échec au dernier passage :</Meta>
+          {state.failures.map((f) => (
+            <Meta key={f.url}>
+              {f.url} · {f.reason}
+            </Meta>
+          ))}
+        </View>
+      ) : null}
+      {state.configured ? (
+        <Button
+          label={state.active ? 'Couper le connecteur' : 'Remettre en marche'}
+          variant="contour"
+          onPress={onToggle}
+        />
+      ) : null}
+    </>
   )
 }
 
