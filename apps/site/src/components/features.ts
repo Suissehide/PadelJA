@@ -30,7 +30,7 @@ export const FEATURES: Feature[] = [
     points: [
       'Licences, classement et âge vérifiés',
       "Liste d'attente automatique",
-      'Paiement en ligne, +1 € par paire',
+      'Paiement en ligne, +1 € par joueur',
     ],
     steps: [
       ['Tu ouvres le tournoi', 'Prix, places, catégorie.'],
@@ -38,7 +38,10 @@ export const FEATURES: Feature[] = [
       ['Tu valides', 'Les cas douteux sont signalés.'],
     ],
     faq: [
-      ['Qui paie les frais ?', 'Les joueurs : 1 € par paire. Le club reçoit le prix fixé.'],
+      [
+        'Qui paie les frais ?',
+        '1 € par joueur, payé par le joueur ou absorbé par le club. Les frais bancaires de Stripe sont à la charge du club.',
+      ],
       ['Et le paiement sur place ?', 'Possible, et suivi dans la même liste.'],
       ['Les remboursements ?', "Depuis l'app, en un geste."],
     ],

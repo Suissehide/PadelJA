@@ -587,7 +587,7 @@ const OFFERS = [
   {
     name: 'Inscriptions',
     price: '1 €',
-    unit: 'par paire payée',
+    unit: 'par joueur payé en ligne',
     points: ['Paiement encaissé par le club', "Liste d'attente", 'Remboursements en un geste'],
     action: 'Ouvrir les inscriptions',
     highlight: true,
@@ -634,7 +634,7 @@ export function Pricing() {
         })}
       </View>
       <Text style={[site.p, { marginTop: 18, maxWidth: 900 }]}>
-        <Text style={{ color: colors.pisteHover, fontFamily: fonts.monoBold }}>1 € par paire</Text>{' '}
+        <Text style={{ color: colors.pisteHover, fontFamily: fonts.monoBold }}>1 € par joueur</Text>{' '}
         sur les inscriptions payées en ligne, affiché au joueur ou absorbé par le club. Le jour J
         reste gratuit, l'abonnement Club Pro est facultatif.
       </Text>
