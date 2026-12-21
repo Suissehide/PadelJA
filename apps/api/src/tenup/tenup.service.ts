@@ -4,6 +4,7 @@ import {
   Logger,
   NotFoundException,
   type OnModuleInit,
+  ServiceUnavailableException,
   UnprocessableEntityException,
 } from '@nestjs/common'
 import {
@@ -19,7 +20,7 @@ import type { Prisma } from '../generated/prisma/client'
 import { JobsService } from '../jobs/jobs.service'
 import { MailService } from '../mail/mail.service'
 import { PrismaService } from '../prisma/prisma.service'
-import { type PageCache, TenupClient } from './client'
+import { BlockedError, type PageCache, TenupClient } from './client'
 import {
   CLUBS_SITEMAP,
   clubCode,
@@ -126,18 +127,33 @@ export class TenupService implements OnModuleInit {
       const cached = tenupTournamentSchema.safeParse(known.data)
       if (cached.success) return { ...cached.data, sourceUrl: url }
     }
-    if (!this.live || Date.now() - this.live.robotsAt > day) {
-      const client = new TenupClient(this.cache, http)
-      await client.loadRobots(TENUP_ORIGIN)
-      this.live = { client, robotsAt: Date.now() }
-    }
-    const { client } = this.live
-    if (!client.allowed(url))
-      throw new UnprocessableEntityException({
-        code: 'TENUP_FORBIDDEN',
-        message: 'Cette page Ten’Up ne peut pas être lue',
+    let page: Awaited<ReturnType<TenupClient['get']>> | null
+    try {
+      if (!this.live || Date.now() - this.live.robotsAt > day) {
+        const client = new TenupClient(this.cache, http)
+        await client.loadRobots(TENUP_ORIGIN)
+        this.live = { client, robotsAt: Date.now() }
+      }
+      const { client } = this.live
+      if (!client.allowed(url))
+        throw new UnprocessableEntityException({
+          code: 'TENUP_FORBIDDEN',
+          message: 'Cette page Ten’Up ne peut pas être lue',
+        })
+      page = await client.get(url).catch((error) => {
+        if (error instanceof BlockedError) throw error
+        return null
       })
-    const page = await client.get(url).catch(() => null)
+    } catch (error) {
+      if (!(error instanceof BlockedError)) throw error
+      // robots.txt relu à la prochaine demande ; Cloudflare n'est jamais contourné
+      this.live = null
+      this.logger.warn(`Ten'Up : ${error.message} (${error.url})`)
+      throw new ServiceUnavailableException({
+        code: 'TENUP_BLOCKED',
+        message: 'Ten’Up refuse la lecture automatique en ce moment : continue avec « Nouveau »',
+      })
+    }
     const parsed = page?.body ? tenupTournamentSchema.safeParse(parseTournament(page.body)) : null
     if (!parsed?.success) {
       // Page inchangée depuis la dernière lecture : la fiche déjà enregistrée reste valable
@@ -178,12 +194,17 @@ export class TenupService implements OnModuleInit {
     })
     const client = new TenupClient(this.cache, http, wait)
     const health = new RunHealth()
-    let saved = 0
+    const out = { saved: 0 }
     try {
-      saved = await this.pass(client, health)
+      await this.pass(client, health, out)
+    } catch (error) {
+      // Bloqués par Cloudflare : on arrête là et on coupe, sans jamais chercher à contourner
+      if (!(error instanceof BlockedError)) throw error
+      health.break(error.url, error.message)
     } finally {
-      await this.endRun(client, health, saved)
+      await this.endRun(client, health, out.saved)
     }
+    const { saved } = out
     this.logger.log(
       `Ten'Up : ${client.requests} requêtes, ${health.checked} fiches lues, ${health.failed} en échec, ${saved} enregistrées`,
     )
@@ -196,7 +217,8 @@ export class TenupService implements OnModuleInit {
     }
   }
 
-  private async pass(client: TenupClient, health: RunHealth) {
+  /** Lecture des sitemaps, des pages de club et des fiches ; `out.saved` compte les fiches écrites. */
+  private async pass(client: TenupClient, health: RunHealth, out: { saved: number }) {
     await client.loadRobots(TENUP_ORIGIN)
 
     // Sitemap des clubs (ou index de sitemaps) : codes de club
@@ -221,7 +243,7 @@ export class TenupService implements OnModuleInit {
     // Sitemap lu mais sans aucun club : sa structure a changé
     if (read && !codes.size) {
       health.break(CLUBS_SITEMAP, 'sitemap des clubs sans aucun club')
-      return 0
+      return
     }
     // Sitemap inchangé (304) : les pages de club déjà connues
     const known = unchanged
@@ -247,7 +269,6 @@ export class TenupService implements OnModuleInit {
     )
     urls.sort((a, b) => (seen.get(a) ?? 0) - (seen.get(b) ?? 0))
 
-    let saved = 0
     for (const clubUrl of urls) {
       if (client.requests >= REQUEST_BUDGET) break
       // Coupure manuelle pendant le passage : on s'arrête là
@@ -260,9 +281,10 @@ export class TenupService implements OnModuleInit {
         try {
           fiche = await client.get(link)
         } catch (error) {
-          // Ten'Up refuse ou ne répond plus (blocage, panne) : compté comme un échec
+          if (error instanceof BlockedError) throw error
+          // Ten'Up refuse ou ne répond plus (panne, 404) : compté comme un échec
           health.fail(link, error instanceof Error ? error.message : String(error))
-          if (health.tripped) return saved
+          if (health.tripped) return
           continue
         }
         if (!fiche.body || !fiche.changed) continue
@@ -271,7 +293,7 @@ export class TenupService implements OnModuleInit {
         if ('error' in read) {
           // Jamais d'écriture d'une fiche invalide
           health.fail(link, read.error)
-          if (health.tripped) return saved
+          if (health.tripped) return
           continue
         }
         health.ok()
@@ -286,10 +308,9 @@ export class TenupService implements OnModuleInit {
           update: row,
           create: { source: SOURCE, externalId: tournamentId(link), ...row },
         })
-        saved++
+        out.saved++
       }
     }
-    return saved
   }
 
   /** Bilan du passage enregistré pour le back-office ; coupure et alerte si le seuil est dépassé. */

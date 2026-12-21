@@ -15,6 +15,27 @@ export type PageCache = {
   get(url: string): Promise<CachedPage | null>
   set(page: CachedPage): Promise<void>
 }
+/**
+ * Ten'Up nous refuse l'accès (file d'attente ou défi anti-robot Cloudflare). On ne cherche jamais à
+ * le contourner : le passage s'arrête et le connecteur se coupe (PJA-86).
+ */
+export class BlockedError extends Error {
+  constructor(readonly url: string) {
+    super('accès refusé par Cloudflare (file d’attente ou défi anti-robot)')
+  }
+}
+
+/** Réponse de Cloudflare à la place de la page : défi, file d'attente (Waiting Room) ou refus. */
+export function isCloudflareBlock(res: Response, body?: string) {
+  if (res.headers.get('cf-mitigated')) return true
+  const cloudflare = /cloudflare/i.test(res.headers.get('server') ?? '')
+  if (cloudflare && [403, 429, 503].includes(res.status)) return true
+  return (
+    body !== undefined &&
+    /cf-waiting-room|__cfwaitingroom|cf_chl_opt|challenge-platform/i.test(body.slice(0, 50_000))
+  )
+}
+
 /** Page lue : `changed` faux si le serveur répond 304 ou si le contenu a la même empreinte. */
 export type Fetched = { url: string; body: string | null; changed: boolean }
 
@@ -44,11 +65,15 @@ export class TenupClient {
   /** Relit le robots.txt (à appeler au début de chaque passage). */
   async loadRobots(origin: string) {
     await this.throttle()
-    const res = await this.http(`${origin}/robots.txt`, { headers: { 'user-agent': USER_AGENT } })
-    // Pas de robots.txt lisible : on s'abstient plutôt que de tout supposer permis
-    this.robots = res.ok
-      ? parseRobots(await res.text())
-      : { rules: [{ allow: false, pattern: '/' }] }
+    const url = `${origin}/robots.txt`
+    const res = await this.http(url, { headers: { 'user-agent': USER_AGENT } })
+    const text = res.ok ? await res.text() : undefined
+    if (isCloudflareBlock(res, text)) throw new BlockedError(url)
+    // Pas de robots.txt lisible (ou une page HTML à sa place) : on s'abstient plutôt que de tout supposer permis
+    this.robots =
+      text !== undefined && !/^\s*</.test(text)
+        ? parseRobots(text)
+        : { rules: [{ allow: false, pattern: '/' }] }
   }
 
   allowed(url: string) {
@@ -66,8 +91,13 @@ export class TenupClient {
     await this.throttle()
     const res = await this.http(url, { headers })
     if (res.status === 304) return { url, body: null, changed: false }
-    if (!res.ok) throw new Error(`Ten'Up ${res.status} : ${url}`)
+    if (!res.ok) {
+      if (isCloudflareBlock(res)) throw new BlockedError(url)
+      throw new Error(`Ten'Up ${res.status} : ${url}`)
+    }
     const body = await res.text()
+    // Page de file d'attente servie en 200 : jamais mise en cache comme une vraie page
+    if (isCloudflareBlock(res, body)) throw new BlockedError(url)
     const hash = createHash('sha256').update(body).digest('hex')
     await this.cache.set({
       url,
