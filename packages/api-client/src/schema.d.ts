@@ -2484,6 +2484,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tenup/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TenupController_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tenup/tournament": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TenupController_lookup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/tournaments/{code}/podium.png": {
         parameters: {
             query?: never;
@@ -9543,6 +9575,7 @@ export interface operations {
                         blockedSpots?: number;
                         /** @default 0 */
                         priceCents?: number;
+                        drawFormat?: string | null;
                     }[];
                     origin?: {
                         /** @enum {string} */
@@ -9836,6 +9869,7 @@ export interface operations {
                     blockedSpots?: number;
                     /** @default 0 */
                     priceCents?: number;
+                    drawFormat?: string | null;
                 };
             };
         };
@@ -12410,6 +12444,68 @@ export interface operations {
                             unchanged: number;
                         } | null;
                     }[];
+                };
+            };
+        };
+    };
+    TenupController_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        enabled: boolean;
+                    };
+                };
+            };
+        };
+    };
+    TenupController_lookup: {
+        parameters: {
+            query: {
+                url: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        name: string;
+                        /** Format: date */
+                        startsOn: string;
+                        /** Format: date */
+                        endsOn: string;
+                        club: string;
+                        city: string;
+                        events: {
+                            category: string;
+                            /** @enum {string} */
+                            gender: "MEN" | "WOMEN" | "MIXED";
+                            /** @default null */
+                            maxTeams: number | null;
+                            /** @default null */
+                            priceCents: number | null;
+                        }[];
+                        /** Format: date */
+                        registrationClosesAt: string | null;
+                        sourceUrl: string;
+                    };
                 };
             };
         };

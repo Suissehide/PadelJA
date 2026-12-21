@@ -1,89 +1,259 @@
 import {
-  Button,
-  Checkbox,
+  Check,
   Choices,
+  Copy,
   colors,
   Field,
   fonts,
-  Header,
-  Kicker,
-  ListRow,
-  Meta,
-  SectionTitle,
-  Steps,
+  Icon,
+  Link2,
+  type LucideIcon,
+  Menu,
+  Plus,
   Title,
   useToastError,
+  X,
 } from '@padelja/design-system'
 import { suggestFormats } from '@padelja/fft-rules'
-import type { Court, EventInput, MyClub } from '@padelja/shared'
+import type { Court, EventInput, MyClub, TenupFiche, Tournament } from '@padelja/shared'
 import { router } from 'expo-router'
-import { useEffect, useMemo, useState } from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { createElement, type ReactNode, useEffect, useState } from 'react'
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { DeskButton, desk } from '@/components/Desk'
 import { NeedClub } from '@/components/Onboarding'
-import { DeskBody, deskScreen, PageHeader, useDesktop } from '@/components/WebShell'
+import { PageHeader, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { CURRENT_CLUB, storage } from '@/lib/storage'
 
-const STEPS = ['Tournoi', 'Épreuves', 'Pistes et horaires'] as const
-const DESK_STEPS = ['Infos et épreuves', 'Pistes et horaires'] as const
-const CATEGORIES = ['P25', 'P50', 'P100', 'P250', 'P500', 'P1000'] as const
-const GENDERS = [
+/**
+ * Nouveau tournoi (maquette Web 06, 06b, 06c) : un seul écran, trois départs (lien Ten'Up, refaire
+ * le dernier, nouveau) et un récap à droite où le format et les paires de chaque épreuve se
+ * changent sur place. Pistes et horaires sont réglés par défaut, modifiables ensuite.
+ */
+
+type Mode = 'tenup' | 'copy' | 'new'
+type Gender = 'MEN' | 'WOMEN' | 'MIXED'
+type RecapEvent = EventInput & { key: string; tag: 'SUGGÉRÉ' | 'REPRIS' | null }
+
+const LEVELS = ['P25', 'P100', 'P250', 'P500', 'P1000', 'P1500', 'P2000'] as const
+const GENDERS: { value: Gender; label: string }[] = [
   { value: 'MEN', label: 'Messieurs' },
   { value: 'WOMEN', label: 'Dames' },
   { value: 'MIXED', label: 'Mixte' },
-] as const
-const FORMATS = ['A2', 'B2', 'C2', 'D2', 'E', 'F'] as const
-const GENDER_LABEL = { MEN: 'M', WOMEN: 'D', MIXED: 'X' } as const
+]
+const GENDER_LABEL: Record<Gender, string> = { MEN: 'Messieurs', WOMEN: 'Dames', MIXED: 'Mixte' }
+const TEAMS = [8, 12, 16, 20, 24, 32, 48] as const
+const DAY_START = '09:00'
+const DAY_END = '20:00'
 
+const keyOf = (category: string, gender: Gender) => `${category}-${gender}`
 const nextSaturday = () => {
   const d = new Date()
   d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7 || 7))
   return d.toISOString().slice(0, 10)
 }
+const addDays = (iso: string, days: number) => {
+  const d = new Date(`${iso}T12:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + days)
+  return d.toISOString().slice(0, 10)
+}
+const daysBetween = (a: string, b: string) =>
+  Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86_400_000)
+const longDate = (iso: string) => {
+  const s = new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })
+  return s.charAt(0).toUpperCase() + s.slice(1)
+}
+const dayMonth = (iso: string) =>
+  new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
+const minutes = (hhmm: string) => {
+  const [h, m] = hhmm.split(':').map(Number)
+  return (h ?? 0) * 60 + (m ?? 0)
+}
 
-/** Assistant de création en 3 écrans (maquette Web 09) : tournoi, épreuves, pistes et horaires. */
+/** Formules possibles d'une épreuve, la conseillée en tête (même tri que la page Formule). */
+function formatsFor(
+  e: Pick<EventInput, 'maxTeams' | 'matchFormat'>,
+  courts: number,
+  window: number,
+) {
+  return suggestFormats({
+    teams: Math.min(e.maxTeams, 64),
+    courts: courts || 1,
+    windowMin: window,
+    matchFormat: e.matchFormat,
+  }).sort(
+    (a, b) =>
+      Number(b.fits && b.meetsMinimum) - Number(a.fits && a.meetsMinimum) ||
+      b.minMatches - a.minMatches ||
+      a.durationMin - b.durationMin,
+  )
+}
+
+const blankEvent = (category: string, gender: Gender): Omit<RecapEvent, 'drawFormat' | 'tag'> => ({
+  key: keyOf(category, gender),
+  category,
+  gender,
+  ageGroup: 'SENIOR',
+  matchFormat: 'B2',
+  maxTeams: 16,
+  blockedSpots: 0,
+  priceCents: 0,
+})
+
+/** Champ date : sélecteur natif du navigateur sur le web, saisie JJ/MM/AAAA ailleurs. */
+function DateInput({
+  label,
+  value,
+  onChange,
+}: {
+  label: string
+  value: string
+  onChange: (v: string) => void
+}) {
+  if (Platform.OS !== 'web')
+    return (
+      <Field
+        label={label}
+        value={value}
+        onChangeText={(t) => /^\d{4}-\d{2}-\d{2}$/.test(t) && onChange(t)}
+        placeholder="AAAA-MM-JJ"
+      />
+    )
+  return (
+    <View style={styles.fieldWrap}>
+      <Text style={styles.label}>{label.toUpperCase()}</Text>
+      {createElement('input', {
+        type: 'date',
+        value,
+        'aria-label': label,
+        onChange: (ev: { target: { value: string } }) =>
+          ev.target.value && onChange(ev.target.value),
+        style: {
+          height: 46,
+          boxSizing: 'border-box',
+          border: `2px solid ${colors.encre}`,
+          background: colors.blanc,
+          padding: '0 12px',
+          fontFamily: 'IBMPlexMono_500Medium, monospace',
+          fontSize: 15,
+          color: colors.encre,
+        },
+      })}
+    </View>
+  )
+}
+
+function Radio({ on }: { on: boolean }) {
+  return <View style={styles.radio}>{on ? <View style={styles.radioDot} /> : null}</View>
+}
+
+/** Un départ : en-tête cliquable, contenu ouvert seulement pour le départ choisi. */
+function Start({
+  n,
+  icon,
+  title,
+  on,
+  onPress,
+  children,
+}: {
+  n: number
+  icon: LucideIcon
+  title: string
+  on: boolean
+  onPress: () => void
+  children: ReactNode
+}) {
+  return (
+    <View style={[styles.start, on && styles.startOn]}>
+      <Pressable
+        accessibilityRole="radio"
+        accessibilityState={{ checked: on }}
+        onPress={onPress}
+        style={styles.startHead}
+      >
+        <Radio on={on} />
+        <View style={[styles.startIcon, on && styles.startIconOn]}>
+          <Icon icon={icon} size={22} color={on ? colors.blanc : colors.encre} />
+        </View>
+        <Text style={styles.startTitle}>
+          {n} · {title}
+        </Text>
+      </Pressable>
+      {on ? <View style={styles.startBody}>{children}</View> : null}
+    </View>
+  )
+}
+
+/** Sélecteur compact du récap (format, paires) : bouton à chevron, liste en menu. */
+function Select({
+  value,
+  items,
+}: {
+  value: string
+  items: { label: string; selected: boolean; detail?: string; onPress: () => void }[]
+}) {
+  return (
+    <Menu
+      items={items}
+      width={320}
+      triggerLabel={value}
+      trigger={({ open }) => (
+        <View style={[styles.select, open && styles.selectOpen]}>
+          <Text style={styles.selectText} numberOfLines={1}>
+            {value}
+          </Text>
+        </View>
+      )}
+    />
+  )
+}
+
 export default function NewTournament() {
   const desktop = useDesktop()
-  const [step, setStep] = useState(0)
+  const [, setError] = useToastError()
   const [club, setClub] = useState<MyClub | null>(null)
-  // Compte sans aucun club (maquette Web · JA sans données, JV-NT) : bloqué dès l'ouverture
   const [noClub, setNoClub] = useState(false)
   const [courts, setCourts] = useState<Court[]>([])
+  const [tenupOn, setTenupOn] = useState(false)
+  const [past, setPast] = useState<Tournament[]>([])
+  const [allPast, setAllPast] = useState(false)
+  const [mode, setMode] = useState<Mode>('new')
+
+  // Récap
   const [name, setName] = useState('')
   const [startsOn, setStartsOn] = useState(nextSaturday())
   const [endsOn, setEndsOn] = useState(nextSaturday())
   const [homologation, setHomologation] = useState('')
-  const [events, setEvents] = useState<(EventInput & { key: number })[]>([
-    {
-      key: 0,
-      category: 'P100',
-      gender: 'MEN',
-      ageGroup: 'SENIOR',
-      matchFormat: 'B2',
-      maxTeams: 16,
-      blockedSpots: 0,
-      priceCents: 0,
-    },
-  ])
-  const [draft, setDraft] = useState<EventInput>({
-    category: 'P100',
-    gender: 'WOMEN',
-    ageGroup: 'SENIOR',
-    matchFormat: 'B2',
-    maxTeams: 12,
-    blockedSpots: 0,
-    priceCents: 0,
-  })
-  const [maxTeams, setMaxTeams] = useState('12')
-  const [price, setPrice] = useState('')
+  const [events, setEvents] = useState<RecapEvent[]>([])
   const [courtIds, setCourtIds] = useState<string[]>([])
-  const [dayStartsAt, setDayStartsAt] = useState('09:00')
-  const [dayEndsAt, setDayEndsAt] = useState('20:00')
-  const [, setError] = useToastError()
-  const [adding, setAdding] = useState(false)
+  const [dayStartsAt, setDayStartsAt] = useState(DAY_START)
+  const [dayEndsAt, setDayEndsAt] = useState(DAY_END)
+  const [badge, setBadge] = useState<string | null>(null)
+  const [origin, setOrigin] = useState<{ source: 'TENUP'; sourceUrl: string } | undefined>()
 
+  // Départs
+  const [link, setLink] = useState('')
+  const [fiche, setFiche] = useState<TenupFiche | null>(null)
+  const [reading, setReading] = useState(false)
+  const [sourceId, setSourceId] = useState<string | null>(null)
+  const [adding, setAdding] = useState<{ category: string; gender: Gender } | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  const window = minutes(dayEndsAt) - minutes(dayStartsAt)
+  const suggested = (e: Pick<EventInput, 'maxTeams' | 'matchFormat'>) =>
+    formatsFor(e, courtIds.length, window)[0]?.id ?? null
+  const withSuggestion = (e: Omit<RecapEvent, 'drawFormat' | 'tag'>): RecapEvent => ({
+    ...e,
+    drawFormat: suggested(e),
+    tag: 'SUGGÉRÉ',
+  })
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: chargement unique à l'ouverture
   useEffect(() => {
     ;(async () => {
       const { data } = await api.GET('/clubs')
@@ -93,424 +263,698 @@ export default function NewTournament() {
       const chosen = mine.find((c) => c.id === saved) ?? mine[0] ?? null
       setClub(chosen)
       if (!chosen) return setError('Il faut être admin ou JAP d’un club pour créer un tournoi')
-      const list =
-        (await api.GET('/clubs/{clubId}/courts', { params: { path: { clubId: chosen.id } } }))
-          .data ?? []
-      const active = list.filter((c) => c.active)
+      const [list, status, tournaments] = await Promise.all([
+        api.GET('/clubs/{clubId}/courts', { params: { path: { clubId: chosen.id } } }),
+        api.GET('/tenup/status').catch(() => ({ data: undefined })),
+        api.GET('/clubs/{clubId}/tournaments', { params: { path: { clubId: chosen.id } } }),
+      ])
+      const active = (list.data ?? []).filter((c) => c.active)
       setCourts(active)
       setCourtIds(active.map((c) => c.id))
+      setTenupOn(!!status.data?.enabled)
+      // Du plus récent au plus ancien (« Refaire le dernier » prend le premier)
+      const mineHere = [...(tournaments.data ?? [])].sort((a, b) =>
+        b.startsOn.localeCompare(a.startsOn),
+      )
+      setPast(mineHere)
+      if (mineHere[0]) chooseCopy(mineHere[0].id, mineHere[0])
     })()
   }, [])
 
-  function addEvent() {
-    const teams = Number(maxTeams)
-    if (!Number.isInteger(teams) || teams < 4) return setError('Au moins 4 paires par épreuve')
-    setEvents([
-      ...events,
-      {
-        ...draft,
-        key: Date.now(),
-        maxTeams: teams,
-        priceCents: Math.round(Number(price || 0) * 100),
-      },
-    ])
-    setError(null)
+  function reset(next: Mode) {
+    setMode(next)
+    setBadge(null)
+    setOrigin(undefined)
+    setHomologation('')
+    setCourtIds(courts.map((c) => c.id))
+    setDayStartsAt(DAY_START)
+    setDayEndsAt(DAY_END)
+    if (next !== 'copy') setSourceId(null)
   }
 
-  function next() {
-    setError(null)
-    if (step === 0 && !name.trim()) return setError('Donne un nom au tournoi')
-    if (step === 0 && endsOn < startsOn) return setError('La fin précède le début')
-    if ((step === 1 || desktop) && !events.length) return setError('Ajoute au moins une épreuve')
-    if (desktop) return setStep(1)
-    setStep(step + 1)
+  /** Refaire un tournoi passé : épreuves, pistes, horaires et formats repris ; nouvelle date. */
+  async function chooseCopy(id: string, known?: Tournament) {
+    reset('copy')
+    setSourceId(id)
+    const { data } = await api.GET('/tournaments/{tournamentId}', {
+      params: { path: { tournamentId: id } },
+    })
+    if (!data) return
+    const span = daysBetween(data.startsOn, data.endsOn)
+    const start = nextSaturday()
+    setName(known?.name ?? data.name)
+    setStartsOn(start)
+    setEndsOn(addDays(start, span))
+    setDayStartsAt(data.dayStartsAt)
+    setDayEndsAt(data.dayEndsAt)
+    const stillActive = new Set(courts.map((c) => c.id))
+    setCourtIds(stillActive.size ? data.courtIds.filter((c) => stillActive.has(c)) : data.courtIds)
+    setBadge(`COPIE DE ${data.name.toUpperCase()}`)
+    setEvents(
+      data.events.map((e) => ({
+        key: keyOf(e.category, e.gender),
+        category: e.category,
+        gender: e.gender,
+        ageGroup: e.ageGroup,
+        matchFormat: e.matchFormat,
+        maxTeams: e.maxTeams,
+        blockedSpots: e.blockedSpots,
+        priceCents: e.priceCents,
+        drawFormat: e.drawFormat,
+        tag: e.drawFormat ? 'REPRIS' : null,
+      })),
+    )
   }
+
+  function chooseNew() {
+    reset('new')
+    setName('')
+    setEndsOn(startsOn)
+    setEvents([])
+  }
+
+  function chooseTenup() {
+    reset('tenup')
+    setName('')
+    setEvents([])
+    setFiche(null)
+  }
+
+  async function readFiche() {
+    if (!link.trim()) return
+    setReading(true)
+    const { data, error } = await api.GET('/tenup/tournament', {
+      params: { query: { url: link.trim() } },
+    })
+    setReading(false)
+    if (!data) return setError(errorMessage(error))
+    setFiche(data)
+    setName(data.name)
+    setStartsOn(data.startsOn)
+    setEndsOn(data.endsOn)
+    setOrigin({ source: 'TENUP', sourceUrl: data.sourceUrl })
+    setBadge('DEPUIS TEN’UP')
+    const seen = new Set<string>()
+    setEvents(
+      data.events
+        .filter(
+          (e) => !seen.has(keyOf(e.category, e.gender)) && seen.add(keyOf(e.category, e.gender)),
+        )
+        .map((e) =>
+          withSuggestion({
+            ...blankEvent(e.category, e.gender),
+            // Plafond et tarif de la fiche quand elle les donne
+            ...(e.maxTeams && { maxTeams: e.maxTeams }),
+            ...(e.priceCents !== null && { priceCents: e.priceCents }),
+          }),
+        ),
+    )
+  }
+
+  const toggle = (category: string, gender: Gender) => {
+    const key = keyOf(category, gender)
+    setEvents((list) =>
+      list.some((e) => e.key === key)
+        ? list.filter((e) => e.key !== key)
+        : [...list, withSuggestion(blankEvent(category, gender))],
+    )
+  }
+  const update = (key: string, patch: Partial<RecapEvent>) =>
+    setEvents((list) => list.map((e) => (e.key === key ? { ...e, ...patch } : e)))
+
+  // Nom proposé (départ « Nouveau ») : « P100 du 7 février »
+  const autoName = events[0] ? `${events[0].category} du ${dayMonth(startsOn)}` : 'Nouveau tournoi'
+  const finalName = name.trim() || autoName
 
   async function create() {
-    if (!club) return
-    const { data, error: failure } = await api.POST('/clubs/{clubId}/tournaments', {
+    if (!club || !events.length) return
+    setBusy(true)
+    const { data, error } = await api.POST('/clubs/{clubId}/tournaments', {
       params: { path: { clubId: club.id } },
       body: {
-        name,
+        name: finalName,
         startsOn,
-        endsOn,
+        // Dates ISO : l'ordre alphabétique est l'ordre chronologique
+        endsOn: [startsOn, endsOn].sort()[1] ?? startsOn,
         homologationNumber: homologation.trim() || null,
         courtIds,
         dayStartsAt,
         dayEndsAt,
-        events: events.map(({ key: _, ...e }) => e),
+        events: events.map(({ key: _k, tag: _t, ...e }) => e),
+        ...(origin && { origin }),
       },
     })
-    if (!data) return setError(errorMessage(failure))
+    setBusy(false)
+    if (!data) return setError(errorMessage(error))
     router.replace({ pathname: '/tournoi/[id]', params: { id: data.id } })
   }
 
-  const toggleCourt = (id: string) =>
-    setCourtIds(courtIds.includes(id) ? courtIds.filter((c) => c !== id) : [...courtIds, id])
+  const starts = (
+    <View style={styles.starts}>
+      {tenupOn ? (
+        <Start
+          n={1}
+          icon={Link2}
+          title="Coller le lien Ten’Up"
+          on={mode === 'tenup'}
+          onPress={chooseTenup}
+        >
+          <View style={styles.row}>
+            <View style={styles.grow}>
+              <Field
+                label="Lien de la fiche Ten’Up"
+                value={link}
+                onChangeText={(t) => {
+                  setLink(t)
+                  setFiche(null)
+                }}
+                onSubmitEditing={readFiche}
+                placeholder="https://tenup.fft.fr/tournoi/…"
+                autoCapitalize="none"
+                autoCorrect={false}
+              />
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              onPress={readFiche}
+              disabled={!link.trim() || reading}
+              style={[styles.smallBtn, (!link.trim() || reading) && styles.dim]}
+            >
+              <Text style={styles.smallBtnText}>{reading ? 'Lecture…' : 'Lire'}</Text>
+            </Pressable>
+          </View>
+          {fiche ? (
+            <View style={styles.okRow}>
+              <Icon icon={Check} size={16} color={colors.pisteHover} />
+              <Text style={styles.okText}>
+                Fiche lue : {fiche.name} · {fiche.events.length} épreuve
+                {fiche.events.length > 1 ? 's' : ''}
+              </Text>
+            </View>
+          ) : null}
+          <Text style={styles.help}>
+            Le lien est sur la fiche Ten’Up du tournoi, une fois homologué par la ligue. Copie
+            l’adresse de la page et colle-la ici.
+          </Text>
+        </Start>
+      ) : null}
+      <Start
+        n={tenupOn ? 2 : 1}
+        icon={Copy}
+        title={past.length ? 'Refaire le dernier tournoi' : 'Refaire un tournoi'}
+        on={mode === 'copy'}
+        onPress={() => (past[0] ? chooseCopy(past[0].id, past[0]) : reset('copy'))}
+      >
+        {past.length ? (
+          <>
+            <View style={styles.pastList}>
+              {(allPast ? past : past.slice(0, 2)).map((t) => (
+                <Pressable
+                  key={t.id}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: sourceId === t.id }}
+                  onPress={() => chooseCopy(t.id, t)}
+                  style={[styles.past, sourceId === t.id && styles.pastOn]}
+                >
+                  <Radio on={sourceId === t.id} />
+                  <View style={styles.grow}>
+                    <Text style={styles.pastName}>{t.name}</Text>
+                    <Text style={styles.help}>{longDate(t.startsOn)}</Text>
+                  </View>
+                </Pressable>
+              ))}
+              {past.length > 2 ? (
+                <Text
+                  accessibilityRole="button"
+                  style={styles.link}
+                  onPress={() => setAllPast(!allPast)}
+                >
+                  {allPast ? 'Voir moins' : `Voir tous les tournois passés (${past.length})`}
+                </Text>
+              ) : null}
+            </View>
+            <View style={styles.row}>
+              <View style={styles.dateBox}>
+                <DateInput
+                  label="Nouvelle date"
+                  value={startsOn}
+                  onChange={(d) => {
+                    setEndsOn(addDays(d, daysBetween(startsOn, endsOn)))
+                    setStartsOn(d)
+                  }}
+                />
+              </View>
+              <Text style={[styles.help, styles.alignEnd]}>
+                {startsOn === endsOn
+                  ? 'Sur un jour, comme l’original.'
+                  : `Jusqu’au ${longDate(endsOn)}.`}
+              </Text>
+            </View>
+          </>
+        ) : (
+          <Text style={styles.help}>Aucun tournoi passé dans ce club pour l’instant.</Text>
+        )}
+      </Start>
+      <Start
+        n={tenupOn ? 3 : 2}
+        icon={Plus}
+        title="Nouveau"
+        on={mode === 'new'}
+        onPress={chooseNew}
+      >
+        <View style={[styles.row, !desktop && styles.column]}>
+          <View style={styles.dateBox}>
+            <DateInput
+              label="Date"
+              value={startsOn}
+              onChange={(d) => {
+                setStartsOn(d)
+                setEndsOn(d)
+              }}
+            />
+          </View>
+          <View style={styles.grow}>
+            <Field
+              label="Nom · facultatif"
+              value={name}
+              onChangeText={setName}
+              placeholder={autoName}
+            />
+          </View>
+        </View>
+        <Text style={styles.label}>ÉPREUVES · COCHE CE QUE TU ORGANISES</Text>
+        {GENDERS.map((g) => (
+          <View key={g.value} style={[styles.chipRow, !desktop && styles.column]}>
+            <Text style={styles.chipGender}>{g.label}</Text>
+            <View style={styles.chips}>
+              {LEVELS.map((l) => {
+                const on = events.some((e) => e.key === keyOf(l, g.value))
+                return (
+                  <Pressable
+                    key={l}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: on }}
+                    accessibilityLabel={`${l} ${g.label}`}
+                    onPress={() => toggle(l, g.value)}
+                    style={[styles.chip, on && styles.chipOn]}
+                  >
+                    {on ? <Icon icon={Check} size={14} color={colors.blanc} /> : null}
+                    <Text style={[styles.chipText, on && styles.white]}>{l}</Text>
+                  </Pressable>
+                )
+              })}
+            </View>
+          </View>
+        ))}
+        <Text style={styles.help}>
+          Une pastille = une épreuve, 16 paires max par défaut. Jeunes, vétérans : ajoutés ensuite.
+        </Text>
+      </Start>
+    </View>
+  )
 
-  const infoFields = (
-    <>
+  const recap = (
+    <View style={[styles.recap, desktop && styles.recapDesk]}>
+      <Text style={styles.label}>RÉCAP</Text>
+      {badge ? <Text style={styles.badge}>{badge}</Text> : null}
+      <Text style={styles.recapTitle}>{finalName}</Text>
+      <Text style={styles.recapMeta}>
+        {startsOn === endsOn ? longDate(startsOn) : `${longDate(startsOn)} → ${longDate(endsOn)}`}
+      </Text>
       <Field
-        label="Nom du tournoi"
-        value={name}
-        onChangeText={setName}
-        placeholder="Open d'automne"
+        label="N° d’homologation · optionnel"
+        value={homologation}
+        onChangeText={setHomologation}
+        placeholder="Quand la ligue l’a validé"
       />
-      <View style={styles.inline}>
-        <View style={styles.grow}>
-          <Field
-            label="Début"
-            value={startsOn}
-            onChangeText={setStartsOn}
-            placeholder="AAAA-MM-JJ"
-          />
-        </View>
-        <View style={styles.grow}>
-          <Field label="Fin" value={endsOn} onChangeText={setEndsOn} placeholder="AAAA-MM-JJ" />
-        </View>
+      <View style={styles.events}>
+        {events.length === 0 ? (
+          <Text style={[styles.help, styles.pad]}>Aucune épreuve pour l’instant.</Text>
+        ) : null}
+        {events.map((e) => {
+          const options = formatsFor(e, courtIds.length, window)
+          const chosen = options.find((f) => f.id === e.drawFormat)
+          return (
+            <View key={e.key} style={styles.event}>
+              <View style={styles.eventHead}>
+                <Text style={styles.eventCat}>{e.category}</Text>
+                <Text style={styles.eventName}>{GENDER_LABEL[e.gender as Gender]}</Text>
+                {e.tag ? (
+                  <Text style={[styles.tag, e.tag === 'SUGGÉRÉ' && styles.tagBlue]}>{e.tag}</Text>
+                ) : null}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Retirer ${e.category} ${GENDER_LABEL[e.gender as Gender]}`}
+                  onPress={() => setEvents(events.filter((x) => x.key !== e.key))}
+                  style={styles.remove}
+                >
+                  <Icon icon={X} size={14} color={colors.grisTexte} />
+                </Pressable>
+              </View>
+              <View style={styles.selects}>
+                <Select
+                  value={chosen?.label ?? (e.drawFormat ? e.drawFormat : 'Format à choisir')}
+                  items={options.slice(0, 6).map((f, i) => ({
+                    label: i === 0 ? `${f.label} · suggéré` : f.label,
+                    detail: `${f.matches} matchs, ${f.minMatches} garantis par paire${f.fits ? '' : ' · dépasse l’horaire'}`,
+                    selected: f.id === e.drawFormat,
+                    onPress: () =>
+                      update(e.key, { drawFormat: f.id, tag: i === 0 ? 'SUGGÉRÉ' : null }),
+                  }))}
+                />
+                <Select
+                  value={`${e.maxTeams} paires`}
+                  items={TEAMS.map((n) => ({
+                    label: `${n} paires`,
+                    selected: n === e.maxTeams,
+                    onPress: () => {
+                      const next = { ...e, maxTeams: n }
+                      update(e.key, {
+                        maxTeams: n,
+                        ...(e.tag === 'SUGGÉRÉ' && { drawFormat: suggested(next) }),
+                      })
+                    },
+                  }))}
+                />
+              </View>
+            </View>
+          )
+        })}
       </View>
-      <Field label="N° d'homologation" value={homologation} onChangeText={setHomologation} />
-    </>
+      {adding ? (
+        <View style={styles.adding}>
+          <Choices
+            size="petit"
+            options={LEVELS.map((l) => ({ value: l, label: l }))}
+            value={adding.category as (typeof LEVELS)[number]}
+            onChange={(category) => setAdding({ ...adding, category })}
+          />
+          <Choices
+            size="petit"
+            options={GENDERS}
+            value={adding.gender}
+            onChange={(gender) => setAdding({ ...adding, gender })}
+          />
+          <View style={styles.row}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                if (!events.some((x) => x.key === keyOf(adding.category, adding.gender)))
+                  setEvents([...events, withSuggestion(blankEvent(adding.category, adding.gender))])
+                setAdding(null)
+              }}
+              style={styles.smallBtn}
+            >
+              <Text style={styles.smallBtnText}>Ajouter</Text>
+            </Pressable>
+            <Text accessibilityRole="button" style={styles.link} onPress={() => setAdding(null)}>
+              Annuler
+            </Text>
+          </View>
+        </View>
+      ) : (
+        <Text
+          accessibilityRole="button"
+          style={styles.link}
+          onPress={() => setAdding({ category: 'P100', gender: 'MEN' })}
+        >
+          + Ajouter une épreuve
+        </Text>
+      )}
+      <Text style={styles.label}>RÉGLÉ PAR DÉFAUT · MODIFIABLE ENSUITE</Text>
+      <Text style={styles.line}>
+        Pistes :{' '}
+        {courtIds.length
+          ? `${courtIds.length} piste${courtIds.length > 1 ? 's' : ''}`
+          : 'aucune, à ajouter dans le club'}
+      </Text>
+      <Text style={styles.line}>
+        Journée {dayStartsAt.replace(':', 'h')}–{dayEndsAt.replace(':', 'h')}
+      </Text>
+      <Text style={styles.line}>Inscriptions en ligne, ouvertes quand tu le décides</Text>
+      <View style={styles.grow} />
+      <Pressable
+        accessibilityRole="button"
+        onPress={create}
+        disabled={!events.length || busy}
+        style={[styles.cta, (!events.length || busy) && styles.ctaOff]}
+      >
+        <Text style={styles.ctaText}>{busy ? 'Création…' : 'Créer le tournoi →'}</Text>
+      </Pressable>
+      <Text style={[styles.help, styles.center]}>
+        Brouillon : rien n’est publié avant l’ouverture des inscriptions.
+      </Text>
+    </View>
   )
-  const eventForm = (
-    <>
-      <Choices
-        options={CATEGORIES.map((c) => ({ value: c, label: c }))}
-        value={draft.category as (typeof CATEGORIES)[number]}
-        onChange={(category) => setDraft({ ...draft, category })}
-      />
-      <Choices
-        options={GENDERS}
-        value={draft.gender}
-        onChange={(gender) => setDraft({ ...draft, gender })}
-      />
-      <Choices
-        options={FORMATS.map((f) => ({ value: f, label: f }))}
-        value={draft.matchFormat as (typeof FORMATS)[number]}
-        onChange={(matchFormat) => setDraft({ ...draft, matchFormat })}
-      />
-      <View style={styles.inline}>
-        <View style={styles.grow}>
-          <Field
-            label="Paires max"
-            value={maxTeams}
-            onChangeText={setMaxTeams}
-            keyboardType="number-pad"
-          />
-        </View>
-        <View style={styles.grow}>
-          <Field
-            label="Prix par joueur (€)"
-            value={price}
-            onChangeText={setPrice}
-            keyboardType="decimal-pad"
-            placeholder="0"
-          />
-        </View>
-      </View>
-    </>
-  )
-  const courtFields = (
-    <>
-      {courts.length === 0 ? <Meta>Aucune piste : ajoute-les dans « Mon club ».</Meta> : null}
-      {courts.map((c) => (
-        <Checkbox
-          key={c.id}
-          checked={courtIds.includes(c.id)}
-          onChange={() => toggleCourt(c.id)}
-          label={c.name}
-        />
-      ))}
-      <View style={styles.inline}>
-        <View style={styles.grow}>
-          <Field
-            label="Premier match"
-            value={dayStartsAt}
-            onChangeText={setDayStartsAt}
-            placeholder="09:00"
-          />
-        </View>
-        <View style={styles.grow}>
-          <Field
-            label="Fin de journée"
-            value={dayEndsAt}
-            onChangeText={setDayEndsAt}
-            placeholder="20:00"
-          />
-        </View>
-      </View>
-    </>
-  )
-  const first = events[0]
-  const suggestion = useMemo(() => {
-    if (!first) return null
-    const [sh, sm] = dayStartsAt.split(':').map(Number)
-    const [eh, em] = dayEndsAt.split(':').map(Number)
-    const list = suggestFormats({
-      teams: Math.min(first.maxTeams, 64),
-      courts: courtIds.length || 1,
-      windowMin: (eh ?? 20) * 60 + (em ?? 0) - ((sh ?? 9) * 60 + (sm ?? 0)),
-      matchFormat: first.matchFormat,
-    }).sort(
-      (a, b) =>
-        Number(b.fits && b.meetsMinimum) - Number(a.fits && a.meetsMinimum) ||
-        b.minMatches - a.minMatches ||
-        a.durationMin - b.durationMin,
-    )
-    return { best: list[0], others: list.slice(1, 3) }
-  }, [first, courtIds.length, dayStartsAt, dayEndsAt])
-  const endAt = (min: number) => {
-    const [h, m] = dayStartsAt.split(':').map(Number)
-    const t = (h ?? 9) * 60 + (m ?? 0) + min
-    return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`
-  }
 
-  if (desktop) {
-    const total = events.reduce((n, e) => n + e.maxTeams, 0)
+  const locked = noClub ? { pointerEvents: 'none' as const, style: styles.locked } : null
+
+  if (desktop)
     return (
       <View style={styles.page}>
-        <PageHeader kicker={club?.name ?? ' '} title="Nouveau tournoi">
-          <Steps items={DESK_STEPS} active={step} onSelect={(i) => i < step && setStep(i)} />
+        <PageHeader
+          kicker={club ? `${club.name} · 3 façons de commencer` : ' '}
+          title="Nouveau tournoi"
+        >
+          <Text accessibilityRole="link" style={styles.link} onPress={() => router.back()}>
+            Annuler
+          </Text>
         </PageHeader>
         {noClub ? <NeedClub desktop /> : null}
-        {step === 0 ? (
-          <View
-            style={[desk.columns, noClub && styles.locked]}
-            pointerEvents={noClub ? 'none' : 'auto'}
-          >
-            <ScrollView
-              style={[styles.col, styles.narrow]}
-              contentContainerStyle={styles.colContent}
-            >
-              <Text style={desk.h2}>Infos</Text>
-              {infoFields}
-            </ScrollView>
-            <ScrollView style={[styles.col, styles.wide]} contentContainerStyle={styles.colContent}>
-              <View style={styles.head}>
-                <Text style={desk.h2}>Épreuves</Text>
-                <Text style={desk.label}>
-                  {events.length} épreuve{events.length > 1 ? 's' : ''} · {total} paires max
-                </Text>
-              </View>
-              {events.map((e) => (
-                <View key={e.key} style={styles.eventRow}>
-                  <Text style={styles.eventBig} numberOfLines={1}>
-                    {e.category} {GENDER_LABEL[e.gender]}
-                  </Text>
-                  <View style={styles.grow}>
-                    <Text style={desk.pair}>
-                      {GENDERS.find((g) => g.value === e.gender)?.label} · {e.category}
-                    </Text>
-                    <Text style={desk.body}>
-                      {e.maxTeams} paires max · format {e.matchFormat}
-                      {e.priceCents ? ` · ${e.priceCents / 100} € / joueur` : ''}
-                    </Text>
-                  </View>
-                  <Text
-                    style={[desk.label, styles.link]}
-                    onPress={() => setEvents(events.filter((x) => x.key !== e.key))}
-                  >
-                    Retirer
-                  </Text>
-                </View>
-              ))}
-              {adding ? (
-                <View style={styles.form}>
-                  {eventForm}
-                  <DeskButton
-                    label="Ajouter l’épreuve"
-                    onPress={() => {
-                      addEvent()
-                      setAdding(false)
-                    }}
-                  />
-                </View>
-              ) : (
-                <DeskButton
-                  label="+ Ajouter une épreuve"
-                  tone="contour"
-                  onPress={() => setAdding(true)}
-                />
-              )}
-            </ScrollView>
-            <View style={desk.side}>
-              <Text style={desk.h2}>Format suggéré</Text>
-              {first && suggestion?.best ? (
-                <>
-                  <View style={styles.suggest}>
-                    <Text style={styles.suggestKicker}>
-                      {first.category} {GENDER_LABEL[first.gender]} · {first.maxTeams} paires ·{' '}
-                      {courtIds.length} piste{courtIds.length > 1 ? 's' : ''} · {dayStartsAt}–
-                      {dayEndsAt}
-                    </Text>
-                    <Text style={styles.suggestTitle}>{suggestion.best.label}</Text>
-                    <Text style={styles.suggestKicker}>
-                      {suggestion.best.matches} matchs, {suggestion.best.minMatches} garantis par
-                      paire,{' '}
-                      {suggestion.best.fits
-                        ? `fin estimée ${endAt(suggestion.best.durationMin)}.`
-                        : 'dépasse l’horaire : ajoutez des pistes ou allongez la journée.'}
-                    </Text>
-                  </View>
-                  {suggestion.others.length ? (
-                    <Text style={desk.body}>
-                      Autres formats possibles :{' '}
-                      {suggestion.others
-                        .map(
-                          (f) =>
-                            `${f.label.toLowerCase()} (${f.fits ? `fin ${endAt(f.durationMin)}` : 'dépasse l’horaire'})`,
-                        )
-                        .join(', ')}
-                      . Le format se choisit ensuite par épreuve.
-                    </Text>
-                  ) : null}
-                </>
-              ) : (
-                <Text style={desk.body}>Ajoutez une épreuve pour voir le format conseillé.</Text>
-              )}
-              <View style={styles.grow} />
-              <DeskButton label="Continuer : pistes et horaires →" onPress={next} />
-              <Text style={[desk.label, styles.link, styles.center]} onPress={() => router.back()}>
-                Annuler
-              </Text>
-            </View>
-          </View>
-        ) : (
-          <View style={desk.columns}>
-            <ScrollView style={[styles.col, styles.wide]} contentContainerStyle={styles.colContent}>
-              <Text style={desk.h2}>Pistes et horaires</Text>
-              {courtFields}
-            </ScrollView>
-            <View style={desk.side}>
-              <Text style={desk.h2}>Récapitulatif</Text>
-              <Text style={desk.pair}>{name}</Text>
-              <Text style={desk.body}>
-                {startsOn === endsOn ? startsOn : `${startsOn} → ${endsOn}`} · {events.length}{' '}
-                épreuve{events.length > 1 ? 's' : ''} · {courtIds.length} piste
-                {courtIds.length > 1 ? 's' : ''}
-              </Text>
-              <View style={styles.grow} />
-              <DeskButton label="Créer le tournoi →" onPress={create} />
-              <Text style={[desk.label, styles.link, styles.center]} onPress={() => setStep(0)}>
-                Étape précédente
-              </Text>
-            </View>
-          </View>
-        )}
+        <View style={[styles.body, locked?.style]} pointerEvents={locked?.pointerEvents ?? 'auto'}>
+          <ScrollView style={styles.grow} contentContainerStyle={styles.left}>
+            {starts}
+          </ScrollView>
+          <ScrollView style={styles.side} contentContainerStyle={styles.sideContent}>
+            {recap}
+          </ScrollView>
+        </View>
       </View>
     )
-  }
 
   return (
     <SafeAreaView style={styles.page}>
-      <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
-        <Header style={desktop && deskScreen.header}>
-          <Kicker style={desktop && deskScreen.kicker}>{club?.name.toUpperCase() ?? ' '}</Kicker>
-          <Title style={desktop && deskScreen.title}>NOUVEAU TOURNOI</Title>
-        </Header>
-        <DeskBody desktop={desktop}>
-          {noClub ? <NeedClub desktop={false} /> : null}
-          <View
-            style={[styles.mobileForm, noClub && styles.locked]}
-            pointerEvents={noClub ? 'none' : 'auto'}
-          >
-            <Steps items={STEPS} active={step} onSelect={(i) => i < step && setStep(i)} />
-
-            {step === 0 ? infoFields : null}
-
-            {step === 1 ? (
-              <>
-                <SectionTitle>
-                  {events.length} ÉPREUVE{events.length > 1 ? 'S' : ''} ·{' '}
-                  {events.reduce((n, e) => n + e.maxTeams, 0)} PAIRES MAX
-                </SectionTitle>
-                {events.map((e) => (
-                  <ListRow key={e.key}>
-                    <Text style={styles.eventCode}>
-                      {e.category} {GENDER_LABEL[e.gender]}
-                    </Text>
-                    <Meta style={styles.grow}>
-                      Format {e.matchFormat} · {e.maxTeams} paires
-                      {e.priceCents ? ` · ${e.priceCents / 100} €` : ''}
-                    </Meta>
-                    <Button
-                      label="Retirer"
-                      variant="discret"
-                      onPress={() => setEvents(events.filter((x) => x.key !== e.key))}
-                    />
-                  </ListRow>
-                ))}
-                <SectionTitle>AJOUTER UNE ÉPREUVE</SectionTitle>
-                {eventForm}
-                <Button label="+ Ajouter l'épreuve" variant="contour" onPress={addEvent} />
-              </>
-            ) : null}
-
-            {step === 2 ? (
-              <>
-                <SectionTitle>PISTES UTILISÉES</SectionTitle>
-                {courtFields}
-              </>
-            ) : null}
-
-            {step < 2 ? (
-              <Button
-                label={`Continuer : ${STEPS[step + 1]?.toLowerCase()}`}
-                arrow
-                onPress={next}
-              />
-            ) : (
-              <Button label="Créer le tournoi" arrow onPress={create} disabled={!club} />
-            )}
-            <Button
-              label={step ? 'Étape précédente' : 'Annuler'}
-              variant="discret"
-              onPress={() => (step ? setStep(step - 1) : router.back())}
-            />
-          </View>
-        </DeskBody>
+      <ScrollView contentContainerStyle={styles.mobile}>
+        <Title>NOUVEAU TOURNOI</Title>
+        {noClub ? <NeedClub desktop={false} /> : null}
+        <View
+          style={[styles.mobileBody, locked?.style]}
+          pointerEvents={locked?.pointerEvents ?? 'auto'}
+        >
+          {starts}
+          {recap}
+        </View>
       </ScrollView>
     </SafeAreaView>
   )
 }
 
 const styles = StyleSheet.create({
-  locked: { opacity: 0.35 },
-  mobileForm: { gap: 12 },
   page: { flex: 1, backgroundColor: colors.papier },
-  content: { padding: 20, gap: 12, maxWidth: 620, width: '100%' },
-  eventCode: { fontFamily: fonts.display, fontSize: 28, color: colors.piste, minWidth: 96 },
-  inline: { flexDirection: 'row', gap: 12 },
-  grow: { flex: 1 },
-  col: { flex: 1, borderRightWidth: 1.5, borderColor: colors.encre },
-  wide: { flex: 1 },
-  narrow: { flexGrow: 0, flexShrink: 0, flexBasis: 350 },
-  colContent: { padding: 32, gap: 14 },
-  head: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  eventRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 20,
-    paddingVertical: 18,
-    borderBottomWidth: 1.5,
+  body: { flex: 1, flexDirection: 'row', minHeight: 0 },
+  left: { paddingHorizontal: 32, paddingVertical: 24 },
+  side: {
+    width: 400,
+    flexGrow: 0,
+    backgroundColor: colors.blanc,
+    borderLeftWidth: 4,
     borderColor: colors.encre,
   },
-  eventBig: { fontFamily: fonts.display, fontSize: 40, color: colors.piste, width: 130 },
-  link: { textDecorationLine: 'underline' },
+  sideContent: { flexGrow: 1 },
+  mobile: { padding: 16, gap: 16 },
+  mobileBody: { gap: 16 },
+  locked: { opacity: 0.35 },
+  grow: { flex: 1, minWidth: 0 },
+  row: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
+  column: { flexDirection: 'column', alignItems: 'stretch' },
+  dim: { opacity: 0.4 },
   center: { textAlign: 'center' },
-  form: { gap: 12, padding: 16, borderWidth: 1.5, borderColor: colors.encre },
-  suggest: { backgroundColor: colors.piste, padding: 20, gap: 10 },
-  suggestKicker: { fontFamily: fonts.monoBold, fontSize: 13, color: colors.blanc },
-  suggestTitle: {
+  pad: { paddingVertical: 12 },
+  white: { color: colors.blanc },
+  alignEnd: { paddingBottom: 12 },
+  fieldWrap: { gap: 6 },
+  dateBox: { width: 280, maxWidth: '100%' },
+  label: { fontFamily: fonts.monoBold, fontSize: 12, letterSpacing: 0.7, color: colors.grisTexte },
+  help: { fontFamily: fonts.monoMedium, fontSize: 12, lineHeight: 18, color: colors.grisTexte },
+  link: {
+    fontFamily: fonts.monoBold,
+    fontSize: 13,
+    color: colors.encre,
+    textDecorationLine: 'underline',
+  },
+  starts: { gap: 14, maxWidth: 900 },
+  start: { padding: 18, borderWidth: 1.5, borderColor: colors.encre },
+  startOn: {
+    backgroundColor: colors.blanc,
+    borderWidth: 2,
+    borderColor: colors.pisteHover,
+    boxShadow: '4px 4px 0 #111',
+  },
+  startHead: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  radio: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: colors.encre,
+    backgroundColor: colors.blanc,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  radioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.pisteHover },
+  startIcon: {
+    width: 44,
+    height: 44,
+    borderWidth: 2,
+    borderColor: colors.encre,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  startIconOn: { backgroundColor: colors.pisteHover, borderColor: colors.pisteHover },
+  startTitle: {
+    flex: 1,
     fontFamily: fonts.display,
-    fontSize: 40,
-    lineHeight: 42,
+    fontSize: 26,
+    lineHeight: 28,
+    color: colors.encre,
+    textTransform: 'uppercase',
+  },
+  startBody: { paddingTop: 18, paddingLeft: 100, gap: 14 },
+  smallBtn: {
+    height: 46,
+    paddingHorizontal: 18,
+    justifyContent: 'center',
+    backgroundColor: colors.encre,
+  },
+  smallBtnText: {
+    fontFamily: fonts.display,
+    fontSize: 18,
+    color: colors.blanc,
+    textTransform: 'uppercase',
+  },
+  okRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  okText: { fontFamily: fonts.monoBold, fontSize: 13, color: colors.pisteHover },
+  pastList: { gap: 6 },
+  past: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderWidth: 1.5,
+    borderColor: colors.encre,
+  },
+  pastOn: { backgroundColor: '#E3EEF7', borderColor: colors.pisteHover },
+  pastName: {
+    fontFamily: fonts.display,
+    fontSize: 18,
+    color: colors.encre,
+    textTransform: 'uppercase',
+  },
+  chipRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  chipGender: {
+    width: 110,
+    fontFamily: fonts.display,
+    fontSize: 18,
+    color: colors.encre,
+    textTransform: 'uppercase',
+  },
+  chips: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  chip: {
+    height: 36,
+    paddingHorizontal: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderWidth: 1.5,
+    borderColor: colors.encre,
+    backgroundColor: colors.blanc,
+  },
+  chipOn: { backgroundColor: colors.pisteHover, borderColor: colors.pisteHover },
+  chipText: { fontFamily: fonts.monoBold, fontSize: 13, color: colors.encre },
+  recap: {
+    padding: 20,
+    gap: 14,
+    backgroundColor: colors.blanc,
+    borderWidth: 2,
+    borderColor: colors.encre,
+  },
+  recapDesk: { flex: 1, padding: 24, borderWidth: 0 },
+  badge: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    backgroundColor: '#E3EEF7',
+    color: colors.pisteHover,
+    fontFamily: fonts.monoBold,
+    fontSize: 11,
+  },
+  recapTitle: {
+    fontFamily: fonts.display,
+    fontSize: 36,
+    lineHeight: 38,
+    color: colors.encre,
+    textTransform: 'uppercase',
+  },
+  recapMeta: { fontFamily: fonts.monoBold, fontSize: 13, color: colors.encre },
+  events: { borderTopWidth: 1.5, borderColor: colors.encre },
+  event: { paddingVertical: 10, gap: 8, borderBottomWidth: 1.5, borderColor: colors.encre },
+  eventHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  eventCat: { fontFamily: fonts.display, fontSize: 22, color: colors.pisteHover },
+  eventName: {
+    flex: 1,
+    fontFamily: fonts.display,
+    fontSize: 18,
+    color: colors.encre,
+    textTransform: 'uppercase',
+  },
+  tag: {
+    paddingHorizontal: 7,
+    paddingVertical: 4,
+    backgroundColor: '#EDEBE5',
+    color: '#333333',
+    fontFamily: fonts.monoBold,
+    fontSize: 11,
+  },
+  tagBlue: { backgroundColor: '#E3EEF7', color: colors.pisteHover },
+  remove: {
+    width: 28,
+    height: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderColor: '#BBBBBB',
+  },
+  selects: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  select: {
+    height: 32,
+    maxWidth: 240,
+    paddingHorizontal: 8,
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderColor: colors.encre,
+    backgroundColor: colors.blanc,
+  },
+  selectOpen: { borderColor: colors.pisteHover, backgroundColor: '#E3EEF7' },
+  selectText: { fontFamily: fonts.monoBold, fontSize: 12, color: colors.encre },
+  adding: {
+    gap: 8,
+    padding: 12,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: colors.encre,
+  },
+  line: { fontFamily: fonts.monoMedium, fontSize: 13, lineHeight: 19, color: colors.encre },
+  cta: {
+    height: 52,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.encre,
+  },
+  ctaOff: { backgroundColor: colors.grisClair },
+  ctaText: {
+    fontFamily: fonts.display,
+    fontSize: 20,
     color: colors.blanc,
     textTransform: 'uppercase',
   },

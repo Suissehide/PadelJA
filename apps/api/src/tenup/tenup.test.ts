@@ -1,8 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it, vi } from 'vitest'
 import { type CachedPage, MIN_INTERVAL_MS, TenupClient, USER_AGENT } from './client'
 import { clubCode, sitemapUrls, tournamentId, tournamentLinks } from './discovery'
+import { parseTournament } from './fiche'
 import { isAllowed, parseRobots } from './robots'
-import { TenupService } from './tenup.service'
+import { ficheUrl, TenupService, tenupTournamentSchema } from './tenup.service'
 
 // Extrait du robots.txt relevé le 10/12/2026 (PJA-82)
 const ROBOTS = `User-Agent: *
@@ -107,5 +110,59 @@ describe('interrupteur', () => {
     }) as unknown as typeof fetch
     expect(await service.crawl(http)).toEqual({ requests: 0, saved: 0 })
     expect(calls).toBe(0)
+  })
+})
+
+describe('fiche collée (PJA-85)', () => {
+  it('normalise l’adresse de la fiche', () => {
+    expect(ficheUrl('https://tenup.fft.fr/tournoi/82431907?utm=x')).toBe(
+      'https://tenup.fft.fr/tournoi/82431907',
+    )
+    expect(ficheUrl(' tenup.fft.fr/tournoi/82431907/ ')).toBe(
+      'https://tenup.fft.fr/tournoi/82431907',
+    )
+  })
+  it('refuse les autres pages et les autres sites', () => {
+    for (const bad of [
+      'https://tenup.fft.fr/tournoi/82431907/inscription/',
+      'https://tenup.fft.fr/recherche/tournois/resultats',
+      'https://example.com/tournoi/1',
+      'pas une adresse',
+    ])
+      expect(() => ficheUrl(bad)).toThrow()
+  })
+  it('connecteur coupé : aucune lecture', async () => {
+    const service = new TenupService({} as never, {} as never)
+    service.enabled = false
+    const http = vi.fn()
+    await expect(service.lookup('https://tenup.fft.fr/tournoi/1', http)).rejects.toThrow(
+      /désactivé/,
+    )
+    expect(http).not.toHaveBeenCalled()
+  })
+})
+
+describe('lecture d’une fiche (structure relevée le 20/12/2026)', () => {
+  const html = readFileSync(join(__dirname, 'fixtures/fiche-padel.html.txt'), 'utf8')
+  it('lit nom, dates, club, ville et épreuves, sans donnée personnelle', () => {
+    const fiche = parseTournament(html)
+    expect(fiche).toEqual({
+      name: 'P50F & P25H Club de test',
+      startsOn: '2027-01-30',
+      endsOn: '2027-01-30',
+      club: 'CLUB DE TEST PADEL',
+      city: 'BORDEAUX',
+      events: [
+        { category: 'P50', gender: 'WOMEN', maxTeams: 16, priceCents: 2500 },
+        { category: 'P25', gender: 'MEN', maxTeams: null, priceCents: 2500 },
+      ],
+      registrationClosesAt: '2027-01-27',
+    })
+    expect(tenupTournamentSchema.safeParse(fiche).success).toBe(true)
+    expect(JSON.stringify(fiche)).not.toContain('retiré')
+  })
+  it('page sans données de tournoi, ou tennis : rien', () => {
+    expect(parseTournament('<html><body>Maintenance</body></html>')).toBeNull()
+    expect(parseTournament(html.replace('\\"PADEL\\"', '\\"TENNIS\\"'))).toBeNull()
   })
 })
