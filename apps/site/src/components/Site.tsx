@@ -54,6 +54,7 @@ const FOOTER = [
     links: [
       { href: '/tarifs', label: 'Tarifs' },
       { href: '/tournois', label: 'Trouver un tournoi' },
+      { href: '/installer', label: "Installer l'app" },
       { href: '/robot', label: 'Robot Padel JA' },
       { href: '/cgu', label: "Conditions d'utilisation" },
       { href: '/confidentialite', label: 'Confidentialité' },
