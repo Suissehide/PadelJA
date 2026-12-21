@@ -73,6 +73,18 @@ async function main() {
   ] as const) {
     await prisma.user.upsert({ where: { email }, update: {}, create: { id, email, name } })
   }
+  // Équipe Padel JA (back-office /plateforme, PJA-78) : jamais en production, où ce droit se pose à la main
+  if (process.env.NODE_ENV !== 'production')
+    await prisma.user.upsert({
+      where: { email: 'plateforme@padelja.dev' },
+      update: { platformAdmin: true },
+      create: {
+        id: 'plateforme-demo',
+        email: 'plateforme@padelja.dev',
+        name: 'Équipe Padel JA',
+        platformAdmin: true,
+      },
+    })
   await prisma.membership.upsert({
     where: { userId_clubId_role: { userId: 'admin-demo', clubId: club.id, role: 'ADMIN' } },
     update: {},
