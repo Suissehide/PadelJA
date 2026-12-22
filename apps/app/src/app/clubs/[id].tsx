@@ -15,7 +15,16 @@ import type { PublicClub } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import Head from 'expo-router/head'
 import { type ReactNode, useEffect, useState } from 'react'
-import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
+import {
+  Linking,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { LanguagePicker } from '@/components/LanguagePicker'
 import { useDesktop } from '@/components/WebShell'

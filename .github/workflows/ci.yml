@@ -25,6 +25,7 @@ jobs:
           --health-cmd "pg_isready -U padelja" --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       DATABASE_URL: postgresql://padelja:padelja@localhost:5432/padelja
+      DEV_AUTH_HEADER: 'true'
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
@@ -41,11 +42,17 @@ jobs:
           restore-keys: turbo-${{ runner.os }}-
       - name: Lint et format (Biome)
         run: pnpm lint:ci
+      # Le client API et le seed lisent packages/*/dist
+      - name: Compiler l'API et ses packages
+        run: pnpm turbo run build --filter=@padelja/api... --cache-dir=.turbo
       - name: Migrations Prisma
         run: pnpm --filter @padelja/api db:deploy
       - name: Client API à jour
         run: pnpm api:generate && git diff --exit-code packages/api-client
       - run: pnpm typecheck --cache-dir=.turbo
+      # Les tests d'intégration de l'API partent du seed
+      - name: Données du seed
+        run: pnpm --filter @padelja/api db:seed
       - run: pnpm test --cache-dir=.turbo
       - run: pnpm build --cache-dir=.turbo
 
@@ -74,8 +81,9 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @padelja/api db:deploy && pnpm --filter @padelja/api db:seed
+      # Le seed lit packages/*/dist : compiler d'abord
       - run: pnpm turbo run build --filter=@padelja/api...
+      - run: pnpm --filter @padelja/api db:deploy && pnpm --filter @padelja/api db:seed
       - run: npx playwright install --with-deps chromium
       - run: pnpm --filter @padelja/app e2e
       - run: pnpm --filter @padelja/site e2e

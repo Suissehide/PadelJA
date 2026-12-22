@@ -72,6 +72,10 @@
   },
   "overrides": [
     {
+      "includes": ["apps/app/public/index.html"],
+      "linter": { "rules": { "a11y": { "useValidLang": "off" } } }
+    },
+    {
       "includes": ["apps/site/src/app/globals.css"],
       "linter": { "rules": { "complexity": { "noImportantStyles": "off" } } }
     },

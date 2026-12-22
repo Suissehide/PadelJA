@@ -116,22 +116,23 @@ export class PaymentsService implements OnModuleInit {
         await this.prisma.club.update({
           where: { id: clubId },
           data: {
-            stripeAccountId: (
+            stripeAccountId:
               // Plateforme française : le nom et l'identité ne passent que par l'onboarding
               // Stripe (ou des « account tokens »), pas par l'API
-              await stripe.v2.core.accounts.create({
-                dashboard: 'full',
-                identity: { country: 'FR' },
-                configuration: {
-                  merchant: { capabilities: { card_payments: { requested: true } } },
-                },
-                defaults: {
-                  currency: 'eur',
-                  locales: ['fr-FR'],
-                  responsibilities: { fees_collector: 'stripe', losses_collector: 'stripe' },
-                },
-              })
-            ).id,
+              (
+                await stripe.v2.core.accounts.create({
+                  dashboard: 'full',
+                  identity: { country: 'FR' },
+                  configuration: {
+                    merchant: { capabilities: { card_payments: { requested: true } } },
+                  },
+                  defaults: {
+                    currency: 'eur',
+                    locales: ['fr-FR'],
+                    responsibilities: { fees_collector: 'stripe', losses_collector: 'stripe' },
+                  },
+                })
+              ).id,
           },
         })
       ).stripeAccountId
