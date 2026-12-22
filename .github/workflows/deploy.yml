@@ -32,6 +32,10 @@ jobs:
           DOKPLOY_COMPOSE_ID: ${{ vars.DOKPLOY_COMPOSE_ID }}
           DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
         run: |
+          if [ -z "$DOKPLOY_URL" ] || [ -z "$DOKPLOY_COMPOSE_ID" ] || [ -z "$DOKPLOY_API_KEY" ]; then
+            echo "::notice::Staging non configuré dans Dokploy : déploiement ignoré."
+            exit 0
+          fi
           curl -fsS -X POST "$DOKPLOY_URL/api/compose.deploy" \
             -H "x-api-key: $DOKPLOY_API_KEY" -H "Content-Type: application/json" \
             -d "{\"composeId\":\"$DOKPLOY_COMPOSE_ID\"}"

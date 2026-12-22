@@ -23,5 +23,5 @@
       "cache": false
     }
   },
-  "globalPassThroughEnv": ["DATABASE_URL"]
+  "globalPassThroughEnv": ["DATABASE_URL", "DEV_AUTH_HEADER"]
 }

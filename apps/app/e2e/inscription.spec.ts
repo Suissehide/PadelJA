@@ -34,10 +34,12 @@ test.afterAll(async () => {
 
 test('une paire s’inscrit sur téléphone, puis se désiste depuis son lien', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 })
+  // Visiteur sans compte : le compte de dev n'est pas utilisé
+  await page.addInitScript(() => localStorage.setItem('padelja_dev_user_off', '1'))
   const started = Date.now()
   await page.goto(`/t/${t.code}`)
   await page.getByText('S’inscrire en ligne').click()
-  await page.getByText('P250 Dames').click()
+  await page.getByRole('radio', { name: /P250 Dames/ }).click()
 
   const stamp = String(Date.now()).slice(-4)
   const fill = async (label: string, n: number, value: string) =>
@@ -66,5 +68,9 @@ test('une paire s’inscrit sur téléphone, puis se désiste depuis son lien', 
   await expect(page.getByText('Inscrite', { exact: true })).toBeVisible()
   await page.getByText('Se désister').click()
   await page.getByText('Confirmer le désistement').click()
-  await expect(page.getByText('Désistée')).toBeVisible()
+  // Place rendue : le formulaire revient, avec les 4 places de l'épreuve (relues toutes les 15 s)
+  await expect(page.getByText('Inscription enregistrée')).toBeHidden()
+  await expect(page.getByRole('radio', { name: /P250 Dames · 4 places/ })).toBeVisible({
+    timeout: 20_000,
+  })
 })

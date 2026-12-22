@@ -12,10 +12,10 @@ test('calculateur de tableau et barème FFT, sans compte', async ({ page }) => {
   await page.getByRole('radio', { name: 'P100' }).last().click()
   await expect(page.getByText('1re').last()).toBeVisible()
 
-  await page.getByText('Pour qui ▾').click()
+  await page.getByRole('button', { name: 'Pour qui', exact: true }).click()
   await page.getByText('Juges-arbitres', { exact: true }).locator('visible=true').first().click()
   await expect(page).toHaveURL(/\/jap/)
-  await page.getByText('Fonctionnalités ▾').click()
+  await page.getByRole('button', { name: 'Fonctionnalités', exact: true }).click()
   await page.getByText('Saisie du score', { exact: true }).locator('visible=true').first().click()
   await expect(page).toHaveURL(/\/saisie-score-direct-padel/)
   await expect(page.getByText('En 3 étapes').last()).toBeVisible()

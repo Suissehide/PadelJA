@@ -124,7 +124,7 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
                 selected: false,
               },
             ]
-          : []),        // Pas de lien une fois l'app ouverte depuis son icône
+          : []), // Pas de lien une fois l'app ouverte depuis son icône
         ...(install === 'installed'
           ? []
           : [
