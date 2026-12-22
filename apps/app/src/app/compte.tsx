@@ -104,7 +104,7 @@ export default function Compte() {
 
   async function signOut() {
     await endSession()
-    router.replace('/')
+    router.replace('/connexion')
   }
 
   return (
