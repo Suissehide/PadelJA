@@ -42,8 +42,14 @@ api.use(
   })),
 )
 
-/** Message d'erreur de l'API (`{ code, message }`) ou repli lisible. */
+/**
+ * Message d'erreur de l'API (`{ code, message }`) ou repli lisible. « Connexion requise » donne une
+ * chaîne vide (jamais de toast) : la page réservée ouvre déjà /connexion (requireLogin), et ce toast
+ * y restait affiché après une déconnexion.
+ */
 export function errorMessage(error: unknown): string {
+  if (error && typeof error === 'object' && 'code' in error && error.code === 'AUTH_REQUIRED')
+    return ''
   if (error && typeof error === 'object' && 'message' in error) return String(error.message)
   return 'Serveur injoignable'
 }
