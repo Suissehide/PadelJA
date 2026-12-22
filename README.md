@@ -28,6 +28,7 @@ Les packages purs (`shared`, `fft-rules`, `scheduler`, `moja`, `fft-connectors`)
 
 - **Node.js 22+** (`nvm use` lit `.nvmrc`)
 - **pnpm 12** (`npm i -g pnpm` ou Corepack ; version fixée dans `package.json`)
+- **Caddy** (`brew install caddy`) pour les adresses locales en HTTPS (voir « Démarrer »)
 - Pour l'app sur téléphone : un build de développement (voir « App mobile ») ou un simulateur iOS / émulateur Android
 
 ## Démarrer
@@ -40,11 +41,12 @@ pnpm db:up            # PostgreSQL dans Docker (port 5470)
 pnpm db:migrate       # applique les migrations
 pnpm db:seed          # club démo, 4 pistes, saison 2026-2027, tournoi K7M2QP
 pnpm db:demo          # + démo complète : tournoi terminé, en cours, à venir, ligue (API compilée requise : pnpm dev ou pnpm build)
-pnpm dev              # API + app Expo + site Next.js + Caddy : https://padelja.localhost (site), https://app.padelja.localhost (app), https://api.padelja.localhost (API) ; une fois : caddy trust
-pnpm dev:https        # Caddy seul (si les serveurs tournent déjà)
+pnpm dev              # API + app Expo + site Next.js : https://padelja.localhost (site), https://app.padelja.localhost (app), https://api.padelja.localhost (API)
 ```
 
 Une seule app : `pnpm dev:api`, `pnpm dev:app` ou `pnpm dev:site`.
+
+Les adresses en `.localhost` passent par le Caddy global du poste (`brew services start caddy`, une fois : `caddy trust`). Sa config `/opt/homebrew/etc/Caddyfile` importe `deploy/local/Caddyfile` de chaque projet, avec une ligne `import /chemin/vers/PadelJA/deploy/local/Caddyfile` ; après une modification : `brew services restart caddy`.
 
 Site et app sont séparés, comme Lucko : `apps/site` (Next.js, rendu serveur pour le référencement) sert la vitrine, les outils gratuits et l'académie sur `padelja.qwetle.fr` ; `apps/app` (Expo) sert l'espace JA/club et les pages joueurs (`/t/…`, `/inscription/…`, `/c/…`) sur `app.padelja.qwetle.fr`. Les écrans du site sont en React Native (react-native-web) et partagent le design system ; `src/shims/expo-router.tsx` envoie les liens de l'app vers `NEXT_PUBLIC_APP_URL`, et le site redirige les anciens liens d'app vers ce domaine. Vérifier : http://localhost:3000/health répond `{"status":"ok","database":"up"}`.
 

@@ -1,0 +1,15 @@
+# Adresses locales de PadelJA, importées par le Caddy global du poste
+# (/opt/homebrew/etc/Caddyfile, lancé avec `brew services start caddy`).
+# https://padelja.localhost (site vitrine), https://app.padelja.localhost (app), https://api.padelja.localhost (API).
+
+padelja.localhost {
+	reverse_proxy [::1]:3020
+}
+
+app.padelja.localhost {
+	reverse_proxy [::1]:8081
+}
+
+api.padelja.localhost {
+	reverse_proxy [::1]:3000
+}

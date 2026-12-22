@@ -21,10 +21,6 @@
     },
     "db:generate": {
       "cache": false
-    },
-    "//#caddy": {
-      "cache": false,
-      "persistent": true
     }
   },
   "globalPassThroughEnv": ["DATABASE_URL"]
