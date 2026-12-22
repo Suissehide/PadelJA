@@ -777,8 +777,6 @@ export function ClubMapEditor({
                 : '—'
             }
           />
-          <View style={styles.grow} />
-          <Button label="Voir sur la TV" onPress={() => setPreview(true)} />
         </View>
       ) : (
         <View style={styles.panel}>
