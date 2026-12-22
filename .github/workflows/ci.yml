@@ -81,8 +81,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # Le seed lit packages/*/dist : compiler d'abord
-      - run: pnpm turbo run build --filter=@padelja/api...
+      # Le seed, l'app et le site lisent packages/*/dist : compiler d'abord
+      - run: pnpm turbo run build --filter=@padelja/api... --filter=@padelja/app^... --filter=@padelja/site^...
       - run: pnpm --filter @padelja/api db:deploy && pnpm --filter @padelja/api db:seed
       - run: npx playwright install --with-deps chromium
       - run: pnpm --filter @padelja/app e2e
