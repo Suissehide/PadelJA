@@ -90,7 +90,25 @@ Les tableaux sont recopiés tels quels dans `packages/fft-rules/src/points-2026-
 - **Ex aequo** : les paires non départagées prennent le rang le moins favorable. Exemple : 4 poules de 4, les quatre 3es sont classés 12es.
 - **Moins de 4 paires** : l'épreuve n'est pas homologuée et ne rapporte aucun point.
 - **À confirmer** : les mixtes en P500 et P1000 suivent pour l'instant le barème messieurs.
-- **À confirmer** : une paire forfait en cours de tournoi garde les points de son rang final. Le guide ne dit rien de plus pour les tournois.
+
+## Poules, absences et abandons (guide 2027, p. 43 et 52 à 56)
+
+- **Points de poule** : victoire 2, défaite 1, disqualification −1, W.O. −2.
+- **Égalité** : différence de sets, puis de jeux, puis résultats entre les paires concernées, puis tirage au sort. La confrontation directe passe donc après les sets et les jeux.
+- **Score forfaitaire** selon le format : 6-0 6-0 (A, B), 4-0 4-0 (C), 9-0 (D), 4-0 (F), 1-0 (E). Le guide dit « en fonction du format de jeu » sans donner les chiffres : **à confirmer**.
+- **W.O. non justifié en poule** : dernière de la poule, score forfaitaire sur toutes ses parties, même jouées, aucun point et absente du fichier de résultats.
+- **W.O. justifié en poule** : seules les parties non disputées sont perdues, la paire garde son rang et ses points.
+- **W.O. non justifié en tableau** : plus de match ensuite, dernier rang du tour précédent (rang 16 pour une absence en quart). Le JAP peut réintégrer la paire en annulant son W.O. suivant.
+- **W.O. non justifié en match de classement** : dernier rang du tour avec 3 matchs joués, sinon dernier rang du tableau. Pas de sanction à partir du P1000.
+- **W.O. justifié en tableau** : la paire continue et prend les points de son rang final.
+- **Match non disputé** (météo) : les deux paires prennent le rang le moins favorable qu'elles pouvaient atteindre.
+- **À confirmer** (le guide n'en parle pas) : après un abandon, le vainqueur reçoit les jeux qui manquaient (3-2 devient 6-2 6-0) ; une disqualification compte comme un score forfaitaire ; un super jeu décisif compte comme un set de 1 jeu à 0.
+
+## Sortie de poules
+
+- Les 2 premiers de chaque poule entrent dans le tableau final, une fois tous les matchs de poule terminés.
+- Le 1er de la poule A est en bas, celui de la poule B en haut, les autres sont tirés au sort par chapeau. Les exempts vont aux mieux classées, et deux paires d'une même poule sont dans des moitiés opposées.
+- **À confirmer** : deux qualifiés par poule, et les 1ers rangés par ordre de poule. Le guide ne détaille pas ce placement.
 
 ## Hors de cette fiche
 

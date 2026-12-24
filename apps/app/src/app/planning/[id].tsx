@@ -67,6 +67,8 @@ const COLUMNS: Column[] = [
   { label: 'Score', width: 200 },
   { label: 'Statut', width: 150 },
 ]
+/** Match tranché : sa piste est libre. */
+const OVER = new Set(['FINISHED', 'WALKOVER', 'NOT_PLAYED'])
 const DONE = new Set(['FINISHED', 'WALKOVER', 'NOT_PLAYED', 'IN_PROGRESS', 'CALLED'])
 
 const toMin = (hhmm: string) => {
@@ -278,15 +280,20 @@ export default function PlanningScreen() {
   /** Recalcul depuis maintenant : matchs lancés, verrouillés ou convoqués dans moins de 30 min figés. */
   function previewReplan(reason: string, closedList = closed) {
     if (!view || !input) return
-    const started = new Map(view.matches.map((m) => [m.id, m.startedAt]))
+    const byId = new Map(view.matches.map((m) => [m.id, m]))
+    const minuteOf = (iso: string) => Math.round((Date.parse(iso) - origin) / 60_000)
     const current = [...plan].map(([matchId, p]) => {
-      const st = started.get(matchId)
+      const m = byId.get(matchId)
       return {
         matchId,
         courtId: p.courtId,
         start: p.start,
         locked: p.locked,
-        ...(st ? { startedAt: Math.round((Date.parse(st) - origin) / 60_000) } : {}),
+        ...(m?.startedAt ? { startedAt: minuteOf(m.startedAt) } : {}),
+        // Terminé, W.O. ou non disputé : la piste est libre et le match n'est pas reprogrammé
+        ...(m && OVER.has(m.status)
+          ? { done: true, ...(m.finishedAt ? { finishedAt: minuteOf(m.finishedAt) } : {}) }
+          : {}),
       }
     })
     // Le moteur repart des créneaux actuels : seuls les verrous du JAP et les matchs commencés restent figés

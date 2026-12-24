@@ -77,3 +77,48 @@ export function validateScore(code: AnyMatchFormat, score: readonly SetInput[]):
     return { ok: false, error: 'Score incomplet : le match n’est pas fini' }
   return { ok: true, winner: won.a > won.b ? 'a' : 'b', rankingSets }
 }
+
+/** Score forfaitaire d'un match perdu par W.O. selon le format (guide 2027, p. 52) : 6-0 6-0, 4-0 4-0, 9-0… */
+export const forfeitSets = (code: AnyMatchFormat) => completeSets(code, [], 'a')
+
+/**
+ * Sets comptés au classement après un abandon : les sets finis restent, le set en cours puis les suivants
+ * vont au vainqueur avec le minimum de jeux nécessaire (3-2 abandon → 6-2 6-0).
+ */
+export function completeSets(
+  code: AnyMatchFormat,
+  partial: readonly SetInput[],
+  winner: 'a' | 'b',
+): { a: number; b: number }[] {
+  const f = typeof code === 'string' ? getMatchFormat(code) : code
+  const toWin = setsToWin(f)
+  const loser = winner === 'a' ? 'b' : 'a'
+  const set = (w: number, l: number) => (winner === 'a' ? { a: w, b: l } : { a: l, b: w })
+  const out: { a: number; b: number }[] = []
+  const won = { a: 0, b: 0 }
+  for (let i = 0; won[winner] < toWin && i <= f.sets; i++) {
+    const s = partial[i] ?? { a: 0, b: 0 }
+    const superTb = f.sets === 0 || (f.superTieBreak && i === f.sets)
+    if (superTb) {
+      out.push(set(1, 0))
+      break
+    }
+    const finished =
+      f.tieBreakAt === null
+        ? !advantageSetError(s, f.gamesPerSet, i + 1)
+        : !setError(s, f.gamesPerSet, f.tieBreakAt, i + 1)
+    // Un abandon ne peut pas laisser le match au battu : son dernier set est alors rendu au vainqueur
+    if (finished && (s[winner] > s[loser] || won[loser] + 1 < toWin)) {
+      out.push({ a: s.a, b: s.b })
+      won[s.a > s.b ? 'a' : 'b']++
+      continue
+    }
+    const l = s[loser]
+    const g = f.gamesPerSet
+    const need =
+      f.tieBreakAt === null ? Math.max(g, l + 2) : l <= g - 2 || f.tieBreakAt < g ? g : g + 1
+    out.push(set(need, Math.min(l, need - 1)))
+    won[winner]++
+  }
+  return out
+}

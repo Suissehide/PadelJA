@@ -14,7 +14,7 @@ import { LiveGateway } from '../live/live.gateway'
 import { PrismaService } from '../prisma/prisma.service'
 import { PushService } from '../push/push.service'
 import { type BracketLayout, templateKeys } from './brackets.service'
-import { ORDER_STEP } from './pools.service'
+import { ORDER_STEP } from './pool-tables'
 
 const GENDER = { MEN: 'M', WOMEN: 'D', MIXED: 'X' } as const
 const day = (d: Date) => d.toISOString().slice(0, 10)
@@ -123,6 +123,8 @@ export class ScheduleService {
         const layout = stage.layout as unknown as BracketLayout
         const template = drawTemplate(layout.format, layout.size)
         const byKey = new Map(stage.matches.map((m) => [`${m.round}:${m.order}`, m]))
+        const skipped = (m: (typeof stage.matches)[number]) =>
+          m.status === 'NOT_PLAYED' && (!m.teamAId || !m.teamBId)
         const keys = templateKeys(template)
         const dbId = (tid: string) => {
           const k = keys.get(tid)
@@ -133,9 +135,10 @@ export class ScheduleService {
         for (const { round, order, match: tm } of keys.values()) {
           const m = byKey.get(`${round}:${order}`)
           // Exempts : rien à programmer
-          if (!m || (m.status === 'NOT_PLAYED' && (!m.teamAId || !m.teamBId) && m.winnerId))
-            continue
-          const deps = [from(tm.a), from(tm.b)].filter((x): x is string => !!x)
+          if (!m || skipped(m)) continue
+          const deps = [from(tm.a), from(tm.b)].filter(
+            (x): x is string => !!x && !stage.matches.some((y) => y.id === x && skipped(y)),
+          )
           matches.push({
             ...base(m),
             label: roundLabel(template, tm),

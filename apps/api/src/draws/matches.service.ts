@@ -22,6 +22,7 @@ import { eventLabel } from '../public/registration.mails'
 import { PushService } from '../push/push.service'
 import { SmsService } from '../sms/sms.service'
 import { BracketsService } from './brackets.service'
+import { parseWalkover } from './pool-tables'
 
 type Operation = z.infer<typeof matchOperationSchema>
 type Found = Awaited<ReturnType<MatchesService['find']>>
@@ -110,7 +111,26 @@ export class MatchesService {
           } as Prisma.InputJsonValue,
         },
       })
-      if (match.stage.type !== 'POOL') await this.brackets.propagate(tx, match.stageId)
+      if (match.stage.type === 'POOL') {
+        await this.brackets.syncWithPools(tx, match.stage.eventId)
+        return
+      }
+      const live = await tx.match.findMany({
+        where: { stageId: match.stageId, status: 'IN_PROGRESS' },
+      })
+      await this.brackets.propagate(tx, match.stageId)
+      // Une correction ne change pas les paires d'un match en cours sur une piste
+      const after = await tx.match.findMany({ where: { id: { in: live.map((m) => m.id) } } })
+      if (
+        live.some((m) =>
+          after.some((x) => x.id === m.id && (x.teamAId !== m.teamAId || x.teamBId !== m.teamBId)),
+        )
+      )
+        throw new ConflictException({
+          code: 'DOWNSTREAM_STARTED',
+          message:
+            'Un match suivant est en cours avec l’ancien vainqueur : annule d’abord son lancement',
+        })
     })
     this.live.publish(
       tournamentId,
@@ -320,7 +340,7 @@ export class MatchesService {
       score:
         input.kind === 'RETIREMENT' && input.partialScore
           ? (input.partialScore as Prisma.InputJsonValue)
-          : undefined,
+          : Prisma.DbNull,
       walkoverReason: JSON.stringify({
         kind: input.kind,
         justified: input.justified,
@@ -335,7 +355,7 @@ export class MatchesService {
     return this.apply(tournamentId, matchId, userId, op, 'NOT_PLAYED', () => ({
       status: 'NOT_PLAYED',
       winnerId: null,
-      score: undefined,
+      score: Prisma.DbNull,
       walkoverReason: null,
     }))
   }
@@ -347,11 +367,14 @@ export class MatchesService {
       matchId,
       userId,
       op,
-      (m) => (m.status === 'WALKOVER' ? 'WALKOVER_CANCELLED' : 'RESET'),
+      (m) =>
+        m.status === 'WALKOVER' || parseWalkover(m.walkoverReason)?.auto
+          ? 'WALKOVER_CANCELLED'
+          : 'RESET',
       () => ({
         status: 'READY',
         winnerId: null,
-        score: undefined,
+        score: Prisma.DbNull,
         walkoverReason: null,
         finishedAt: null,
         // Annule aussi un lancement sur piste
@@ -423,7 +446,7 @@ export class MatchesService {
           data: {
             status: both ? 'NOT_PLAYED' : 'WALKOVER',
             winnerId: both ? null : other,
-            walkoverReason: both ? null : reason,
+            walkoverReason: reason,
             version: { increment: 1 },
           },
         })
@@ -437,6 +460,7 @@ export class MatchesService {
           },
         })
       }
+      await this.brackets.syncWithPools(tx, eventId)
       for (const stage of await tx.stage.findMany({ where: { eventId, type: { not: 'POOL' } } }))
         await this.brackets.propagate(tx, stage.id)
       await tx.tournamentLog.create({

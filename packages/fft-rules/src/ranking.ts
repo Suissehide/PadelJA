@@ -19,11 +19,16 @@ export function finalRanking<T>(input: {
   pairs: number
   category: string
   gender?: Gender
+  /** Paires entrées dans le tableau, si toutes n'y sont pas (sortie de poules). */
+  bracketPairs?: number
+  /** Paires absentes sans justification en poule : aucun point (guide 2027, p. 55). */
+  noPoints?: ReadonlySet<T>
 }): (FinalPlace<T> & { points: number })[] {
+  const last = Math.min(input.bracketPairs ?? input.pairs, input.pairs)
   const out: FinalPlace<T>[] = input.bracket.map(({ team, place }) => ({
     team,
-    from: place,
-    to: Math.min(input.elimination ? eliminationRange(place) : place, input.pairs),
+    from: Math.min(place, last),
+    to: Math.min(input.elimination ? eliminationRange(place) : place, last),
   }))
   const placed = new Set(out.map((p) => p.team))
   let next = out.reduce((m, p) => Math.max(m, p.to), 0) + 1
@@ -33,13 +38,20 @@ export function finalRanking<T>(input: {
       .map((p) => p[r])
       .filter((t): t is T => t !== undefined && !placed.has(t))
     if (!group.length) continue
-    for (const team of group) out.push({ team, from: next, to: next + group.length - 1 })
+    for (const team of group)
+      out.push({
+        team,
+        from: Math.min(next, input.pairs),
+        to: Math.min(next + group.length - 1, input.pairs),
+      })
     next += group.length
   }
   return out
     .sort((a, b) => a.from - b.from)
     .map((p) => ({
       ...p,
-      points: pointsFor(input.category, p.to, { pairs: input.pairs, gender: input.gender }),
+      points: input.noPoints?.has(p.team)
+        ? 0
+        : pointsFor(input.category, p.to, { pairs: input.pairs, gender: input.gender }),
     }))
 }
