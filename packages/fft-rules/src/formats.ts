@@ -1,6 +1,5 @@
 import { drawSize, drawTemplate, playDraw } from './draws'
 import { poolCount, poolRounds, poolsToBracket } from './pools'
-import { playQualifying, qualifyingFormats } from './qualifying'
 import { getMatchFormat, minMatchesPerPair, minRest } from './rules'
 import { bracketPlacement, poolPlacement } from './seeding'
 import type { MatchFormatCode } from './types'
@@ -9,7 +8,7 @@ import type { MatchFormatCode } from './types'
  * Suggestion de formule : pour N paires, P pistes et une fenêtre horaire, liste les formules
  * possibles avec la durée estimée par simulation (favori gagnant, durées et repos FFT).
  */
-export type FormatKind = 'TMC' | 'TDL' | 'POOLS' | 'POOLS_TMC' | 'QUALIF_TMC'
+export type FormatKind = 'TMC' | 'TDL' | 'POOLS' | 'POOLS_TMC'
 export type FormatSuggestion = {
   id: string
   kind: FormatKind
@@ -134,14 +133,6 @@ export function suggestFormats(input: SuggestInput): FormatSuggestion[] {
     }
   }
 
-  for (const f of qualifyingFormats(teams)) {
-    const { sequence } = playQualifying(f, ids, 'suggestion', best)
-    add(
-      `QUALIF-${f.finalSize}-${f.qualifiers}-${f.sectionSize}`,
-      'QUALIF_TMC',
-      `Qualif (${f.qualifiers} sections de ${f.sectionSize}) + final de ${f.finalSize}`,
-      sequence,
-    )
-  }
+  // Qualifications + tableau final (./qualifying) : pas proposé tant que l'app ne génère pas ces tableaux.
   return out
 }
