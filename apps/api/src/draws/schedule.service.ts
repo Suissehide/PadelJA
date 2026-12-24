@@ -8,7 +8,7 @@ import {
   type Source,
 } from '@padelja/fft-rules'
 import type { AvailabilitySlots, CourtClosure, ScheduleMatch } from '@padelja/shared'
-import { printName } from '@padelja/shared'
+import { formatDateTime, printName, translate } from '@padelja/shared'
 import { Prisma } from '../generated/prisma/client'
 import { LiveGateway } from '../live/live.gateway'
 import { PrismaService } from '../prisma/prisma.service'
@@ -242,16 +242,15 @@ export class ScheduleService {
     })
     for (const m of moved) {
       const at = new Date(mine.find((x) => x.matchId === m.id)?.scheduledAt ?? '')
-      const hhmm = at.toLocaleTimeString('fr-FR', {
-        hour: '2-digit',
-        minute: '2-digit',
-        timeZone: 'Europe/Paris',
-      })
       void this.push
         .notifyTeams(
           [m.teamAId, m.teamBId].filter((x): x is string => !!x),
-          'Horaire modifié',
-          `Votre prochain match passe à ${hhmm}.`,
+          (locale) => ({
+            title: translate(locale, 'push.moved.title'),
+            body: translate(locale, 'push.moved.body', {
+              time: formatDateTime(locale, at, { hour: '2-digit', minute: '2-digit' }),
+            }),
+          }),
         )
         .catch(() => undefined)
     }

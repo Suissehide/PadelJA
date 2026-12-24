@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
+import { useUiTexts } from './texts'
 import { useTheme } from './theme'
 import { fonts, rules } from './tokens'
 
@@ -50,22 +51,13 @@ export type PaymentState =
   | 'litige'
   | 'echec'
   | 'trop_percu'
-const PAYMENT_LABEL: Record<PaymentState, string> = {
-  paye: 'PAYÉ',
-  du: 'À RÉGLER',
-  partiel: 'PAYÉ EN PARTIE',
-  offert: 'OFFERT',
-  rembourse: 'REMBOURSÉ',
-  litige: 'LITIGE',
-  echec: 'ÉCHEC',
-  trop_percu: 'TROP-PERÇU',
-}
 
 /**
  * Étiquette d'état d'un paiement. Aplat bleu = payé, aplat orange = à régler ou litige,
  * cadre orange = à surveiller (en partie, échec, trop-perçu), cadre encre = soldé sans argent.
  */
 export function PaymentTag({ state }: { state: PaymentState }) {
+  const texts = useUiTexts()
   const c = useTheme()
   const look: Record<PaymentState, [object, string]> = {
     paye: [{ backgroundColor: c.piste }, c.blanc],
@@ -82,7 +74,7 @@ export function PaymentTag({ state }: { state: PaymentState }) {
   const [box, color] = look[known]
   return (
     <View style={[styles.tag, box]}>
-      <Text style={[styles.tagText, { color }]}>{PAYMENT_LABEL[known]}</Text>
+      <Text style={[styles.tagText, { color }]}>{texts.payment[known]}</Text>
     </View>
   )
 }

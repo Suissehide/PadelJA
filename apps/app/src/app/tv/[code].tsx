@@ -14,19 +14,12 @@ import { Image, Platform, StyleSheet, Text, useWindowDimensions, View } from 're
 import { CourtMap } from '@/components/CourtMap'
 import { api } from '@/lib/api'
 import { API_URL } from '@/lib/auth'
+import { hourMinute, useT } from '@/lib/i18n'
 import { useLive } from '@/lib/live'
 
 type TvView = (typeof TV_VIEWS)[number]
 /** Offre de base : un seul canal, rotation pistes et à suivre (côte à côte) → classements toutes les 15 s. */
 const BASE = { views: ['COURTS', 'RESULTS'] as TvView[], rotateSec: 15 }
-const hour = (iso: string | null) =>
-  iso
-    ? new Date(iso).toLocaleTimeString('fr-FR', {
-        hour: '2-digit',
-        minute: '2-digit',
-        timeZone: 'Europe/Paris',
-      })
-    : '--:--'
 const score = (s: { a: number; b: number }[] | null) =>
   s ? s.map((x) => `${x.a}-${x.b}`).join('  ') : ''
 
@@ -36,6 +29,8 @@ const score = (s: { a: number; b: number }[] | null) =>
  * Club Pro (PJA-71) : /tv/CODE?canal=<id> affiche les vues de ce canal, aux couleurs du club, avec les sponsors.
  */
 export default function TvScreen() {
+  const t = useT()
+  const hour = (iso: string | null) => (iso ? hourMinute(t, iso) : '--:--')
   const { code, canal, vue } = useLocalSearchParams<{
     code: string
     canal?: string
@@ -114,21 +109,24 @@ export default function TvScreen() {
     .slice(0, 6)
   const results = view.events.flatMap((e) => [
     ...(e.pools?.pools ?? []).map((p) => ({
-      title: `${e.label} · Poule ${p.name}`,
+      title: t('public.pool', { event: t.label(e.label), name: p.name }),
       lines: p.standings.map(
-        (s) => `${s.rank}. ${p.teams.find((t) => t.teamId === s.teamId)?.label}  ${s.points} pts`,
+        (s) => `${s.rank}. ${p.teams.find((x) => x.teamId === s.teamId)?.label}  ${s.points} pts`,
       ),
     })),
     ...(e.draw
       ? [
           {
-            title: `${e.label} · Tableau`,
+            title: `${t.label(e.label)} · ${t('public.tab.draws')}`,
             lines: e.draw.matches
               .filter((m) => m.score || m.walkover)
               .slice(-6)
               .map((m) => {
                 const won = m.winnerId === m.teamAId
-                return `${won ? m.teamA : m.teamB} bat ${won ? m.teamB : m.teamA}  ${m.walkover ? 'W.O.' : score(m.score)}`
+                return `${t('tv.beats', {
+                  winner: (won ? m.teamA : m.teamB) ?? '?',
+                  loser: (won ? m.teamB : m.teamA) ?? '?',
+                })}  ${m.walkover ? 'W.O.' : score(m.score)}`
               }),
           },
         ]
@@ -143,11 +141,7 @@ export default function TvScreen() {
   const k = height / 720
   const z = (n: number) => Math.round(n * k)
   const ink = tv?.color ?? colors.piste
-  const nowText = new Date().toLocaleTimeString('fr-FR', {
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'Europe/Paris',
-  })
+  const nowText = hourMinute(t, new Date())
   const short = (c: string) => c.replace(/^piste\s*/i, 'P')
   const pro = !!tv
   const standings = view.events.filter((e) => e.pools)
@@ -157,7 +151,7 @@ export default function TvScreen() {
   const courtsPanel = (
     <View style={[styles.half, { backgroundColor: ink, padding: z(32), gap: z(10) }]}>
       <Text style={[styles.kick, { fontSize: z(13), color: colors.blanc }]}>
-        EN JEU · {nowText}
+        {t('tv.playing')} · {nowText}
       </Text>
       {view.courts.map((c) => {
         const m = playing.get(c)
@@ -184,18 +178,18 @@ export default function TvScreen() {
           { fontSize: z(96), lineHeight: z(100), borderBottomWidth: z(4), paddingBottom: z(6) },
         ]}
       >
-        ENSUITE
+        {t('tv.next')}
       </Text>
       {next.length ? null : (
-        <Text style={[styles.kick, { fontSize: z(16), marginTop: z(16) }]}>
-          PAS DE MATCH À VENIR
-        </Text>
+        <Text style={[styles.kick, { fontSize: z(16), marginTop: z(16) }]}>{t('tv.noNext')}</Text>
       )}
       {next.slice(0, 5).map((m) => (
         <NextTV
           key={m.id}
           time={hour(m.scheduledAt)}
-          info={[m.court && short(m.court), m.eventLabel, m.label].filter(Boolean).join(' · ')}
+          info={[m.court && short(m.court), t.label(m.eventLabel), t.label(m.label)]
+            .filter(Boolean)
+            .join(' · ')}
           teamA={m.teamA}
           teamB={m.teamB}
           scale={k}
@@ -229,8 +223,8 @@ export default function TvScreen() {
               ]}
             >
               <Text style={[styles.kick, { fontSize: z(13), color: colors.blanc }]}>
-                TIRAGE EN DIRECT · {drawLive.label.toUpperCase()} · {drawLive.draw.reveal.shown} /{' '}
-                {drawLive.draw.reveal.total}
+                {t('tv.liveDraw')} · {t.label(drawLive.label).toUpperCase()} ·{' '}
+                {drawLive.draw.reveal.shown} / {drawLive.draw.reveal.total}
               </Text>
               <View>
                 <Text
@@ -240,7 +234,7 @@ export default function TvScreen() {
                   ]}
                   numberOfLines={2}
                 >
-                  {drawLive.draw.reveal.teams.at(-1)?.label ?? 'Tirage en cours…'}
+                  {drawLive.draw.reveal.teams.at(-1)?.label ?? t('tv.drawing')}
                 </Text>
                 {drawLive.draw.reveal.teams.at(-1) ? (
                   <Text
@@ -249,21 +243,21 @@ export default function TvScreen() {
                       { fontSize: z(110), lineHeight: z(116), color: '#5AA6E6' },
                     ]}
                   >
-                    PLACE {drawLive.draw.reveal.teams.at(-1)?.slot}
+                    {t('tv.slot', { n: drawLive.draw.reveal.teams.at(-1)?.slot ?? '' })}
                   </Text>
                 ) : null}
               </View>
               <Text style={[styles.kick, { fontSize: z(12), color: colors.blanc }]}>
-                Graine {drawLive.draw.seed}
+                {t('tv.seed', { seed: drawLive.draw.seed ?? '' })}
               </Text>
             </View>
             <View style={[styles.half, { backgroundColor: ink, padding: z(24), gap: z(6) }]}>
               {drawLive.draw.reveal.teams
                 .slice(-12)
                 .reverse()
-                .map((t, n) => (
+                .map((team, n) => (
                   <View
-                    key={t.teamId}
+                    key={team.teamId}
                     style={[styles.slot, { padding: z(8) }, n === 0 && styles.slotOn]}
                   >
                     <Text
@@ -273,7 +267,7 @@ export default function TvScreen() {
                       ]}
                       numberOfLines={1}
                     >
-                      {t.slot} · {t.label}
+                      {team.slot} · {team.label}
                     </Text>
                   </View>
                 ))}
@@ -307,10 +301,10 @@ export default function TvScreen() {
               ]}
             >
               {poolEvent
-                ? `CLASSEMENTS ${poolEvent.label}`
+                ? t('tv.standings', { event: t.label(poolEvent.label) })
                 : block
-                  ? `RÉSULTATS · ${block.title}`
-                  : 'CLASSEMENTS À VENIR'}
+                  ? t('tv.results', { event: block.title })
+                  : t('tv.standingsSoon')}
             </Text>
             {poolEvent?.pools ? (
               <View style={[styles.pools, { gap: z(28), marginTop: z(16) }]}>
@@ -323,7 +317,7 @@ export default function TvScreen() {
                         { fontSize: z(28), borderBottomWidth: z(2), paddingBottom: z(2) },
                       ]}
                     >
-                      POULE {p.name}
+                      {t('label.pool', { name: p.name }).toUpperCase()}
                     </Text>
                     {p.standings.map((st) => (
                       <View
@@ -346,7 +340,7 @@ export default function TvScreen() {
                           ]}
                           numberOfLines={1}
                         >
-                          {p.teams.find((t) => t.teamId === st.teamId)?.label}
+                          {p.teams.find((x) => x.teamId === st.teamId)?.label}
                         </Text>
                         <Text style={[styles.display, styles.ink, { fontSize: z(20) }]}>
                           {st.won}
@@ -385,9 +379,9 @@ export default function TvScreen() {
               <>
                 <Text style={[styles.kick, { fontSize: z(14) }]}>
                   {onCentral[0].status === 'IN_PROGRESS'
-                    ? '● EN JEU'
+                    ? `● ${t('tv.playing')}`
                     : hour(onCentral[0].scheduledAt)}{' '}
-                  · {onCentral[0].eventLabel} · {onCentral[0].label}
+                  · {t.label(onCentral[0].eventLabel)} · {t.label(onCentral[0].label)}
                 </Text>
                 <Text style={[styles.display, styles.ink, { fontSize: z(52) }]}>
                   {onCentral[0].teamA ?? '?'}
@@ -398,7 +392,7 @@ export default function TvScreen() {
               </>
             ) : (
               <Text style={[styles.display, styles.ink, { fontSize: z(40) }]}>
-                PAS DE MATCH PRÉVU
+                {t('tv.noMatch')}
               </Text>
             )}
           </View>
@@ -414,13 +408,12 @@ export default function TvScreen() {
       ) : (
         <View style={[styles.footer, { height: z(56), paddingHorizontal: z(20) }]}>
           <Text style={[styles.kick, styles.grow, { fontSize: z(14), color: colors.blanc }]}>
-            {view.tournament.name.toUpperCase()} · SUIS LE TOURNOI SUR TON TÉLÉPHONE : CODE{' '}
-            {view.tournament.code}
+            {view.tournament.name.toUpperCase()} · {t('tv.follow', { code: view.tournament.code })}
           </Text>
           <Image
             source={{ uri: `${API_URL}/public/tournaments/${view.tournament.code}/qr.png` }}
             style={{ width: z(48), height: z(48) }}
-            accessibilityLabel="QR vers la page publique du tournoi"
+            accessibilityLabel={t('tv.qr')}
           />
         </View>
       )}

@@ -4,12 +4,14 @@ import { useEffect } from 'react'
 import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native'
 import { api } from '@/lib/api'
 import { API_URL } from '@/lib/auth'
+import { useT } from '@/lib/i18n'
 
 /**
  * Partenaires du club sur la page en direct (Club Pro) et signal d'audience de la visite (PJA-106) :
  * le serveur compte le visiteur du jour et l'affichage de chaque sponsor, sans cookie.
  */
 export function SponsorStrip({ code, tv }: { code: string; tv: PublicLive['tv'] | undefined }) {
+  const t = useT()
   useEffect(() => {
     api.POST('/public/tournaments/{code}/audience', {
       params: { path: { code } },
@@ -20,7 +22,7 @@ export function SponsorStrip({ code, tv }: { code: string; tv: PublicLive['tv'] 
   if (!sponsors.length) return null
   return (
     <View style={styles.box}>
-      <Text style={styles.label}>PARTENAIRES</Text>
+      <Text style={styles.label}>{t('public.sponsors')}</Text>
       <View style={styles.row}>
         {sponsors.map((s, i) => (
           <Pressable

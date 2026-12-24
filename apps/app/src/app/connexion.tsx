@@ -24,8 +24,10 @@ import {
   View,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { LanguagePicker } from '@/components/LanguagePicker'
 import { authCallbackURL, authClient } from '@/lib/auth'
 import { setDevUser, useDevUser } from '@/lib/devUser'
+import { type T, useT } from '@/lib/i18n'
 import { cancelLogin, leaveLogin } from '@/lib/loginRedirect'
 import { SITE_URL } from '@/lib/site'
 import { AFTER_LOGIN, spaceHome } from '@/lib/space'
@@ -50,24 +52,24 @@ const mailboxFor = (email: string) => MAILBOXES.find(([domain]) => domain.test(e
 
 /** Code refusé : expiré et trop d'essais bloquent le code, sinon on dit combien d'essais il reste. */
 type CodeProblem = { blocked: boolean; title: string; detail: string }
-function codeProblem(code: string | undefined, failures: number): CodeProblem {
+function codeProblem(t: T, code: string | undefined, failures: number): CodeProblem {
   if (code === 'OTP_EXPIRED')
     return {
       blocked: true,
-      title: 'Ce code a expiré.',
-      detail: 'Il date de plus de 15 min. Demande un nouveau code, il arrive en quelques secondes.',
+      title: t('login.codeExpired'),
+      detail: t('login.codeExpiredHint'),
     }
   const left = ATTEMPTS - failures
   if (code === 'TOO_MANY_ATTEMPTS' || left <= 0)
     return {
       blocked: true,
-      title: 'Trop d’essais avec ce code.',
-      detail: 'Pour ta sécurité, il ne marche plus. Demande un nouveau code.',
+      title: t('login.tooMany'),
+      detail: t('login.tooManyHint'),
     }
   return {
     blocked: false,
-    title: 'Ce code ne marche pas.',
-    detail: `Vérifie le dernier e-mail reçu. ${left === 1 ? 'Encore 1 essai.' : `Encore ${left} essais.`}`,
+    title: t('login.wrongCode'),
+    detail: t.n('login.triesLeft', left),
   }
 }
 
@@ -76,6 +78,7 @@ function codeProblem(code: string | undefined, failures: number): CodeProblem {
  * L'e-mail porte aussi un code à 6 chiffres, à taper ici quand le lien s'ouvre dans un autre navigateur.
  */
 export default function Connexion() {
+  const t = useT()
   const params = useLocalSearchParams<{ error?: string }>()
   const [email, setEmail] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -110,7 +113,7 @@ export default function Connexion() {
 
   async function sendLink() {
     const value = email.trim().toLowerCase()
-    if (!EMAIL.test(value)) return setError('Adresse e-mail invalide')
+    if (!EMAIL.test(value)) return setError(t('login.badEmail'))
     setError(null)
     setLinkUsed(false)
     setBusy(true)
@@ -121,7 +124,7 @@ export default function Connexion() {
       ...(Platform.OS === 'web' ? { errorCallbackURL: `${window.location.origin}/connexion` } : {}),
     })
     setBusy(false)
-    if (failure) setFailure(failure.message ?? 'Envoi impossible, réessaie')
+    if (failure) setFailure(failure.message ?? t('login.sendFailed'))
     else codeSent(value)
   }
 
@@ -133,7 +136,7 @@ export default function Connexion() {
     if (!failure) return leaveLogin(await spaceHome())
     const count = failures + 1
     setFailures(count)
-    setProblem(codeProblem(failure.code, count))
+    setProblem(codeProblem(t, failure.code, count))
   }
 
   function typeCode(digits: string) {
@@ -154,10 +157,10 @@ export default function Connexion() {
       type: 'sign-in',
     })
     setBusy(false)
-    if (failure) setFailure(failure.message ?? 'Envoi impossible, réessaie')
+    if (failure) setFailure(failure.message ?? t('login.sendFailed'))
     else {
       codeSent(sentTo)
-      toast.info('Nouveau code envoyé. L’ancien ne marche plus.')
+      toast.info(t('login.codeResent'))
     }
   }
 
@@ -174,7 +177,7 @@ export default function Connexion() {
       provider,
       callbackURL: authCallbackURL(),
     })
-    if (failure) setFailure(failure.message ?? 'Connexion impossible')
+    if (failure) setFailure(failure.message ?? t('login.failed'))
     else leaveLogin(await spaceHome())
   }
 
@@ -186,20 +189,14 @@ export default function Connexion() {
       <View style={[styles.brand, wide && styles.brandWide]}>
         {wide ? (
           <>
-            <Text style={styles.kicker}>
-              {sentTo ? 'ÉTAPE 2 SUR 2' : 'V1 · POUR LES JUGES-ARBITRES DE PADEL'}
-            </Text>
+            <Text style={styles.kicker}>{t(sentTo ? 'login.step2' : 'login.kicker')}</Text>
             <Text style={styles.giant}>{'PADEL\nJA'}</Text>
-            <Text style={styles.pitch}>
-              {sentTo
-                ? 'Pas de mot de passe à retenir : un code par e-mail, valable 15 min.'
-                : "De l'import MOJA au classement final : tableaux, planning des pistes, scores et convocations au même endroit."}
-            </Text>
+            <Text style={styles.pitch}>{t(sentTo ? 'login.codePitch' : 'login.pitch')}</Text>
           </>
         ) : (
           <>
             <Text style={styles.logo}>PADEL JA</Text>
-            {sentTo ? null : <Text style={styles.slogan}>Ton tournoi, sans papier ni tableur</Text>}
+            {sentTo ? null : <Text style={styles.slogan}>{t('login.slogan')}</Text>}
           </>
         )}
       </View>
@@ -210,14 +207,19 @@ export default function Connexion() {
       >
         {sentTo ? (
           <>
-            <Button label="Retour" icon={ArrowLeft} variant="discret" onPress={changeAddress} />
+            <Button
+              label={t('common.back')}
+              icon={ArrowLeft}
+              variant="discret"
+              onPress={changeAddress}
+            />
             <View style={styles.header}>
-              <Title>{blocked ? 'NOUVEAU CODE' : 'REGARDE TES E-MAILS'}</Title>
+              <Title>{t(blocked ? 'login.newCode' : 'login.checkMail')}</Title>
             </View>
 
             <View style={styles.address}>
               <View style={styles.addressText}>
-                <Text style={styles.label}>ENVOYÉ À</Text>
+                <Text style={styles.label}>{t('login.sentTo')}</Text>
                 <Text style={styles.addressValue} numberOfLines={1}>
                   {sentTo}
                 </Text>
@@ -226,20 +228,17 @@ export default function Connexion() {
                 style={styles.inlineLink}
                 onPress={changeAddress}
                 accessibilityRole="button"
-                accessibilityLabel="Modifier l’adresse e-mail"
+                accessibilityLabel={t('login.editAddress')}
               >
-                Modifier
+                {t('common.edit')}
               </Text>
             </View>
 
-            {blocked ? null : (
-              <Text style={styles.text}>
-                Tape le code reçu, ou ouvre le lien de l’e-mail. Les deux marchent 15 min.
-              </Text>
-            )}
+            {blocked ? null : <Text style={styles.text}>{t('login.typeCode')}</Text>}
 
             {blocked ? null : (
               <CodeInput
+                label={t('login.codeLabel')}
                 value={code}
                 onChangeText={typeCode}
                 error={Boolean(problem)}
@@ -252,7 +251,7 @@ export default function Connexion() {
             {checking ? (
               <View style={styles.checking} accessibilityLiveRegion="polite">
                 <ActivityIndicator color={colors.encre} />
-                <Text style={styles.checkingText}>Vérification…</Text>
+                <Text style={styles.checkingText}>{t('login.checking')}</Text>
               </View>
             ) : null}
 
@@ -265,16 +264,14 @@ export default function Connexion() {
 
             {blocked ? (
               <Button
-                label={
-                  resendIn > 0 ? `Nouveau code dans ${resendIn} s` : 'Recevoir un nouveau code'
-                }
+                label={resendIn > 0 ? t('login.newCodeIn', { n: resendIn }) : t('login.getNewCode')}
                 arrow
                 onPress={resendCode}
                 disabled={busy || resendIn > 0}
               />
             ) : mailbox ? (
               <Button
-                label={`Ouvrir ${mailbox[1]}`}
+                label={t('login.openMailbox', { name: mailbox[1] })}
                 iconRight={ArrowUpRight}
                 variant="contour"
                 onPress={() => Linking.openURL(mailbox[2])}
@@ -283,9 +280,9 @@ export default function Connexion() {
 
             <View style={styles.help}>
               <View style={styles.helpRow}>
-                <Text style={styles.helpTitle}>Rien reçu ?</Text>
+                <Text style={styles.helpTitle}>{t('login.nothing')}</Text>
                 {blocked ? null : resendIn > 0 ? (
-                  <Text style={styles.small}>Renvoyer un code dans {resendIn} s</Text>
+                  <Text style={styles.small}>{t('login.resendIn', { n: resendIn })}</Text>
                 ) : (
                   <Text
                     style={styles.inlineLink}
@@ -293,75 +290,66 @@ export default function Connexion() {
                     accessibilityRole="button"
                     disabled={busy}
                   >
-                    Renvoyer un code
+                    {t('login.resend')}
                   </Text>
                 )}
               </View>
-              <Text style={styles.small}>Regarde dans les spams ou l’onglet « Promotions ».</Text>
+              <Text style={styles.small}>{t('login.spam')}</Text>
             </View>
           </>
         ) : (
           <>
             <View style={wide && styles.header}>
-              <Title>{wide ? 'CONNEXION' : 'SE CONNECTER'}</Title>
+              <Title>{t(wide ? 'login.title' : 'login.titlePhone')}</Title>
             </View>
             {linkUsed ? (
               <View style={styles.problem} accessibilityRole="alert">
-                <Text style={styles.problemTitle}>Ce lien a déjà servi ou a expiré.</Text>
-                <Text style={styles.problemDetail}>
-                  Chaque lien ne marche qu’une fois, pendant 15 min. Demande-en un nouveau.
-                </Text>
+                <Text style={styles.problemTitle}>{t('login.linkUsed')}</Text>
+                <Text style={styles.problemDetail}>{t('login.linkUsedHint')}</Text>
               </View>
             ) : null}
-            <Text style={styles.text}>
-              Sans mot de passe : on t'envoie un lien et un code, valables 15 min.
-            </Text>
+            <Text style={styles.text}>{t('login.noPassword')}</Text>
             <Field
-              label={wide ? 'Adresse e-mail' : 'E-mail'}
+              label={t(wide ? 'login.email' : 'player.email')}
               value={email}
               onChangeText={setEmail}
               onSubmitEditing={sendLink}
-              placeholder="vous@club.fr"
+              placeholder={t('login.emailPlaceholder')}
               autoCapitalize="none"
               autoComplete="email"
               keyboardType="email-address"
               error={error}
             />
             <Button
-              label={wide ? 'Recevoir un lien de connexion' : 'Recevoir le lien'}
+              label={t(wide ? 'login.getLink' : 'login.getLinkShort')}
               arrow
               onPress={sendLink}
               disabled={busy}
             />
             <View style={styles.orRow}>
               <View style={styles.orLine} />
-              <Text style={styles.label}>OU</Text>
+              <Text style={styles.label}>{t('login.or')}</Text>
               <View style={styles.orLine} />
             </View>
-            <Button
-              label="Continuer avec Google"
-              variant="contour"
-              onPress={() => social('google')}
-            />
-            <Button
-              label="Continuer avec Apple"
-              variant="contour"
-              onPress={() => social('apple')}
-            />
+            <Button label={t('login.google')} variant="contour" onPress={() => social('google')} />
+            <Button label={t('login.apple')} variant="contour" onPress={() => social('apple')} />
             <Text style={styles.small}>
-              En continuant, tu acceptes les{' '}
-              <Link href={`${SITE_URL}/cgu` as Href} target="_blank" style={styles.legalLink}>
-                conditions d'utilisation
-              </Link>{' '}
-              et la{' '}
-              <Link
-                href={`${SITE_URL}/confidentialite` as Href}
-                target="_blank"
-                style={styles.legalLink}
-              >
-                politique de confidentialité
-              </Link>
-              .
+              {t.rich('login.legal', {
+                terms: (
+                  <Link href={`${SITE_URL}/cgu` as Href} target="_blank" style={styles.legalLink}>
+                    {t('login.terms')}
+                  </Link>
+                ),
+                privacy: (
+                  <Link
+                    href={`${SITE_URL}/confidentialite` as Href}
+                    target="_blank"
+                    style={styles.legalLink}
+                  >
+                    {t('login.privacy')}
+                  </Link>
+                ),
+              })}
             </Text>
             {devUser.configured && !devUser.active ? (
               <Button
@@ -370,8 +358,9 @@ export default function Connexion() {
                 onPress={() => setDevUser(true).then(() => leaveLogin())}
               />
             ) : null}
+            <LanguagePicker />
             {router.canGoBack() ? (
-              <Button label="Retour" variant="discret" onPress={cancelLogin} />
+              <Button label={t('common.back')} variant="discret" onPress={cancelLogin} />
             ) : null}
           </>
         )}

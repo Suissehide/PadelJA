@@ -1,82 +1,35 @@
-import { mailKit } from '@padelja/shared'
+import { formatMoney, type Locale, type MessageKey, mailKit, translateLabel } from '@padelja/shared'
+import { type MailText, mailText } from '../mail/mail.i18n'
 import type { MailContent } from '../mail/mail.service'
 
 const { b, board, button, esc, list, mailPage, note, p, quote } = mailKit
 
-const stateOf = (status: string, rank: number | null) =>
-  status === 'SOLO'
-    ? 'enregistrée seule : le juge-arbitre te trouvera un partenaire et tu seras prévenu'
-    : status === 'WAITLIST'
-      ? `en liste d'attente (n° ${rank ?? '?'}) : tu seras prévenu si une place se libère`
-      : status === 'PENDING_VALIDATION'
-        ? 'en attente de validation par le juge-arbitre'
-        : status === 'WITHDRAWN'
-          ? 'refusée par le juge-arbitre'
-          : 'enregistrée'
+const STATES = ['SOLO', 'WAITLIST', 'PENDING_VALIDATION', 'WITHDRAWN'] as const
+/** L'état d'une inscription vu du joueur : au tableau, wild card ou qualifications, elle est enregistrée. */
+const known = (status: string) => STATES.find((s) => s === status) ?? 'CONFIRMED'
 
+const stateOf = (t: MailText, status: string, rank: number | null) =>
+  t(`mail.state.${known(status)}`, { rank: rank ?? '?' })
 /** L'état en deux ou trois mots, pour le panneau. */
-const boardOf = (status: string, rank: number | null) =>
-  status === 'SOLO'
-    ? 'Seul'
-    : status === 'WAITLIST'
-      ? `Attente n° ${rank ?? '?'}`
-      : status === 'PENDING_VALIDATION'
-        ? 'À valider'
-        : status === 'WITHDRAWN'
-          ? 'Refusée'
-          : 'Inscrite'
-
+const boardOf = (t: MailText, status: string, rank: number | null) =>
+  t(`mail.board.${known(status)}`, { rank: rank ?? '?' })
 /** La conséquence pour le joueur, sous le panneau. */
-const nextOf = (status: string) =>
-  status === 'SOLO'
-    ? 'Le juge-arbitre te cherche un partenaire'
-    : status === 'WAITLIST'
-      ? 'Tu seras prévenu si une place se libère'
-      : status === 'PENDING_VALIDATION'
-        ? 'Le juge-arbitre doit encore la valider'
-        : status === 'WITHDRAWN'
-          ? 'Inscription refusée par le juge-arbitre'
-          : 'Ta place est réservée'
-
-const paris = (d: Date, o: Intl.DateTimeFormatOptions) =>
-  d.toLocaleString('fr-FR', { timeZone: 'Europe/Paris', ...o })
+const nextOf = (t: MailText, status: string) => t(`mail.next.${known(status)}`)
 
 /** Échéance au panneau : l'heure en grand, le jour dessous. */
-const deadline = (d: Date, verb: string, tone?: 'alerte') =>
+const deadline = (t: MailText, d: Date, key: MessageKey, amount = '') =>
   board(
-    paris(d, { hour: '2-digit', minute: '2-digit' }).replace(':', 'h'),
-    `${verb} avant le ${paris(d, { weekday: 'long', day: 'numeric', month: 'long' })}`,
-    { tone },
+    t.hour(d),
+    t(key, { amount, date: t.date(d, { weekday: 'long', day: 'numeric', month: 'long' }) }),
+    { tone: 'alerte' },
   )
-
-const PLAYER_FOOTER =
-  'Tu reçois cet e-mail parce que ta paire est inscrite à ce tournoi sur Padel JA. Le lien de gestion est personnel : ne le transfère pas.'
 
 const GENDER = { MEN: 'Messieurs', WOMEN: 'Dames', MIXED: 'Mixte' } as const
 /** « P100 Messieurs » */
 export const eventLabel = (e: { category: string; gender: keyof typeof GENDER }) =>
   `${e.category} ${GENDER[e.gender]}`
 
-const WAITLIST_TEXT = {
-  OFFER: (until: string) =>
-    `Une place s'est libérée pour ta paire. Confirme-la avant le ${until}, sinon elle passe à la paire suivante.`,
-  PROMOTED: () => 'Une place s’est libérée : ta paire passe titulaire.',
-  PAY: (until: string) =>
-    `Une place est réservée pour ta paire : règle l'inscription avant le ${until}, sinon elle passe à la paire suivante.`,
-  EXPIRED: () => 'La place offerte n’a pas été confirmée à temps : elle passe à la paire suivante.',
-  CUT_IN: () => 'Le cut est passé : ta paire est retenue dans le tableau.',
-  CUT_OUT: () =>
-    'Le cut est passé : ta paire est en liste d’attente, au poids. Tu seras prévenu si une place se libère.',
-}
-
-const WAITLIST_TITLE = {
-  OFFER: 'Une place se libère',
-  PROMOTED: 'Ta paire est titulaire',
-  PAY: 'Une place t’attend',
-  EXPIRED: 'Place expirée',
-  CUT_IN: 'Retenus au cut',
-  CUT_OUT: 'En liste d’attente',
-}
+type WaitlistKind = 'OFFER' | 'PROMOTED' | 'PAY' | 'EXPIRED' | 'CUT_IN' | 'CUT_OUT'
 
 /** Liste d'attente (PJA-55) : place offerte à confirmer, promotion directe, offre expirée. */
 export function waitlistMail(
@@ -84,37 +37,37 @@ export function waitlistMail(
   r: {
     tournament: string
     event: string
-    kind: keyof typeof WAITLIST_TEXT
+    kind: WaitlistKind
     expiresAt: Date | null
     url: string | null
   },
+  locale: Locale,
 ): MailContent {
-  const until =
-    r.expiresAt?.toLocaleString('fr-FR', {
-      timeZone: 'Europe/Paris',
-      dateStyle: 'full',
-      timeStyle: 'short',
-    }) ?? ''
-  const line = WAITLIST_TEXT[r.kind](until)
+  const t = mailText(locale)
+  const event = translateLabel(locale, r.event)
+  const offered = r.kind === 'OFFER' || r.kind === 'PAY'
+  const line = t(`mail.wait.line.${r.kind}`, { date: r.expiresAt ? t.longDate(r.expiresAt) : '' })
   const action =
-    r.kind === 'OFFER'
-      ? 'Confirmer ma place'
-      : r.kind === 'PAY'
-        ? 'Payer mon inscription'
-        : 'Gérer mon inscription'
+    r.kind === 'OFFER' ? 'mail.wait.confirm' : r.kind === 'PAY' ? 'mail.wait.pay' : 'mail.manage'
+  const subject = offered
+    ? 'mail.wait.subject.spot'
+    : r.kind === 'CUT_IN' || r.kind === 'CUT_OUT'
+      ? 'mail.wait.subject.cut'
+      : 'mail.wait.subject.list'
   return {
     to,
-    subject: `${r.kind === 'OFFER' || r.kind === 'PAY' ? 'Place libérée' : r.kind === 'CUT_IN' || r.kind === 'CUT_OUT' ? 'Résultat du cut' : 'Liste d’attente'} · ${r.tournament} · ${r.event}`,
-    text: `${r.tournament} (${r.event}) : ${line}${r.url ? `\n\n${r.url}` : ''}`,
+    subject: `${t(subject)} · ${r.tournament} · ${event}`,
+    text: `${r.tournament} (${event}) : ${line}${r.url ? `\n\n${r.url}` : ''}`,
     html: mailPage({
-      title: WAITLIST_TITLE[r.kind],
+      lang: locale,
+      title: t(`mail.wait.title.${r.kind}`),
       context: r.tournament,
       preheader: line,
-      body: `${p(`${b(r.tournament)}, ${esc(r.event)}`)}
+      body: `${p(`${b(r.tournament)}, ${esc(event)}`)}
 ${p(esc(line))}
-${r.expiresAt && (r.kind === 'OFFER' || r.kind === 'PAY') ? deadline(r.expiresAt, r.kind === 'PAY' ? 'À régler' : 'À confirmer', 'alerte') : ''}
-${r.url && r.kind !== 'EXPIRED' ? button(r.url, action) : ''}`,
-      footer: PLAYER_FOOTER,
+${r.expiresAt && offered ? deadline(t, r.expiresAt, r.kind === 'PAY' ? 'mail.deadline.pay' : 'mail.deadline.confirm') : ''}
+${r.url && r.kind !== 'EXPIRED' ? button(r.url, t(action)) : ''}`,
+      footer: t('mail.playerFooter'),
     }),
   }
 }
@@ -130,22 +83,26 @@ export function decisionMail(
     waitlistRank: number | null
     message: string
   },
+  locale: Locale,
 ): MailContent {
-  const state = stateOf(r.status, r.waitlistRank)
+  const t = mailText(locale)
+  const state = stateOf(t, r.status, r.waitlistRank)
+  const event = translateLabel(locale, r.event)
   const pair = r.players.join(' / ')
-  const note = r.message ? `\n\nMessage du juge-arbitre : ${r.message}` : ''
+  const message = r.message ? `\n\n${t('mail.decision.message', { message: r.message })}` : ''
   return {
     to,
-    subject: `Inscription ${r.tournament} · ${r.event}`,
-    text: `Ton inscription au tournoi ${r.tournament} (${r.event}) est ${state}.\nPaire : ${pair}${note}`,
+    subject: t('mail.reg.subject', { tournament: r.tournament, event }),
+    text: `${t('mail.reg.line', { tournament: r.tournament, event, state })}\n${t('mail.pairLine', { pair })}${message}`,
     html: mailPage({
-      title: 'Décision du juge-arbitre',
+      lang: locale,
+      title: t('mail.decision.title'),
       context: r.tournament,
-      preheader: `Ton inscription est ${state}.`,
-      body: `${p(`${b(r.tournament)}, ${esc(r.event)}<br>Paire ${b(pair)}`)}
-${board(boardOf(r.status, r.waitlistRank), nextOf(r.status), { tone: r.status === 'WITHDRAWN' ? 'alerte' : undefined })}
-${r.message ? quote(r.message, 'Le juge-arbitre') : ''}`,
-      footer: PLAYER_FOOTER,
+      preheader: t('mail.decision.preheader', { state }),
+      body: `${p(`${b(r.tournament)}, ${esc(event)}<br>${esc(t('mail.pair'))} ${b(pair)}`)}
+${board(boardOf(t, r.status, r.waitlistRank), nextOf(t, r.status), { tone: r.status === 'WITHDRAWN' ? 'alerte' : undefined })}
+${r.message ? quote(r.message, t('mail.decision.referee')) : ''}`,
+      footer: t('mail.playerFooter'),
     }),
   }
 }
@@ -185,50 +142,47 @@ export function registrationMail(
     /** Épreuve payante : place tenue jusqu'à cette date (PJA-56). */
     payBefore?: Date | null
   },
+  locale: Locale,
 ): MailContent {
-  const state = r.payBefore
-    ? `réservée : règle l'inscription avant le ${r.payBefore.toLocaleString('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'full', timeStyle: 'short' })}, sinon la place passe à la paire suivante`
-    : stateOf(r.status, r.waitlistRank)
+  const t = mailText(locale)
+  const event = translateLabel(locale, r.event)
+  const plain = stateOf(t, r.status, r.waitlistRank)
+  const state = r.payBefore ? t('mail.state.held', { date: t.longDate(r.payBefore) }) : plain
   const pair = r.players.join(' / ')
   return {
     to,
-    subject: `Inscription ${r.tournament} · ${r.event}`,
-    text: `Ton inscription au tournoi ${r.tournament} (${r.event}) est ${state}.\nPaire : ${pair}\n\nModifier ton contact ou te désister :\n${r.url}`,
+    subject: t('mail.reg.subject', { tournament: r.tournament, event }),
+    text: `${t('mail.reg.line', { tournament: r.tournament, event, state })}\n${t('mail.pairLine', { pair })}\n\n${t('mail.reg.linkText')}\n${r.url}`,
     html: mailPage({
-      title: 'Inscription reçue',
+      lang: locale,
+      title: t('mail.reg.title'),
       context: r.tournament,
-      preheader: `Ton inscription en ${r.event} est ${r.payBefore ? 'réservée' : stateOf(r.status, r.waitlistRank)}.`,
-      body: `${p(`${b(r.tournament)}, ${esc(r.event)}<br>Paire ${b(pair)}`)}
-${r.payBefore ? deadline(r.payBefore, 'À régler', 'alerte') : board(boardOf(r.status, r.waitlistRank), nextOf(r.status))}
-${r.payBefore ? p('Sans paiement à temps, la place passe à la paire suivante.') : ''}
-${button(r.url, 'Gérer mon inscription')}
-${note('Ce lien permet de modifier ton contact ou de te désister, sans compte.')}`,
-      footer: PLAYER_FOOTER,
+      preheader: t('mail.reg.preheader', {
+        event,
+        state: r.payBefore ? t('mail.state.heldShort') : plain,
+      }),
+      body: `${p(`${b(r.tournament)}, ${esc(event)}<br>${esc(t('mail.pair'))} ${b(pair)}`)}
+${r.payBefore ? deadline(t, r.payBefore, 'mail.deadline.pay') : board(boardOf(t, r.status, r.waitlistRank), nextOf(t, r.status))}
+${r.payBefore ? p(esc(t('mail.reg.payWarning'))) : ''}
+${button(r.url, t('mail.manage'))}
+${note(esc(t('mail.reg.linkNote')))}`,
+      footer: t('mail.playerFooter'),
     }),
   }
 }
 
-const longDate = (d: Date) =>
-  d.toLocaleString('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'full', timeStyle: 'short' })
-const euro = (c: number) => `${(c / 100).toFixed(2).replace('.', ',')} €`
-
-const SHARE_TEXT = {
-  /** Inscription faite par le partenaire : chacun paie sa part. */
-  PAY: 'Ta paire est inscrite. Chaque joueur règle sa part : voici la tienne.',
-  /** Le JA a formé la paire avec deux joueurs inscrits seuls. */
-  PAIRED: 'Le juge-arbitre t’a trouvé un partenaire.',
-  /** Le partenaire a payé : il reste ta part pour confirmer la place. */
-  PARTNER_PAID: 'Ton partenaire a réglé sa part. Il reste la tienne pour confirmer la place.',
-  /** Délai passé sans la part du partenaire : le joueur qui a payé peut régler le reste. */
-  REMINDER:
-    'Ton partenaire n’a pas encore réglé sa part. Tu peux payer le reste pour garder la place.',
-}
+/**
+ * PAY : inscription faite par le partenaire, chacun paie sa part. PAIRED : le JA a formé la paire avec
+ * deux joueurs inscrits seuls. PARTNER_PAID : il reste ta part pour confirmer la place. REMINDER : délai
+ * passé sans la part du partenaire, le joueur qui a payé peut régler le reste.
+ */
+type ShareKind = 'PAY' | 'PAIRED' | 'PARTNER_PAID' | 'REMINDER'
 
 /** Lien de paiement d'une part (paiement par joueur) ou relance pour payer le reste. */
 export function shareMail(
   to: string,
   r: {
-    kind: keyof typeof SHARE_TEXT
+    kind: ShareKind
     tournament: string
     event: string
     players: string[]
@@ -238,29 +192,33 @@ export function shareMail(
     status: string
     url: string
   },
+  locale: Locale,
 ): MailContent {
-  const line = SHARE_TEXT[r.kind]
+  const t = mailText(locale)
+  const event = translateLabel(locale, r.event)
+  const line = t(`mail.share.line.${r.kind}`)
   const pair = r.players.join(' / ')
-  const pay = r.amountCents && r.payBefore
+  const due =
+    r.amountCents && r.payBefore
+      ? { amount: formatMoney(locale, r.amountCents, { cents: true }), before: r.payBefore }
+      : null
+  const title = r.kind === 'PAIRED' ? t('mail.share.paired') : t('mail.share.pay')
+  const reminder = r.kind === 'REMINDER'
   return {
     to,
-    subject: `${r.kind === 'REMINDER' ? 'Paiement en attente' : r.kind === 'PAIRED' ? 'Partenaire trouvé' : 'Ta part à régler'} · ${r.tournament} · ${r.event}`,
-    text: `${r.tournament} (${r.event}) : ${line}\nPaire : ${pair}${pay ? `\nÀ régler : ${euro(r.amountCents ?? 0)} avant le ${longDate(r.payBefore as Date)}` : ''}\n\n${r.url}`,
+    subject: `${reminder ? t('mail.share.subject.REMINDER') : title} · ${r.tournament} · ${event}`,
+    text: `${r.tournament} (${event}) : ${line}\n${t('mail.pairLine', { pair })}${due ? `\n${t('mail.share.due', { amount: due.amount, date: t.longDate(due.before) })}` : ''}\n\n${r.url}`,
     html: mailPage({
-      title:
-        r.kind === 'REMINDER'
-          ? 'Il manque une part'
-          : r.kind === 'PAIRED'
-            ? 'Partenaire trouvé'
-            : 'Ta part à régler',
+      lang: locale,
+      title: reminder ? t('mail.share.title.REMINDER') : title,
       context: r.tournament,
       preheader: line,
-      body: `${p(`${b(r.tournament)}, ${esc(r.event)}<br>Paire ${b(pair)}`)}
+      body: `${p(`${b(r.tournament)}, ${esc(event)}<br>${esc(t('mail.pair'))} ${b(pair)}`)}
 ${p(esc(line))}
-${pay ? deadline(r.payBefore as Date, `${euro(r.amountCents ?? 0)} à régler`, 'alerte') : board(boardOf(r.status, null), nextOf(r.status))}
-${pay ? p('La place est confirmée quand les deux parts sont réglées.') : ''}
-${button(r.url, pay ? (r.kind === 'REMINDER' ? 'Payer le reste' : 'Payer ma part') : 'Voir mon inscription')}`,
-      footer: PLAYER_FOOTER,
+${due ? deadline(t, due.before, 'mail.deadline.amount', due.amount) : board(boardOf(t, r.status, null), nextOf(t, r.status))}
+${due ? p(esc(t('mail.share.both'))) : ''}
+${button(r.url, t(due ? (reminder ? 'mail.share.payRest' : 'mail.share.payMine') : 'mail.share.view'))}`,
+      footer: t('mail.playerFooter'),
     }),
   }
 }

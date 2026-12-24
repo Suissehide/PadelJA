@@ -30,7 +30,7 @@ import { SponsorStrip } from '@/components/SponsorStrip'
 import { TournamentGone, useTournamentGone } from '@/components/TournamentGone'
 import { useDesktop } from '@/components/WebShell'
 import { API_URL } from '@/lib/auth'
-import { publicDay, useT } from '@/lib/i18n'
+import { hourMinute, publicDay, useT } from '@/lib/i18n'
 import { lineStatus, shortCourt } from '@/lib/matches'
 import { crossScore } from '@/lib/pools'
 import { SITE_URL } from '@/lib/site'
@@ -108,7 +108,7 @@ export default function PublicTournamentScreen() {
             <Text style={styles.title}>{t?.name ?? (error ? tr('public.notFound') : '…')}</Text>
             {view ? (
               <Text style={styles.info}>
-                {view.events.map((e) => e.label).join(' · ')} ·{' '}
+                {view.events.map((e) => tr.label(e.label)).join(' · ')} ·{' '}
                 {tr('public.played', {
                   done: view.matches.filter(
                     (m) => m.status === 'FINISHED' || m.status === 'WALKOVER',
@@ -198,7 +198,7 @@ export default function PublicTournamentScreen() {
                           : m
                             ? `${tr('public.next')} · ${hour(m.scheduledAt)}`
                             : tr('public.courtFree')}
-                        {m ? ` · ${m.eventLabel} · ${m.label}` : ''}
+                        {m ? ` · ${tr.label(m.eventLabel)} · ${tr.label(m.label)}` : ''}
                       </Meta>
                       {m ? (
                         <>
@@ -231,7 +231,7 @@ export default function PublicTournamentScreen() {
                   </View>
                   <View style={styles.grow}>
                     <Meta>
-                      {m.eventLabel} · {m.label}
+                      {tr.label(m.eventLabel)} · {tr.label(m.label)}
                     </Meta>
                     <Text style={styles.team}>{m.teamA ?? tr('public.teamTbd')}</Text>
                     <Text style={styles.team}>× {m.teamB ?? tr('public.teamTbd')}</Text>
@@ -251,7 +251,7 @@ export default function PublicTournamentScreen() {
           {tab === 'draws' && view?.events.some((e) => e.draw)
             ? view?.events.map((e) => (
                 <View key={e.id} style={styles.block}>
-                  <Text style={styles.section}>{e.label}</Text>
+                  <Text style={styles.section}>{tr.label(e.label)}</Text>
                   {!e.draw ? <Meta>{tr('public.drawNotPublished')}</Meta> : null}
                   {e.draw && view ? (
                     <Link
@@ -267,7 +267,7 @@ export default function PublicTournamentScreen() {
                   {e.draw?.matches.map((m) => (
                     <View key={m.id} style={[styles.row, styles.rowIn]}>
                       <View style={styles.grow}>
-                        <Meta>{m.label}</Meta>
+                        <Meta>{tr.label(m.label)}</Meta>
                         {[
                           [m.teamAId, m.teamA],
                           [m.teamBId, m.teamB],
@@ -298,7 +298,7 @@ export default function PublicTournamentScreen() {
                   return (
                     <View key={`${e.id}${p.name}`} style={styles.block}>
                       <Text style={styles.section}>
-                        {tr('public.pool', { event: e.label, name: p.name })}
+                        {tr('public.pool', { event: tr.label(e.label), name: p.name })}
                       </Text>
                       {p.standings.map((s) => (
                         <View key={s.teamId} style={[styles.row, styles.rowIn]}>
@@ -448,26 +448,19 @@ const styles = StyleSheet.create({
   error: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.alerte, marginHorizontal: 20 },
 })
 
-const hhmm = (iso: string | null) =>
-  iso
-    ? new Date(iso).toLocaleTimeString('fr-FR', {
-        hour: '2-digit',
-        minute: '2-digit',
-        timeZone: 'Europe/Paris',
-      })
-    : '—'
 type Match = PublicLive['matches'][number]
 
 /** Ligne de match du direct et de l'ordre de jeu (PJ-Ligne-Match). */
 function Line({ m, now }: { m: Match; now: number }) {
+  const tr = useT()
   const s = lineStatus(m, now)
   return (
     <MatchLine
-      time={hhmm(m.scheduledAt)}
+      time={m.scheduledAt ? hourMinute(tr, m.scheduledAt) : '—'}
       court={m.court ? shortCourt(m.court) : undefined}
-      teamA={m.teamA ?? 'À définir'}
-      teamB={m.teamB ?? 'À définir'}
-      event={`${m.eventLabel} · ${m.label}`}
+      teamA={m.teamA ?? tr('public.teamTbd')}
+      teamB={m.teamB ?? tr('public.teamTbd')}
+      event={`${tr.label(m.eventLabel)} · ${tr.label(m.label)}`}
       status={s.status}
       statusLabel={s.label}
     />
@@ -513,7 +506,7 @@ function PublicDesk({
             {playing.length ? (
               playing.map((m) => <Line key={m.id} m={m} now={now} />)
             ) : (
-              <Meta>Aucun match en jeu pour l'instant.</Meta>
+              <Meta>{tr('public.noneLive')}</Meta>
             )}
             <Text style={[desk.h2, styles.deskGap]}>{tr('public.next')}</Text>
             {next.map((m) => (
@@ -524,13 +517,11 @@ function PublicDesk({
             <View style={styles.promo}>
               <QrCard
                 uri={`${API_URL}/public/tournaments/${view.tournament.code}/qr.png`}
-                label="Page du tournoi"
+                label={tr('common.tournamentPage')}
               />
               <View style={styles.grow}>
-                <Text style={styles.promoTitle}>Suis le tournoi sur ton téléphone</Text>
-                <Text style={styles.promoText}>
-                  Scores, ordre de jeu et appel de ton match, sans compte.
-                </Text>
+                <Text style={styles.promoTitle}>{tr('public.followPhone')}</Text>
+                <Text style={styles.promoText}>{tr('public.followPhoneHint')}</Text>
               </View>
             </View>
             <SponsorStrip code={view.tournament.code} tv={view.tv} />
@@ -555,8 +546,8 @@ function PublicDesk({
               return (
                 <View key={`${e.id}${p.name}`} style={styles.poolCol}>
                   <PoolGrid
-                    title={`Poule ${p.name}`}
-                    info={e.label}
+                    title={tr('label.pool', { name: p.name })}
+                    info={tr.label(e.label)}
                     teams={p.standings.map((st) => ({
                       id: st.teamId,
                       label: name.get(st.teamId) ?? '',
@@ -588,7 +579,7 @@ function PublicDesk({
           <View style={styles.eventBar}>
             {drawEvents.length ? (
               <Choices
-                options={drawEvents.map((e) => ({ value: e.id, label: e.label }))}
+                options={drawEvents.map((e) => ({ value: e.id, label: tr.label(e.label) }))}
                 value={drawEvent?.id ?? null}
                 onChange={setEventId}
               />

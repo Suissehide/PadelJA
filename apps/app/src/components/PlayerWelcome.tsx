@@ -2,6 +2,7 @@ import { Button, Check, colors, fonts, Icon, rules } from '@padelja/design-syste
 import { router } from 'expo-router'
 import { useState } from 'react'
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { useT } from '@/lib/i18n'
 
 /**
  * Compte joueur neuf, sans inscription (maquette Web · Joueur J11, J11m) : trois étapes pour
@@ -16,6 +17,7 @@ export function PlayerWelcome({
   profileDone: boolean
   desktop: boolean
 }) {
+  const t = useT()
   const [code, setCode] = useState('')
   const follow = () => {
     const v = code.trim().toUpperCase()
@@ -23,17 +25,17 @@ export function PlayerWelcome({
   }
   const steps = (
     <View style={styles.steps}>
-      <Text style={styles.h2}>Pour commencer</Text>
-      <Text style={styles.meta}>Trois étapes, dans l’ordre que tu veux.</Text>
+      <Text style={styles.h2}>{t('welcome.start')}</Text>
+      <Text style={styles.meta}>{t('welcome.startHint')}</Text>
       <Step
         n="1"
         done={profileDone}
-        title="Compléter mon profil"
-        detail="Licence, classement et mobile, saisis une fois : repris à chaque inscription, tu n’as plus qu’à choisir ton partenaire."
+        title={t('welcome.profile')}
+        detail={t('welcome.profileHint')}
         desktop={desktop}
         action={
           <Button
-            label={profileDone ? 'Modifier' : 'Mon profil'}
+            label={t(profileDone ? 'common.edit' : 'nav.profile')}
             variant={profileDone ? 'contour' : 'noir'}
             arrow
             onPress={() => router.push('/profil-joueur')}
@@ -42,12 +44,12 @@ export function PlayerWelcome({
       />
       <Step
         n="2"
-        title="Trouver un tournoi"
-        detail="Les tournois ouverts près de chez toi, avec les places restantes."
+        title={t('nav.find')}
+        detail={t('welcome.findHint')}
         desktop={desktop}
         action={
           <Button
-            label="Chercher"
+            label={t('welcome.search')}
             variant="contour"
             arrow
             onPress={() => router.push('/trouver')}
@@ -56,8 +58,8 @@ export function PlayerWelcome({
       />
       <Step
         n="3"
-        title="Suivre un tournoi"
-        detail="Un code sur une affiche ou dans un message ? Tableaux, horaires et résultats en direct, sans t’inscrire."
+        title={t('welcome.follow')}
+        detail={t('welcome.followHint')}
         desktop={desktop}
         action={
           <View style={styles.codeRow}>
@@ -65,15 +67,15 @@ export function PlayerWelcome({
               value={code}
               onChangeText={setCode}
               onSubmitEditing={follow}
-              placeholder="Ex. 7K2QF9"
+              placeholder={t('welcome.codeExample', { code: '7K2QF9' })}
               placeholderTextColor={colors.grisClair}
-              accessibilityLabel="Code du tournoi"
+              accessibilityLabel={t('gone.codeLabel')}
               autoCapitalize="characters"
               autoCorrect={false}
               style={styles.code}
             />
             <Pressable accessibilityRole="button" onPress={follow} style={styles.codeGo}>
-              <Text style={styles.codeGoText}>SUIVRE</Text>
+              <Text style={styles.codeGoText}>{t('welcome.followGo')}</Text>
             </Pressable>
           </View>
         }
@@ -83,17 +85,11 @@ export function PlayerWelcome({
   const later = (
     <View style={styles.later}>
       <Empty
-        title="À venir"
-        text={`Aucune inscription pour l’instant. Tes tournois arrivent ici dès que tu t’inscris avec ${email || 'l’e-mail de ce compte'}, avec ta convocation et tes horaires.`}
+        title={t('mine.upcoming')}
+        text={t('welcome.upcomingHint', { email: email || t('welcome.thisEmail') })}
       />
-      <Empty
-        title="Passés"
-        text="Tes résultats et tes points gagnés s’afficheront ici après ton premier tournoi."
-      />
-      <Text style={styles.meta}>
-        Déjà inscrit avec une autre adresse ? Ces inscriptions restent liées à l’autre adresse :
-        connecte-toi avec elle pour les voir.
-      </Text>
+      <Empty title={t('mine.past')} text={t('welcome.pastHint')} />
+      <Text style={styles.meta}>{t('welcome.otherEmail')}</Text>
     </View>
   )
   return (

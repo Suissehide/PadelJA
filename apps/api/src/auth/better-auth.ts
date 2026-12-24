@@ -1,4 +1,5 @@
 import { expo } from '@better-auth/expo'
+import { pickLocale } from '@padelja/shared'
 import { betterAuth } from 'better-auth'
 import { prismaAdapter } from 'better-auth/adapters/prisma'
 import { emailOTP, magicLink } from 'better-auth/plugins'
@@ -8,6 +9,10 @@ import type { MailContent } from '../mail/mail.service'
 import { MAGIC_LINK_EXPIRES_SEC, magicLinkMail, signInCodeMail } from './auth.mails'
 
 const DAY = 24 * 60 * 60
+
+/** Langue de l'interface qui demande la connexion, envoyée par l'app dans Accept-Language. */
+const localeOf = (ctx?: { headers?: Headers; request?: Request }) =>
+  pickLocale((ctx?.headers ?? ctx?.request?.headers)?.get('accept-language'))
 
 /** Fournisseur actif seulement si ses deux variables sont renseignées (le dev tourne sans Google ni Apple). */
 function provider(clientId?: string, clientSecret?: string) {
@@ -62,9 +67,9 @@ export function createAuth(
       // Jeton à usage unique (consommé atomiquement à la vérification), valable 15 minutes, et code à 6 chiffres
       magicLink({
         expiresIn: MAGIC_LINK_EXPIRES_SEC,
-        sendMagicLink: async ({ email, url }) => {
+        sendMagicLink: async ({ email, url }, ctx) => {
           const code = await createSignInCode(email)
-          if (!isDemo(email)) await sendMail(magicLinkMail(email, url, code))
+          if (!isDemo(email)) await sendMail(magicLinkMail(email, url, code, localeOf(ctx)))
         },
       }),
       // Même durée que le lien ; « Renvoyer un code » passe par sendVerificationOTP (e-mail avec le code seul)
@@ -76,8 +81,9 @@ export function createAuth(
         // Vide : code aléatoire du plugin
         generateOTP: ({ email, type }) =>
           type === 'sign-in' && isDemo(email) ? demoCode : undefined,
-        sendVerificationOTP: async ({ email, otp, type }) => {
-          if (type === 'sign-in' && !isDemo(email)) await sendMail(signInCodeMail(email, otp))
+        sendVerificationOTP: async ({ email, otp, type }, ctx) => {
+          if (type === 'sign-in' && !isDemo(email))
+            await sendMail(signInCodeMail(email, otp, localeOf(ctx)))
         },
       }),
       expo(),

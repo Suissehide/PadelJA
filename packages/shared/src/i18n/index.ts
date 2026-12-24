@@ -31,9 +31,104 @@ export function translate(
   return text.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? `{${k}}`))
 }
 
+/** Dates et nombres : anglais britannique (24 h, jour avant mois), pas américain. */
+const INTL: Record<Locale, string> = { fr: 'fr-FR', en: 'en-GB', es: 'es-ES' }
+
 /** Date et heure au format de la langue, à l'heure du tournoi (Paris). */
 export const formatDateTime = (
   locale: Locale,
   iso: string | Date,
   opts: Intl.DateTimeFormatOptions,
-) => new Date(iso).toLocaleString(locale, { timeZone: 'Europe/Paris', ...opts })
+) => new Date(iso).toLocaleString(INTL[locale], { timeZone: 'Europe/Paris', ...opts })
+
+/** Clés à deux formes (`x.one`, `x.other`) : on ne garde que la racine. */
+export type PluralKey = {
+  [K in MessageKey]: K extends `${infer Base}.one`
+    ? `${Base}.other` extends MessageKey
+      ? Base
+      : never
+    : never
+}[MessageKey]
+
+/** Singulier ou pluriel (`{n}` rempli) : zéro est singulier en français, pluriel ailleurs. Pas d'Intl.PluralRules sur Hermes. */
+export function translatePlural(
+  locale: Locale,
+  key: PluralKey,
+  n: number,
+  vars: Record<string, string | number> = {},
+) {
+  const one = locale === 'fr' ? n < 2 : n === 1
+  return translate(locale, `${key}.${one ? 'one' : 'other'}` as MessageKey, { n, ...vars })
+}
+
+/** « 1 240 », « 1,240 », « 1.240 ». */
+export const formatNumber = (locale: Locale, n: number, opts?: Intl.NumberFormatOptions) =>
+  n.toLocaleString(INTL[locale], { useGrouping: true, ...opts })
+
+/** Montant en euros ; centimes masqués s'ils sont nuls (« 12 € », « 12,50 € »), sauf avec `cents`. */
+export const formatMoney = (locale: Locale, amountCents: number, opts: { cents?: boolean } = {}) =>
+  (amountCents / 100).toLocaleString(INTL[locale], {
+    style: 'currency',
+    currency: 'EUR',
+    minimumFractionDigits: opts.cents || amountCents % 100 ? 2 : 0,
+  })
+
+/** Rang : « 1er », « 2nd », « 3.º ». */
+export function formatOrdinal(locale: Locale, n: number) {
+  if (locale === 'es') return `${n}.º`
+  if (locale === 'fr') return n === 1 ? '1er' : `${n}e`
+  const teen = n % 100 >= 11 && n % 100 <= 13
+  return `${n}${teen ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`
+}
+
+const GENDER_KEYS = {
+  Messieurs: 'gender.MEN',
+  Dames: 'gender.WOMEN',
+  Mixte: 'gender.MIXED',
+} as const
+const SHORT_GENDER_KEYS = {
+  M: 'label.menShort',
+  D: 'label.womenShort',
+  X: 'label.mixedShort',
+} as const
+const ROUND_KEYS = {
+  Finale: 'label.final',
+  'Demi-finales': 'label.semis',
+  'Quarts de finale': 'label.quarters',
+} as const
+
+/**
+ * Libellé composé en français par l'API (« P100 Messieurs », « Poule B · T2 », « Demi-finales »,
+ * « Piste 3 ») dans la langue voulue. Tout ce qui n'est pas reconnu, un nom choisi par le club par
+ * exemple, reste tel quel.
+ */
+export function translateLabel(locale: Locale, label: string): string {
+  if (locale === 'fr') return label
+  return label
+    .split(' · ')
+    .map((part) => {
+      if (part in ROUND_KEYS) return translate(locale, ROUND_KEYS[part as keyof typeof ROUND_KEYS])
+      const event = part.match(/^(.+) (Messieurs|Dames|Mixte)$/)
+      if (event)
+        return `${event[1]} ${translate(locale, GENDER_KEYS[event[2] as keyof typeof GENDER_KEYS])}`
+      const short = part.match(/^(P\d+) ([MDX])$/)
+      if (short)
+        return `${short[1]} ${translate(locale, SHORT_GENDER_KEYS[short[2] as keyof typeof SHORT_GENDER_KEYS])}`
+      const round = part.match(/^1\/(\d+)e de finale$/)
+      if (round?.[1])
+        // « 1/8 » se dit par le nombre de paires en anglais : « Round of 16 »
+        return translate(locale, 'label.roundOf', {
+          n: locale === 'en' ? Number(round[1]) * 2 : round[1],
+        })
+      const pool = part.match(/^Poule (\w+)$/)
+      if (pool?.[1]) return translate(locale, 'label.pool', { name: pool[1] })
+      const poolRound = part.match(/^T(\d+)$/)
+      if (poolRound?.[1]) return translate(locale, 'label.poolRound', { n: poolRound[1] })
+      const places = part.match(/^Classement (\d+-\d+)$/)
+      if (places?.[1]) return translate(locale, 'label.places', { range: places[1] })
+      const court = part.match(/^Piste (\d+)$/i)
+      if (court?.[1]) return translate(locale, 'label.court', { n: court[1] })
+      return part
+    })
+    .join(' · ')
+}

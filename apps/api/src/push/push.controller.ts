@@ -1,8 +1,9 @@
 import { Controller, HttpCode, Param, Post } from '@nestjs/common'
 import { ApiTags } from '@nestjs/swagger'
-import { pushSubscriptionSchema } from '@padelja/shared'
+import { type Locale, pushSubscriptionSchema } from '@padelja/shared'
 import type { z } from 'zod'
 import { Public } from '../auth/auth.decorators'
+import { UiLocale } from '../common/ui-locale'
 import { ZodBody } from '../common/zod'
 import { PushService } from './push.service'
 
@@ -18,8 +19,9 @@ export class PushController {
   async subscribe(
     @Param('id') id: string,
     @ZodBody(pushSubscriptionSchema) body: z.infer<typeof pushSubscriptionSchema>,
+    @UiLocale() locale: Locale,
   ) {
-    await this.push.subscribe(id, body.token, body.platform)
+    await this.push.subscribe(id, body.token, body.platform, locale)
   }
 
   /** Désabonnement en un geste. */

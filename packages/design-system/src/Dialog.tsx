@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Button } from './Button'
 import { Icon, X } from './Icon'
+import { useUiTexts } from './texts'
 import { useTheme } from './theme'
 import { fonts, rules } from './tokens'
 
@@ -29,12 +30,13 @@ export function Dialog({
   /** Largeur maximale : 420 pour un réglage, 520 pour une confirmation, 760 pour un formulaire. */
   width?: number
 }) {
+  const texts = useUiTexts()
   const c = useTheme()
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.backdrop}>
         <Pressable
-          accessibilityLabel="Fermer"
+          accessibilityLabel={texts.close}
           onPress={onClose}
           style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(17,17,17,0.55)' }]}
         />
@@ -56,7 +58,7 @@ export function Dialog({
             <Text style={[styles.title, { color: c.encre }]}>{title}</Text>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Fermer"
+              accessibilityLabel={texts.close}
               onPress={onClose}
               style={[styles.close, { backgroundColor: c.encre }]}
             >
@@ -106,6 +108,7 @@ export function ConfirmDialog({
   danger?: boolean
   disabled?: boolean
 }) {
+  const texts = useUiTexts()
   const c = useTheme()
   return (
     <Dialog
@@ -115,7 +118,7 @@ export function ConfirmDialog({
       width={520}
       actions={
         <>
-          <Button label="Annuler" variant="contour" onPress={onClose} />
+          <Button label={texts.cancel} variant="contour" onPress={onClose} />
           <Button
             label={confirmLabel}
             variant={danger ? 'alerte' : 'noir'}

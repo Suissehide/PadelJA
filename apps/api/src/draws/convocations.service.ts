@@ -1,5 +1,12 @@
 import { Injectable, NotFoundException, type OnModuleInit } from '@nestjs/common'
-import { type ConvocationTeam, convocationSms, convocationText, printName } from '@padelja/shared'
+import {
+  type ConvocationTeam,
+  convocationSms,
+  convocationText,
+  DEFAULT_LOCALE,
+  pickLocale,
+  printName,
+} from '@padelja/shared'
 import { loadEnv } from '../config/env'
 import { JobsService } from '../jobs/jobs.service'
 import { LiveGateway } from '../live/live.gateway'
@@ -188,6 +195,11 @@ export class ConvocationsService implements OnModuleInit {
     const { clubId } = await this.prisma.tournament.findUniqueOrThrow({
       where: { id: tournamentId },
     })
+    const regs = await this.prisma.registration.findMany({
+      where: { teamId: { in: teamIds }, event: { tournamentId } },
+      select: { teamId: true, locale: true },
+    })
+    const locales = new Map(regs.map((r) => [r.teamId, pickLocale(r.locale)]))
     let smsIssue: string | null = null
     const wanted = new Set(teamIds)
     const sent = []
@@ -205,19 +217,20 @@ export class ConvocationsService implements OnModuleInit {
         },
       })
       const url = `${this.env.APP_URL}/c/${c.id}`
-      const text = convocationText({ tournament, eventLabel: tm.eventLabel, ...m, url })
+      const locale = locales.get(tm.teamId) ?? DEFAULT_LOCALE
+      const text = convocationText({ tournament, eventLabel: tm.eventLabel, ...m, url }, locale)
       let emails = 0
       if (channel === 'EMAIL')
         for (const to of tm.emails) {
           await this.mail.send(
-            convocationMail(to, { tournament, eventLabel: tm.eventLabel, ...m, url, text }),
+            convocationMail(to, { tournament, eventLabel: tm.eventLabel, ...m, url, text }, locale),
           )
           emails++
         }
       let sms = 0
       if (channel === 'SMS' && !smsIssue) {
         const r = await this.sms.send(clubId, tournamentId, [
-          { to: tm.phone, text: convocationSms({ tournament, ...m, url }) },
+          { to: tm.phone, text: convocationSms({ tournament, ...m, url }, locale) },
         ])
         sms = r.sent
         smsIssue = r.reason

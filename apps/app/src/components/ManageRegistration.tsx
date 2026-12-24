@@ -11,12 +11,13 @@ import {
   useToastError,
   useToastSuccess,
 } from '@padelja/design-system'
-import type { AvailabilitySlots, ManagedRegistration } from '@padelja/shared'
+import type { AvailabilitySlots, ManagedRegistration, MessageKey } from '@padelja/shared'
 import { Link } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { SharesToPay } from '@/components/SharesToPay'
 import { api, errorMessage } from '@/lib/api'
+import { longDateTime, useT } from '@/lib/i18n'
 import { payOnline, payShare } from '@/lib/payments'
 
 /**
@@ -35,29 +36,20 @@ export function ManageRegistrationPanel({
   onEditPair?: () => void
   onChange?: (r: ManagedRegistration) => void
 }) {
+  const t = useT()
   return (
     <SidePanel
       open={!!token}
       onClose={onClose}
-      label="Gérer mon inscription"
+      label={t('reg.manage')}
       width={480}
-      head={<Text style={styles.panelTitle}>MON INSCRIPTION</Text>}
+      head={<Text style={styles.panelTitle}>{t('manage.title')}</Text>}
     >
       {token ? (
         <ManageRegistration token={token} onEditPair={onEditPair} onChange={onChange} />
       ) : null}
     </SidePanel>
   )
-}
-
-const STATUS: Record<string, string> = {
-  CONFIRMED: 'Inscrite',
-  WILDCARD: 'Inscrite (wild card)',
-  QUALIFYING: 'Qualifications',
-  WAITLIST: 'Liste d’attente',
-  PENDING_VALIDATION: 'En attente de validation',
-  WITHDRAWN: 'Désistée',
-  SOLO: 'Seul, en attente d’un partenaire',
 }
 
 /**
@@ -77,6 +69,7 @@ export function ManageRegistration({
   /** Retour au formulaire d'inscription (rien de payé) : la paire se modifie là. */
   onEditPair?: () => void
 }) {
+  const t = useT()
   const [r, setR] = useState<ManagedRegistration | null>(null)
   const [form, setForm] = useState<{
     email: string
@@ -115,7 +108,7 @@ export function ManageRegistration({
     })
     if (res.data) {
       show(res.data)
-      setMessage('Contact mis à jour')
+      setMessage(t('manage.contactSaved'))
     } else setError(errorMessage(res.error))
   }
 
@@ -127,7 +120,7 @@ export function ManageRegistration({
     })
     if (res.data) {
       show(res.data)
-      setMessage('Place confirmée : ta paire est au tableau')
+      setMessage(t('manage.spotConfirmed'))
     } else setError(errorMessage(res.error))
   }
 
@@ -139,7 +132,7 @@ export function ManageRegistration({
     setConfirm(false)
     if (res.data) {
       show(res.data)
-      setMessage('Désistement enregistré : la place est rendue')
+      setMessage(t('manage.withdrawn'))
     } else setError(errorMessage(res.error))
   }
 
@@ -148,11 +141,13 @@ export function ManageRegistration({
       {r ? (
         <>
           <Kicker>
-            {r.tournament.toUpperCase()} · {r.eventLabel}
+            {r.tournament.toUpperCase()} · {t.label(r.eventLabel)}
           </Kicker>
           <Text style={styles.title}>
-            {STATUS[r.status] ?? r.status}
-            {r.status === 'WAITLIST' && r.waitlistRank ? ` n° ${r.waitlistRank}` : ''}
+            {t(`regStatus.${r.status}` as MessageKey)}
+            {r.status === 'WAITLIST' && r.waitlistRank
+              ? ` ${t('manage.rank', { n: r.waitlistRank })}`
+              : ''}
           </Text>
           {r.players.map((p) => (
             <Text key={p.licence} style={styles.big}>
@@ -160,28 +155,18 @@ export function ManageRegistration({
             </Text>
           ))}
           {onEditPair && r.canChange && r.shares.every((x) => x.remainingCents === x.priceCents) ? (
-            <Button label="Modifier la paire" variant="contour" onPress={onEditPair} />
+            <Button label={t('reg.editPair')} variant="contour" onPress={onEditPair} />
           ) : null}
-          {r.status === 'SOLO' ? (
-            <Meta>
-              Tu es inscrit seul : le juge-arbitre te trouvera un partenaire et tu seras prévenu par
-              e-mail, avec le lien pour payer ta part.
-            </Meta>
-          ) : null}
+          {r.status === 'SOLO' ? <Meta>{t('manage.soloHint')}</Meta> : null}
           {r.paid && r.shares.some((x) => x.priceCents > 0) ? (
-            <Text style={styles.ok}>Inscription payée</Text>
+            <Text style={styles.ok}>{t('manage.paid')}</Text>
           ) : paiement === 'ok' ? (
-            <Text style={styles.ok}>Paiement reçu : la confirmation arrive par e-mail.</Text>
+            <Text style={styles.ok}>{t('manage.paymentReceived')}</Text>
           ) : null}
           {r.amountDueCents && r.offerExpiresAt ? (
             <View style={styles.block}>
               <Text style={styles.ok}>
-                Place réservée : chaque joueur règle sa part avant le{' '}
-                {new Date(r.offerExpiresAt).toLocaleString('fr-FR', {
-                  dateStyle: 'full',
-                  timeStyle: 'short',
-                })}
-                , sinon elle passe à la paire suivante.
+                {t('manage.payBefore', { date: longDateTime(t, r.offerExpiresAt) })}
               </Text>
               <SharesToPay
                 shares={r.shares}
@@ -194,62 +179,62 @@ export function ManageRegistration({
                 }}
                 onCopy={(url) => {
                   navigator.clipboard?.writeText(url)
-                  setMessage('Lien copié : envoie-le à ton partenaire')
+                  setMessage(t('manage.linkCopied'))
                 }}
               />
             </View>
           ) : r.offerExpiresAt ? (
             <View style={styles.block}>
               <Text style={styles.ok}>
-                Une place s’est libérée : confirme-la avant le{' '}
-                {new Date(r.offerExpiresAt).toLocaleString('fr-FR', {
-                  dateStyle: 'full',
-                  timeStyle: 'short',
-                })}
-                , sinon elle passe à la paire suivante.
+                {t('manage.confirmBefore', { date: longDateTime(t, r.offerExpiresAt) })}
               </Text>
-              <Button label="Confirmer ma place" onPress={accept} />
+              <Button label={t('manage.confirmSpot')} onPress={accept} />
             </View>
           ) : null}
           {r.canChange ? (
             <>
               <View style={styles.block}>
-                <Kicker>CONTACT DU CAPITAINE</Kicker>
+                <Kicker>{t('manage.captainContact')}</Kicker>
                 <Field
-                  label="E-mail"
+                  label={t('player.email')}
                   value={form.email}
                   onChangeText={(email) => setForm({ ...form, email })}
                   keyboardType="email-address"
                   autoCapitalize="none"
                 />
                 <Field
-                  label="Mobile"
+                  label={t('player.phone')}
                   value={form.phone}
                   onChangeText={(phone) => setForm({ ...form, phone })}
                   keyboardType="phone-pad"
                 />
-                <Button label="Enregistrer" variant="contour" onPress={save} />
+                <Button label={t('common.save')} variant="contour" onPress={save} />
               </View>
               <View style={styles.block}>
                 {confirm ? (
                   <>
-                    <Meta>
-                      La paire quitte l’épreuve et sa place passe à la liste d’attente. Pour
-                      revenir, il faudra se réinscrire.
-                    </Meta>
-                    <Button label="Confirmer le désistement" onPress={withdraw} />
-                    <Button label="Annuler" variant="discret" onPress={() => setConfirm(false)} />
+                    <Meta>{t('manage.withdrawHint')}</Meta>
+                    <Button label={t('manage.withdrawConfirm')} onPress={withdraw} />
+                    <Button
+                      label={t('common.cancel')}
+                      variant="discret"
+                      onPress={() => setConfirm(false)}
+                    />
                   </>
                 ) : (
-                  <Button label="Se désister" variant="discret" onPress={() => setConfirm(true)} />
+                  <Button
+                    label={t('manage.withdraw')}
+                    variant="discret"
+                    onPress={() => setConfirm(true)}
+                  />
                 )}
               </View>
             </>
           ) : r.status !== 'WITHDRAWN' ? (
-            <Meta>Les tableaux sont publiés : pour tout changement, contacte le juge-arbitre.</Meta>
+            <Meta>{t('manage.locked')}</Meta>
           ) : null}
           <Link href={{ pathname: '/t/[code]', params: { code: r.code } }} style={styles.link}>
-            Page du tournoi
+            {t('common.tournamentPage')}
           </Link>
         </>
       ) : error ? (

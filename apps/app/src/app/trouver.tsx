@@ -12,20 +12,21 @@ import {
   TournamentCard,
 } from '@padelja/design-system'
 import { getRules } from '@padelja/fft-rules'
-import type { TournamentSearchResult } from '@padelja/shared'
+import type { MessageKey, TournamentSearchResult } from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { PageHeader, useDesktop } from '@/components/WebShell'
 import { api } from '@/lib/api'
+import { useT } from '@/lib/i18n'
 
 type Gender = 'MEN' | 'WOMEN' | 'MIXED'
-const GENDERS: { value: Gender | ''; label: string }[] = [
-  { value: '', label: 'Toutes' },
-  { value: 'MEN', label: 'Messieurs' },
-  { value: 'WOMEN', label: 'Dames' },
-  { value: 'MIXED', label: 'Mixte' },
+const GENDERS: { value: Gender | ''; label: MessageKey }[] = [
+  { value: '', label: 'find.all' },
+  { value: 'MEN', label: 'gender.MEN' },
+  { value: 'WOMEN', label: 'gender.WOMEN' },
+  { value: 'MIXED', label: 'gender.MIXED' },
 ]
 
 /**
@@ -34,6 +35,7 @@ const GENDERS: { value: Gender | ''; label: string }[] = [
  * Remplace le lien vers la page du site vitrine.
  */
 export default function FindTournamentScreen() {
+  const tr = useT()
   const desktop = useDesktop()
   const params = useLocalSearchParams<{ ville?: string }>()
   const [city, setCity] = useState(params.ville ?? '')
@@ -70,20 +72,29 @@ export default function FindTournamentScreen() {
 
   const filters = (
     <View style={[styles.filters, desktop && styles.filtersDesk]}>
-      <Text style={styles.band}>FILTRES</Text>
-      <Field label="Ville" value={city} onChangeText={setCity} placeholder="Ex. Bordeaux" />
-      <Text style={styles.band}>CATÉGORIE</Text>
+      <Text style={styles.band}>{tr('find.filters')}</Text>
+      <Field
+        label={tr('find.city')}
+        value={city}
+        onChangeText={setCity}
+        placeholder={tr('welcome.codeExample', { code: 'Bordeaux' })}
+      />
+      <Text style={styles.band}>{tr('find.category')}</Text>
       <Choices<string>
         options={[
-          { value: '', label: 'Toutes' },
+          { value: '', label: tr('find.all') },
           ...getRules().categories.map((c) => ({ value: c, label: c })),
         ]}
         value={category}
         onChange={setCategory}
       />
-      <Text style={styles.band}>ÉPREUVE</Text>
-      <Choices<Gender | ''> options={GENDERS} value={gender} onChange={setGender} />
-      <Checkbox checked={freeOnly} onChange={setFreeOnly} label="Places disponibles seulement" />
+      <Text style={styles.band}>{tr('find.event')}</Text>
+      <Choices<Gender | ''>
+        options={GENDERS.map((g) => ({ ...g, label: tr(g.label) }))}
+        value={gender}
+        onChange={setGender}
+      />
+      <Checkbox checked={freeOnly} onChange={setFreeOnly} label={tr('find.freeOnly')} />
     </View>
   )
 
@@ -91,14 +102,12 @@ export default function FindTournamentScreen() {
     <View style={styles.results}>
       <Text style={styles.count}>
         {list === null
-          ? 'CHARGEMENT…'
-          : `${shown.length} TOURNOI${shown.length > 1 ? 'S' : ''} À VENIR`}
+          ? tr('common.loading').toUpperCase()
+          : tr.n('find.count', shown.length).toUpperCase()}
       </Text>
       {list !== null && !shown.length ? (
         <View style={styles.empty}>
-          <Text style={styles.emptyText}>
-            Aucun tournoi à venir avec ces filtres. Élargis la ville ou retire un filtre.
-          </Text>
+          <Text style={styles.emptyText}>{tr('find.none')}</Text>
         </View>
       ) : null}
       <View style={[styles.grid, desktop && styles.gridDesk]}>
@@ -110,16 +119,16 @@ export default function FindTournamentScreen() {
             <View key={t.code} style={desktop ? styles.cell : null}>
               <TournamentCard
                 day={String(start.getDate())}
-                month={start.toLocaleDateString('fr-FR', { month: 'short' })}
+                month={tr.date(start, { month: 'short' })}
                 title={t.name}
                 club={`${t.clubName}${t.city ? ` · ${t.city}` : ''}`}
-                events={events.map((e) => e.label).join(' · ')}
+                events={events.map((e) => tr.label(e.label)).join(' · ')}
                 places={
                   !open.length
-                    ? 'Inscriptions closes'
+                    ? tr('public.event.closed')
                     : free
-                      ? `${free} place${free > 1 ? 's' : ''}`
-                      : 'Liste d’attente'
+                      ? tr.n('reg.spots', free)
+                      : tr('public.event.waitlist')
                 }
                 full={!!open.length && !free}
                 onPress={() =>
@@ -132,14 +141,14 @@ export default function FindTournamentScreen() {
           )
         })}
       </View>
-      <Meta>Places restantes mises à jour en direct.</Meta>
+      <Meta>{tr('find.live')}</Meta>
     </View>
   )
 
   if (desktop)
     return (
       <ScrollView contentContainerStyle={styles.deskPage}>
-        <PageHeader kicker="TOURNOIS À VENIR · INSCRIPTION EN LIGNE" title="Trouver un tournoi" />
+        <PageHeader kicker={tr('find.kickerLong')} title={tr('nav.find')} />
         <View style={styles.deskBody}>
           {filters}
           {results}
@@ -151,8 +160,8 @@ export default function FindTournamentScreen() {
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
         <Header>
-          <Kicker>TOURNOIS À VENIR</Kicker>
-          <Title>Trouver un tournoi</Title>
+          <Kicker>{tr('find.kicker')}</Kicker>
+          <Title>{tr('nav.find')}</Title>
         </Header>
         {filters}
         {results}

@@ -17,6 +17,7 @@ import {
   Text,
   View,
 } from 'react-native'
+import { useUiTexts } from './texts'
 import { useTheme } from './theme'
 import { fonts } from './tokens'
 
@@ -36,7 +37,6 @@ const ToastContext = createContext<ToastApi>({ show: noop, success: noop, error:
 
 /** Durée d'affichage : une erreur reste plus longtemps, le temps de la lire. */
 const DURATION: Record<ToastTone, number> = { succes: 3500, info: 4500, erreur: 7000 }
-const KICKER: Record<ToastTone, string> = { succes: 'OK', info: 'INFO', erreur: 'ERREUR' }
 const MAX = 3
 
 /** Pile de toasts en bas de l'écran. À placer une fois, autour de l'app. */
@@ -136,6 +136,7 @@ export function Toast({
   text: string
   onPress?: () => void
 }) {
+  const texts = useUiTexts()
   const c = useTheme()
   const bg = tone === 'erreur' ? c.alerte : tone === 'info' ? c.piste : c.encre
   const fg = tone === 'succes' ? c.papier : '#FFFFFF'
@@ -144,10 +145,12 @@ export function Toast({
       onPress={onPress}
       accessibilityRole={tone === 'erreur' ? 'alert' : 'text'}
       accessibilityLiveRegion={tone === 'erreur' ? 'assertive' : 'polite'}
-      accessibilityHint={onPress ? 'Touchez pour fermer' : undefined}
+      accessibilityHint={onPress ? texts.tapToClose : undefined}
       style={[styles.toast, { backgroundColor: bg }]}
     >
-      <Text style={[styles.kicker, { color: fg }]}>{KICKER[tone]}</Text>
+      <Text style={[styles.kicker, { color: fg }]}>
+        {tone === 'succes' ? 'OK' : tone === 'info' ? texts.info : texts.error}
+      </Text>
       <Text style={[styles.text, { color: fg }]}>{text}</Text>
       {onPress ? <Text style={[styles.close, { color: fg }]}>×</Text> : null}
     </Pressable>

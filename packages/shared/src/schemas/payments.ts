@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { DEFAULT_LOCALE, formatMoney, type Locale, translate, translatePlural } from '../i18n'
 
 /** Paiement en ligne du club (PJA-56) : état du compte Stripe Connect et réglage des frais. */
 export const clubPaymentsSchema = z.object({
@@ -41,13 +42,18 @@ export const cancelEventResultSchema = z.object({
 })
 
 /** Règle de remboursement affichée à l'inscription. */
-export function refundPolicyText(days: number | null, retainedCents: number) {
-  if (days === null)
-    return 'Pas de remboursement automatique en cas de désistement : voir avec le club.'
+export function refundPolicyText(
+  days: number | null,
+  retainedCents: number,
+  locale: Locale = DEFAULT_LOCALE,
+) {
+  if (days === null) return translate(locale, 'refund.none')
   const retained = retainedCents
-    ? `, ${(retainedCents / 100).toFixed(2).replace('.', ',')} € retenus`
+    ? translate(locale, 'refund.retained', {
+        amount: formatMoney(locale, retainedCents, { cents: true }),
+      })
     : ''
-  return `Désistement remboursé jusqu'à ${days} jour${days > 1 ? 's' : ''} avant le tournoi${retained}.`
+  return translatePlural(locale, 'refund.policy', days, { retained })
 }
 export const redirectUrlSchema = z.object({ url: z.string() })
 

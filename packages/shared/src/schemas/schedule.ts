@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { DEFAULT_LOCALE, formatDateTime, type Locale, translate, translateLabel } from '../i18n'
 import { mapItemSchema } from './clubMap'
 import { publicBrandSchema, tvConfigSchema } from './clubs'
 import { drawViewSchema } from './draws'
@@ -226,30 +227,33 @@ export const publicConvocationSchema = z.object({
 })
 
 /** Texte de convocation (e-mail et WhatsApp). Heure de Paris. */
-export function convocationText(c: {
-  tournament: string
-  eventLabel: string
-  label: string
-  scheduledAt: string
-  court: string | null
-  opponent: string | null
-  url: string
-}) {
+export function convocationText(
+  c: {
+    tournament: string
+    eventLabel: string
+    label: string
+    scheduledAt: string
+    court: string | null
+    opponent: string | null
+    url: string
+  },
+  locale: Locale = DEFAULT_LOCALE,
+) {
   // ponytail: fuseau Europe/Paris en dur, tous les clubs pilotes sont en France métropolitaine
-  const when = new Intl.DateTimeFormat('fr-FR', {
+  const when = formatDateTime(locale, c.scheduledAt, {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
     hour: '2-digit',
     minute: '2-digit',
-    timeZone: 'Europe/Paris',
-  }).format(new Date(c.scheduledAt))
+  })
+  const l = (x: string) => translateLabel(locale, x)
   return [
-    `Convocation ${c.tournament}`,
-    `${c.eventLabel} · ${c.label}`,
-    `${when}${c.court ? `, ${c.court}` : ''}`,
-    c.opponent ? `Contre ${c.opponent}` : null,
-    `Confirme ta lecture : ${c.url}`,
+    translate(locale, 'mail.convocation.heading', { tournament: c.tournament }),
+    `${l(c.eventLabel)} · ${l(c.label)}`,
+    `${when}${c.court ? `, ${l(c.court)}` : ''}`,
+    c.opponent ? `${translate(locale, 'mail.convocation.against')} ${c.opponent}` : null,
+    translate(locale, 'mail.convocation.confirmRead', { url: c.url }),
   ]
     .filter(Boolean)
     .join('\n')
@@ -319,25 +323,42 @@ export const publicLiveSchema = z.object({
 export type PublicLive = z.infer<typeof publicLiveSchema>
 export type PublicConvocation = z.infer<typeof publicConvocationSchema>
 
+/** Un seul caractère hors de l'alphabet GSM (á, í, ó, ú en espagnol) ramène le SMS à 70 caractères. */
+const gsm = (text: string) =>
+  text.replace(/[áíóúÁÍÓÚ]/g, (c) => c.normalize('NFD').replace(/\p{M}/gu, ''))
+
 /** SMS de convocation : moins de 160 caractères, sans donnée personnelle, lien vers la convocation. */
-export function convocationSms(c: {
-  tournament: string
-  label: string
-  scheduledAt: string
-  url: string
-}) {
-  const when = new Intl.DateTimeFormat('fr-FR', {
+export function convocationSms(
+  c: { tournament: string; label: string; scheduledAt: string; url: string },
+  locale: Locale = DEFAULT_LOCALE,
+) {
+  const when = formatDateTime(locale, c.scheduledAt, {
     weekday: 'short',
     hour: '2-digit',
     minute: '2-digit',
-    timeZone: 'Europe/Paris',
-  }).format(new Date(c.scheduledAt))
-  return `${c.tournament.slice(0, 30)} : convocation ${when}, ${c.label.slice(0, 30)}. Détails ${c.url}`
+  })
+  return gsm(
+    translate(locale, 'sms.convocation', {
+      tournament: c.tournament.slice(0, 30),
+      when,
+      match: translateLabel(locale, c.label).slice(0, 30),
+      url: c.url,
+    }),
+  )
 }
 
 /** SMS d'appel au lancement du match sur une piste. */
-export function matchCallSms(c: { tournament: string; label: string; court: string }) {
-  return `${c.tournament.slice(0, 30)} : votre match ${c.label.slice(0, 30)} est appelé sur ${c.court.slice(0, 20)}. Présentez-vous à la piste.`
+export function matchCallSms(
+  c: { tournament: string; label: string; court: string },
+  locale: Locale = DEFAULT_LOCALE,
+) {
+  return gsm(
+    translate(locale, 'sms.call', {
+      tournament: c.tournament.slice(0, 30),
+      match: translateLabel(locale, c.label).slice(0, 30),
+      court: translateLabel(locale, c.court).slice(0, 20),
+    }),
+  )
 }
 export type Convocations = z.infer<typeof convocationsSchema>
 

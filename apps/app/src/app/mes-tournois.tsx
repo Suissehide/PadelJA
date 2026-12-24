@@ -13,7 +13,7 @@ import {
   TournamentCard,
   useToastError,
 } from '@padelja/design-system'
-import { type MyPayments, type MyTournaments, PAYMENT_METHOD_LABELS } from '@padelja/shared'
+import type { MessageKey, MyPayments, MyPlayerProfile, MyTournaments } from '@padelja/shared'
 import { router } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import {
@@ -35,17 +35,9 @@ import { PlayerStats } from '@/components/PlayerStats'
 import { PlayerWelcome } from '@/components/PlayerWelcome'
 import { DeskBody, deskScreen, PageHeader, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
+import { hourMinute, type T, useT } from '@/lib/i18n'
 import { useAccount } from '@/lib/space'
 
-const STATUS: Record<string, string> = {
-  CONFIRMED: 'Inscrit',
-  WILDCARD: 'Wild card',
-  QUALIFYING: 'Qualifications',
-  WAITLIST: "Liste d'attente",
-  PENDING_VALIDATION: 'En attente de validation',
-  WITHDRAWN: 'Retiré',
-  SOLO: 'Inscrit, en attente de partenaire',
-}
 /** Mon partenaire (pas moi) : l'autre part de la paire, sinon l'autre nom de « A / B ». */
 const partnerOf = (t: { pair: string; shares: { player: string; mine: boolean }[] }) => {
   const mine = t.shares.find((s) => s.mine)?.player
@@ -55,13 +47,11 @@ const partnerOf = (t: { pair: string; shares: { player: string; mine: boolean }[
   return names.length > 1 ? (names.find((n) => n !== mine) ?? null) : null
 }
 /** « Inscrit, avec Hugo Martin », « Liste d'attente, avec … », « Inscrit, en attente de partenaire ». */
-const statusLine = (t: Parameters<typeof partnerOf>[0] & { status: string }) => {
-  const label = STATUS[t.status] ?? t.status
+const statusLine = (tr: T, t: Parameters<typeof partnerOf>[0] & { status: string }) => {
+  const status = tr(`mine.status.${t.status}` as MessageKey)
   const partner = t.status === 'SOLO' ? null : partnerOf(t)
-  return partner ? `${label}, avec ${partner}` : label
+  return partner ? tr('mine.with', { status, name: partner }) : status
 }
-const amount = (cents: number) =>
-  `${(cents / 100).toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} €`
 const STATE: Record<string, PaymentState> = {
   SUCCEEDED: 'paye',
   REFUNDED: 'rembourse',
@@ -83,6 +73,7 @@ function Actions({
   onManage: (token: string) => void
   onPay: (payToken: string) => void
 }) {
+  const tr = useT()
   if (!t.upcoming) return null
   const mine = t.shares.find((s) => s.mine)
   const others = t.shares.filter((s) => !s.mine && s.remainingCents > 0)
@@ -90,26 +81,26 @@ function Actions({
     <View style={styles.actions}>
       {others.map((s) => (
         <Meta key={s.payToken}>
-          Part de {s.player} : {amount(s.remainingCents)} à régler
+          {tr('mine.shareDue', { name: s.player, amount: tr.money(s.remainingCents) })}
         </Meta>
       ))}
       <View style={styles.inline}>
         {mine && mine.remainingCents > 0 ? (
           <Button
-            label={`Payer ma part · ${amount(mine.remainingCents)}`}
+            label={tr('mine.payMine', { amount: tr.money(mine.remainingCents) })}
             onPress={() => onPay(mine.payToken)}
           />
         ) : null}
         {!mine?.remainingCents && others[0] ? (
           <Button
-            label="Payer la part restante"
+            label={tr('mine.payRest')}
             variant="contour"
             onPress={() => onPay(others[0]?.payToken as string)}
           />
         ) : null}
         {t.manageToken ? (
           <Button
-            label="Gérer mon inscription"
+            label={tr('reg.manage')}
             variant="contour"
             onPress={() => onManage(t.manageToken as string)}
           />
@@ -121,27 +112,28 @@ function Actions({
 
 /** Historique des paiements : parts réglées en ligne ou sur place, remboursements. */
 function Payments({ list, compact }: { list: MyPayments; compact?: boolean }) {
+  const tr = useT()
   if (!list.length) return null
-  const mode = (p: MyPayments[number]) =>
-    p.method === 'ONLINE' ? 'En ligne' : (PAYMENT_METHOD_LABELS[p.method] ?? p.method)
+  const mode = (p: MyPayments[number]) => tr(`mine.method.${p.method}` as MessageKey)
+  const day = (iso: string) => tr.date(iso, { dateStyle: 'short' })
   return (
     <View style={styles.payments}>
-      <Text style={desk.h2}>Mes paiements</Text>
+      <Text style={desk.h2}>{tr('mine.payments')}</Text>
       {list.map((p) =>
         compact ? (
           // Téléphone : la ligne de caisse (colonnes) n'y tient pas
           <ResultRow
             key={p.id}
             title={`${p.tournament} · ${p.for}`}
-            meta={`${new Date(p.at).toLocaleDateString('fr-FR')} · ${mode(p)}${p.refundedCents ? ` · ${amount(p.refundedCents)} remboursés` : ''}`}
-            value={amount(p.amountCents - p.refundedCents)}
+            meta={`${day(p.at)} · ${mode(p)}${p.refundedCents ? ` · ${tr('mine.refunded', { amount: tr.money(p.refundedCents) })}` : ''}`}
+            value={tr.money(p.amountCents - p.refundedCents)}
           />
         ) : (
           <PaymentRow
             key={p.id}
             team={`${p.tournament} · ${p.for}`}
-            event={`${p.event} · ${new Date(p.at).toLocaleDateString('fr-FR')}`}
-            amount={amount(p.amountCents - p.refundedCents)}
+            event={`${tr.label(p.event)} · ${day(p.at)}`}
+            amount={tr.money(p.amountCents - p.refundedCents)}
             mode={mode(p)}
             state={p.method === 'WAIVED' ? 'offert' : (STATE[p.status] ?? 'paye')}
           />
@@ -150,8 +142,6 @@ function Payments({ list, compact }: { list: MyPayments; compact?: boolean }) {
     </View>
   )
 }
-const time = (d: string) =>
-  new Date(d).toLocaleString('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit' })
 
 /** Prochain match à jouer, tous tournois confondus. */
 function nextMatch(d: MyTournaments | null) {
@@ -163,10 +153,12 @@ function nextMatch(d: MyTournaments | null) {
 
 /** Espace joueur (PJA-65) : tous mes tournois Padel JA, convocations, résultats, agenda. */
 export default function MyTournamentsScreen() {
+  const tr = useT()
+  const time = (d: string) => tr.date(d, { weekday: 'short', hour: '2-digit', minute: '2-digit' })
   const desktop = useDesktop()
   const [d, setD] = useState<MyTournaments | null>(null)
   const [payments, setPayments] = useState<MyPayments>([])
-  const [who, setWho] = useState('')
+  const [me, setMe] = useState<MyPlayerProfile | null>(null)
   const [, setError] = useToastError()
   const [copied, setCopied] = useState(false)
   const [profileDone, setProfileDone] = useState(false)
@@ -187,18 +179,26 @@ export default function MyTournamentsScreen() {
     api.GET('/me/player').then(({ data: p }) => {
       if (!p?.saved) return
       setProfileDone(true)
-      setWho(
-        [
-          `${p.firstName} ${p.lastName}`,
-          p.licence && `licence ${licenceLabel(p.licence)}`,
-          p.ranking && `${p.ranking.toLocaleString('fr-FR')} pts`,
-        ]
-          .filter(Boolean)
-          .join(' · '),
-      )
+      setMe(p)
     })
   }, [loadTournaments])
+  const who = me
+    ? [
+        `${me.firstName} ${me.lastName}`,
+        me.licence && tr('player.licenceNumber', { n: licenceLabel(me.licence) }),
+        me.ranking && tr('player.points', { n: tr.num(me.ranking) }),
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : ''
 
+  const summary = d
+    ? [
+        tr.n('mine.count', d.stats.tournaments),
+        tr.n('mine.matches', d.stats.played),
+        tr.n('mine.wins', d.stats.won),
+      ].join(' · ')
+    : ''
   const webcal = d?.calendarUrl.replace(/^https?:/, 'webcal:')
   const open = (t: MyTournaments['tournaments'][number]) =>
     t.upcoming && t.convocationId
@@ -208,11 +208,11 @@ export default function MyTournamentsScreen() {
     <TournamentCard
       key={`${t.code}${t.event}`}
       day={String(new Date(t.startsOn).getDate())}
-      month={new Date(t.startsOn).toLocaleDateString('fr-FR', { month: 'short' })}
+      month={tr.date(t.startsOn, { month: 'short', timeZone: 'UTC' })}
       title={t.name}
       club={t.club}
-      events={t.event}
-      places={statusLine(t)}
+      events={tr.label(t.event)}
+      places={statusLine(tr, t)}
       tone={!t.upcoming ? undefined : t.status === 'WAITLIST' ? 'alerte' : 'piste'}
       onPress={() => open(t)}
     />
@@ -223,11 +223,11 @@ export default function MyTournamentsScreen() {
     const welcome = (
       <PlayerWelcome email={account?.email ?? ''} profileDone={profileDone} desktop={desktop} />
     )
-    const kicker = `Nouveau compte${account?.email ? ` · ${account.email}` : ''}`
+    const kicker = `${tr('welcome.kicker')}${account?.email ? ` · ${account.email}` : ''}`
     if (desktop)
       return (
         <ScrollView contentContainerStyle={styles.deskPage}>
-          <PageHeader kicker={kicker.toUpperCase()} title="Bienvenue" tone="piste" />
+          <PageHeader kicker={kicker.toUpperCase()} title={tr('welcome.title')} tone="piste" />
           {welcome}
         </ScrollView>
       )
@@ -236,7 +236,7 @@ export default function MyTournamentsScreen() {
         <ScrollView contentContainerStyle={styles.content}>
           <Header>
             <Kicker>{kicker.toUpperCase()}</Kicker>
-            <Title>Bienvenue</Title>
+            <Title>{tr('welcome.title')}</Title>
           </Header>
           {welcome}
         </ScrollView>
@@ -252,19 +252,13 @@ export default function MyTournamentsScreen() {
     return (
       <ScrollView contentContainerStyle={styles.deskPage}>
         <PageHeader
-          kicker={
-            who
-              ? who.toUpperCase()
-              : d
-                ? `${d.stats.tournaments} tournoi${d.stats.tournaments > 1 ? 's' : ''} · ${d.stats.played} matchs · ${d.stats.won} victoire${d.stats.won > 1 ? 's' : ''}`
-                : ''
-          }
-          title="Mes tournois"
+          kicker={who ? who.toUpperCase() : d ? summary : ''}
+          title={tr('nav.myTournaments')}
           tone="piste"
         >
           {d ? (
             <Button
-              label="Ajouter au calendrier (.ics)"
+              label={tr('mine.addCalendar')}
               variant="blanc"
               onPress={() => webcal && Linking.openURL(webcal)}
             />
@@ -272,7 +266,7 @@ export default function MyTournamentsScreen() {
         </PageHeader>
         <View style={styles.deskCols}>
           <View style={styles.deskCol}>
-            <Text style={desk.h2}>À venir</Text>
+            <Text style={desk.h2}>{tr('mine.upcoming')}</Text>
             {upcoming.length ? (
               upcoming.map((t) => (
                 <View key={`${t.code}${t.event}`} style={styles.item}>
@@ -281,26 +275,26 @@ export default function MyTournamentsScreen() {
                 </View>
               ))
             ) : (
-              <Meta>Aucune inscription à venir.</Meta>
+              <Meta>{tr('mine.noUpcoming')}</Meta>
             )}
             {next?.m.scheduledAt ? (
               <NextMatchCard
                 compact
-                kicker="Convocation"
-                time={new Date(next.m.scheduledAt).toLocaleString('fr-FR', {
+                kicker={tr('mine.convocation')}
+                time={tr.date(next.m.scheduledAt, {
                   weekday: 'short',
                   day: 'numeric',
                   month: 'short',
                   hour: '2-digit',
                   minute: '2-digit',
                 })}
-                court={next.m.court}
-                opponent={`${next.t.name} · contre ${next.m.opponent || 'adversaire à venir'}`}
+                court={next.m.court && tr.label(next.m.court)}
+                opponent={`${next.t.name} · ${tr('common.versus', { name: next.m.opponent || tr('mine.opponentTbd') })}`}
               />
             ) : null}
           </View>
           <View style={styles.deskCol}>
-            <Text style={desk.h2}>Liste d'attente</Text>
+            <Text style={desk.h2}>{tr('regStatus.WAITLIST')}</Text>
             {waiting.length ? (
               waiting.map((t) => (
                 <View key={`${t.code}${t.event}`} style={styles.item}>
@@ -309,19 +303,22 @@ export default function MyTournamentsScreen() {
                 </View>
               ))
             ) : (
-              <Meta>Aucune liste d'attente.</Meta>
+              <Meta>{tr('mine.noWaitlist')}</Meta>
             )}
-            {waiting.length ? <Meta>Tu seras prévenu si une place se libère.</Meta> : null}
+            {waiting.length ? <Meta>{tr('mine.waitlistHint')}</Meta> : null}
           </View>
           <View style={styles.deskCol}>
-            <Text style={desk.h2}>Passés</Text>
-            {past.length ? null : <Meta>Pas encore de tournoi joué.</Meta>}
+            <Text style={desk.h2}>{tr('mine.past')}</Text>
+            {past.length ? null : <Meta>{tr('mine.noPast')}</Meta>}
             {past.map((t) => (
               <Pressable key={`${t.code}${t.event}`} onPress={() => open(t)}>
                 <ResultRow
                   title={t.name}
-                  meta={`${new Date(t.startsOn).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })} · ${t.event}${partnerOf(t) ? ` · avec ${partnerOf(t)}` : ''}`}
-                  value={`${t.matches.filter((m) => m.won).length} V · ${t.matches.filter((m) => m.won === false).length} D`}
+                  meta={`${tr.date(t.startsOn, { day: '2-digit', month: '2-digit', timeZone: 'UTC' })} · ${tr.label(t.event)}${partnerOf(t) ? ` · ${tr('mine.withShort', { name: partnerOf(t) ?? '' })}` : ''}`}
+                  value={tr('mine.record', {
+                    won: t.matches.filter((m) => m.won).length,
+                    lost: t.matches.filter((m) => m.won === false).length,
+                  })}
                 />
               </Pressable>
             ))}
@@ -355,27 +352,25 @@ export default function MyTournamentsScreen() {
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
         <Header style={desktop && deskScreen.header}>
-          <Kicker style={desktop && deskScreen.kicker}>
-            {d
-              ? `${d.stats.tournaments} TOURNOI${d.stats.tournaments > 1 ? 'S' : ''} · ${d.stats.played} MATCHS · ${d.stats.won} VICTOIRE${d.stats.won > 1 ? 'S' : ''}`
-              : ''}
-          </Kicker>
-          <Title style={desktop && deskScreen.title}>Mes tournois</Title>
+          <Kicker style={desktop && deskScreen.kicker}>{summary.toUpperCase()}</Kicker>
+          <Title style={desktop && deskScreen.title}>{tr('nav.myTournaments')}</Title>
           {who ? <Meta>{who}</Meta> : null}
         </Header>
         <DeskBody desktop={desktop}>
           {d ? <PlayerStats /> : null}
           {d?.stats.categories.length ? (
-            <Meta>Catégories jouées : {d.stats.categories.join(', ')}</Meta>
+            <Meta>
+              {tr('mine.categories', { list: d.stats.categories.map(tr.label).join(', ') })}
+            </Meta>
           ) : null}
           {d ? (
             <View style={styles.inline}>
               <Button
-                label="Ajouter à mon agenda"
+                label={tr('public.addToCalendar')}
                 onPress={() => webcal && Linking.openURL(webcal)}
               />
               <Button
-                label={copied ? 'Lien copié' : 'Copier le lien du calendrier'}
+                label={tr(copied ? 'share.linkCopied' : 'mine.copyCalendar')}
                 variant="contour"
                 onPress={async () => {
                   // Google Agenda : « Autres agendas › À partir de l'URL »
@@ -393,9 +388,9 @@ export default function MyTournamentsScreen() {
             return (
               <View style={styles.hero}>
                 <Text style={styles.heroKicker}>
-                  CONVOCATION ·{' '}
-                  {at
-                    .toLocaleDateString('fr-FR', {
+                  {tr('mine.convocation').toUpperCase()} ·{' '}
+                  {tr
+                    .date(at, {
                       weekday: 'long',
                       day: 'numeric',
                       month: 'short',
@@ -403,11 +398,12 @@ export default function MyTournamentsScreen() {
                     .toUpperCase()}
                 </Text>
                 <Text style={styles.heroTime}>
-                  {at.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
-                  {next.m.court ? ` · ${next.m.court}` : ''}
+                  {hourMinute(tr, at)}
+                  {next.m.court ? ` · ${tr.label(next.m.court)}` : ''}
                 </Text>
                 <Text style={styles.heroInfo}>
-                  {next.t.name} · contre {next.m.opponent || 'adversaire à venir'}
+                  {next.t.name} ·{' '}
+                  {tr('common.versus', { name: next.m.opponent || tr('mine.opponentTbd') })}
                 </Text>
               </View>
             )
@@ -419,9 +415,10 @@ export default function MyTournamentsScreen() {
                 // biome-ignore lint/suspicious/noArrayIndexKey: matchs dans l'ordre
                 <Meta key={i} style={m.won === true && styles.win}>
                   {m.scheduledAt ? `${time(m.scheduledAt)} · ` : ''}
-                  {m.court ? `${m.court} · ` : ''}contre {m.opponent || '?'}
+                  {m.court ? `${tr.label(m.court)} · ` : ''}
+                  {tr('common.versus', { name: m.opponent || '?' })}
                   {m.score ? ` · ${m.score}` : ''}
-                  {m.won === null ? '' : m.won ? ' · gagné' : ' · perdu'}
+                  {m.won === null ? '' : ` · ${tr(m.won ? 'mine.won' : 'mine.lost')}`}
                 </Meta>
               ))}
               <View style={styles.inline}>
@@ -438,7 +435,7 @@ export default function MyTournamentsScreen() {
                   />
                 ) : null}
                 <Button
-                  label={t.upcoming ? 'Page du tournoi' : 'Résultats'}
+                  label={tr(t.upcoming ? 'common.tournamentPage' : 'public.tab.results')}
                   variant="discret"
                   onPress={() => router.push({ pathname: '/t/[code]', params: { code: t.code } })}
                 />

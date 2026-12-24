@@ -1,7 +1,8 @@
 import { colors, fonts } from '@padelja/design-system'
-import type { PublicLive } from '@padelja/shared'
+import type { MessageKey, PublicLive } from '@padelja/shared'
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
+import { useT } from '@/lib/i18n'
 import { type BoardCourt, type CourtTone, FILL, PlanBoard } from './ClubPlan'
 
 type Match = PublicLive['matches'][number]
@@ -31,11 +32,11 @@ export function liveCourts(view: PublicLive): (BoardCourt & { match?: Match })[]
   })
 }
 
-const LEGEND: [CourtTone, string][] = [
-  ['playing', 'En jeu'],
-  ['called', 'Appelée'],
-  ['free', 'Libre'],
-  ['closed', 'Fermée'],
+const LEGEND: [CourtTone, MessageKey][] = [
+  ['playing', 'tv.legend.playing'],
+  ['called', 'tv.legend.called'],
+  ['free', 'tv.legend.free'],
+  ['closed', 'tv.legend.closed'],
 ]
 
 /**
@@ -43,13 +44,14 @@ const LEGEND: [CourtTone, string][] = [
  * du club pour se repérer, la légende et les équipes appelées. Lisible à 5 m en 1080p.
  */
 export function CourtMap({ view }: { view: PublicLive }) {
+  const t = useT()
   const [size, setSize] = useState({ width: 0, height: 0 })
   const courts = liveCourts(view)
   const called = courts.filter((c) => c.tone === 'called' && c.match)
   return (
     <View style={styles.page}>
       <View style={styles.head}>
-        <Text style={styles.title}>OÙ JOUER ?</Text>
+        <Text style={styles.title}>{t('tv.where')}</Text>
         <Text style={styles.club}>{view.tournament.clubName}</Text>
       </View>
       <View style={styles.body}>
@@ -67,18 +69,18 @@ export function CourtMap({ view }: { view: PublicLive }) {
           {LEGEND.map(([tone, label]) => (
             <View key={tone} style={styles.legend}>
               <View style={[styles.swatch, { backgroundColor: FILL[tone].bg }]} />
-              <Text style={styles.legendText}>{label}</Text>
+              <Text style={styles.legendText}>{t(label)}</Text>
             </View>
           ))}
           {called.length ? (
             <View style={styles.called}>
-              <Text style={styles.calledKicker}>APPELÉS</Text>
+              <Text style={styles.calledKicker}>{t('tv.called')}</Text>
               {called.map((c) => (
                 <View key={c.key} style={styles.calledRow}>
                   <Text style={styles.calledTeams}>
-                    {[c.match?.teamA, c.match?.teamB].map((t) => surnames(t)).join('\n')}
+                    {[c.match?.teamA, c.match?.teamB].map((team) => surnames(team)).join('\n')}
                   </Text>
-                  <Text style={styles.calledWhere}>Rendez-vous piste {c.number}</Text>
+                  <Text style={styles.calledWhere}>{t('tv.goTo', { n: c.number })}</Text>
                 </View>
               ))}
             </View>

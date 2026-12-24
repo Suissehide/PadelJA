@@ -1,21 +1,14 @@
 import { StyleSheet, Text, View } from 'react-native'
+import { useUiTexts } from './texts'
 import { useTheme } from './theme'
 import { fonts } from './tokens'
 
 export type MatchStatus = 'direct' | 'appele' | 'attente' | 'retard' | 'termine' | 'forfait'
 
-const LABELS: Record<MatchStatus, string> = {
-  direct: '● EN JEU',
-  appele: 'APPELÉ',
-  attente: "À L'HEURE",
-  retard: 'RETARD',
-  termine: 'TERMINÉ',
-  forfait: 'FORFAIT',
-}
-
 /** Étiquette de statut PJ-Statut. Bleu = direct, orange = retard ou forfait, le reste à l'encre. */
 export function Status({ status, label }: { status: MatchStatus; label?: string }) {
   const c = useTheme()
+  const texts = useUiTexts()
   const look: Record<MatchStatus, [object, string]> = {
     direct: [{ backgroundColor: c.piste, borderWidth: 1.5, borderColor: c.blanc }, c.blanc],
     appele: [{ backgroundColor: c.encre }, c.papier],
@@ -27,7 +20,7 @@ export function Status({ status, label }: { status: MatchStatus; label?: string 
   const [box, color] = look[status]
   return (
     <View style={[styles.base, box]}>
-      <Text style={[styles.text, { color }]}>{label || LABELS[status]}</Text>
+      <Text style={[styles.text, { color }]}>{label || texts.status[status]}</Text>
     </View>
   )
 }

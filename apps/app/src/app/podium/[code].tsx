@@ -20,9 +20,11 @@ import { PublicBand, usePublicLive } from '@/components/PublicBand'
 import { TournamentGone, useTournamentGone } from '@/components/TournamentGone'
 import { useDesktop } from '@/components/WebShell'
 import { API_URL } from '@/lib/auth'
+import { useT } from '@/lib/i18n'
 
 /** Visuel podium à partager (PJA-76) : carré pour les publications, story pour Instagram et WhatsApp. */
 export default function PodiumScreen() {
+  const t = useT()
   const { code, event } = useLocalSearchParams<{ code: string; event?: string }>()
   const [format, setFormat] = useState<'square' | 'story'>('square')
   const [message, setMessage] = useState<string | null>(null)
@@ -37,17 +39,17 @@ export default function PodiumScreen() {
   async function share() {
     if (Platform.OS !== 'web') return Share.share({ url, message: url })
     const res = await fetch(url)
-    if (!res.ok) return setMessage('Le podium sera disponible à la fin de l’épreuve.')
+    if (!res.ok) return setMessage(t('podium.soon'))
     const file = new File([await res.blob()], fileName, { type: 'image/png' })
     // Partage natif du navigateur (mobile) avec l'image jointe, sinon téléchargement
     if (navigator.canShare?.({ files: [file] }))
-      await navigator.share({ files: [file], title: 'Podium' })
+      await navigator.share({ files: [file], title: t('podium.title') })
     else {
       const a = document.createElement('a')
       a.href = URL.createObjectURL(file)
       a.download = fileName
       a.click()
-      toast.success('Image téléchargée : publie-la depuis ton téléphone ou ton ordinateur.')
+      toast.success(t('podium.downloaded'))
     }
   }
 
@@ -63,10 +65,12 @@ export default function PodiumScreen() {
         <View style={desk.columns}>
           <View style={[desk.main, styles.deskMain]}>
             <View style={styles.deskHead}>
-              <Title style={styles.grow}>Podium {current?.label ?? ''}</Title>
+              <Title style={styles.grow}>
+                {t('podium.title')} {t.label(current?.label ?? '')}
+              </Title>
               {ranked.length > 1 ? (
                 <Choices
-                  options={ranked.map((e) => ({ value: e.id, label: e.label }))}
+                  options={ranked.map((e) => ({ value: e.id, label: t.label(e.label) }))}
                   value={current?.id ?? null}
                   onChange={setEventId}
                 />
@@ -84,12 +88,12 @@ export default function PodiumScreen() {
                 ))}
               </View>
             ) : (
-              <Meta>Le podium sera disponible à la fin de l’épreuve.</Meta>
+              <Meta>{t('podium.soon')}</Meta>
             )}
             <View style={styles.deskActions}>
-              <Button label="Partager le podium" onPress={share} />
+              <Button label={t('podium.share')} onPress={share} />
               <Button
-                label="Visuel story"
+                label={t('podium.story')}
                 variant="contour"
                 onPress={() => setFormat(format === 'story' ? 'square' : 'story')}
               />
@@ -97,7 +101,7 @@ export default function PodiumScreen() {
             {message && places.length ? <Meta>{message}</Meta> : null}
           </View>
           <View style={desk.side}>
-            <Text style={desk.h2}>Classement complet</Text>
+            <Text style={desk.h2}>{t('podium.full')}</Text>
             {places.map((p) => (
               <ResultRow key={p.teamId} mark={String(p.place)} win={p.place <= 3} title={p.label} />
             ))}
@@ -112,11 +116,11 @@ export default function PodiumScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         <Header>
           <Kicker>INSTAGRAM · WHATSAPP · FACEBOOK</Kicker>
-          <Title>Podium à partager</Title>
+          <Title>{t('podium.toShare')}</Title>
         </Header>
         <Choices
           options={[
-            { value: 'square', label: 'Carré 1080 × 1080' },
+            { value: 'square', label: t('podium.square') },
             { value: 'story', label: 'Story 1080 × 1920' },
           ]}
           value={format}
@@ -126,11 +130,11 @@ export default function PodiumScreen() {
           source={{ uri: url }}
           style={[styles.preview, { aspectRatio: format === 'story' ? 1080 / 1920 : 1 }]}
           resizeMode="contain"
-          onError={() => setMessage('Le podium sera disponible à la fin de l’épreuve.')}
+          onError={() => setMessage(t('podium.soon'))}
         />
         {message ? <Meta>{message}</Meta> : null}
-        <Button label="Partager l’image" onPress={share} />
-        <Meta>Noms des moins de 15 ans réduits et joueurs opposés à l’affichage masqués.</Meta>
+        <Button label={t('podium.shareImage')} onPress={share} />
+        <Meta>{t('podium.privacy')}</Meta>
       </ScrollView>
     </SafeAreaView>
   )

@@ -3,6 +3,7 @@ import { router } from 'expo-router'
 import { eventFor, track } from './analytics'
 import { API_URL, authHeaders } from './auth'
 import { devUserId } from './devUser'
+import { errorText, getLocale, tr } from './i18n'
 import { impersonation } from './impersonation'
 import { requireLogin } from './loginRedirect'
 import { offlineMiddleware } from './offline'
@@ -13,6 +14,8 @@ api.use({
   async onRequest({ request }) {
     for (const [name, value] of Object.entries(await authHeaders()))
       request.headers.set(name, value)
+    // Langue de l'interface : l'API la retient à l'inscription et l'utilise pour les e-mails (PJA-101)
+    request.headers.set('accept-language', getLocale())
     const devUser = await devUserId()
     if (devUser) request.headers.set('x-dev-user-id', devUser)
     request.headers.set('x-sent-at', new Date().toISOString())
@@ -50,8 +53,9 @@ api.use(
 export function errorMessage(error: unknown): string {
   if (error && typeof error === 'object' && 'code' in error && error.code === 'AUTH_REQUIRED')
     return ''
-  if (error && typeof error === 'object' && 'message' in error) return String(error.message)
-  return 'Serveur injoignable'
+  if (error && typeof error === 'object' && 'message' in error)
+    return ('code' in error && errorText(error.code)) || String(error.message)
+  return tr('error.offline')
 }
 
 let redirected = ''

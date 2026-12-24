@@ -141,12 +141,14 @@ export function mailPage(m: {
   preheader?: string
   context?: string
   footer?: string
+  /** Langue du contenu, pour les lecteurs d'écran et la traduction automatique des messageries. */
+  lang?: string
 }) {
   const pre = m.preheader
     ? `<div style="display:none;max-height:0;overflow:hidden;mso-hide:all">${esc(m.preheader)}${'&#8199;&#65279;&#847; '.repeat(40)}</div>`
     : ''
   return `<!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="${m.lang ?? 'fr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">
 <title>${esc(m.title)}</title>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">

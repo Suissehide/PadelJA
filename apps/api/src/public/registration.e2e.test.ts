@@ -1,6 +1,7 @@
 import type { INestApplication } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { MailService } from '../mail/mail.service'
 import { hasDatabase, testPrisma } from '../test/db'
 
 // biome-ignore lint/suspicious/noExplicitAny: réponses JSON lues champ par champ
@@ -15,10 +16,10 @@ describe.skipIf(!hasDatabase)('Inscription en ligne (base du seed)', () => {
   let eventId: string
   let code: string
 
-  const post = async (path: string, body?: unknown) => {
+  const post = async (path: string, body?: unknown, languages = 'fr') => {
     const res = await fetch(`${base}${path}`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', 'accept-language': languages },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
     return { status: res.status, body: (await res.json()) as AnyBody }
@@ -103,6 +104,19 @@ describe.skipIf(!hasDatabase)('Inscription en ligne (base du seed)', () => {
     expect(page.events[0]).toMatchObject({ freeSpots: 0, waitlist: 1 })
 
     expect((await register(pair(0))).status).toBe(409)
+  })
+
+  it('langue de l’interface gardée à l’inscription, e-mail envoyé dans cette langue (PJA-101)', async () => {
+    const send = vi.spyOn(app.get(MailService), 'send').mockResolvedValue(undefined as never)
+    const path = `/public/events/${eventId}/registrations`
+    expect((await post(path, pair(8), 'es-ES,es;q=0.9')).status).toBe(201)
+    expect(send.mock.calls[0]?.[0].subject).toMatch(/^Inscripción .* · P100 Masculino$/)
+    const reg = await prisma.registration.findFirstOrThrow({
+      where: { eventId, contactEmail: 'capitaine8@example.test' },
+    })
+    expect(reg.locale).toBe('es')
+    send.mockRestore()
+    await prisma.registration.delete({ where: { id: reg.id } })
   })
 
   it('licence déjà connue du club : la fiche remplit le formulaire, sans contact ni nom masqué', async () => {

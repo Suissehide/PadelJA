@@ -1,12 +1,10 @@
-import { mailKit } from '@padelja/shared'
+import { type Locale, mailKit } from '@padelja/shared'
+import { mailText } from '../mail/mail.i18n'
 import type { MailContent } from '../mail/mail.service'
 
-const { board, button, mailPage, note, p } = mailKit
+const { board, button, esc, mailPage, note, p } = mailKit
 
 export const MAGIC_LINK_EXPIRES_SEC = 15 * 60
-
-const FOOTER =
-  "Tu reçois cet e-mail parce qu'une connexion à Padel JA a été demandée avec cette adresse. Si ce n'est pas toi, ignore-le : personne ne pourra se connecter sans ce lien ou ce code."
 
 /** « 482 913 » : deux groupes de trois chiffres, plus faciles à recopier. */
 const grouped = (code: string) => code.replace(/^(\d{3})(\d{3})$/, '$1 $2')
@@ -16,36 +14,40 @@ const grouped = (code: string) => code.replace(/^(\d{3})(\d{3})$/, '$1 $2')
  * l'écran de connexion quand le lien s'ouvre ailleurs (autre navigateur, autre appareil).
  * Valables 15 minutes, une seule fois.
  */
-export function magicLinkMail(to: string, url: string, code: string): MailContent {
+export function magicLinkMail(to: string, url: string, code: string, locale: Locale): MailContent {
+  const t = mailText(locale)
   return {
     to,
-    subject: `${code} : ton code de connexion Padel JA`,
-    text: `Pour te connecter à Padel JA, ouvre ce lien (valable 15 minutes, une seule fois) :\n${url}\n\nOu tape ce code sur l'écran de connexion : ${code}\n\nSi tu n'as rien demandé, ignore cet e-mail.`,
+    subject: t('mail.login.subject', { code }),
+    text: `${t('mail.login.text')}\n${url}\n\n${t('mail.login.orCode', { code })}\n\n${t('mail.login.ignore')}`,
     html: mailPage({
-      title: 'Connexion',
-      preheader: `Ton code : ${grouped(code)}. Valable 15 minutes.`,
-      body: `${p('Ouvre ce lien pour te connecter. Il est valable 15 minutes et ne sert qu’une fois.')}
-${button(url, 'Me connecter')}
-${p('Le lien s’ouvre sur un autre appareil ? Tape plutôt ce code sur l’écran de connexion :')}
-${board(grouped(code), 'Valable 15 minutes', { spaced: true })}`,
-      footer: FOOTER,
+      lang: locale,
+      title: t('mail.login.title'),
+      preheader: t('mail.login.preheader', { code: grouped(code) }),
+      body: `${p(esc(t('mail.login.body')))}
+${button(url, t('mail.login.button'))}
+${p(esc(t('mail.login.otherDevice')))}
+${board(grouped(code), t('mail.login.valid'), { spaced: true })}`,
+      footer: t('mail.login.footer'),
     }),
   }
 }
 
 /** Code renvoyé seul, depuis l'écran de connexion (« Renvoyer un code »). */
-export function signInCodeMail(to: string, code: string): MailContent {
+export function signInCodeMail(to: string, code: string, locale: Locale): MailContent {
+  const t = mailText(locale)
   return {
     to,
-    subject: `${code} : ton code de connexion Padel JA`,
-    text: `Ton code de connexion Padel JA (valable 15 minutes, une seule fois) : ${code}\n\nSi tu n'as rien demandé, ignore cet e-mail.`,
+    subject: t('mail.login.subject', { code }),
+    text: `${t('mail.code.text', { code })}\n\n${t('mail.login.ignore')}`,
     html: mailPage({
-      title: 'Ton code de connexion',
-      preheader: `${grouped(code)}, valable 15 minutes.`,
-      body: `${p('Tape ce code sur l’écran de connexion.')}
-${board(grouped(code), 'Valable 15 minutes, une seule fois', { spaced: true })}
-${note('Ne le communique à personne : l’équipe Padel JA ne te le demandera jamais.')}`,
-      footer: FOOTER,
+      lang: locale,
+      title: t('mail.code.title'),
+      preheader: t('mail.code.preheader', { code: grouped(code) }),
+      body: `${p(esc(t('mail.code.body')))}
+${board(grouped(code), t('mail.code.once'), { spaced: true })}
+${note(esc(t('mail.code.secret')))}`,
+      footer: t('mail.login.footer'),
     }),
   }
 }
