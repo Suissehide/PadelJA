@@ -311,18 +311,22 @@ export default function NewTournament() {
     setCourtIds(stillActive.size ? data.courtIds.filter((c) => stillActive.has(c)) : data.courtIds)
     setBadge(`COPIE DE ${data.name.toUpperCase()}`)
     setEvents(
-      data.events.map((e) => ({
-        key: keyOf(e.category, e.gender),
-        category: e.category,
-        gender: e.gender,
-        ageGroup: e.ageGroup,
-        matchFormat: e.matchFormat,
-        maxTeams: e.maxTeams,
-        blockedSpots: e.blockedSpots,
-        priceCents: e.priceCents,
-        drawFormat: e.drawFormat,
-        tag: e.drawFormat ? 'REPRIS' : null,
-      })),
+      data.events.map((e) => {
+        // « Qualif + final » n'est plus proposée : une copie qui la porte repart sans formule
+        const drawFormat = e.drawFormat?.startsWith('QUALIF-') ? null : e.drawFormat
+        return {
+          key: keyOf(e.category, e.gender),
+          category: e.category,
+          gender: e.gender,
+          ageGroup: e.ageGroup,
+          matchFormat: e.matchFormat,
+          maxTeams: e.maxTeams,
+          blockedSpots: e.blockedSpots,
+          priceCents: e.priceCents,
+          drawFormat,
+          tag: drawFormat ? 'REPRIS' : null,
+        }
+      }),
     )
   }
 
