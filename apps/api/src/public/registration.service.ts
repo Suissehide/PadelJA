@@ -10,6 +10,7 @@ import { type AgeGroup, type EntryPlayer, entryIssues, sportingYearOf } from '@p
 import {
   type AvailabilitySlots,
   canEditEvents,
+  type Locale,
   MIN_FILL_MS,
   type OnlineRegistrationInput,
   pairWeight,
@@ -93,7 +94,7 @@ export class RegistrationService {
   }
 
   /** Épreuves du tournoi avec places restantes, liste d'attente et date limite. */
-  async page(code: string) {
+  async page(code: string, locale: Locale) {
     const t = await this.prisma.tournament.findUnique({
       where: { code },
       include: {
@@ -117,7 +118,7 @@ export class RegistrationService {
         startsOn: isoDay(t.startsOn),
         endsOn: isoDay(t.endsOn),
         refundPolicy: t.events.some((e) => isPayable(e, t.club))
-          ? refundPolicyText(t.club.refundDeadlineDays, t.club.refundRetainedCents)
+          ? refundPolicyText(t.club.refundDeadlineDays, t.club.refundRetainedCents, locale)
           : null,
       },
       events: t.events.map((e) => eventView(t, e)),
@@ -254,7 +255,7 @@ export class RegistrationService {
     ].join('\r\n')
   }
 
-  async register(eventId: string, input: OnlineRegistrationInput) {
+  async register(eventId: string, input: OnlineRegistrationInput, locale: Locale) {
     // Anti-robot léger : champ caché rempli ou formulaire envoyé trop vite
     if (input.website || input.elapsedMs < MIN_FILL_MS)
       throw new BadRequestException({ code: 'REJECTED', message: 'Envoi refusé, réessaie' })
@@ -356,6 +357,7 @@ export class RegistrationService {
         weight: solo ? null : pairWeight(players.map((p) => p.ranking)),
         contactEmail: input.email,
         contactPhone: input.phone,
+        locale,
         availability: input.availability || null,
         availabilitySlots: input.availabilitySlots ?? Prisma.DbNull,
       } satisfies Prisma.RegistrationUncheckedUpdateInput
@@ -419,15 +421,19 @@ export class RegistrationService {
     const manageUrl = `${this.appUrl}/inscription/gerer/${manageToken}`
     await this.mail
       .send(
-        registrationMail(input.email, {
-          tournament: event.tournament.name,
-          event: label(event),
-          players: players.map((p) => `${p.firstName} ${p.lastName}`),
-          status: saved.status,
-          waitlistRank: saved.waitlistRank,
-          url: manageUrl,
-          payBefore,
-        }),
+        registrationMail(
+          input.email,
+          {
+            tournament: event.tournament.name,
+            event: label(event),
+            players: players.map((p) => `${p.firstName} ${p.lastName}`),
+            status: saved.status,
+            waitlistRank: saved.waitlistRank,
+            url: manageUrl,
+            payBefore,
+          },
+          locale,
+        ),
       )
       // L'inscription est faite : un e-mail perdu ne doit pas la faire échouer (le lien est aussi affiché)
       .catch((error) => this.logger.error('E-mail de confirmation non envoyé', error))

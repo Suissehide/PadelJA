@@ -11,7 +11,7 @@ import {
   Trophy,
   User,
 } from '@padelja/design-system'
-import { LOCALE_NAMES, LOCALES } from '@padelja/shared'
+import { LOCALE_NAMES, LOCALES, type MessageKey } from '@padelja/shared'
 import { type Href, Link, router } from 'expo-router'
 import { type ReactNode, useState } from 'react'
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
@@ -31,18 +31,24 @@ const initials = (name: string) =>
     .toUpperCase()
 
 /** Onglets de l'espace joueur (maquette Web · Joueur, fiche JT) ; Mon profil est dans le menu du compte. */
-const TABS: { route: string; label: string; short: string; icon: LucideIcon; href: Href }[] = [
+const TABS: {
+  route: string
+  label: MessageKey
+  short: MessageKey
+  icon: LucideIcon
+  href: Href
+}[] = [
   {
     route: 'mes-tournois',
-    label: 'Mes tournois',
-    short: 'Mes tournois',
+    label: 'nav.myTournaments',
+    short: 'nav.myTournaments',
     icon: CalendarDays,
     href: '/mes-tournois',
   },
   {
     route: 'trouver',
-    label: 'Trouver un tournoi',
-    short: 'Trouver',
+    label: 'nav.find',
+    short: 'nav.findShort',
     icon: Search,
     href: '/trouver',
   },
@@ -88,7 +94,7 @@ export function PlayerLayout({
     <Link href={(connected ? '/mes-tournois' : SITE_URL) as Href} asChild>
       <Pressable accessibilityRole="link" style={styles.logoLink}>
         <Text style={[styles.logo, phone && styles.logoPhone]}>PADEL JA</Text>
-        <Text style={styles.tag}>JOUEUR</Text>
+        <Text style={styles.tag}>{t('nav.player')}</Text>
       </Pressable>
     </Link>
   )
@@ -99,9 +105,9 @@ export function PlayerLayout({
         value={q}
         onChangeText={setQ}
         onSubmitEditing={() => searchTournament(q)}
-        placeholder="Code ou nom du tournoi"
+        placeholder={t('nav.searchPlaceholder')}
         placeholderTextColor="#B8D3E8"
-        accessibilityLabel="Rechercher un tournoi"
+        accessibilityLabel={t('nav.search')}
         autoCorrect={false}
         autoFocus={phone}
         onFocus={() => setFocused(true)}
@@ -111,21 +117,28 @@ export function PlayerLayout({
       />
     </View>
   )
+  const languages = LOCALES.map((l) => ({
+    label: LOCALE_NAMES[l],
+    selected: l === t.locale,
+    onPress: () => setLocale(l),
+  }))
   // Compte : menu de l'espace joueur (profil, espace club, déconnexion), pas la page du JA
   const accountButton = connected ? (
     <Menu
-      triggerLabel={`Mon compte, ${name}`}
+      triggerLabel={t('nav.account', { name })}
       triggerStyle={styles.account}
       width={240}
       items={[
-        { label: 'Mon profil', onPress: () => router.push('/profil-joueur') },
+        { label: t('nav.profile'), onPress: () => router.push('/profil-joueur') },
         // Ordinateur : la bascule Joueur / Club est dans la barre ; téléphone : ici
-        ...(phone && clubs ? [{ label: 'Espace club', onPress: () => router.push('/') }] : []),
+        ...(phone && clubs ? [{ label: t('nav.clubSpace'), onPress: () => router.push('/') }] : []),
         ...(install === 'installed'
           ? []
-          : [{ label: "Installer l'app", onPress: () => router.push('/installer') }]),
+          : [{ label: t('nav.install'), onPress: () => router.push('/installer') }]),
+        // Ordinateur : le choix de langue a son propre menu dans la barre
+        ...(phone ? languages : []),
         {
-          label: 'Se déconnecter',
+          label: t('nav.signOut'),
           onPress: async () => {
             await endSession()
             // Pas /mes-tournois : réservée, son 401 laissait « Connexion requise » en toast sur /connexion
@@ -148,7 +161,7 @@ export function PlayerLayout({
       onPress={() => router.push('/connexion')}
       style={styles.login}
     >
-      <Text style={styles.loginText}>SE CONNECTER</Text>
+      <Text style={styles.loginText}>{t('nav.signIn')}</Text>
     </Pressable>
   )
 
@@ -162,7 +175,7 @@ export function PlayerLayout({
             <View style={styles.grow} />
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Rechercher un tournoi"
+              accessibilityLabel={t('nav.search')}
               onPress={() => setSearching((v) => !v)}
               style={styles.iconBox}
             >
@@ -180,10 +193,13 @@ export function PlayerLayout({
                     <Pressable
                       accessibilityRole="tab"
                       accessibilityState={{ selected: on }}
-                      style={[styles.tabPhone, on && styles.tabOn]}
+                      // Link asChild refuse un tableau de styles : page blanche en développement
+                      style={StyleSheet.flatten([styles.tabPhone, on && styles.tabOn])}
                     >
                       <Icon icon={tab.icon} size={18} color={colors.blanc} />
-                      <Text style={[styles.tabPhoneText, on && styles.tabTextOn]}>{tab.short}</Text>
+                      <Text style={[styles.tabPhoneText, on && styles.tabTextOn]}>
+                        {t(tab.short)}
+                      </Text>
                     </Pressable>
                   </Link>
                 )
@@ -217,7 +233,7 @@ export function PlayerLayout({
                   ]}
                 >
                   <Icon icon={tab.icon} size={16} color={colors.blanc} />
-                  <Text style={[styles.tabText, on && styles.tabTextOn]}>{tab.label}</Text>
+                  <Text style={[styles.tabText, on && styles.tabTextOn]}>{t(tab.label)}</Text>
                 </HoverLink>
               )
             })}
@@ -230,11 +246,7 @@ export function PlayerLayout({
           triggerLabel={t('common.language')}
           triggerStyle={styles.box}
           width={180}
-          items={LOCALES.map((l) => ({
-            label: LOCALE_NAMES[l],
-            selected: l === t.locale,
-            onPress: () => setLocale(l),
-          }))}
+          items={languages}
           trigger={() => (
             <>
               <Text style={styles.boxText}>{t.locale.toUpperCase()}</Text>
@@ -244,18 +256,22 @@ export function PlayerLayout({
         />
         {/* Passage à l'autre espace : bascule si le compte a un club, sinon créer le club */}
         {connected && clubs ? (
-          <View style={styles.space} accessibilityRole="tablist" accessibilityLabel="Espace">
+          <View
+            style={styles.space}
+            accessibilityRole="tablist"
+            accessibilityLabel={t('nav.space')}
+          >
             <View
               style={[styles.spaceCell, styles.spaceOn]}
               accessibilityState={{ selected: true }}
             >
               <Icon icon={User} size={14} />
-              <Text style={[styles.spaceText, styles.spaceTextOn]}>JOUEUR</Text>
+              <Text style={[styles.spaceText, styles.spaceTextOn]}>{t('nav.player')}</Text>
             </View>
             <Link href="/" asChild>
               <Pressable accessibilityRole="tab" style={styles.spaceCell}>
                 <Icon icon={Building2} size={14} color={colors.blanc} />
-                <Text style={styles.spaceText}>CLUB</Text>
+                <Text style={styles.spaceText}>{t('nav.club')}</Text>
               </Pressable>
             </Link>
           </View>
@@ -263,7 +279,7 @@ export function PlayerLayout({
           <Link href="/club" asChild>
             <Pressable style={styles.organize}>
               <Icon icon={Trophy} size={14} color={colors.blanc} />
-              <Text style={styles.organizeText}>Organiser un tournoi</Text>
+              <Text style={styles.organizeText}>{t('nav.organise')}</Text>
             </Pressable>
           </Link>
         ) : null}

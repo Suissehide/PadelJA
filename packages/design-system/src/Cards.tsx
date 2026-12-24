@@ -1,5 +1,6 @@
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
 import { ChevronRight, Icon } from './Icon'
+import { useUiTexts } from './texts'
 import { useTheme } from './theme'
 import { fonts, rules } from './tokens'
 
@@ -30,13 +31,14 @@ export function TournamentCard({
   /** Couleur du bloc date : bleu (inscrit), orange (liste d'attente) ; noir par défaut. */
   tone?: 'piste' | 'alerte'
 }) {
+  const texts = useUiTexts()
   const c = useTheme()
   return (
     <Pressable
       disabled={!onPress}
       onPress={onPress}
       accessibilityRole={onPress ? 'link' : undefined}
-      accessibilityHint={onPress ? (action ?? 'Ouvrir le tournoi') : undefined}
+      accessibilityHint={onPress ? (action ?? texts.openTournament) : undefined}
       style={(state) => {
         const { hovered } = state as typeof state & { hovered?: boolean }
         return [
@@ -62,7 +64,7 @@ export function TournamentCard({
           <View style={styles.foot}>
             <Text style={[styles.events, { color: c.encre }]}>{events ?? ''}</Text>
             {full ? (
-              <Text style={[styles.events, { color: c.grisTexte }]}>COMPLET</Text>
+              <Text style={[styles.events, { color: c.grisTexte }]}>{texts.full}</Text>
             ) : places ? (
               <Text style={[styles.events, { color: c.pisteHover }]}>{places}</Text>
             ) : null}

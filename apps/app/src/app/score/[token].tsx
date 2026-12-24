@@ -18,6 +18,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import type { z } from 'zod'
 import { api, errorMessage } from '@/lib/api'
+import { useT } from '@/lib/i18n'
 
 type View_ = z.infer<typeof playerScoreViewSchema>
 const show = (s: MatchScore | null) => (s ?? []).map((x) => `${x.a}-${x.b}`).join(' ')
@@ -27,6 +28,7 @@ const show = (s: MatchScore | null) => (s ?? []).map((x) => `${x.a}-${x.b}`).joi
  * Une paire saisit, l'autre confirme le même score ; en cas de désaccord, le JAP tranche.
  */
 export default function PlayerScorePage() {
+  const t = useT()
   const { token } = useLocalSearchParams<{ token: string }>()
   const [m, setM] = useState<View_ | null>(null)
   const [side, setSide] = useState<'A' | 'B' | null>(null)
@@ -58,10 +60,10 @@ export default function PlayerScorePage() {
     setError(null)
     setInfo(
       res.data.status === 'VALIDATED'
-        ? 'Score validé, merci ! Le tableau est à jour.'
+        ? t('score.validated')
         : res.data.status === 'DISPUTED'
-          ? 'Le score ne correspond pas à celui de vos adversaires : le juge-arbitre va trancher.'
-          : 'Score envoyé : vos adversaires (ou le juge-arbitre) doivent le confirmer.',
+          ? t('score.disputed')
+          : t('score.sent'),
     )
     load()
   }
@@ -75,36 +77,42 @@ export default function PlayerScorePage() {
         {m ? (
           <>
             <Text style={styles.kicker}>
-              {m.tournament.toUpperCase()} · {m.eventLabel} · {m.label}
+              {m.tournament.toUpperCase()} · {t.label(m.eventLabel)} · {t.label(m.label)}
             </Text>
-            <Title>Ton score</Title>
+            <Title>{t('score.title')}</Title>
             <Text style={styles.big}>A · {m.teamA}</Text>
             <Text style={styles.big}>B · {m.teamB}</Text>
             {finished ? (
-              <Text style={styles.big}>Match terminé : {show(m.score)}</Text>
+              <Text style={styles.big}>{t('score.finished', { score: show(m.score) })}</Text>
             ) : (
               <>
-                <Meta>Votre paire :</Meta>
+                <Meta>{t('score.yourPair')}</Meta>
                 <Choices<'A' | 'B' | ''>
                   options={[
-                    { value: 'A', label: 'Paire A' },
-                    { value: 'B', label: 'Paire B' },
+                    { value: 'A', label: t('score.pair', { side: 'A' }) },
+                    { value: 'B', label: t('score.pair', { side: 'B' }) },
                   ]}
                   value={side ?? ''}
                   onChange={(v) => setSide(v || null)}
                 />
                 {m.proposedScore ? (
                   <Text style={m.dispute ? styles.error : styles.meta}>
-                    {m.dispute ? 'Désaccord signalé au JAP · ' : ''}Saisi par la paire{' '}
-                    {m.proposedBy} : {show(m.proposedScore)} (jeux de la paire A en premier)
+                    {m.dispute ? `${t('score.dispute')} · ` : ''}
+                    {t('score.enteredBy', {
+                      side: m.proposedBy ?? '',
+                      score: show(m.proposedScore),
+                    })}
                   </Text>
                 ) : null}
                 {toConfirm ? (
-                  <Button label={`Confirmer ${show(toConfirm)}`} onPress={() => send(toConfirm)} />
+                  <Button
+                    label={t('score.confirm', { score: show(toConfirm) })}
+                    onPress={() => send(toConfirm)}
+                  />
                 ) : null}
                 {side ? (
                   <>
-                    <Meta>{toConfirm ? 'Ou saisissez le vrai score :' : 'Jeux par set :'}</Meta>
+                    <Meta>{t(toConfirm ? 'score.orReal' : 'score.perSet')}</Meta>
                     {(['a', 'b'] as const).map((k) => (
                       <View key={k} style={styles.teamBlock}>
                         <Text style={styles.teamName}>{k === 'a' ? m.teamA : m.teamB}</Text>
@@ -121,7 +129,7 @@ export default function PlayerScorePage() {
                               // biome-ignore lint/suspicious/noArrayIndexKey: sets dans l'ordre
                               <View key={i} style={styles.stepper}>
                                 <Pressable
-                                  accessibilityLabel={`Set ${i + 1} moins`}
+                                  accessibilityLabel={t('score.minus', { n: i + 1 })}
                                   onPress={() => set(v - 1)}
                                   style={styles.stepBtn}
                                 >
@@ -129,7 +137,7 @@ export default function PlayerScorePage() {
                                 </Pressable>
                                 <Text style={styles.stepValue}>{x[k] === '' ? '·' : v}</Text>
                                 <Pressable
-                                  accessibilityLabel={`Set ${i + 1} plus`}
+                                  accessibilityLabel={t('score.plus', { n: i + 1 })}
                                   onPress={() => set(v + 1)}
                                   style={styles.stepBtn}
                                 >
@@ -143,14 +151,17 @@ export default function PlayerScorePage() {
                     ))}
                     {sets.length < 3 ? (
                       <Button
-                        label="+ set"
+                        label={t('score.addSet')}
                         variant="discret"
                         onPress={() => setSets([...sets, { a: '', b: '' }])}
                       />
                     ) : null}
-                    {check && !check.ok ? <ErrorText>{check.error}</ErrorText> : null}
+                    {check && !check.ok ? (
+                      // Le détail de la règle n'existe qu'en français
+                      <ErrorText>{t.locale === 'fr' ? check.error : t('score.invalid')}</ErrorText>
+                    ) : null}
                     <Button
-                      label="Envoyer le score"
+                      label={t('score.send')}
                       onPress={() => send(score)}
                       disabled={!check?.ok}
                     />

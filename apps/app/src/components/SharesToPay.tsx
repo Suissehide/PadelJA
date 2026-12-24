@@ -1,5 +1,6 @@
 import { Button, colors, fonts, rules, TextLink } from '@padelja/design-system'
 import { Platform, StyleSheet, Text, View } from 'react-native'
+import { useT } from '@/lib/i18n'
 
 type Share = {
   id: string
@@ -10,9 +11,6 @@ type Share = {
   /** Lien de paiement de la part (page de gestion seulement), à envoyer au partenaire. */
   payUrl?: string
 }
-
-const euros = (c: number) =>
-  (c / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })
 
 /**
  * Parts de la paire vues par un joueur : chacun règle la sienne (frais de service par joueur), ou
@@ -35,6 +33,8 @@ export function SharesToPay({
   onPay: (shareId: string | null) => void
   onCopy?: (url: string) => void
 }) {
+  const t = useT()
+  const euros = (c: number) => t.money(c, { cents: true })
   const unpaid = shares.filter((s) => s.remainingCents > 0)
   const total = unpaid.reduce((n, s) => n + s.remainingCents + feeCents, 0)
   return (
@@ -44,34 +44,36 @@ export function SharesToPay({
           <View style={styles.grow}>
             <Text style={styles.name}>
               {s.player}
-              {s.id === mine ? ' (toi)' : ''}
+              {s.id === mine ? ` ${t('pay.you')}` : ''}
             </Text>
             <Text style={styles.meta}>
               {euros(s.priceCents)}
-              {s.rateLabel ? ` · tarif ${s.rateLabel}` : ''}
-              {s.remainingCents && feeCents ? ` + ${euros(feeCents)} de frais` : ''}
+              {s.rateLabel ? ` · ${t('pay.rate', { name: s.rateLabel })}` : ''}
+              {s.remainingCents && feeCents
+                ? ` + ${t('pay.fee', { amount: euros(feeCents) })}`
+                : ''}
             </Text>
           </View>
           {s.remainingCents === 0 ? (
-            <Text style={styles.paid}>RÉGLÉ</Text>
+            <Text style={styles.paid}>{t('pay.paid')}</Text>
           ) : payable && (!mine || s.id === mine) ? (
             <TextLink
-              label={`Payer ${euros(s.remainingCents + feeCents)}`}
+              label={t('pay.amount', { amount: euros(s.remainingCents + feeCents) })}
               onPress={() => onPay(s.id)}
             />
           ) : (
-            <Text style={styles.due}>À RÉGLER</Text>
+            <Text style={styles.due}>{t('pay.due')}</Text>
           )}
           {s.payUrl && s.remainingCents && onCopy && Platform.OS === 'web' ? (
-            <TextLink label="Copier son lien" onPress={() => onCopy(s.payUrl ?? '')} />
+            <TextLink label={t('pay.copyLink')} onPress={() => onCopy(s.payUrl ?? '')} />
           ) : null}
         </View>
       ))}
       {payable && unpaid.length > 1 ? (
-        <Button label={`Payer pour les deux · ${euros(total)}`} onPress={() => onPay(null)} />
+        <Button label={t('pay.both', { amount: euros(total) })} onPress={() => onPay(null)} />
       ) : payable && unpaid.length === 1 && mine && unpaid[0]?.id !== mine ? (
         <Button
-          label={`Payer la part de ${unpaid[0]?.player} · ${euros(total)}`}
+          label={t('pay.shareOf', { name: unpaid[0]?.player ?? '', amount: euros(total) })}
           variant="contour"
           onPress={() => onPay(null)}
         />
@@ -79,9 +81,9 @@ export function SharesToPay({
       {!payable && unpaid.length ? (
         // « À RÉGLER » n'est pas un bouton : le club n'encaisse pas en ligne, ou la place
         // n'est pas (encore) tenue (liste d'attente, en attente de validation)
-        <Text style={styles.meta}>Paiement en ligne indisponible pour cette inscription.</Text>
+        <Text style={styles.meta}>{t('pay.unavailable')}</Text>
       ) : null}
-      <Text style={styles.meta}>La place est confirmée quand les deux parts sont réglées.</Text>
+      <Text style={styles.meta}>{t('pay.bothNeeded')}</Text>
     </View>
   )
 }

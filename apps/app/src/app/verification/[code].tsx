@@ -11,13 +11,14 @@ import {
   X,
 } from '@padelja/design-system'
 import { type DrawFormat, generateDraw } from '@padelja/fft-rules'
-import { type DrawProof, drawProofText } from '@padelja/shared'
+import { type DrawProof, drawProofText, type MessageKey } from '@padelja/shared'
 import { useLocalSearchParams } from 'expo-router'
 import Head from 'expo-router/head'
 import { useEffect, useState } from 'react'
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { api, errorMessage } from '@/lib/api'
+import { useT } from '@/lib/i18n'
 
 /** SHA-256 calculé sur l'appareil (navigateur) : la vérification ne fait pas confiance au serveur. */
 async function sha256(text: string) {
@@ -26,10 +27,11 @@ async function sha256(text: string) {
   return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
-type Check = { label: string; ok: boolean | null; detail: string }
+type Check = { label: MessageKey; ok: boolean | null; detail: MessageKey }
 
 /** Tirage certifié (PJA-114) : empreinte recalculée et tirage rejoué ici, à partir des données publiées. */
 export default function DrawVerification() {
+  const t = useT()
   const { code, event } = useLocalSearchParams<{ code: string; event: string }>()
   const [proof, setProof] = useState<DrawProof | null>(null)
   const [checks, setChecks] = useState<Check[]>([])
@@ -48,30 +50,27 @@ export default function DrawVerification() {
       const replay = generateDraw(p.format as DrawFormat, ordered, p.drawSeed).placement
       setChecks([
         {
-          label: 'Empreinte',
+          label: 'verify.fingerprint',
           ok: hash === null ? null : hash === p.fingerprint,
           detail:
             hash === null
-              ? 'Recalcul possible dans un navigateur'
+              ? 'verify.fingerprintNa'
               : hash === p.fingerprint
-                ? 'Recalculée sur cet appareil : identique'
-                : 'Différente : les données publiées ne correspondent pas',
+                ? 'verify.fingerprintOk'
+                : 'verify.fingerprintBad',
         },
         {
-          label: 'Tirage rejoué',
+          label: 'verify.replay',
           ok: JSON.stringify(replay) === JSON.stringify(p.placement),
           detail:
             JSON.stringify(replay) === JSON.stringify(p.placement)
-              ? 'Même tableau à partir de la graine'
-              : 'Le tableau publié a été modifié à la main après le tirage',
+              ? 'verify.replayOk'
+              : 'verify.replayBad',
         },
         {
-          label: 'Paires depuis le tirage',
+          label: 'verify.pairs',
           ok: p.currentFingerprint === p.fingerprint,
-          detail:
-            p.currentFingerprint === p.fingerprint
-              ? 'Aucune paire modifiée'
-              : 'Au moins une paire a changé après le tirage',
+          detail: p.currentFingerprint === p.fingerprint ? 'verify.pairsOk' : 'verify.pairsBad',
         },
       ])
     })()
@@ -80,16 +79,20 @@ export default function DrawVerification() {
   return (
     <SafeAreaView style={styles.page}>
       <Head>
-        <title>Vérification du tirage · Padel JA</title>
+        <title>{t('verify.pageTitle')}</title>
       </Head>
       <ScrollView contentContainerStyle={styles.content}>
-        <Kicker>TIRAGE CERTIFIÉ</Kicker>
-        <Title>{proof?.event ?? 'Tirage'}</Title>
+        <Kicker>{t('verify.kicker')}</Kicker>
+        <Title>{proof ? t.label(proof.event) : t('verify.draw')}</Title>
         {proof ? (
           <>
             <Meta>
-              Tiré le {new Date(proof.generatedAt).toLocaleString('fr-FR')} · tableau {proof.format}{' '}
-              {proof.size} · graine {proof.drawSeed}
+              {t('verify.meta', {
+                date: t.date(proof.generatedAt, { dateStyle: 'short', timeStyle: 'medium' }),
+                format: proof.format,
+                size: proof.size,
+                seed: proof.drawSeed,
+              })}
             </Meta>
             <Text style={styles.mono} selectable>
               SHA-256 {proof.fingerprint}
@@ -109,25 +112,21 @@ export default function DrawVerification() {
                   )}
                 </View>
                 <View style={styles.grow}>
-                  <Text style={styles.label}>{c.label}</Text>
-                  <Meta>{c.detail}</Meta>
+                  <Text style={styles.label}>{t(c.label)}</Text>
+                  <Meta>{t(c.detail)}</Meta>
                 </View>
               </View>
             ))}
-            <H2>PAIRES DANS L'ORDRE D'ENTRÉE</H2>
+            <H2>{t('verify.entryOrder')}</H2>
             {[...proof.pairs]
               .sort((a, b) => a.seed - b.seed)
               .map((p) => (
                 <Meta key={p.teamId}>
                   {p.seed}. {p.label}
-                  {p.weight ? ` · poids ${p.weight}` : ''}
+                  {p.weight ? ` · ${t('verify.weight', { n: p.weight })}` : ''}
                 </Meta>
               ))}
-            <Meta>
-              Pour vérifier vous-même : SHA-256 du texte canonique (épreuve, format, taille, graine,
-              horodatage, paires) puis tirage rejoué avec la graine, code ouvert dans
-              @padelja/fft-rules.
-            </Meta>
+            <Meta>{t('verify.howTo')}</Meta>
           </>
         ) : null}
         {error ? <Text style={styles.bad}>{error}</Text> : null}

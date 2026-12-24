@@ -13,6 +13,7 @@ import {
 import { IconButton, TextLink } from './Button'
 import { ChevronDown, ChevronUp, X } from './Icon'
 import { Tabs } from './Nav'
+import { useUiTexts } from './texts'
 import { useTheme } from './theme'
 import { fonts, rules } from './tokens'
 
@@ -51,6 +52,7 @@ export function SidePanel<K extends string>({
   children: ReactNode
   width?: number
 }) {
+  const texts = useUiTexts()
   const c = useTheme()
   useEffect(() => {
     if (!open || Platform.OS !== 'web') return
@@ -89,7 +91,7 @@ export function SidePanel<K extends string>({
     <View style={styles.layer} pointerEvents={open ? 'auto' : 'none'}>
       <Animated.View style={[StyleSheet.absoluteFill, styles.scrim, { opacity: progress }]}>
         <Pressable
-          accessibilityLabel="Fermer le panneau"
+          accessibilityLabel={texts.closePanel}
           onPress={onClose}
           style={StyleSheet.absoluteFill}
         />
@@ -110,13 +112,13 @@ export function SidePanel<K extends string>({
                 <>
                   <IconButton
                     icon={ChevronUp}
-                    label="Précédent"
+                    label={texts.previous}
                     onPress={position.onPrev}
                     disabled={position.index <= 0}
                   />
                   <IconButton
                     icon={ChevronDown}
-                    label="Suivant"
+                    label={texts.next}
                     onPress={position.onNext}
                     disabled={position.index >= position.total - 1}
                   />
@@ -128,7 +130,7 @@ export function SidePanel<K extends string>({
             </View>
             <View style={styles.row}>
               {actions}
-              <IconButton icon={X} label="Fermer" variant="noir" onPress={onClose} />
+              <IconButton icon={X} label={texts.close} variant="noir" onPress={onClose} />
             </View>
           </View>
           {head}

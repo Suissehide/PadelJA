@@ -216,7 +216,7 @@ function CancelledSide({ gone }: { gone: Extract<Gone, { state: 'CANCELLED' }> }
             month={tr.date(o.startsOn, { month: 'short' })}
             title={o.name}
             club={o.clubName}
-            events={events.map((e) => e.label).join(' · ')}
+            events={events.map((e) => tr.label(e.label)).join(' · ')}
             places={tr('gone.places', { n: events.reduce((n, e) => n + e.freeSpots, 0) })}
             onPress={() => router.push({ pathname: '/t/[code]', params: { code: o.code } })}
           />

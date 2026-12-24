@@ -14,6 +14,7 @@ import {
   type ManualStatus,
   type PlayerInput,
   pairWeight,
+  pickLocale,
   type REGISTRATION_TAGS,
   type SeedingInput,
   wildcardNumbers,
@@ -405,14 +406,18 @@ export class RegistrationsService implements OnModuleInit {
     if (reg.contactEmail)
       await this.mail
         .send(
-          decisionMail(reg.contactEmail, {
-            tournament: saved.event.tournament.name,
-            event: `${saved.event.category}`,
-            players: reg.team.members.map((m) => `${m.player.firstName} ${m.player.lastName}`),
-            status,
-            waitlistRank: saved.waitlistRank,
-            message: input.message,
-          }),
+          decisionMail(
+            reg.contactEmail,
+            {
+              tournament: saved.event.tournament.name,
+              event: `${saved.event.category}`,
+              players: reg.team.members.map((m) => `${m.player.firstName} ${m.player.lastName}`),
+              status,
+              waitlistRank: saved.waitlistRank,
+              message: input.message,
+            },
+            pickLocale(reg.locale),
+          ),
         )
         .catch(() => undefined)
     return this.list(tournamentId, eventId)
@@ -473,17 +478,21 @@ export class RegistrationsService implements OnModuleInit {
       if (r.contactEmail)
         await this.mail
           .send(
-            waitlistMail(r.contactEmail, {
-              tournament: r.event.tournament.name,
-              event: eventLabel(r.event),
-              kind: !r.offerExpiresAt
-                ? 'PROMOTED'
-                : isPayable(r.event, r.event.tournament.club)
-                  ? 'PAY'
-                  : 'OFFER',
-              expiresAt: r.offerExpiresAt,
-              url: r.manageToken ? `${this.appUrl}/inscription/gerer/${r.manageToken}` : null,
-            }),
+            waitlistMail(
+              r.contactEmail,
+              {
+                tournament: r.event.tournament.name,
+                event: eventLabel(r.event),
+                kind: !r.offerExpiresAt
+                  ? 'PROMOTED'
+                  : isPayable(r.event, r.event.tournament.club)
+                    ? 'PAY'
+                    : 'OFFER',
+                expiresAt: r.offerExpiresAt,
+                url: r.manageToken ? `${this.appUrl}/inscription/gerer/${r.manageToken}` : null,
+              },
+              pickLocale(r.locale),
+            ),
           )
           .catch(() => undefined)
     }
@@ -549,13 +558,17 @@ export class RegistrationsService implements OnModuleInit {
     for (const r of regs)
       await this.mail
         .send(
-          waitlistMail(r.contactEmail as string, {
-            tournament: r.event.tournament.name,
-            event: eventLabel(r.event),
-            kind: r.status === 'CONFIRMED' ? 'CUT_IN' : 'CUT_OUT',
-            expiresAt: null,
-            url: r.manageToken ? `${this.appUrl}/inscription/gerer/${r.manageToken}` : null,
-          }),
+          waitlistMail(
+            r.contactEmail as string,
+            {
+              tournament: r.event.tournament.name,
+              event: eventLabel(r.event),
+              kind: r.status === 'CONFIRMED' ? 'CUT_IN' : 'CUT_OUT',
+              expiresAt: null,
+              url: r.manageToken ? `${this.appUrl}/inscription/gerer/${r.manageToken}` : null,
+            },
+            pickLocale(r.locale),
+          ),
         )
         .catch(() => undefined)
     return this.cutPreview(event.tournamentId, eventId)
@@ -678,13 +691,17 @@ export class RegistrationsService implements OnModuleInit {
     if (r.contactEmail)
       await this.mail
         .send(
-          waitlistMail(r.contactEmail, {
-            tournament: r.event.tournament.name,
-            event: eventLabel(r.event),
-            kind: 'EXPIRED',
-            expiresAt: null,
-            url: null,
-          }),
+          waitlistMail(
+            r.contactEmail,
+            {
+              tournament: r.event.tournament.name,
+              event: eventLabel(r.event),
+              kind: 'EXPIRED',
+              expiresAt: null,
+              url: null,
+            },
+            pickLocale(r.locale),
+          ),
         )
         .catch(() => undefined)
     await this.promote(r.eventId)

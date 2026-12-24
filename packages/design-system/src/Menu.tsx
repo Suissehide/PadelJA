@@ -10,6 +10,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { Check, ChevronDown, Icon } from './Icon'
+import { useUiTexts } from './texts'
 import { useTheme } from './theme'
 import { fonts, rules } from './tokens'
 
@@ -45,6 +46,7 @@ export function Menu({
   triggerLabel?: string
   triggerStyle?: StyleProp<ViewStyle>
 }) {
+  const texts = useUiTexts()
   const c = useTheme()
   const anchor = useRef<ComponentRef<typeof View>>(null)
   const [at, setAt] = useState<{ top: number; right: number } | null>(null)
@@ -86,7 +88,7 @@ export function Menu({
         }}
       </Pressable>
       <Modal visible={!!at} transparent animationType="none" onRequestClose={close}>
-        <Pressable accessibilityLabel="Fermer le menu" style={styles.fill} onPress={close} />
+        <Pressable accessibilityLabel={texts.closeMenu} style={styles.fill} onPress={close} />
         {at ? (
           <View
             accessibilityRole="menu"

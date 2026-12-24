@@ -10,19 +10,25 @@ import {
   useTheme,
   X,
 } from '@padelja/design-system'
-import type { AvailabilitySlots } from '@padelja/shared'
+import type { AvailabilitySlots, MessageKey } from '@padelja/shared'
 import { createElement, useState } from 'react'
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
+import { type T, useT } from '@/lib/i18n'
 
 type Slot = { from: string; to: string }
 type Exception = { date: string; slots: Slot[] }
 
-const DAYS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']
+/** « Lun », « Mon », « Lun » : jour court, 0 = lundi (le 1er janvier 2024 est un lundi). */
+const dayName = (t: T, i: number) => {
+  const s = t.date(new Date(Date.UTC(2024, 0, 1 + i, 12)), { weekday: 'short' }).replace('.', '')
+  return s.charAt(0).toUpperCase() + s.slice(1)
+}
+const WEEK = [0, 1, 2, 3, 4, 5, 6]
 /** Trois moments par jour : une case cochée devient un créneau. */
 const MOMENTS = [
-  { key: 'matin', label: 'Matin', hours: '8h–12h', slot: { from: '08:00', to: '12:00' } },
-  { key: 'aprem', label: 'Après-midi', hours: '12h–18h', slot: { from: '12:00', to: '18:00' } },
-  { key: 'soir', label: 'Soir', hours: '18h–23h', slot: { from: '18:00', to: '23:00' } },
+  { key: 'matin', label: 'avail.morning', hours: [8, 12], slot: { from: '08:00', to: '12:00' } },
+  { key: 'aprem', label: 'avail.afternoon', hours: [12, 18], slot: { from: '12:00', to: '18:00' } },
+  { key: 'soir', label: 'avail.evening', hours: [18, 23], slot: { from: '18:00', to: '23:00' } },
 ] as const
 type MomentKey = (typeof MOMENTS)[number]['key']
 
@@ -43,43 +49,43 @@ const slotsOf = (on: Set<MomentKey>): Slot[] =>
   MOMENTS.filter((m) => on.has(m.key)).map((m) => ({ ...m.slot }))
 
 const ALL = new Set<MomentKey>(['matin', 'aprem', 'soir'])
-const PRESETS: { label: string; week: (MomentKey[] | 'all')[] | null }[] = [
-  { label: 'Toujours disponible', week: null },
+const PRESETS: { label: MessageKey; week: (MomentKey[] | 'all')[] | null }[] = [
+  { label: 'avail.always', week: null },
   {
-    label: 'Soirs + week-end',
+    label: 'avail.eveningsWeekend',
     week: [['soir'], ['soir'], ['soir'], ['soir'], ['soir'], 'all', 'all'],
   },
-  { label: 'Week-end seulement', week: [[], [], [], [], [], 'all', 'all'] },
+  { label: 'avail.weekend', week: [[], [], [], [], [], 'all', 'all'] },
 ]
 
 /** « Lun–Ven : soir · Sam–Dim : toute la journée ». */
-function summary(week: Set<MomentKey>[]) {
-  if (!week.some((d) => d.size)) return 'Disponible tout le temps : aucune contrainte.'
+function summary(t: T, week: Set<MomentKey>[]) {
+  if (!week.some((d) => d.size)) return t('avail.none')
   const label = (s: Set<MomentKey>) =>
     s.size === 3
-      ? 'toute la journée'
+      ? t('avail.allDay')
       : s.size === 0
-        ? 'indisponible'
+        ? t('avail.off')
         : MOMENTS.filter((m) => s.has(m.key))
-            .map((m) => m.label.toLowerCase())
-            .join(' et ')
+            .map((m) => t(m.label).toLowerCase())
+            .join(` ${t('avail.and')} `)
   const parts: string[] = []
   let i = 0
   while (i < 7) {
     const text = label(week[i] ?? new Set())
     let j = i
     while (j + 1 < 7 && label(week[j + 1] ?? new Set()) === text) j++
-    parts.push(`${DAYS[i]}${j > i ? `–${DAYS[j]}` : ''} : ${text}`)
+    parts.push(`${dayName(t, i)}${j > i ? `–${dayName(t, j)}` : ''} : ${text}`)
     i = j + 1
   }
   return parts.join(' · ')
 }
 
 /** « 2027-02-06 » → « Sam. 6 février ». */
-function dayLabel(date: string) {
+function dayLabel(t: T, date: string) {
   const d = new Date(`${date}T12:00:00`)
   if (Number.isNaN(d.getTime())) return date
-  const s = d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'long' })
+  const s = t.date(d, { weekday: 'short', day: 'numeric', month: 'long' })
   return s.charAt(0).toUpperCase() + s.slice(1)
 }
 /** « 27/03/2027 » ou « 2027-03-27 » → « 2027-03-27 ». */
@@ -89,8 +95,8 @@ function isoDate(text: string) {
   const m = t.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/)
   return m ? `${m[3]}-${m[2]?.padStart(2, '0')}-${m[1]?.padStart(2, '0')}` : null
 }
-const EXCEPTION_CHOICES: { key: 'off' | MomentKey; label: string }[] = [
-  { key: 'off', label: 'Indisponible' },
+const EXCEPTION_CHOICES: { key: 'off' | MomentKey; label: MessageKey }[] = [
+  { key: 'off', label: 'avail.unavailable' },
   ...MOMENTS.map((m) => ({ key: m.key, label: m.label })),
 ]
 
@@ -106,6 +112,7 @@ export function AvailabilityEditor({
   value: AvailabilitySlots
   onChange: (v: AvailabilitySlots) => void
 }) {
+  const t = useT()
   const c = useTheme()
   const [week, setWeek] = useState<Set<MomentKey>[]>(() =>
     Array.from({ length: 7 }, (_, i) => momentsOf(value?.week[i] ?? [])),
@@ -154,7 +161,7 @@ export function AvailabilityEditor({
     })
   const addException = () => {
     const d = isoDate(date)
-    if (!d || Number.isNaN(Date.parse(d))) return setError('Date attendue : JJ/MM/AAAA')
+    if (!d || Number.isNaN(Date.parse(d))) return setError(t('avail.badDate'))
     const slots = choice === 'off' ? [] : slotsOf(new Set([choice]))
     emit(
       week,
@@ -180,7 +187,9 @@ export function AvailabilityEditor({
               onPress={() => preset(p)}
               style={[styles.preset, { borderColor: c.encre }, on && { backgroundColor: c.encre }]}
             >
-              <Text style={[styles.presetText, { color: on ? c.papier : c.encre }]}>{p.label}</Text>
+              <Text style={[styles.presetText, { color: on ? c.papier : c.encre }]}>
+                {t(p.label)}
+              </Text>
             </Pressable>
           )
         })}
@@ -191,14 +200,16 @@ export function AvailabilityEditor({
           <View style={styles.dayCol} />
           {MOMENTS.map((m) => (
             <View key={m.key} style={styles.cell}>
-              <Text style={[styles.moment, { color: c.encre }]}>{m.label}</Text>
-              <Text style={[styles.hours, { color: c.grisTexte }]}>{m.hours}</Text>
+              <Text style={[styles.moment, { color: c.encre }]}>{t(m.label)}</Text>
+              <Text style={[styles.hours, { color: c.grisTexte }]}>
+                {m.hours.map((h) => (t.locale === 'fr' ? `${h}h` : `${h}:00`)).join('–')}
+              </Text>
             </View>
           ))}
         </View>
-        {DAYS.map((d, i) => (
-          <View key={d} style={styles.row}>
-            <Text style={[styles.dayCol, styles.day, { color: c.encre }]}>{d}</Text>
+        {WEEK.map((i) => (
+          <View key={i} style={styles.row}>
+            <Text style={[styles.dayCol, styles.day, { color: c.encre }]}>{dayName(t, i)}</Text>
             {MOMENTS.map((m) => {
               const on = week[i]?.has(m.key) ?? false
               return (
@@ -206,7 +217,7 @@ export function AvailabilityEditor({
                   key={m.key}
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: on }}
-                  accessibilityLabel={`${d} ${m.label}`}
+                  accessibilityLabel={`${dayName(t, i)} ${t(m.label)}`}
                   onPress={() => toggle(i, m.key)}
                   style={(state) => {
                     const { hovered } = state as typeof state & { hovered?: boolean }
@@ -222,7 +233,7 @@ export function AvailabilityEditor({
                   {on ? (
                     <View style={styles.on}>
                       <Icon icon={Check} size={14} color={colors.blanc} strokeWidth={3} />
-                      <Text style={styles.onText}>Dispo</Text>
+                      <Text style={styles.onText}>{t('avail.available')}</Text>
                     </View>
                   ) : (
                     <Text style={[styles.off, { color: c.grisClair }]}>—</Text>
@@ -236,26 +247,28 @@ export function AvailabilityEditor({
 
       <View style={[styles.summary, { borderColor: c.encre, backgroundColor: c.blanc }]}>
         <Icon icon={CalendarDays} size={16} />
-        <Text style={[styles.summaryText, { color: c.encre }]}>{summary(week)}</Text>
+        <Text style={[styles.summaryText, { color: c.encre }]}>{summary(t, week)}</Text>
       </View>
 
-      <FieldLabel>EXCEPTIONS</FieldLabel>
+      <FieldLabel>{t('avail.exceptions')}</FieldLabel>
       {exceptions.map((e, k) => (
         <View
           key={e.date}
           style={[styles.exception, { borderColor: c.encre, backgroundColor: c.blanc }]}
         >
-          <Text style={[styles.exDate, { color: c.encre }]}>{dayLabel(e.date)}</Text>
+          <Text style={[styles.exDate, { color: c.encre }]}>{dayLabel(t, e.date)}</Text>
           <Text style={[styles.exSlots, { color: e.slots.length ? '#00599C' : c.alerte }]}>
             {e.slots.length
-              ? `${MOMENTS.filter((m) => momentsOf(e.slots).has(m.key))
-                  .map((m) => m.label)
-                  .join(', ')} seulement`
-              : 'Indisponible toute la journée'}
+              ? t('avail.only', {
+                  moments: MOMENTS.filter((m) => momentsOf(e.slots).has(m.key))
+                    .map((m) => t(m.label))
+                    .join(', '),
+                })
+              : t('avail.offAllDay')}
           </Text>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Retirer l’exception du ${dayLabel(e.date)}`}
+            accessibilityLabel={t('avail.removeException', { date: dayLabel(t, e.date) })}
             onPress={() =>
               emit(
                 week,
@@ -272,7 +285,7 @@ export function AvailabilityEditor({
         <View style={styles.addDate}>
           {Platform.OS === 'web' ? (
             <View style={styles.webDate}>
-              <FieldLabel>DATE</FieldLabel>
+              <FieldLabel>{t('avail.date').toUpperCase()}</FieldLabel>
               {createElement('input', {
                 key: dateKey,
                 type: 'date',
@@ -280,7 +293,7 @@ export function AvailabilityEditor({
                   setDate(ev.target.value)
                   setError(null)
                 },
-                'aria-label': 'Date de l’exception',
+                'aria-label': t('avail.exceptionDate'),
                 style: {
                   height: 44,
                   boxSizing: 'border-box',
@@ -296,17 +309,17 @@ export function AvailabilityEditor({
             </View>
           ) : (
             <Field
-              label="Date"
+              label={t('avail.date')}
               value={date}
               onChangeText={setDate}
-              placeholder="JJ/MM/AAAA"
+              placeholder={t('avail.datePlaceholder')}
               keyboardType="numbers-and-punctuation"
               error={error}
             />
           )}
         </View>
         <View style={styles.addChoice}>
-          <FieldLabel>CE JOUR-LÀ</FieldLabel>
+          <FieldLabel>{t('avail.thatDay')}</FieldLabel>
           <View style={styles.choices}>
             {EXCEPTION_CHOICES.map((x) => {
               const on = choice === x.key
@@ -323,7 +336,7 @@ export function AvailabilityEditor({
                   ]}
                 >
                   <Text style={[styles.choiceText, { color: on ? c.papier : c.encre }]}>
-                    {x.label}
+                    {t(x.label)}
                   </Text>
                 </Pressable>
               )
@@ -336,7 +349,9 @@ export function AvailabilityEditor({
           disabled={!date}
           style={[styles.addBtn, { backgroundColor: c.encre }, !date && { opacity: 0.4 }]}
         >
-          <Text style={[styles.addBtnText, { color: c.papier }]}>AJOUTER</Text>
+          <Text style={[styles.addBtnText, { color: c.papier }]}>
+            {t('common.add').toUpperCase()}
+          </Text>
         </Pressable>
       </View>
     </View>

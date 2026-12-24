@@ -5,9 +5,11 @@ import Head from 'expo-router/head'
 import { useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { api, errorMessage } from '@/lib/api'
+import { useT } from '@/lib/i18n'
 
 /** Classement en direct d'une animation (PJA-74), sans compte ; ?tv=1 pour l'écran du club. */
 export default function PublicAnimation() {
+  const tr = useT()
   const { code, tv } = useLocalSearchParams<{ code: string; tv?: string }>()
   const [a, setA] = useState<Animation | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -30,7 +32,7 @@ export default function PublicAnimation() {
     <ScrollView style={[styles.page, big && styles.dark]} contentContainerStyle={styles.content}>
       {a ? (
         <Head>
-          <title>{`${a.name} · classement en direct`}</title>
+          <title>{tr('anim.pageTitle', { name: a.name })}</title>
         </Head>
       ) : null}
       {error ? <Meta>{error}</Meta> : null}
@@ -38,28 +40,30 @@ export default function PublicAnimation() {
         <>
           <Kicker style={big && styles.light}>
             {ANIMATION_FORMAT_LABELS[a.format].toUpperCase()} ·{' '}
-            {a.finished ? 'TERMINÉE' : `ROUND ${a.rounds.length}`}
+            {a.finished ? tr('anim.finished') : tr('anim.round', { n: a.rounds.length })}
           </Kicker>
           <Text style={[styles.title, { fontSize: 40 * f }, big && styles.light]}>{a.name}</Text>
           <View style={[styles.columns, big && { flexDirection: 'row' }]}>
             <View style={styles.col}>
-              <Text style={[styles.h2, big && styles.light]}>CLASSEMENT</Text>
+              <Text style={[styles.h2, big && styles.light]}>{tr('league.standings')}</Text>
               {a.standings.map((s, i) => (
                 <Text key={s.id} style={[styles.row, { fontSize: 15 * f }, big && styles.light]}>
-                  {i + 1}. {s.name} · {s.points} pts
+                  {i + 1}. {s.name} · {tr('player.points', { n: s.points })}
                 </Text>
               ))}
             </View>
             {round && !a.finished ? (
               <View style={styles.col}>
-                <Text style={[styles.h2, big && styles.light]}>EN COURS</Text>
+                <Text style={[styles.h2, big && styles.light]}>
+                  {tr('public.status.inProgress')}
+                </Text>
                 {round.matches.map((m) => (
                   <Text
                     key={m.court}
                     style={[styles.row, { fontSize: 15 * f }, big && styles.light]}
                   >
-                    Piste {m.court} : {m.a.map(name).join(' + ')} {m.scoreA ?? '–'} ·{' '}
-                    {m.scoreB ?? '–'} {m.b.map(name).join(' + ')}
+                    {tr('label.court', { n: m.court })} : {m.a.map(name).join(' + ')}{' '}
+                    {m.scoreA ?? '–'} · {m.scoreB ?? '–'} {m.b.map(name).join(' + ')}
                   </Text>
                 ))}
               </View>

@@ -14,6 +14,7 @@ import { Throttle, ThrottlerGuard } from '@nestjs/throttler'
 import {
   convocationResponseSchema,
   knownPlayerSchema,
+  type Locale,
   licenceSchema,
   managedRegistrationSchema,
   onlineRegistrationResultSchema,
@@ -36,6 +37,7 @@ import {
 import QRCode from 'qrcode'
 import { z } from 'zod'
 import { Public } from '../auth/auth.decorators'
+import { UiLocale } from '../common/ui-locale'
 import { ZodBody, ZodResponse, ZodValidationPipe } from '../common/zod'
 import { loadEnv } from '../config/env'
 import { ConvocationsService } from '../draws/convocations.service'
@@ -240,8 +242,11 @@ export class PublicController {
   /** Épreuves ouvertes à l'inscription : places restantes, liste d'attente, date limite. */
   @Get('tournaments/:code/registration')
   @ZodResponse(registrationPageSchema)
-  registrationPage(@Param('code', new ZodValidationPipe(tournamentCodeSchema)) code: string) {
-    return this.registration.page(code)
+  registrationPage(
+    @Param('code', new ZodValidationPipe(tournamentCodeSchema)) code: string,
+    @UiLocale() locale: Locale,
+  ) {
+    return this.registration.page(code, locale)
   }
 
   /** Joueur déjà connu du club par sa licence, pour pré-remplir le formulaire ; débit limité contre l'énumération. */
@@ -262,8 +267,9 @@ export class PublicController {
   register(
     @Param('eventId') eventId: string,
     @ZodBody(onlineRegistrationSchema) body: z.infer<typeof onlineRegistrationSchema>,
+    @UiLocale() locale: Locale,
   ) {
-    return this.registration.register(eventId, body)
+    return this.registration.register(eventId, body, locale)
   }
 
   /** Inscription vue depuis le lien de gestion envoyé par e-mail. */

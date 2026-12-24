@@ -574,6 +574,8 @@ model Registration {
   /// Contact du capitaine, donné à l'inscription en ligne.
   contactEmail      String?
   contactPhone      String?
+  /// Langue des e-mails et SMS envoyés à la paire : celle de l'interface à l'inscription en ligne (PJA-101).
+  locale            String             @default("fr")
   /// Disponibilités ou contraintes de la paire (texte libre).
   availability      String?
   /// Disponibilités structurées (PJA-118) : { week, exceptions }.
@@ -854,6 +856,8 @@ model PushToken {
   /// Paire suivie sans compte.
   teamId    String?
   platform  String
+  /// Langue de l'app sur cet appareil.
+  locale    String    @default("fr")
   createdAt DateTime  @default(now())
   expiresAt DateTime?
 }

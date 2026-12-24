@@ -140,7 +140,7 @@ export function PublicBefore({ view, desktop }: { view: PublicLive; desktop: boo
         return (
           <View key={e.id} style={styles.event}>
             <View style={styles.eventHead}>
-              <Text style={styles.eventTitle}>{e.label}</Text>
+              <Text style={styles.eventTitle}>{tr.label(e.label)}</Text>
               <Text style={[styles.eventState, (full || !e.open) && styles.bad]}>
                 {(!e.open
                   ? tr('public.event.closed')
@@ -163,7 +163,7 @@ export function PublicBefore({ view, desktop }: { view: PublicLive; desktop: boo
               })}
               {e.priceCents
                 ? ` · ${tr('public.perPlayer', {
-                    price: `${(e.priceCents / 100).toLocaleString('fr-FR')} €`,
+                    price: tr.money(e.priceCents),
                   })}`
                 : ''}
             </Text>
@@ -203,13 +203,11 @@ export function PublicBefore({ view, desktop }: { view: PublicLive; desktop: boo
           <View style={styles.promo}>
             <QrCard
               uri={`${API_URL}/public/tournaments/${t.code}/qr.png`}
-              label="Page du tournoi"
+              label={tr('common.tournamentPage')}
             />
             <View style={styles.grow}>
-              <Text style={styles.promoTitle}>Suis le tournoi sur ton téléphone</Text>
-              <Text style={styles.promoText}>
-                Scores, ordre de jeu et appel de ton match, sans compte.
-              </Text>
+              <Text style={styles.promoTitle}>{tr('public.followPhone')}</Text>
+              <Text style={styles.promoText}>{tr('public.followPhoneHint')}</Text>
             </View>
           </View>
         ) : null}

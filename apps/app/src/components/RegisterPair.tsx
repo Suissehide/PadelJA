@@ -13,6 +13,7 @@ import {
 import type { FavoritePartner } from '@padelja/shared'
 import { useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { useT } from '@/lib/i18n'
 
 export type RegPlayer = {
   licence: string
@@ -49,16 +50,17 @@ export function MeCard({
   onPhone: (v: string) => void
   onEdit: () => void
 }) {
+  const t = useT()
   const name = [me.firstName, me.lastName].filter(Boolean).join(' ')
   const initials = [me.firstName, me.lastName]
     .map((w) => w.trim()[0] ?? '')
     .join('')
     .toUpperCase()
   const facts = [
-    me.licence && `LICENCE ${licenceLabel(me.licence)}`,
-    pts(me.ranking) ? `${pts(me.ranking).toLocaleString('fr-FR')} PTS` : 'NC',
-    me.birthYear && `NÉ EN ${me.birthYear}`,
-    phone || 'MOBILE MANQUANT',
+    me.licence && t('player.licenceNumber', { n: licenceLabel(me.licence) }),
+    pts(me.ranking) ? t('player.points', { n: t.num(pts(me.ranking)) }) : t('player.unranked'),
+    me.birthYear && t('player.bornIn', { year: me.birthYear }),
+    phone || t('reg.phoneMissing'),
   ].filter(Boolean)
   const empty = {
     licence: !me.licence.trim(),
@@ -69,7 +71,7 @@ export function MeCard({
   // Un champ manquant reste affiché une fois qu'on a commencé à le remplir (sinon il disparaît
   // dès la première lettre)
   const [typed, setTyped] = useState<Partial<Record<keyof typeof empty, true>>>({})
-  const type = (k: keyof typeof empty) => typed[k] || setTyped((t) => ({ ...t, [k]: true }))
+  const type = (k: keyof typeof empty) => typed[k] || setTyped((old) => ({ ...old, [k]: true }))
   const missing = {
     licence: empty.licence || !!typed.licence,
     lastName: empty.lastName || !!typed.lastName,
@@ -85,12 +87,12 @@ export function MeCard({
           <Text style={styles.avatarText}>{initials || '?'}</Text>
         </View>
         <View style={styles.grow}>
-          <Text style={styles.name}>{name || 'Mes infos'}</Text>
+          <Text style={styles.name}>{name || t('reg.myInfo')}</Text>
           <Text style={styles.facts}>{facts.join(' · ').toUpperCase()}</Text>
         </View>
         <Pressable accessibilityRole="button" onPress={onEdit} style={styles.edit}>
           <Icon icon={Pencil} size={14} />
-          <Text style={styles.editText}>Modifier</Text>
+          <Text style={styles.editText}>{t('common.edit')}</Text>
         </Pressable>
       </View>
       {shown ? (
@@ -98,17 +100,14 @@ export function MeCard({
           {count ? (
             <View style={styles.warnRow}>
               <Icon icon={TriangleAlert} size={14} color={colors.alerte} />
-              <Text style={styles.warn}>
-                Il manque {count} info{count > 1 ? 's' : ''} pour t’inscrire : elles iront aussi
-                dans ton profil
-              </Text>
+              <Text style={styles.warn}>{t.n('reg.missing', count)}</Text>
             </View>
           ) : null}
           <View style={styles.fields}>
             {missing.licence ? (
               <View style={styles.field}>
                 <Field
-                  label="Licence FFT"
+                  label={t('player.licence')}
                   value={me.licence}
                   onChangeText={(licence) => {
                     type('licence')
@@ -121,7 +120,7 @@ export function MeCard({
             {missing.lastName ? (
               <View style={styles.field}>
                 <Field
-                  label="Nom"
+                  label={t('player.lastName')}
                   value={me.lastName}
                   onChangeText={(lastName) => {
                     type('lastName')
@@ -134,7 +133,7 @@ export function MeCard({
             {missing.firstName ? (
               <View style={styles.field}>
                 <Field
-                  label="Prénom"
+                  label={t('player.firstName')}
                   value={me.firstName}
                   onChangeText={(firstName) => {
                     type('firstName')
@@ -146,7 +145,7 @@ export function MeCard({
             {missing.phone ? (
               <View style={styles.field}>
                 <Field
-                  label="Mobile (convocations)"
+                  label={t('player.phoneConvocations')}
                   value={phone}
                   onChangeText={(v) => {
                     type('phone')
@@ -198,6 +197,7 @@ export function PartnerPicker({
   onOther: () => void
   onSolo: () => void
 }) {
+  const t = useT()
   return (
     <View style={styles.list} accessibilityRole="radiogroup">
       {partners.map((f) => {
@@ -221,9 +221,11 @@ export function PartnerPicker({
                 </Text>
                 <Text style={styles.facts}>
                   {[
-                    `LICENCE ${licenceLabel(f.licence)}`,
-                    pts(f.ranking) ? `${pts(f.ranking).toLocaleString('fr-FR')} PTS` : 'NC',
-                    f.sex === 'F' ? 'F' : 'H',
+                    t('player.licenceNumber', { n: licenceLabel(f.licence) }).toUpperCase(),
+                    pts(f.ranking)
+                      ? t('player.points', { n: t.num(pts(f.ranking)) }).toUpperCase()
+                      : t('player.unranked'),
+                    t(f.sex === 'F' ? 'player.femaleShort' : 'player.maleShort'),
                     f.birthYear,
                   ]
                     .filter(Boolean)
@@ -232,10 +234,13 @@ export function PartnerPicker({
               </View>
               <View style={styles.pairBox}>
                 <Text style={styles.pair}>
-                  {pair ? `${pair.toLocaleString('fr-FR')} PTS` : '—'}
+                  {pair ? t('player.points', { n: t.num(pair) }).toUpperCase() : '—'}
                 </Text>
                 <Text style={[styles.pairLabel, !ok && styles.bad]}>
-                  {ok ? 'PAIRE' : `NE PEUT PAS JOUER ${eventLabel.toUpperCase()}`}
+                  {(ok
+                    ? t('reg.pairLabel')
+                    : t('reg.cannotPlay', { event: eventLabel })
+                  ).toUpperCase()}
                 </Text>
               </View>
             </View>
@@ -243,17 +248,17 @@ export function PartnerPicker({
               <View style={styles.open}>
                 <View style={styles.grow}>
                   <Field
-                    label={`E-mail de ${f.firstName} (lien pour payer sa part)`}
+                    label={t('reg.partnerEmailOf', { name: f.firstName })}
                     value={email}
                     onChangeText={onEmail}
                     keyboardType="email-address"
                     autoCapitalize="none"
-                    placeholder="Facultatif"
+                    placeholder={t('common.optional')}
                   />
                 </View>
                 <View style={styles.okRow}>
                   <Icon icon={Check} size={13} color={colors.piste} strokeWidth={2.75} />
-                  <Text style={styles.okText}>Paie sa part en ligne</Text>
+                  <Text style={styles.okText}>{t('reg.partnerPays')}</Text>
                 </View>
               </View>
             ) : null}
@@ -263,11 +268,11 @@ export function PartnerPicker({
       <View style={styles.more}>
         <Pressable accessibilityRole="button" onPress={onOther} style={styles.dashed}>
           <Icon icon={Plus} size={15} />
-          <Text style={styles.dashedText}>Autre partenaire (licence)</Text>
+          <Text style={styles.dashedText}>{t('reg.otherPartnerLicence')}</Text>
         </Pressable>
         <Pressable accessibilityRole="button" onPress={onSolo} style={styles.dashed}>
           <Icon icon={User} size={15} />
-          <Text style={styles.dashedText}>Seul</Text>
+          <Text style={styles.dashedText}>{t('reg.mode.solo')}</Text>
         </Pressable>
       </View>
     </View>

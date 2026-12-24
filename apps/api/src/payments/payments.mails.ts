@@ -1,10 +1,11 @@
-import { mailKit } from '@padelja/shared'
+import { formatMoney, type Locale, type MessageKey, mailKit, translateLabel } from '@padelja/shared'
+import { mailText } from '../mail/mail.i18n'
 import type { MailContent } from '../mail/mail.service'
 
 const { b, board, esc, mailPage, note, p, rows } = mailKit
 
-const euros = (cents: number) =>
-  (cents / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })
+const money = (locale: Locale, cents: number) => formatMoney(locale, cents, { cents: true })
+const euros = (cents: number) => money('fr', cents)
 
 /** Reçu d'inscription (PJA-56) : le club est le vendeur, ses mentions apparaissent sur le reçu. */
 export function receiptMail(
@@ -19,52 +20,81 @@ export function receiptMail(
     feeCents: number
     paidAt: Date
   },
+  locale: Locale,
 ): MailContent {
-  const date = r.paidAt.toLocaleString('fr-FR', { timeZone: 'Europe/Paris' })
+  const t = mailText(locale)
+  const event = translateLabel(locale, r.event)
+  const total = money(locale, r.amountCents)
+  const pair = r.players.join(' / ')
   const seller = [
     r.club.name,
     [r.club.address, r.club.city].filter(Boolean).join(', '),
-    r.club.fftNumber ? `Affiliation FFT ${r.club.fftNumber}` : '',
+    r.club.fftNumber ? t('mail.receipt.fftNumber', { n: r.club.fftNumber }) : '',
   ].filter(Boolean)
   const lines: [string, string][] = [
-    [`Inscription ${r.event}`, euros(r.amountCents - r.feeCents)],
-    ...(r.feeCents ? [['Frais de service Padel JA', euros(r.feeCents)] as [string, string]] : []),
-    ['Total payé', euros(r.amountCents)],
+    [t('mail.receipt.entry', { event }), money(locale, r.amountCents - r.feeCents)],
+    ...(r.feeCents ? [[t('mail.receipt.fee'), money(locale, r.feeCents)] as [string, string]] : []),
+    [t('mail.receipt.total'), total],
   ]
+  const paidOn = t('mail.receipt.paidOn', {
+    date: t.date(r.paidAt, { dateStyle: 'long', timeStyle: 'short' }),
+  })
   return {
     to,
-    subject: `Reçu d'inscription · ${r.tournament}`,
-    text: `Reçu du ${date}\nPaire : ${r.players.join(' / ')}\n${lines.map(([l, v]) => `${l} : ${v}`).join('\n')}\n\nVendeur : ${seller.join(' · ')}\nPaiement traité par Stripe pour le compte du club.`,
+    subject: t('mail.receipt.subject', { tournament: r.tournament }),
+    text: `${t('mail.receipt.of', { date: t.date(r.paidAt, {}) })}\n${t('mail.pairLine', { pair })}\n${lines.map(([l, v]) => `${l} : ${v}`).join('\n')}\n\n${t('mail.receipt.seller', { seller: seller.join(' · ') })}\n${t('mail.receipt.stripe')}`,
     html: mailPage({
-      title: 'Reçu d’inscription',
+      lang: locale,
+      title: t('mail.receipt.title'),
       context: r.club.name,
-      preheader: `${euros(r.amountCents)} payés pour ${r.tournament}.`,
-      body: `${p(`${b(r.tournament)}, ${esc(r.event)}<br>Paire ${b(r.players.join(' / '))}`)}
-${board(euros(r.amountCents), `Payé le ${r.paidAt.toLocaleString('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'long', timeStyle: 'short' })}`)}
+      preheader: t('mail.receipt.preheader', { amount: total, tournament: r.tournament }),
+      body: `${p(`${b(r.tournament)}, ${esc(event)}<br>${esc(t('mail.pair'))} ${b(pair)}`)}
+${board(total, paidOn)}
 ${rows(lines, { total: true })}
-${note(`Vendeur : ${seller.map(esc).join(', ')}.<br>Paiement traité par Stripe pour le compte du club. Garde cet e-mail comme justificatif.`)}`,
+${note(`${esc(t('mail.receipt.seller', { seller: seller.join(', ') }))}.<br>${esc(t('mail.receipt.stripe'))} ${esc(t('mail.receipt.keep'))}`)}`,
     }),
   }
+}
+
+/** Motifs posés par le système, enregistrés en français au journal ; un motif du JAP part tel quel. */
+export const REFUND_REASONS = {
+  late: 'Place libérée avant le paiement',
+  unpaid: 'Place libérée : la paire n’a pas été réglée à temps',
+  withdrawal: 'Désistement dans le délai du club',
+  cancelled: 'Épreuve annulée',
+} as const
+const reasonKey = (reason: string): MessageKey | null => {
+  const auto = (Object.keys(REFUND_REASONS) as (keyof typeof REFUND_REASONS)[]).find(
+    (k) => REFUND_REASONS[k] === reason,
+  )
+  return auto ? `mail.refund.auto.${auto}` : null
 }
 
 /** Reçu de remboursement (PJA-57), avec le motif : désistement, épreuve annulée, décision du JAP. */
 export function refundMail(
   to: string,
   r: { club: string; tournament: string; event: string; amountCents: number; reason: string },
+  locale: Locale,
 ): MailContent {
-  const line = `${euros(r.amountCents)} remboursés sur ton inscription ${r.tournament} · ${r.event}`
+  const t = mailText(locale)
+  const event = translateLabel(locale, r.event)
+  const amount = money(locale, r.amountCents)
+  const auto = reasonKey(r.reason)
+  const reason = auto ? t(auto) : r.reason
+  const seller = t('mail.receipt.seller', { seller: r.club })
   return {
     to,
-    subject: `Remboursement · ${r.tournament}`,
-    text: `${line}.\nMotif : ${r.reason}\nLe montant revient sur ta carte sous 5 à 10 jours.\nVendeur : ${r.club}`,
+    subject: t('mail.refund.subject', { tournament: r.tournament }),
+    text: `${t('mail.refund.line', { amount, tournament: r.tournament, event })}.\n${t('mail.refund.reasonLine', { reason })}\n${t('mail.refund.delay')}\n${seller}`,
     html: mailPage({
-      title: 'Remboursement',
+      lang: locale,
+      title: t('mail.refund.title'),
       context: r.club,
-      preheader: `${euros(r.amountCents)} reviennent sur ta carte sous 5 à 10 jours.`,
-      body: `${p(`Ton inscription au tournoi ${b(r.tournament)} (${esc(r.event)}) est remboursée.`)}
-${board(euros(r.amountCents), 'Sur ta carte sous 5 à 10 jours')}
-${rows([['Motif', r.reason]])}
-${note(`Vendeur : ${esc(r.club)}. Le délai dépend de ta banque.`)}`,
+      preheader: t('mail.refund.preheader', { amount }),
+      body: `${p(esc(t('mail.refund.body', { tournament: r.tournament, event })))}
+${board(amount, t('mail.refund.board'))}
+${rows([[t('mail.refund.reason'), reason]])}
+${note(`${esc(seller)}. ${esc(t('mail.refund.bank'))}`)}`,
     }),
   }
 }

@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { AccessibilityInfo, Animated, Platform, StyleSheet, Text, View } from 'react-native'
+import { useUiTexts } from './texts'
 import { useTheme } from './theme'
 import { fonts } from './tokens'
 
@@ -30,6 +31,7 @@ export function CourtTV({
   /** Paire(s) rappelée(s) par le JA : leur ligne clignote en orange, avec « RAPPEL ». */
   recalled?: 'A' | 'B' | 'AB' | null
 }) {
+  const texts = useUiTexts()
   const c = useTheme()
   const z = (n: number) => Math.round(n * scale)
   const free = !teamA && !teamB
@@ -52,7 +54,7 @@ export function CourtTV({
       </Text>
       <View style={[styles.grow, { gap: z(6) }]}>
         {free ? (
-          <Text style={[styles.display, { fontSize: z(26), opacity: 0.6 }]}>LIBRE</Text>
+          <Text style={[styles.display, { fontSize: z(26), opacity: 0.6 }]}>{texts.tvFree}</Text>
         ) : (
           [
             [teamA, scoreA],
@@ -90,6 +92,7 @@ const ALERT = '#ae3200'
  * devant le nom. Mouvement réduit demandé : fond orange fixe.
  */
 function Blink({ children, scale = 1 }: { children: ReactNode; scale?: number }) {
+  const texts = useUiTexts()
   const z = (n: number) => Math.round(n * scale)
   const pulse = useRef(new Animated.Value(1)).current
   const [reduce, setReduce] = useState(false)
@@ -122,7 +125,9 @@ function Blink({ children, scale = 1 }: { children: ReactNode; scale?: number })
       <Animated.View
         style={[StyleSheet.absoluteFill, { backgroundColor: ALERT, opacity: reduce ? 1 : pulse }]}
       />
-      <Text style={[styles.display, { fontSize: z(16), alignSelf: 'center' }]}>RAPPEL</Text>
+      <Text style={[styles.display, { fontSize: z(16), alignSelf: 'center' }]}>
+        {texts.tvRecall}
+      </Text>
       {children}
     </View>
   )
@@ -163,15 +168,16 @@ export function NextTV({
 /** Bandeau sponsor PJ-Sponsor-TV : bande noire, surtitre, nom du partenaire, offre. */
 export function SponsorTV({
   name,
-  kicker = 'Partenaire du tournoi',
+  kicker,
   text,
   scale = 1,
 }: Scaled & { name: string; kicker?: string; text?: string }) {
+  const texts = useUiTexts()
   const z = (n: number) => Math.round(n * scale)
   return (
     <View style={[styles.sponsor, { height: z(64), paddingHorizontal: z(28), gap: z(24) }]}>
       <Text style={[styles.mono, { fontSize: z(12), color: '#cccccc' }]}>
-        {kicker.toUpperCase()}
+        {(kicker ?? texts.tvSponsor).toUpperCase()}
       </Text>
       <Text style={[styles.display, { fontSize: z(34) }]} numberOfLines={1}>
         {name}

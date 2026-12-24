@@ -11,6 +11,7 @@ import { Stack } from 'expo-router'
 import { useEffect } from 'react'
 import { ImpersonationBanner } from '@/components/ImpersonationBanner'
 import { OfflineBanner } from '@/components/OfflineBanner'
+import { LocalizedUi } from '@/components/UiTexts'
 import { WebShell } from '@/components/WebShell'
 import { api } from '@/lib/api'
 // Garde l'invite d'installation du navigateur, envoyée une seule fois au chargement
@@ -44,15 +45,20 @@ function RootLayout() {
   // ponytail: thème clair imposé tant que les écrans lisent `colors` en dur ; passer `mode` au système une fois migrés vers useTheme
   return (
     <ThemeProvider mode="clair">
-      <ToastProvider>
-        <ImpersonationBanner />
-        <OfflineBanner />
-        <WebShell>
-          <Stack
-            screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.papier } }}
-          />
-        </WebShell>
-      </ToastProvider>
+      <LocalizedUi>
+        <ToastProvider>
+          <ImpersonationBanner />
+          <OfflineBanner />
+          <WebShell>
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                contentStyle: { backgroundColor: colors.papier },
+              }}
+            />
+          </WebShell>
+        </ToastProvider>
+      </LocalizedUi>
     </ThemeProvider>
   )
 }

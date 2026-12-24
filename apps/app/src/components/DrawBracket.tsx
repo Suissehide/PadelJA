@@ -2,22 +2,25 @@ import { BracketMatch, colors, fonts, rules } from '@padelja/design-system'
 import type { DrawView } from '@padelja/shared'
 import type { ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { hourMinute, type T, useT } from '@/lib/i18n'
 
 type DrawMatch = DrawView['matches'][number]
 
 /** Ligne d'info d'un match de tableau (« Match 3 · à jouer », « ● En jeu »). */
-function info(m: DrawMatch) {
+function info(t: T, m: DrawMatch) {
   const slot =
     m.scheduledAt && (m.status === 'PENDING' || m.status === 'READY' || m.status === 'CALLED')
-      ? new Date(m.scheduledAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+      ? hourMinute(t, m.scheduledAt)
       : null
   return [
-    m.status === 'IN_PROGRESS' ? '● En jeu' : (slot ?? `Match ${m.order + 1}`),
-    slot || m.status === 'IN_PROGRESS' ? m.court : null,
+    m.status === 'IN_PROGRESS'
+      ? `● ${t('pair.playing')}`
+      : (slot ?? t('public.matchN', { n: m.order + 1 })),
+    slot || m.status === 'IN_PROGRESS' ? m.court && t.label(m.court) : null,
     m.status === 'WALKOVER'
       ? (m.walkover ?? 'W.O.')
       : m.status === 'READY' && !slot
-        ? 'à jouer'
+        ? t('public.toPlay')
         : '',
   ]
     .filter(Boolean)
@@ -37,6 +40,7 @@ export function DrawBracket({
   onPress?: (m: DrawMatch) => void
   below?: (m: DrawMatch) => ReactNode
 }) {
+  const t = useT()
   // Tours affichés dans l'ordre, chaque bloc « tour · section »
   const groups = new Map<string, DrawMatch[]>()
   for (const m of matches) {
@@ -48,15 +52,15 @@ export function DrawBracket({
       <View style={styles.bracket}>
         {[...groups].map(([key, list]) => (
           <View key={key} style={styles.round}>
-            <Text style={styles.roundTitle}>{key.split('|')[1]}</Text>
+            <Text style={styles.roundTitle}>{t.label(key.split('|')[1] ?? '')}</Text>
             <View style={styles.roundBody}>
               {list.map((m) => {
                 const playable = !!m.teamAId && !!m.teamBId
-                const empty = m.status === 'NOT_PLAYED' ? 'Exempt' : 'À venir'
+                const empty = m.status === 'NOT_PLAYED' ? t('public.bye') : t('pair.tbd')
                 return (
                   <View key={m.id}>
                     <BracketMatch
-                      info={info(m)}
+                      info={info(t, m)}
                       a={{ team: m.teamA ?? empty, score: m.score?.map((x) => x.a).join(' ') }}
                       b={{ team: m.teamB ?? empty, score: m.score?.map((x) => x.b).join(' ') }}
                       winner={m.winnerId ? (m.winnerId === m.teamAId ? 'a' : 'b') : null}

@@ -7,33 +7,25 @@ import {
   SidePanel,
   useToastError,
 } from '@padelja/design-system'
-import type { SharePage } from '@padelja/shared'
+import type { MessageKey, SharePage } from '@padelja/shared'
 import { Link } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { SharesToPay } from '@/components/SharesToPay'
 import { api, errorMessage } from '@/lib/api'
+import { longDateTime, useT } from '@/lib/i18n'
 import { payShare } from '@/lib/payments'
-
-const STATUS: Record<string, string> = {
-  CONFIRMED: 'Place réservée',
-  WILDCARD: 'Inscrite (wild card)',
-  QUALIFYING: 'Qualifications',
-  WAITLIST: 'Liste d’attente',
-  PENDING_VALIDATION: 'En attente de validation',
-  WITHDRAWN: 'Désistée',
-  SOLO: 'En attente d’un partenaire',
-}
 
 /** « Payer ma part » en panneau latéral (Mes tournois). */
 export function PaySharePanel({ token, onClose }: { token: string | null; onClose: () => void }) {
+  const t = useT()
   return (
     <SidePanel
       open={!!token}
       onClose={onClose}
-      label="Payer ma part"
+      label={t('reg.payMine')}
       width={480}
-      head={<Text style={styles.panelTitle}>PAYER MA PART</Text>}
+      head={<Text style={styles.panelTitle}>{t('pay.title')}</Text>}
     >
       {token ? <PayShare token={token} /> : null}
     </SidePanel>
@@ -45,6 +37,7 @@ export function PaySharePanel({ token, onClose }: { token: string | null; onClos
  * par e-mail à l'inscription, quand le JA forme la paire, ou en relance si le partenaire tarde.
  */
 export function PayShare({ token, paiement }: { token: string; paiement?: string }) {
+  const t = useT()
   const [page, setPage] = useState<SharePage | null>(null)
   const [error, setError] = useToastError()
 
@@ -60,23 +53,16 @@ export function PayShare({ token, paiement }: { token: string; paiement?: string
       {page ? (
         <>
           <Kicker>
-            {page.tournament.toUpperCase()} · {page.eventLabel}
+            {page.tournament.toUpperCase()} · {t.label(page.eventLabel)}
           </Kicker>
           <Text style={styles.title}>
-            {all && page.status === 'CONFIRMED' ? 'Inscription payée' : STATUS[page.status]}
+            {page.status === 'CONFIRMED'
+              ? t(all ? 'manage.paid' : 'pay.spotHeld')
+              : t(`regStatus.${page.status}` as MessageKey)}
           </Text>
-          {paiement === 'ok' ? (
-            <Text style={styles.ok}>Paiement reçu : la confirmation arrive par e-mail.</Text>
-          ) : null}
+          {paiement === 'ok' ? <Text style={styles.ok}>{t('manage.paymentReceived')}</Text> : null}
           {page.payable && page.payBefore ? (
-            <Meta>
-              À régler avant le{' '}
-              {new Date(page.payBefore).toLocaleString('fr-FR', {
-                dateStyle: 'full',
-                timeStyle: 'short',
-              })}
-              , sinon la place passe à la paire suivante.
-            </Meta>
+            <Meta>{t('pay.before', { date: longDateTime(t, page.payBefore) })}</Meta>
           ) : null}
           <SharesToPay
             shares={page.shares}
@@ -86,13 +72,13 @@ export function PayShare({ token, paiement }: { token: string; paiement?: string
             onPay={(shareId) => payShare(token, shareId === null, setError)}
           />
           <Link href={{ pathname: '/t/[code]', params: { code: page.code } }} style={styles.link}>
-            Page du tournoi
+            {t('common.tournamentPage')}
           </Link>
         </>
       ) : error ? (
         <Meta>{error}</Meta>
       ) : (
-        <Meta>Chargement…</Meta>
+        <Meta>{t('common.loading')}</Meta>
       )}
     </View>
   )

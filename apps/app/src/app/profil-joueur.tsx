@@ -16,7 +16,12 @@ import {
   useToastError,
   useToastSuccess,
 } from '@padelja/design-system'
-import type { AvailabilitySlots, FavoritePartner, MyPlayerProfile } from '@padelja/shared'
+import type {
+  AvailabilitySlots,
+  FavoritePartner,
+  MessageKey,
+  MyPlayerProfile,
+} from '@padelja/shared'
 import { useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -24,16 +29,17 @@ import { AvailabilityEditor } from '@/components/AvailabilityEditor'
 import { licenceLabel } from '@/components/PlayerPicker'
 import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
+import { useT } from '@/lib/i18n'
 
 type Sex = 'M' | 'F'
-const SEXES: { value: Sex; label: string }[] = [
-  { value: 'M', label: 'Homme' },
-  { value: 'F', label: 'Femme' },
+const SEXES: { value: Sex; label: MessageKey }[] = [
+  { value: 'M', label: 'player.male' },
+  { value: 'F', label: 'player.female' },
 ]
 /** Profil : on peut ne pas préciser (demandé à l'inscription, selon l'épreuve). */
-const PROFILE_SEXES: { value: Sex | 'N'; label: string }[] = [
+const PROFILE_SEXES: { value: Sex | 'N'; label: MessageKey }[] = [
   ...SEXES,
-  { value: 'N', label: 'Je ne précise pas' },
+  { value: 'N', label: 'profile.noSex' },
 ]
 const text = (v: number | string | null | undefined) => (v == null ? '' : String(v))
 const num = (v: string) => (v.trim() ? Number(v.replace(/\D/g, '')) || null : null)
@@ -44,6 +50,7 @@ const emptyPartner = { licence: '', lastName: '', firstName: '', email: '', sex:
  * partage avec les juges-arbitres, partenaires favoris.
  */
 export default function PlayerProfileScreen() {
+  const t = useT()
   const desktop = useDesktop()
   const [, setError] = useToastError()
   const [, setMessage] = useToastSuccess()
@@ -107,7 +114,7 @@ export default function PlayerProfileScreen() {
     })
     if (!data) return setError(errorMessage(error))
     fill(data)
-    setMessage('Profil enregistré : il remplira tes prochaines inscriptions')
+    setMessage(t('profile.saved'))
   }
 
   async function addPartner() {
@@ -144,18 +151,18 @@ export default function PlayerProfileScreen() {
           <Kicker style={desktop && deskScreen.kicker}>
             {[
               identity,
-              f.licence && `LICENCE ${licenceLabel(f.licence)}`,
-              f.ranking && `${Number(f.ranking).toLocaleString('fr-FR')} PTS`,
+              f.licence && t('player.licenceNumber', { n: licenceLabel(f.licence) }),
+              f.ranking && t('player.points', { n: t.num(Number(f.ranking)) }),
             ]
               .filter(Boolean)
               .join(' · ')
-              .toUpperCase() || (filled < 5 ? 'PROFIL À COMPLÉTER' : ' ')}
+              .toUpperCase() || (filled < 5 ? t('profile.toComplete') : ' ')}
           </Kicker>
-          <Title style={desktop && deskScreen.title}>MON PROFIL</Title>
+          <Title style={desktop && deskScreen.title}>{t('profile.title')}</Title>
           {filled < 5 ? (
-            <View style={styles.gauge} accessibilityLabel={`Profil rempli : ${filled} sur 5`}>
+            <View style={styles.gauge} accessibilityLabel={t('profile.gauge', { n: filled })}>
               <View style={styles.gaugeHead}>
-                <Text style={styles.gaugeText}>PROFIL</Text>
+                <Text style={styles.gaugeText}>{t('profile.gaugeLabel')}</Text>
                 <Text style={styles.gaugeText}>{filled} / 5</Text>
               </View>
               <View style={styles.gaugeBar}>
@@ -166,18 +173,13 @@ export default function PlayerProfileScreen() {
         </Header>
         <DeskBody desktop={desktop}>
           <View style={styles.form}>
-            {saved === false ? (
-              <Meta>
-                Rempli d'après ton compte et tes inscriptions passées : vérifie et enregistre. Tes
-                prochaines inscriptions se rempliront toutes seules.
-              </Meta>
-            ) : null}
+            {saved === false ? <Meta>{t('profile.prefilled')}</Meta> : null}
 
-            <SectionTitle>Joueur</SectionTitle>
+            <SectionTitle>{t('profile.player')}</SectionTitle>
             <View style={styles.row}>
               <View style={styles.cell}>
                 <Field
-                  label="Licence FFT"
+                  label={t('player.licence')}
                   value={f.licence}
                   onChangeText={set('licence')}
                   keyboardType="number-pad"
@@ -186,31 +188,35 @@ export default function PlayerProfileScreen() {
               </View>
               <View style={styles.cell}>
                 <Field
-                  label="Classement (points)"
+                  label={t('profile.rankingPoints')}
                   value={f.ranking}
                   onChangeText={set('ranking')}
                   keyboardType="number-pad"
-                  placeholder="NC"
+                  placeholder={t('player.unranked')}
                 />
               </View>
             </View>
             <View style={styles.row}>
               <View style={styles.cell}>
                 <Field
-                  label="Nom"
+                  label={t('player.lastName')}
                   value={f.lastName}
                   onChangeText={set('lastName')}
                   autoCapitalize="characters"
                 />
               </View>
               <View style={styles.cell}>
-                <Field label="Prénom" value={f.firstName} onChangeText={set('firstName')} />
+                <Field
+                  label={t('player.firstName')}
+                  value={f.firstName}
+                  onChangeText={set('firstName')}
+                />
               </View>
             </View>
             <View style={styles.row}>
               <View style={styles.cell}>
                 <Field
-                  label="Année de naissance"
+                  label={t('player.birthYear')}
                   value={f.birthYear}
                   onChangeText={set('birthYear')}
                   keyboardType="number-pad"
@@ -219,7 +225,7 @@ export default function PlayerProfileScreen() {
               </View>
               <View style={styles.cell}>
                 <Field
-                  label="Mobile (convocations)"
+                  label={t('player.phoneConvocations')}
                   value={f.phone}
                   onChangeText={set('phone')}
                   keyboardType="phone-pad"
@@ -227,38 +233,35 @@ export default function PlayerProfileScreen() {
               </View>
             </View>
             <Field
-              label="Club"
+              label={t('profile.club')}
               value={f.clubName}
               onChangeText={set('clubName')}
-              placeholder="Club de ta licence"
+              placeholder={t('profile.clubHint')}
             />
-            <Label>Sexe</Label>
+            <Label>{t('profile.sex')}</Label>
             <Choices
-              options={PROFILE_SEXES}
+              options={PROFILE_SEXES.map((s) => ({ ...s, label: t(s.label) }))}
               value={sex ?? 'N'}
               onChange={(v) => setSex(v === 'N' ? null : v)}
             />
-            <Meta>
-              Pour les épreuves Messieurs, Dames, Mixte. « Je ne précise pas » : on te le demandera
-              à l’inscription.
-            </Meta>
+            <Meta>{t('profile.sexHint')}</Meta>
 
-            <SectionTitle>Disponibilités habituelles</SectionTitle>
-            <Meta>Reprises dans chaque inscription, tu peux les changer au cas par cas.</Meta>
+            <SectionTitle>{t('profile.availability')}</SectionTitle>
+            <Meta>{t('profile.availabilityHint')}</Meta>
             {saved === null ? null : <AvailabilityEditor value={slots} onChange={setSlots} />}
 
-            <SectionTitle>Juges-arbitres</SectionTitle>
+            <SectionTitle>{t('profile.referees')}</SectionTitle>
             <Checkbox
               checked={share}
               onChange={setShare}
-              label="Les JA peuvent retrouver mon profil par ma licence"
-              detail="Ils remplissent ton inscription sans tout ressaisir : nom, classement, e-mail et mobile. Personne ne peut parcourir les profils."
+              label={t('profile.share')}
+              detail={t('profile.shareHint')}
             />
 
-            <Button label="Enregistrer mon profil" arrow onPress={save} />
+            <Button label={t('profile.save')} arrow onPress={save} />
 
-            <SectionTitle>Partenaires favoris</SectionTitle>
-            <Meta>Choisis-les en un clic quand tu inscris une paire.</Meta>
+            <SectionTitle>{t('profile.partners')}</SectionTitle>
+            <Meta>{t('profile.partnersHint')}</Meta>
             <View style={styles.chips}>
               {partners.map((p) => (
                 <Chip
@@ -267,19 +270,19 @@ export default function PlayerProfileScreen() {
                   onRemove={() => removePartner(p.id)}
                 />
               ))}
-              {partners.length ? null : <Meta>Aucun partenaire pour l'instant.</Meta>}
+              {partners.length ? null : <Meta>{t('profile.noPartner')}</Meta>}
             </View>
             {adding ? (
               <PersonCard
-                kicker="NOUVEAU PARTENAIRE"
+                kicker={t('profile.newPartner')}
                 active
-                action="Annuler"
+                action={t('common.cancel')}
                 onAction={() => setAdding(false)}
               >
                 <View style={styles.row}>
                   <View style={styles.cell}>
                     <Field
-                      label="Licence"
+                      label={t('player.licenceShort')}
                       value={partner.licence}
                       onChangeText={(licence) => setPartner((p) => ({ ...p, licence }))}
                       keyboardType="number-pad"
@@ -287,7 +290,7 @@ export default function PlayerProfileScreen() {
                   </View>
                   <View style={styles.cell}>
                     <Field
-                      label="E-mail (lien pour payer sa part)"
+                      label={t('profile.partnerEmail')}
                       value={partner.email}
                       onChangeText={(email) => setPartner((p) => ({ ...p, email }))}
                       keyboardType="email-address"
@@ -298,7 +301,7 @@ export default function PlayerProfileScreen() {
                 <View style={styles.row}>
                   <View style={styles.cell}>
                     <Field
-                      label="Nom"
+                      label={t('player.lastName')}
                       value={partner.lastName}
                       onChangeText={(lastName) => setPartner((p) => ({ ...p, lastName }))}
                       autoCapitalize="characters"
@@ -306,7 +309,7 @@ export default function PlayerProfileScreen() {
                   </View>
                   <View style={styles.cell}>
                     <Field
-                      label="Prénom"
+                      label={t('player.firstName')}
                       value={partner.firstName}
                       onChangeText={(firstName) => setPartner((p) => ({ ...p, firstName }))}
                     />
@@ -314,12 +317,12 @@ export default function PlayerProfileScreen() {
                 </View>
                 <Choices
                   size="petit"
-                  options={SEXES}
+                  options={SEXES.map((s) => ({ ...s, label: t(s.label) }))}
                   value={partner.sex}
                   onChange={(s) => setPartner((p) => ({ ...p, sex: s }))}
                 />
                 <Button
-                  label="Ajouter"
+                  label={t('common.add')}
                   disabled={
                     !partner.licence.trim() || !partner.lastName.trim() || !partner.firstName.trim()
                   }
@@ -328,7 +331,7 @@ export default function PlayerProfileScreen() {
               </PersonCard>
             ) : (
               <Button
-                label="+ Ajouter un partenaire"
+                label={t('profile.addPartner')}
                 variant="contour"
                 onPress={() => setAdding(true)}
               />

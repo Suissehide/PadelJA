@@ -16,18 +16,25 @@ import {
   Steps,
   useToastError,
 } from '@padelja/design-system'
-import type { AvailabilitySlots, FavoritePartner, RegistrationPage } from '@padelja/shared'
+import type {
+  AvailabilitySlots,
+  FavoritePartner,
+  MessageKey,
+  RegistrationPage,
+} from '@padelja/shared'
 import { type Href, Link, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { ClubBrandBar, PoweredBy } from '@/components/ClubBrand'
 import { desk } from '@/components/Desk'
+import { LanguagePicker } from '@/components/LanguagePicker'
 import { ManageRegistrationPanel } from '@/components/ManageRegistration'
 import { MeCard, PartnerPicker } from '@/components/RegisterPair'
 import { TournamentGone, useTournamentGone } from '@/components/TournamentGone'
 import { useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
+import { type T, useT } from '@/lib/i18n'
 import { SITE_URL } from '@/lib/site'
 import { useAccount } from '@/lib/space'
 
@@ -40,9 +47,9 @@ type Player = {
   ranking: string
   sex: Sex
 }
-const SEXES: { value: Sex; label: string }[] = [
-  { value: 'M', label: 'Homme' },
-  { value: 'F', label: 'Femme' },
+const SEXES: { value: Sex; label: MessageKey }[] = [
+  { value: 'M', label: 'player.male' },
+  { value: 'F', label: 'player.female' },
 ]
 const empty = (sex: Sex): Player => ({
   licence: '',
@@ -52,16 +59,13 @@ const empty = (sex: Sex): Player => ({
   ranking: '',
   sex,
 })
-const amount = (cents: number) =>
-  `${(cents / 100).toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} €`
-const euros = (cents: number) => (cents ? `${amount(cents)} par joueur` : '')
-const MODES: { value: 'PAIR' | 'SOLO'; label: string }[] = [
-  { value: 'PAIR', label: 'Avec un partenaire' },
-  { value: 'SOLO', label: 'Seul' },
+const perPlayer = (t: T, cents: number) => t('public.perPlayer', { price: t.money(cents) })
+const MODES: { value: 'PAIR' | 'SOLO'; label: MessageKey }[] = [
+  { value: 'PAIR', label: 'reg.mode.pair' },
+  { value: 'SOLO', label: 'reg.mode.solo' },
 ]
-const day = (iso: string) =>
-  new Date(iso).toLocaleString('fr-FR', {
-    timeZone: 'Europe/Paris',
+const day = (t: T, iso: string) =>
+  t.date(iso, {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -81,6 +85,7 @@ function PlayerFields({
   value: Player
   onChange: (p: Player) => void
 }) {
+  const t = useT()
   const set = (k: keyof Player) => (v: string) => onChange({ ...value, [k]: v })
   const [known, setKnown] = useState(false)
   // Licence complète : si le joueur a déjà joué au club, sa fiche remplit le reste du formulaire
@@ -107,29 +112,33 @@ function PlayerFields({
     <View style={styles.block}>
       <Kicker>{title}</Kicker>
       <Field
-        label="Licence FFT"
+        label={t('player.licence')}
         value={value.licence}
         onChangeText={setLicence}
         keyboardType="number-pad"
       />
-      {known ? <Meta>Joueur déjà venu au club : fiche remplie, vérifiez-la.</Meta> : null}
+      {known ? <Meta>{t('reg.known')}</Meta> : null}
       <View style={styles.inline}>
         <View style={styles.grow}>
           <Field
-            label="Nom"
+            label={t('player.lastName')}
             value={value.lastName}
             onChangeText={set('lastName')}
             autoCapitalize="characters"
           />
         </View>
         <View style={styles.grow}>
-          <Field label="Prénom" value={value.firstName} onChangeText={set('firstName')} />
+          <Field
+            label={t('player.firstName')}
+            value={value.firstName}
+            onChangeText={set('firstName')}
+          />
         </View>
       </View>
       <View style={styles.inline}>
         <View style={styles.grow}>
           <Field
-            label="Année de naissance"
+            label={t('player.birthYear')}
             value={value.birthYear}
             onChangeText={set('birthYear')}
             keyboardType="number-pad"
@@ -138,15 +147,19 @@ function PlayerFields({
         </View>
         <View style={styles.grow}>
           <Field
-            label="Classement"
+            label={t('player.ranking')}
             value={value.ranking}
             onChangeText={set('ranking')}
             keyboardType="number-pad"
-            placeholder="NC"
+            placeholder={t('player.unranked')}
           />
         </View>
       </View>
-      <Choices options={SEXES} value={value.sex} onChange={(sex) => onChange({ ...value, sex })} />
+      <Choices
+        options={SEXES.map((s) => ({ ...s, label: t(s.label) }))}
+        value={value.sex}
+        onChange={(sex) => onChange({ ...value, sex })}
+      />
     </View>
   )
 }
@@ -156,6 +169,7 @@ function PlayerFields({
  * capitaine. La confirmation donne le lien de gestion (aussi envoyé par e-mail).
  */
 export default function InscriptionPage() {
+  const t = useT()
   const { code } = useLocalSearchParams<{ code: string }>()
   const [page, setPage] = useState<RegistrationPage | null>(null)
   const [eventId, setEventId] = useState<string | null>(null)
@@ -363,12 +377,12 @@ export default function InscriptionPage() {
     <Button
       label={
         sending
-          ? 'Envoi…'
+          ? t('reg.sending')
           : replaceToken
-            ? 'Enregistrer les modifications'
+            ? t('reg.saveChanges')
             : !event || event.freeSpots
-              ? 'S’inscrire'
-              : 'S’inscrire en liste d’attente'
+              ? t('reg.submit')
+              : t('reg.submitWaitlist')
       }
       arrow
       disabled={sending || !consent || !event}
@@ -385,10 +399,10 @@ export default function InscriptionPage() {
           </Kicker>
           <Text style={styles.title}>
             {done?.status === 'WAITLIST'
-              ? 'En liste d’attente'
+              ? t('reg.title.waitlist')
               : done?.status === 'SOLO'
-                ? 'Inscrit seul'
-                : 'S’inscrire'}
+                ? t('reg.title.solo')
+                : t('reg.submit')}
           </Text>
         </>
       ) : null}
@@ -399,63 +413,63 @@ export default function InscriptionPage() {
             <View style={styles.rankRow}>
               <Text style={styles.rank}>{done.waitlistRank ?? '?'}</Text>
               <Text style={[styles.big, styles.grow]}>
-                Le tableau est complet. Vous êtes{' '}
-                {done.waitlistRank === 1 ? '1er' : `${done.waitlistRank ?? '?'}e`} de la liste
-                d’attente.
+                {t('reg.waitlistRank', { rank: done.waitlistRank ?? '?' })}
               </Text>
             </View>
           ) : (
             <Text style={styles.bigTitle}>
-              {done.status === 'SOLO' ? 'En attente d’un partenaire' : 'Inscription enregistrée'}
+              {t(done.status === 'SOLO' ? 'reg.done.solo' : 'reg.done.ok')}
             </Text>
           )}
           <Meta>
-            {done.status === 'WAITLIST'
-              ? 'L’épreuve est complète : tu seras prévenu si une place se libère.'
-              : done.status === 'SOLO'
-                ? 'Le juge-arbitre forme les paires avec les joueurs inscrits seuls. Tu reçois un e-mail dès que ton partenaire est trouvé, avec le lien pour payer ta part.'
-                : done.paymentDue
-                  ? 'Ta place est réservée. Chaque joueur règle sa part (ou tu paies pour les deux) : la place est confirmée quand les deux parts sont payées.'
-                  : 'Un e-mail de confirmation part au capitaine.'}{' '}
-            Garde ce lien pour modifier ton contact ou te désister :
+            {t(
+              done.status === 'WAITLIST'
+                ? 'reg.done.waitlistHint'
+                : done.status === 'SOLO'
+                  ? 'reg.done.soloHint'
+                  : done.paymentDue
+                    ? 'reg.done.payHint'
+                    : 'reg.done.mailHint',
+            )}{' '}
+            {t('reg.done.keepLink')}
           </Meta>
           {done.paymentDue ? (
-            <Button label="Payer ma part →" onPress={() => setPanel('manage')} />
+            <Button label={`${t('reg.payMine')} →`} onPress={() => setPanel('manage')} />
           ) : null}
           <Text accessibilityRole="link" onPress={() => setPanel('manage')} style={styles.link}>
-            Gérer mon inscription
+            {t('reg.manage')}
           </Text>
           <Text accessibilityRole="link" onPress={backToForm} style={styles.link}>
-            Modifier la paire
+            {t('reg.editPair')}
           </Text>
           <Link
             href={{ pathname: '/t/[code]', params: { code: code.toUpperCase() } }}
             style={styles.link}
           >
-            Page du tournoi
+            {t('common.tournamentPage')}
           </Link>
         </View>
       ) : page ? (
         <>
           {page.tournament.refundPolicy ? <Meta>{page.tournament.refundPolicy}</Meta> : null}
-          <Text style={styles.section}>ÉPREUVE</Text>
+          <Text style={styles.section}>{t('reg.section.event')}</Text>
           <ChoiceList
             options={page.events.map((e) => ({
               value: e.id,
-              title: `${e.label} · ${
-                e.freeSpots
-                  ? `${e.freeSpots} place${e.freeSpots > 1 ? 's' : ''}`
-                  : `complet, ${e.waitlist} en attente`
+              title: `${t.label(e.label)} · ${
+                e.freeSpots ? t.n('reg.spots', e.freeSpots) : t('reg.full', { n: e.waitlist })
               }`,
-              detail: `${
+              detail: [
                 !e.open
-                  ? 'Inscriptions closes'
+                  ? t('public.event.closed')
                   : e.closesAt
-                    ? `Jusqu’au ${day(e.closesAt)}`
-                    : 'Inscriptions ouvertes'
-              }${e.priceCents ? ` · ${euros(e.priceCents)}` : ''}${
-                e.cutAt ? ` · cut le ${day(e.cutAt)}, paires retenues au poids` : ''
-              }`,
+                    ? t('reg.until', { date: day(t, e.closesAt) })
+                    : t('public.event.open'),
+                e.priceCents && perPlayer(t, e.priceCents),
+                e.cutAt && t('reg.cut', { date: day(t, e.cutAt) }),
+              ]
+                .filter(Boolean)
+                .join(' · '),
             }))}
             value={eventId ?? ''}
             onChange={(id) => {
@@ -474,27 +488,25 @@ export default function InscriptionPage() {
 
           {event ? (
             <>
-              <Text style={styles.section}>INSCRIPTION</Text>
-              <Choices options={MODES} value={mode} onChange={setMode} />
-              {event.solos ? (
-                <Meta>
-                  {event.solos} joueur{event.solos > 1 ? 's' : ''} inscrit
-                  {event.solos > 1 ? 's' : ''} seul{event.solos > 1 ? 's' : ''} cherche
-                  {event.solos > 1 ? 'nt' : ''} un partenaire.
-                </Meta>
-              ) : null}
+              <Text style={styles.section}>{t('reg.section.registration')}</Text>
+              <Choices
+                options={MODES.map((m) => ({ ...m, label: t(m.label) }))}
+                value={mode}
+                onChange={setMode}
+              />
+              {event.solos ? <Meta>{t.n('reg.solos', event.solos)}</Meta> : null}
               {event.priceCents ? (
                 <Meta>
-                  {euros(event.priceCents)}
+                  {perPlayer(t, event.priceCents)}
                   {event.rates.length
-                    ? ` · ${event.rates.map((r) => `${r.label} ${amount(r.priceCents)}`).join(' · ')} (appliqué selon la licence, vérifié par le JA)`
+                    ? ` · ${event.rates.map((r) => `${r.label} ${t.money(r.priceCents)}`).join(' · ')} ${t('reg.ratesHint')}`
                     : ''}
-                  . Chaque joueur paie sa part.
+                  . {t('reg.eachPays')}
                 </Meta>
               ) : null}
               {account ? (
                 <>
-                  <Text style={styles.section}>MOI</Text>
+                  <Text style={styles.section}>{t('reg.section.me')}</Text>
                   <MeCard
                     me={players[0]}
                     phone={phone}
@@ -504,14 +516,14 @@ export default function InscriptionPage() {
                   />
                   {solo ? null : (
                     <>
-                      <Text style={styles.section}>MON PARTENAIRE</Text>
+                      <Text style={styles.section}>{t('reg.section.partner')}</Text>
                       {partners.length ? (
                         <PartnerPicker
                           partners={partners}
                           selected={players[1].licence}
                           me={players[0]}
                           gender={event.gender}
-                          eventLabel={event.label}
+                          eventLabel={t.label(event.label)}
                           email={partnerEmail}
                           onEmail={setPartnerEmail}
                           onPick={(f) => {
@@ -524,18 +536,18 @@ export default function InscriptionPage() {
                       ) : (
                         <>
                           <PlayerFields
-                            title="SON IDENTITÉ"
+                            title={t('reg.section.identity')}
                             code={code}
                             value={players[1]}
                             onChange={(v) => setPlayers(([first]) => [first, v])}
                           />
                           <Field
-                            label="Son e-mail (facultatif)"
+                            label={t('reg.partnerEmail')}
                             value={partnerEmail}
                             onChangeText={setPartnerEmail}
                             keyboardType="email-address"
                             autoCapitalize="none"
-                            placeholder="Il reçoit le lien pour payer sa part"
+                            placeholder={t('reg.partnerEmailHint')}
                           />
                         </>
                       )}
@@ -543,8 +555,10 @@ export default function InscriptionPage() {
                       players[1].licence &&
                       !partners.some((f) => f.licence === players[1].licence) ? (
                         <Meta>
-                          Partenaire choisi : {players[1].firstName} {players[1].lastName} (
-                          {players[1].licence}).
+                          {t('reg.partnerChosen', {
+                            name: `${players[1].firstName} ${players[1].lastName}`,
+                            licence: players[1].licence,
+                          })}
                         </Meta>
                       ) : null}
                     </>
@@ -555,7 +569,7 @@ export default function InscriptionPage() {
                   <PlayerFields
                     // biome-ignore lint/suspicious/noArrayIndexKey: toi et ton partenaire
                     key={i}
-                    title={i ? 'TON PARTENAIRE' : 'TOI'}
+                    title={t(i ? 'reg.section.yourPartner' : 'reg.section.you')}
                     code={code}
                     value={p}
                     onChange={(v) =>
@@ -566,9 +580,9 @@ export default function InscriptionPage() {
               )}
               {account ? null : (
                 <View style={styles.block}>
-                  <Kicker>{solo ? 'CONTACT' : 'CAPITAINE'}</Kicker>
+                  <Kicker>{t(solo ? 'reg.section.contact' : 'reg.section.captain')}</Kicker>
                   <Field
-                    label="E-mail"
+                    label={t('player.email')}
                     value={email}
                     onChangeText={setEmail}
                     keyboardType="email-address"
@@ -576,16 +590,16 @@ export default function InscriptionPage() {
                   />
                   {solo ? null : (
                     <Field
-                      label="E-mail du joueur 2 (facultatif)"
+                      label={t('reg.player2Email')}
                       value={partnerEmail}
                       onChangeText={setPartnerEmail}
                       keyboardType="email-address"
                       autoCapitalize="none"
-                      placeholder="Il reçoit le lien pour payer sa part"
+                      placeholder={t('reg.partnerEmailHint')}
                     />
                   )}
                   <Field
-                    label="Mobile"
+                    label={t('player.phone')}
                     value={phone}
                     onChangeText={setPhone}
                     keyboardType="phone-pad"
@@ -608,15 +622,17 @@ export default function InscriptionPage() {
               ) : null}
               <Checkbox checked={consent} onChange={setConsent}>
                 <Meta>
-                  Vos données servent uniquement à ce tournoi et sont anonymisées après 24 mois (
-                  <Link
-                    href={`${SITE_URL}/confidentialite` as Href}
-                    target="_blank"
-                    style={styles.legalLink}
-                  >
-                    en savoir plus
-                  </Link>
-                  ).
+                  {t.rich('reg.consent', {
+                    link: (
+                      <Link
+                        href={`${SITE_URL}/confidentialite` as Href}
+                        target="_blank"
+                        style={styles.legalLink}
+                      >
+                        {t('reg.consentLink')}
+                      </Link>
+                    ),
+                  })}
                 </Meta>
               </Checkbox>
               {desktop ? null : submitButton}
@@ -627,6 +643,7 @@ export default function InscriptionPage() {
         <ErrorText>{error}</ErrorText>
       ) : null}
       <PoweredBy brand={page?.brand} />
+      {desktop ? null : <LanguagePicker />}
     </>
   )
 
@@ -647,31 +664,31 @@ export default function InscriptionPage() {
       <SidePanel
         open={panel === 'me'}
         onClose={cancelPanel}
-        label="Mes infos"
+        label={t('reg.myInfo')}
         width={480}
-        head={<Text style={styles.panelTitle}>MES INFOS</Text>}
+        head={<Text style={styles.panelTitle}>{t('reg.myInfo').toUpperCase()}</Text>}
         footer={
           <View style={styles.inline}>
-            <Button label="Valider" onPress={validateMe} />
-            <Button label="Annuler" variant="discret" onPress={cancelPanel} />
+            <Button label={t('reg.apply')} onPress={validateMe} />
+            <Button label={t('common.cancel')} variant="discret" onPress={cancelPanel} />
           </View>
         }
       >
         <View style={styles.panelBody}>
           <PlayerFields
-            title="MOI"
+            title={t('reg.section.me')}
             code={code}
             value={players[0]}
             onChange={(v) => setPlayers(([, second]) => [v, second])}
           />
           <Field
-            label="Mobile (convocations)"
+            label={t('player.phoneConvocations')}
             value={phone}
             onChangeText={setPhone}
             keyboardType="phone-pad"
           />
           <Field
-            label="E-mail"
+            label={t('player.email')}
             value={email}
             onChangeText={setEmail}
             keyboardType="email-address"
@@ -680,48 +697,48 @@ export default function InscriptionPage() {
           <Checkbox
             checked={saveProfile}
             onChange={setSaveProfile}
-            label="Enregistrer aussi dans mon profil"
-            detail="Décoché : ne change que cette inscription."
+            label={t('reg.saveProfile')}
+            detail={t('reg.saveProfileHint')}
           />
         </View>
       </SidePanel>
       <SidePanel
         open={panel === 'partner'}
         onClose={cancelPanel}
-        label="Autre partenaire"
+        label={t('reg.otherPartner')}
         width={480}
-        head={<Text style={styles.panelTitle}>AUTRE PARTENAIRE</Text>}
+        head={<Text style={styles.panelTitle}>{t('reg.otherPartner').toUpperCase()}</Text>}
         footer={
           <View style={styles.inline}>
             <Button
-              label={players[1].firstName ? `Choisir ${players[1].firstName}` : 'Choisir'}
+              label={
+                players[1].firstName
+                  ? t('reg.chooseName', { name: players[1].firstName })
+                  : t('reg.choose')
+              }
               disabled={!players[1].licence || !players[1].lastName}
               onPress={() => setPanel(null)}
             />
-            <Button label="Annuler" variant="discret" onPress={cancelPanel} />
+            <Button label={t('common.cancel')} variant="discret" onPress={cancelPanel} />
           </View>
         }
       >
         <View style={styles.panelBody}>
           <PlayerFields
-            title="SA LICENCE REMPLIT SA FICHE"
+            title={t('reg.licenceFills')}
             code={code}
             value={players[1]}
             onChange={(v) => setPlayers(([first]) => [first, v])}
           />
           <Field
-            label="Son e-mail (facultatif)"
+            label={t('reg.partnerEmail')}
             value={partnerEmail}
             onChangeText={setPartnerEmail}
             keyboardType="email-address"
             autoCapitalize="none"
-            placeholder="Il reçoit le lien pour payer sa part"
+            placeholder={t('reg.partnerEmailHint')}
           />
-          <Checkbox
-            checked={addFavorite}
-            onChange={setAddFavorite}
-            label="Ajouter à mes partenaires favoris"
-          />
+          <Checkbox checked={addFavorite} onChange={setAddFavorite} label={t('reg.addFavorite')} />
         </View>
       </SidePanel>
     </>
@@ -737,7 +754,11 @@ export default function InscriptionPage() {
           keyboardShouldPersistTaps="handled"
         >
           <Steps
-            items={[solo ? 'Joueur' : 'Paire', 'Paiement', 'Confirmation']}
+            items={[
+              t(solo ? 'reg.step.player' : 'reg.step.pair'),
+              t('reg.step.payment'),
+              t('reg.step.done'),
+            ]}
             active={done ? (done.paymentDue ? 1 : 2) : 0}
             // Inscription envoyée : « Paire » rouvre le formulaire, « Paiement » la gestion
             onSelect={
@@ -752,31 +773,22 @@ export default function InscriptionPage() {
           {body}
         </ScrollView>
         <View style={desk.side}>
-          <Text style={desk.h2}>Récapitulatif</Text>
+          <Text style={desk.h2}>{t('reg.summary')}</Text>
           <ListRow>
             <Label style={styles.grow}>
               {event
-                ? `Inscription ${event.label}${event.priceCents ? ` · ${solo ? '1' : '2'} × ${amount(event.priceCents)}` : ''}`
-                : 'Choisis une épreuve'}
+                ? `${t('reg.summaryLine', { event: t.label(event.label) })}${event.priceCents ? ` · ${solo ? '1' : '2'} × ${t.money(event.priceCents)}` : ''}`
+                : t('reg.pickEvent')}
             </Label>
-            <Label>
-              {fee ? `${(fee / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2 })} €` : '—'}
-            </Label>
+            <Label>{fee ? t.money(fee, { cents: true }) : '—'}</Label>
           </ListRow>
           <View style={styles.total}>
-            <Text style={desk.h2}>Total</Text>
+            <Text style={desk.h2}>{t('common.total')}</Text>
             <Text style={styles.totalValue}>
-              {fee
-                ? `${(fee / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2 })} €`
-                : 'Gratuit'}
+              {fee ? t.money(fee, { cents: true }) : t('common.free')}
             </Text>
           </View>
-          {fee ? (
-            <Meta>
-              Prix de base par joueur, hors frais de service. Un tarif réduit (membre du club,
-              jeune) s’applique à la part du joueur concerné.
-            </Meta>
-          ) : null}
+          {fee ? <Meta>{t('reg.basePrice')}</Meta> : null}
           {page?.tournament.refundPolicy ? <Meta>{page.tournament.refundPolicy}</Meta> : null}
           <View style={styles.grow} />
           {done ? null : submitButton}

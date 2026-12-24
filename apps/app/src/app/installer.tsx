@@ -17,6 +17,7 @@ import { router } from 'expo-router'
 import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { PageHeader, useDesktop } from '@/components/WebShell'
+import { useT } from '@/lib/i18n'
 import { APP_STORE_URL, PLAY_STORE_URL, useInstall } from '@/lib/install'
 
 /**
@@ -25,73 +26,64 @@ import { APP_STORE_URL, PLAY_STORE_URL, useInstall } from '@/lib/install'
  * sur iPhone et iPad. Les liens des stores s'ajoutent quand les apps natives sont publiées.
  */
 export default function InstallScreen() {
+  const t = useT()
   const desktop = useDesktop()
   const toast = useToast()
   const { state, install } = useInstall()
 
   const onInstall = async () => {
-    if (await install()) toast.success('Padel JA est installée')
+    if (await install()) toast.success(t('install.done'))
   }
 
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView>
         {desktop ? (
-          <PageHeader kicker="App Padel JA" title="Installer l'app" />
+          <PageHeader kicker={t('install.kicker')} title={t('nav.install')} />
         ) : (
           <Header style={styles.mHead}>
-            <Kicker>APP PADEL JA</Kicker>
-            <Title>INSTALLER L'APP</Title>
+            <Kicker>{t('install.kicker').toUpperCase()}</Kicker>
+            <Title>{t('nav.install').toUpperCase()}</Title>
           </Header>
         )}
         <View style={[styles.body, desktop && styles.bodyDesk]}>
-          <Text style={styles.lead}>
-            Padel JA s'installe sans passer par un store : une icône sur ton écran d'accueil ou ton
-            bureau, et l'app s'ouvre en plein écran, sans barre de navigateur.
-          </Text>
+          <Text style={styles.lead}>{t('install.lead')}</Text>
 
           {state === 'installed' || state === 'native' ? (
             <>
-              <Text style={styles.text}>C'est fait : tu utilises déjà l'app installée.</Text>
-              <Button label="Ouvrir Padel JA" arrow onPress={() => router.replace('/')} />
+              <Text style={styles.text}>{t('install.already')}</Text>
+              <Button label={t('install.open')} arrow onPress={() => router.replace('/')} />
             </>
           ) : null}
 
           {state === 'prompt' ? (
             <View style={[styles.buttons, !desktop && styles.stack]}>
-              <Button label="Installer l'app" icon={Download} onPress={onInstall} />
+              <Button label={t('nav.install')} icon={Download} onPress={onInstall} />
             </View>
           ) : null}
 
           {state === 'ios' ? (
             <View style={styles.steps}>
               <Step n={1} icon={Share}>
-                Touche le bouton Partager, en bas de Safari (en haut à droite dans Chrome).
+                {t('install.ios1')}
               </Step>
               <Step n={2} icon={SquarePlus}>
-                Choisis « Sur l'écran d'accueil ». Fais défiler la liste s'il n'apparaît pas tout de
-                suite.
+                {t('install.ios2')}
               </Step>
-              <Step n={3}>Touche « Ajouter » : l'icône Padel JA rejoint tes apps.</Step>
+              <Step n={3}>{t('install.ios3')}</Step>
             </View>
           ) : null}
 
           {state === 'unsupported' ? (
             <View style={styles.steps}>
-              <Text style={styles.text}>
-                Ce navigateur ne propose pas l'installation directe. Ouvre cette page dans Chrome ou
-                Edge (ordinateur et Android) ou dans Safari (iPhone et iPad).
-              </Text>
-              <Text style={styles.text}>
-                Ailleurs, cherche « Installer » ou « Ajouter à l'écran d'accueil » dans le menu du
-                navigateur. Si rien ne s'affiche, l'app est peut-être déjà installée.
-              </Text>
+              <Text style={styles.text}>{t('install.unsupported')}</Text>
+              <Text style={styles.text}>{t('install.elsewhere')}</Text>
             </View>
           ) : null}
 
           {APP_STORE_URL || PLAY_STORE_URL ? (
             <View style={styles.stores}>
-              <Kicker>AUSSI SUR LES STORES</Kicker>
+              <Kicker>{t('install.stores')}</Kicker>
               <View style={[styles.buttons, !desktop && styles.stack]}>
                 {APP_STORE_URL ? (
                   <Button

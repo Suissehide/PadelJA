@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common'
 import { sportingYearOf } from '@padelja/fft-rules'
+import { pickLocale } from '@padelja/shared'
 import { loadEnv } from '../config/env'
 import type { RateKind } from '../generated/prisma/client'
 import { MailService } from '../mail/mail.service'
@@ -82,16 +83,20 @@ export class SharesService {
             : null
       await this.mail
         .send(
-          shareMail(to, {
-            kind,
-            tournament: reg.event.tournament.name,
-            event: eventLabel(reg.event),
-            players,
-            amountCents: payable ? amount : null,
-            payBefore: payable ? reg.offerExpiresAt : null,
-            status: reg.status,
-            url: `${this.env.APP_URL}/inscription/payer/${target.payToken}`,
-          }),
+          shareMail(
+            to,
+            {
+              kind,
+              tournament: reg.event.tournament.name,
+              event: eventLabel(reg.event),
+              players,
+              amountCents: payable ? amount : null,
+              payBefore: payable ? reg.offerExpiresAt : null,
+              status: reg.status,
+              url: `${this.env.APP_URL}/inscription/payer/${target.payToken}`,
+            },
+            pickLocale(reg.locale),
+          ),
         )
         .catch((error) => this.logger.error('E-mail de part non envoyé', error))
     }

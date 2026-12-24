@@ -1,4 +1,5 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common'
+import { type Locale, pickLocale } from '@padelja/shared'
 import { loadEnv } from '../config/env'
 import { PrismaService } from '../prisma/prisma.service'
 
@@ -16,7 +17,7 @@ export class PushService {
   constructor(private readonly prisma: PrismaService) {}
 
   /** Abonnement depuis la page « ma paire » (lien de convocation). */
-  async subscribe(convocationId: string, token: string, platform: string) {
+  async subscribe(convocationId: string, token: string, platform: string, locale: Locale) {
     const c = await this.prisma.convocation.findUnique({
       where: { id: convocationId },
       include: { tournament: true },
@@ -25,8 +26,8 @@ export class PushService {
     const expiresAt = new Date(c.tournament.endsOn.getTime() + 2 * 86_400_000)
     await this.prisma.pushToken.upsert({
       where: { token },
-      update: { teamId: c.teamId, platform, expiresAt },
-      create: { token, teamId: c.teamId, platform, expiresAt },
+      update: { teamId: c.teamId, platform, locale, expiresAt },
+      create: { token, teamId: c.teamId, platform, locale, expiresAt },
     })
   }
 
@@ -34,8 +35,12 @@ export class PushService {
     await this.prisma.pushToken.deleteMany({ where: { token } })
   }
 
-  /** Notifie les appareils qui suivent ces paires ; un échec n'empêche jamais l'action du JAP. */
-  async notifyTeams(teamIds: string[], title: string, body: string, url?: string) {
+  /** Notifie les appareils qui suivent ces paires, chacun dans sa langue ; un échec n'empêche jamais l'action du JAP. */
+  async notifyTeams(
+    teamIds: string[],
+    text: (locale: Locale) => { title: string; body: string },
+    url?: string,
+  ) {
     const tokens = await this.prisma.pushToken.findMany({
       where: {
         teamId: { in: teamIds },
@@ -45,8 +50,7 @@ export class PushService {
     if (!tokens.length) return 0
     const messages = tokens.map((t) => ({
       to: t.token,
-      title,
-      body,
+      ...text(pickLocale(t.locale)),
       ...(url && { data: { url } }),
     }))
     const tickets = await this.transport(messages).catch((error: unknown) => {

@@ -13,7 +13,13 @@ import type {
   startMatchSchema,
   walkoverSchema,
 } from '@padelja/shared'
-import { type MatchCallResult, matchCallSms } from '@padelja/shared'
+import {
+  type MatchCallResult,
+  matchCallSms,
+  pickLocale,
+  translate,
+  translateLabel,
+} from '@padelja/shared'
 import type { z } from 'zod'
 import { Prisma } from '../generated/prisma/client'
 import { LiveGateway } from '../live/live.gateway'
@@ -270,21 +276,37 @@ export class MatchesService {
       result.push = await this.push
         .notifyTeams(
           teams.map((tm) => tm.id),
-          recall ? 'Rappel : votre match vous attend' : 'Votre match est appelé',
-          `${label} : présentez-vous sur ${court}.`,
+          (locale) => ({
+            title: translate(locale, recall ? 'push.call.recall' : 'push.call.title'),
+            body: translate(locale, 'push.call.body', {
+              event: translateLabel(locale, label),
+              court: translateLabel(locale, court),
+            }),
+          }),
         )
         .catch(() => 0)
     if (!t.smsMatchCalls) return result
     // Un SMS par paire, au premier joueur qui a un numéro
     const phones = teams
-      .map((tm) => tm.members.find((x) => x.player.phone)?.player.phone ?? null)
-      .filter((x): x is string => !!x)
+      .map((tm) => ({
+        teamId: tm.id,
+        to: tm.members.find((x) => x.player.phone)?.player.phone ?? null,
+      }))
+      .filter((x): x is { teamId: string; to: string } => !!x.to)
     if (!phones.length) return { ...result, smsIssue: 'NO_PHONE' }
+    const regs = await this.prisma.registration.findMany({
+      where: { teamId: { in: phones.map((x) => x.teamId) }, eventId: m.stage.eventId },
+      select: { teamId: true, locale: true },
+    })
+    const localeOf = (teamId: string) => pickLocale(regs.find((r) => r.teamId === teamId)?.locale)
     const sent = await this.sms
       .send(
         t.clubId,
         tournamentId,
-        phones.map((to) => ({ to, text: matchCallSms({ tournament: t.name, label, court }) })),
+        phones.map(({ teamId, to }) => ({
+          to,
+          text: matchCallSms({ tournament: t.name, label, court }, localeOf(teamId)),
+        })),
       )
       .catch(() => ({ sent: 0, reason: null }))
     return {

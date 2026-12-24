@@ -3,12 +3,14 @@ import type { MyStats } from '@padelja/shared'
 import { useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { api } from '@/lib/api'
+import { useT } from '@/lib/i18n'
 
 const pct = (won: number, played: number) =>
   played ? `${Math.round((won / played) * 100)} %` : '–'
 
 /** Statistiques de jeu (PJA-109) : privées, calculées sur les matchs joués dans Padel JA. */
 export function PlayerStats() {
+  const t = useT()
   const [s, setS] = useState<MyStats | null>(null)
   const [versus, setVersus] = useState<string>('')
   useEffect(() => {
@@ -20,22 +22,32 @@ export function PlayerStats() {
   const placed = s.palmares.filter((p) => p.place)
   return (
     <View style={styles.box}>
-      <Text style={styles.h2}>MES STATISTIQUES</Text>
+      <Text style={styles.h2}>{t('stats.title')}</Text>
       {played ? (
         <>
           <View style={styles.tiles}>
             {[
-              ['MATCHS', `${s.matches.won}-${s.matches.lost}`, pct(s.matches.won, played)],
-              ['SETS', `${s.sets.won}-${s.sets.lost}`, pct(s.sets.won, s.sets.won + s.sets.lost)],
               [
-                'JEUX',
+                t('stats.matches'),
+                `${s.matches.won}-${s.matches.lost}`,
+                pct(s.matches.won, played),
+              ],
+              [
+                t('stats.sets'),
+                `${s.sets.won}-${s.sets.lost}`,
+                pct(s.sets.won, s.sets.won + s.sets.lost),
+              ],
+              [
+                t('stats.games'),
                 `${s.games.won}-${s.games.lost}`,
                 pct(s.games.won, s.games.won + s.games.lost),
               ],
               [
-                'SÉRIE',
-                s.streak > 0 ? `${s.streak} V` : `${-s.streak} D`,
-                `record ${s.bestStreak} V`,
+                t('stats.streak'),
+                s.streak > 0
+                  ? `${s.streak} ${t('stats.winLetter')}`
+                  : `${-s.streak} ${t('stats.lossLetter')}`,
+                t('stats.best', { n: s.bestStreak }),
               ],
             ].map(([label, big, small]) => (
               <View key={label} style={styles.tile}>
@@ -45,23 +57,37 @@ export function PlayerStats() {
               </View>
             ))}
           </View>
-          <Text style={styles.line}>Forme : {s.form.join(' ') || '–'}</Text>
+          <Text style={styles.line}>
+            {t('stats.form', {
+              form:
+                s.form
+                  .map((x) => t(x === 'V' ? 'stats.winLetter' : 'stats.lossLetter'))
+                  .join(' ') || '–',
+            })}
+          </Text>
           {s.bestPartner ? (
-            <Text style={styles.line}>Meilleur partenaire : {s.bestPartner}</Text>
+            <Text style={styles.line}>{t('stats.bestPartner', { name: s.bestPartner })}</Text>
           ) : null}
           {s.toughest ? (
             <Text style={styles.line}>
-              Adversaires les plus coriaces : {s.toughest.name} ({s.toughest.lost} défaite
-              {s.toughest.lost > 1 ? 's' : ''} en {s.toughest.played})
+              {t('stats.toughest', {
+                name: s.toughest.name,
+                losses: t.n('mine.losses', s.toughest.lost),
+                played: s.toughest.played,
+              })}
             </Text>
           ) : null}
-          <Text style={styles.h3}>PARTENAIRES</Text>
+          <Text style={styles.h3}>{t('stats.partners')}</Text>
           {s.partners.map((p) => (
             <Text key={p.licence} style={styles.line}>
-              {p.name} : {p.won} victoire{p.won > 1 ? 's' : ''} sur {p.played}
+              {t('stats.partnerLine', {
+                name: p.name,
+                wins: t.n('mine.wins', p.won),
+                played: p.played,
+              })}
             </Text>
           ))}
-          <Text style={styles.h3}>FACE-À-FACE</Text>
+          <Text style={styles.h3}>{t('stats.headToHead')}</Text>
           <Choices
             options={s.opponents.map((o) => ({ value: o.licence, label: o.name }))}
             value={versus}
@@ -69,26 +95,31 @@ export function PlayerStats() {
           />
           {h2h ? (
             <Text style={styles.line}>
-              Contre {h2h.name} : {h2h.won} victoire{h2h.won > 1 ? 's' : ''}, {h2h.played - h2h.won}{' '}
-              défaite{h2h.played - h2h.won > 1 ? 's' : ''}
+              {t('stats.versus', {
+                name: h2h.name,
+                wins: t.n('mine.wins', h2h.won),
+                losses: t.n('mine.losses', h2h.played - h2h.won),
+              })}
             </Text>
           ) : null}
         </>
       ) : (
-        <Meta>Vos statistiques apparaîtront après votre premier match terminé.</Meta>
+        <Meta>{t('stats.empty')}</Meta>
       )}
       {placed.length ? (
         <>
-          <Text style={styles.h3}>PALMARÈS</Text>
+          <Text style={styles.h3}>{t('stats.honours')}</Text>
           {placed.map((p) => (
             <Text key={`${p.code}-${p.event}`} style={styles.line}>
-              {p.place === 1 ? 'Vainqueur' : `${p.place}e sur ${p.teams}`} · {p.tournament} ·{' '}
-              {p.event}
+              {p.place === 1
+                ? t('stats.winner')
+                : t('stats.placeOf', { place: t.ord(p.place ?? 0), n: p.teams })}{' '}
+              · {p.tournament} · {t.label(p.event)}
             </Text>
           ))}
         </>
       ) : null}
-      <Meta>Visibles de vous seul, calculées sur les matchs joués dans Padel JA.</Meta>
+      <Meta>{t('stats.private')}</Meta>
     </View>
   )
 }

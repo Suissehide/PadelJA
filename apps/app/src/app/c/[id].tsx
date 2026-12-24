@@ -21,16 +21,16 @@ import { desk } from '@/components/Desk'
 import { PublicBand, usePublicLive } from '@/components/PublicBand'
 import { useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
+import { hourMinute, useT } from '@/lib/i18n'
 import { useLive } from '@/lib/live'
 import { subscribedToken, subscribePush, unsubscribePush } from '@/lib/push'
-
-const paris = { timeZone: 'Europe/Paris' } as const
 
 /**
  * Page « ma paire » (lien de la convocation, sans compte) : prochain match, piste, heure et adversaires
  * mis à jour en direct, puis les matchs déjà joués. L'ouverture vaut accusé de lecture.
  */
 export default function MaPairePage() {
+  const t = useT()
   const { id } = useLocalSearchParams<{ id: string }>()
   const [c, setC] = useState<PublicConvocation | null>(null)
   const [, setError] = useToastError()
@@ -57,32 +57,28 @@ export default function MaPairePage() {
   }, [load])
   useLive(c?.tournamentId, 'public', load)
   useEffect(() => {
-    subscribedToken(id).then((t) => setPushOn(!!t))
+    subscribedToken(id).then((token) => setPushOn(!!token))
   }, [id])
 
   async function togglePush() {
     if (pushOn) {
       await unsubscribePush(id)
       setPushOn(false)
-      return setPushInfo('Tu ne seras plus prévenu sur ce téléphone.')
+      return setPushInfo(t('pair.pushOff'))
     }
     const problem = await subscribePush(id)
     setPushOn(!problem)
-    setPushInfo(problem ?? 'Tu seras prévenu à l’appel de ton match et si l’horaire change.')
+    setPushInfo(problem ?? t('pair.pushOn'))
   }
   const n = c?.next
   const desktop = useDesktop()
   const { view } = usePublicLive(desktop ? c?.code : undefined)
   const nextTime =
     n?.status === 'IN_PROGRESS'
-      ? 'En jeu'
+      ? t('pair.playing')
       : n?.scheduledAt
-        ? new Date(n.scheduledAt).toLocaleTimeString('fr-FR', {
-            ...paris,
-            hour: '2-digit',
-            minute: '2-digit',
-          })
-        : 'À venir'
+        ? hourMinute(t, n.scheduledAt)
+        : t('pair.tbd')
 
   if (desktop && c)
     return (
@@ -91,44 +87,38 @@ export default function MaPairePage() {
         <View style={desk.columns}>
           <View style={[desk.main, styles.deskMain]}>
             <Kicker>
-              MA PAIRE · {c.eventLabel} · {c.tournament.toUpperCase()}
+              {t('pair.kicker')} · {t.label(c.eventLabel)} · {c.tournament.toUpperCase()}
             </Kicker>
             <Title style={styles.deskTeam}>{c.team}</Title>
             {n ? (
               <NextMatchCard
-                kicker={`${n.status === 'IN_PROGRESS' ? '● En jeu' : 'Prochain match'} · ${n.label}`}
+                kicker={`${n.status === 'IN_PROGRESS' ? `● ${t('pair.playing')}` : t('pair.nextMatch')} · ${t.label(n.label)}`}
                 time={nextTime}
                 court={n.court?.replace(/^piste\s*/i, 'P')}
-                opponent={`Contre ${n.opponent ?? 'adversaire à venir'}`}
-                note={
-                  n.changed
-                    ? 'Horaire modifié depuis ta convocation'
-                    : 'Rendez-vous à la table du JA 15 min avant'
-                }
+                opponent={t('pair.versus', { name: n.opponent ?? t('mine.opponentTbd') })}
+                note={n.changed ? t('pair.changed') : t('pair.meet')}
               />
             ) : (
-              <Label>Plus de match à jouer</Label>
+              <Label>{t('pair.noMore')}</Label>
             )}
             {n ? (
               <View style={styles.deskActions}>
                 <View style={styles.grow}>
                   <Button
-                    label={c.response === 'CONFIRMED' ? 'Présence confirmée' : 'Je confirme'}
+                    label={t(c.response === 'CONFIRMED' ? 'pair.confirmed' : 'pair.confirm')}
                     onPress={() => respond('CONFIRMED')}
                   />
                 </View>
                 <View style={styles.grow}>
                   <Button
-                    label={
-                      c.response === 'DECLINED' ? 'Indisponibilité signalée' : 'Je ne peux pas'
-                    }
+                    label={t(c.response === 'DECLINED' ? 'pair.declined' : 'pair.decline')}
                     variant="contour"
                     onPress={() => respond('DECLINED')}
                   />
                 </View>
                 <View style={styles.grow}>
                   <Button
-                    label={pushOn ? 'Ne plus me prévenir' : 'Me prévenir à l’appel'}
+                    label={t(pushOn ? 'pair.notifyStop' : 'pair.notify')}
                     variant="contour"
                     onPress={togglePush}
                   />
@@ -138,16 +128,16 @@ export default function MaPairePage() {
             {pushInfo ? <Meta>{pushInfo}</Meta> : null}
           </View>
           <View style={desk.side}>
-            <Text style={desk.h2}>Mon parcours</Text>
-            {c.played.length ? null : <Meta>Pas encore de match joué.</Meta>}
+            <Text style={desk.h2}>{t('pair.path')}</Text>
+            {c.played.length ? null : <Meta>{t('pair.noPlayed')}</Meta>}
             {c.played.map((p, i) => (
               <ResultRow
                 // biome-ignore lint/suspicious/noArrayIndexKey: liste dans l'ordre du jour
                 key={i}
-                mark={p.won ? 'V' : 'D'}
+                mark={t(p.won ? 'stats.winLetter' : 'stats.lossLetter')}
                 win={p.won}
                 title={p.opponent ?? ''}
-                meta={p.label}
+                meta={t.label(p.label)}
                 value={p.score}
               />
             ))}
@@ -163,81 +153,71 @@ export default function MaPairePage() {
           <>
             <View style={styles.head}>
               <Text style={styles.kickerPlain}>
-                {c.tournament.toUpperCase()} · {c.eventLabel}
+                {c.tournament.toUpperCase()} · {t.label(c.eventLabel)}
               </Text>
               <Text style={styles.teamTitle}>{c.team}</Text>
             </View>
             {n ? (
               <View style={styles.hero}>
                 <Text style={styles.heroKicker}>
-                  {n.status === 'IN_PROGRESS' ? '● EN JEU' : 'PROCHAIN'} · {n.label.toUpperCase()}
+                  {n.status === 'IN_PROGRESS'
+                    ? `● ${t('pair.playing').toUpperCase()}`
+                    : t('pair.next')}{' '}
+                  · {t.label(n.label).toUpperCase()}
                 </Text>
                 <View style={styles.heroRow}>
-                  <Text style={styles.heroTime}>
-                    {n.status === 'IN_PROGRESS'
-                      ? 'En jeu'
-                      : n.scheduledAt
-                        ? new Date(n.scheduledAt).toLocaleTimeString('fr-FR', {
-                            ...paris,
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })
-                        : 'À venir'}
-                  </Text>
+                  <Text style={styles.heroTime}>{nextTime}</Text>
                   {n.court ? (
                     <Text style={styles.heroCourt}>{n.court.replace(/^piste\s*/i, 'P')}</Text>
                   ) : null}
                 </View>
-                <Text style={styles.heroOpp}>× {n.opponent ?? 'adversaire à venir'}</Text>
+                <Text style={styles.heroOpp}>× {n.opponent ?? t('mine.opponentTbd')}</Text>
               </View>
             ) : (
-              <Text style={[styles.big, styles.pad]}>Plus de match à jouer</Text>
+              <Text style={[styles.big, styles.pad]}>{t('pair.noMore')}</Text>
             )}
             {n?.scheduledAt ? (
               <Text style={styles.band}>
-                {new Date(n.scheduledAt).toLocaleDateString('fr-FR', {
-                  ...paris,
+                {t.date(n.scheduledAt, {
                   weekday: 'long',
                   day: 'numeric',
                   month: 'long',
                 })}
-                {' · table du JA 15 min avant'}
+                {` · ${t('pair.meetShort')}`}
               </Text>
             ) : null}
             <View style={styles.body}>
-              {n?.changed ? <ErrorText>Horaire modifié depuis ta convocation</ErrorText> : null}
+              {n?.changed ? <ErrorText>{t('pair.changed')}</ErrorText> : null}
               {n ? (
                 <>
                   {c.response ? (
                     <Text style={styles.big}>
-                      {c.response === 'CONFIRMED'
-                        ? 'Présence confirmée'
-                        : 'Indisponibilité signalée au JA'}
+                      {t(c.response === 'CONFIRMED' ? 'pair.confirmed' : 'pair.declinedLong')}
                     </Text>
                   ) : null}
                   <View style={styles.answers}>
                     <Button
-                      label="Je confirme"
+                      label={t('pair.confirm')}
                       variant={c.response === 'CONFIRMED' ? 'noir' : 'contour'}
                       onPress={() => respond('CONFIRMED')}
                     />
                     <Button
-                      label="Je ne peux pas"
+                      label={t('pair.decline')}
                       variant={c.response === 'DECLINED' ? 'noir' : 'discret'}
                       onPress={() => respond('DECLINED')}
                     />
                   </View>
                 </>
               ) : null}
-              {c.played.length ? <Text style={styles.section}>Parcours</Text> : null}
+              {c.played.length ? <Text style={styles.section}>{t('pair.path')}</Text> : null}
               {c.played.map((p, i) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: liste dans l'ordre du jour
                 <View key={i} style={styles.row}>
                   <Text style={[styles.result, !p.won && styles.resultLost]}>
-                    {p.won ? 'V' : 'D'}
+                    {t(p.won ? 'stats.winLetter' : 'stats.lossLetter')}
                   </Text>
                   <View style={styles.grow}>
-                    <Meta>{p.label}</Meta>
+                    <Meta>{t.label(p.label)}</Meta>
                     <Text style={styles.opp}>{p.opponent}</Text>
                   </View>
                   <Text style={styles.score}>{p.score}</Text>
@@ -245,7 +225,7 @@ export default function MaPairePage() {
               ))}
               {n ? (
                 <Button
-                  label={pushOn ? 'Ne plus me prévenir' : 'Me prévenir à l’appel du match'}
+                  label={t(pushOn ? 'pair.notifyStop' : 'pair.notifyLong')}
                   variant={pushOn ? 'discret' : 'contour'}
                   onPress={togglePush}
                 />
@@ -253,10 +233,10 @@ export default function MaPairePage() {
               {pushInfo ? <Meta>{pushInfo}</Meta> : null}
             </View>
             <BottomNav
-              items={['Ma paire', 'Ordre de jeu', 'Tableaux']}
-              active="Ma paire"
+              items={[t('pair.tab'), t('public.tab.schedule'), t('public.tab.draws')]}
+              active={t('pair.tab')}
               onSelect={(label) =>
-                label !== 'Ma paire' &&
+                label !== t('pair.tab') &&
                 router.push({ pathname: '/t/[code]', params: { code: c.code } })
               }
             />

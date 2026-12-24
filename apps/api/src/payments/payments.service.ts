@@ -5,7 +5,14 @@ import {
   NotFoundException,
   type OnModuleInit,
 } from '@nestjs/common'
-import { ON_SITE_METHODS, type PairPaymentState, printName } from '@padelja/shared'
+import {
+  ON_SITE_METHODS,
+  type PairPaymentState,
+  pickLocale,
+  printName,
+  translate,
+  translateLabel,
+} from '@padelja/shared'
 import Stripe from 'stripe'
 import { loadEnv } from '../config/env'
 import type { Payment, PaymentMethod, PaymentStatus } from '../generated/prisma/client'
@@ -17,7 +24,7 @@ import { REFUND_JOB, RegistrationsService } from '../registrations/registrations
 import { credited, shareBalances } from '../registrations/shares'
 import { SharesService } from '../registrations/shares.service'
 import { isPayable } from './payable'
-import { disputeMail, receiptMail, refundMail } from './payments.mails'
+import { disputeMail, REFUND_REASONS, receiptMail, refundMail } from './payments.mails'
 
 const conflict = (code: string, message: string) => new ConflictException({ code, message })
 
@@ -49,11 +56,9 @@ export class PaymentsService implements OnModuleInit {
       })
       for (const p of reg?.payments ?? [])
         if (p.method === 'ONLINE' && ['SUCCEEDED', 'PARTIALLY_REFUNDED'].includes(p.status))
-          await this.refund(
-            p.id,
-            { reason: 'Place libérée : la paire n’a pas été réglée à temps', refundFee: true },
-            null,
-          ).catch((error) => this.logger.error('Remboursement automatique en échec', error))
+          await this.refund(p.id, { reason: REFUND_REASONS.unpaid, refundFee: true }, null).catch(
+            (error) => this.logger.error('Remboursement automatique en échec', error),
+          )
     })
   }
 
@@ -238,13 +243,17 @@ export class PaymentsService implements OnModuleInit {
       if (p.registration.contactEmail)
         await this.mail
           .send(
-            refundMail(p.registration.contactEmail, {
-              club: club.name,
-              tournament: event.tournament.name,
-              event: eventLabel(event),
-              amountCents: amount,
-              reason: input.reason,
-            }),
+            refundMail(
+              p.registration.contactEmail,
+              {
+                club: club.name,
+                tournament: event.tournament.name,
+                event: eventLabel(event),
+                amountCents: amount,
+                reason: input.reason,
+              },
+              pickLocale(p.registration.locale),
+            ),
           )
           .catch((error) => this.logger.error('Reçu de remboursement non envoyé', error))
     }
@@ -269,7 +278,7 @@ export class PaymentsService implements OnModuleInit {
       if (amount > 0)
         await this.refund(
           p.id,
-          { amountCents: amount, reason: 'Désistement dans le délai du club' },
+          { amountCents: amount, reason: REFUND_REASONS.withdrawal },
           null,
         ).catch((error) => this.logger.error('Remboursement automatique en échec', error))
     }
@@ -289,7 +298,7 @@ export class PaymentsService implements OnModuleInit {
     for (const p of regs.flatMap((r) => r.payments))
       if (['SUCCEEDED', 'PARTIALLY_REFUNDED'].includes(p.status)) {
         // Un remboursement en échec n'arrête pas les autres ; le JAP le relance depuis la fiche paire
-        await this.refund(p.id, { reason: 'Épreuve annulée', refundFee: true }, userId).then(
+        await this.refund(p.id, { reason: REFUND_REASONS.cancelled, refundFee: true }, userId).then(
           () => refunded++,
           (error) => this.logger.error('Remboursement en échec', error),
         )
@@ -332,7 +341,8 @@ export class PaymentsService implements OnModuleInit {
     const fee = club.feePaidByPlayer ? this.env.PLATFORM_FEE_CENTS : 0
     const commission = this.env.PLATFORM_FEE_CENTS * chosen.length
     const total = chosen.reduce((n, x) => n + x.remainingCents + fee, 0)
-    const name = `${event.tournament.name} · ${eventLabel(event)}`
+    const locale = pickLocale(reg.locale)
+    const name = `${event.tournament.name} · ${translateLabel(locale, eventLabel(event))}`
     const back = opts.back ?? `${this.env.APP_URL}/inscription/gerer/${token}`
     // Une seule part : le paiement lui est rattaché ; plusieurs : il vaut pour la paire
     const shareId = chosen.length === 1 ? (chosen[0]?.id ?? '') : ''
@@ -340,6 +350,7 @@ export class PaymentsService implements OnModuleInit {
     const session = await this.client().checkout.sessions.create(
       {
         mode: 'payment',
+        locale,
         customer_email: chosen[0]?.email ?? reg.contactEmail ?? undefined,
         line_items: [
           ...chosen.map((x) => ({
@@ -348,7 +359,7 @@ export class PaymentsService implements OnModuleInit {
               currency: 'eur',
               unit_amount: x.remainingCents,
               product_data: {
-                name: `Inscription ${name} · ${x.player.firstName} ${x.player.lastName}${x.rate ? ` (${x.rate.label})` : ''}`,
+                name: `${translate(locale, 'checkout.entry', { name })} · ${x.player.firstName} ${x.player.lastName}${x.rate ? ` (${x.rate.label})` : ''}`,
               },
             },
           })),
@@ -359,7 +370,7 @@ export class PaymentsService implements OnModuleInit {
                   price_data: {
                     currency: 'eur',
                     unit_amount: fee,
-                    product_data: { name: 'Frais de service Padel JA (par joueur)' },
+                    product_data: { name: translate(locale, 'checkout.fee') },
                   },
                 },
               ]
@@ -460,11 +471,9 @@ export class PaymentsService implements OnModuleInit {
     const { tournamentId } = reg.event
     if (reg.status !== 'CONFIRMED')
       // Payée après la libération de sa place : remboursée d'office, commission comprise
-      await this.refund(
-        created.id,
-        { reason: 'Place libérée avant le paiement', refundFee: true },
-        null,
-      ).catch((error) => this.logger.error('Remboursement automatique en échec', error))
+      await this.refund(created.id, { reason: REFUND_REASONS.late, refundFee: true }, null).catch(
+        (error) => this.logger.error('Remboursement automatique en échec', error),
+      )
     // La place est confirmée quand toutes les parts sont réglées ; sinon on prévient le partenaire
     const complete = await this.shares.fullyPaid(reg.id)
     if (reg.status === 'CONFIRMED' && complete)
@@ -484,15 +493,19 @@ export class PaymentsService implements OnModuleInit {
     if (reg.contactEmail)
       await this.mail
         .send(
-          receiptMail(reg.contactEmail, {
-            club: reg.event.tournament.club,
-            tournament: reg.event.tournament.name,
-            event: eventLabel(reg.event),
-            players: reg.team.members.map((m) => `${m.player.firstName} ${m.player.lastName}`),
-            amountCents: created.amountCents,
-            feeCents: reg.event.tournament.club.feePaidByPlayer ? created.feeCents : 0,
-            paidAt: created.createdAt,
-          }),
+          receiptMail(
+            reg.contactEmail,
+            {
+              club: reg.event.tournament.club,
+              tournament: reg.event.tournament.name,
+              event: eventLabel(reg.event),
+              players: reg.team.members.map((m) => `${m.player.firstName} ${m.player.lastName}`),
+              amountCents: created.amountCents,
+              feeCents: reg.event.tournament.club.feePaidByPlayer ? created.feeCents : 0,
+              paidAt: created.createdAt,
+            },
+            pickLocale(reg.locale),
+          ),
         )
         .catch((error) => this.logger.error('Reçu non envoyé', error))
   }

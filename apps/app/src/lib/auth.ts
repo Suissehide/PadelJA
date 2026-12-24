@@ -5,6 +5,7 @@ import * as Linking from 'expo-linking'
 import * as SecureStore from 'expo-secure-store'
 import { Platform } from 'react-native'
 import { setDevUser } from './devUser'
+import { getLocale } from './i18n'
 
 export const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000'
 export const STORAGE_PREFIX = 'padelja'
@@ -15,7 +16,13 @@ export const STORAGE_PREFIX = 'padelja'
  */
 export const authClient = createAuthClient({
   baseURL: API_URL,
-  fetchOptions: { credentials: 'include' },
+  fetchOptions: {
+    credentials: 'include',
+    // E-mail de connexion dans la langue de l'interface
+    onRequest: (context) => {
+      context.headers.set('accept-language', getLocale())
+    },
+  },
   plugins: [
     expoClient({ scheme: 'padelja', storagePrefix: STORAGE_PREFIX, storage: SecureStore }),
     magicLinkClient(),
