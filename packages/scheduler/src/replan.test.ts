@@ -54,4 +54,26 @@ describe('replanification en direct', () => {
     // À 9h40, d (10h) est dans la fenêtre de 30 min : il ne bouge pas ; c (forfait) libère P1, f avance
     expect(r.moves.map((x) => [x.matchId, x.to])).toEqual([['f', { courtId: 'P1', start: 630 }]])
   })
+
+  it('match terminé : sa piste est libre tout de suite, même des heures après', () => {
+    const current = initial.map((s) =>
+      s.start === 540 ? { ...s, startedAt: 540, finishedAt: 600, done: true } : s,
+    )
+    const r = replan(base, current, 640)
+    // c et d, prévus à 10 h, sont dans leur créneau ; f reste à 11 h
+    expect(r.moves).toEqual([])
+    expect(r.violations).toEqual([])
+  })
+
+  it('W.O. sans lancement : jamais reprogrammé, la suite n’attend plus', () => {
+    const current = initial.map((s) => (s.matchId === 'c' ? { ...s, done: true } : s))
+    const r = replan(base, current, 545)
+    expect(r.moves.some((m) => m.matchId === 'c')).toBe(false)
+    expect(r.slots.find((s) => s.matchId === 'c')?.start).toBe(600)
+  })
+
+  it('créneau passé sans lancement : le match repart à partir de maintenant', () => {
+    const r = replan(base, initial, 700)
+    for (const s of r.slots) expect(s.start).toBeGreaterThanOrEqual(700)
+  })
 })

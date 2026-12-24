@@ -1,36 +1,12 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common'
-import {
-  type MatchFormatCode,
-  type PoolResult,
-  poolCount,
-  poolPlacement,
-  poolRounds,
-  poolStandings,
-  validateScore,
-} from '@padelja/fft-rules'
+import { type MatchFormatCode, poolCount, poolPlacement, poolRounds } from '@padelja/fft-rules'
 import { canEditEvents, printName } from '@padelja/shared'
 import type { Prisma } from '../generated/prisma/client'
 import { PrismaService } from '../prisma/prisma.service'
 import { walkoverLabel } from './brackets.service'
+import { type PoolsLayout as Layout, ORDER_STEP, poolTables } from './pool-tables'
 
-type Layout = { kind: 'pools'; seed: string; method: string; pools: string[][] }
 const NAMES = 'ABCDEFGHIJKLMNOP'
-/** Numéro d’ordre d’un match de poule : poule × 100 + rang dans le tour (unique par tour). */
-export const ORDER_STEP = 100
-
-/** Sets comptés au classement : super jeu décisif = 1 jeu à 0 (score déjà contrôlé à la saisie). */
-function rankingSets(format: MatchFormatCode, score: unknown) {
-  const sets = (score as { a: number; b: number }[] | null) ?? []
-  const check = validateScore(format, sets)
-  return check.ok ? check.rankingSets : sets.map((s) => ({ a: s.a, b: s.b }))
-}
-
-/** Abandon = match joué (score partiel) ; W.O. et disqualification ont leurs propres points. */
-function outcome(status: string, reason: string | null): PoolResult<string>['outcome'] {
-  if (status !== 'WALKOVER') return 'PLAYED'
-  const kind = reason ? (JSON.parse(reason) as { kind?: string }).kind : 'WALKOVER'
-  return kind === 'RETIREMENT' ? 'PLAYED' : kind === 'DISQUALIFIED' ? 'DISQUALIFIED' : 'WALKOVER'
-}
 
 /** Poules d'une épreuve : génération depuis l'ordre d'entrée, classement recalculé à chaque score. */
 @Injectable()
@@ -159,6 +135,12 @@ export class PoolsService {
       },
     })
     const byId = new Map(regs.map((r) => [r.id, r]))
+    const tables = poolTables(
+      layout,
+      regs,
+      stage.matches,
+      stage.event.matchFormat as MatchFormatCode,
+    )
     return {
       stageId: stage.id,
       matchFormat: stage.event.matchFormat,
@@ -180,20 +162,7 @@ export class PoolsService {
             : []
         })
         const matches = stage.matches.filter((m) => Math.floor(m.order / ORDER_STEP) === p)
-        const results: PoolResult<string>[] = matches
-          .filter((m) => (m.status === 'FINISHED' || m.status === 'WALKOVER') && m.winnerId)
-          .map((m) => ({
-            a: m.teamAId as string,
-            b: m.teamBId as string,
-            winner: m.winnerId as string,
-            sets: rankingSets(stage.event.matchFormat as MatchFormatCode, m.score),
-            outcome: outcome(m.status, m.walkoverReason),
-          }))
-        const standings = poolStandings(
-          teams.map((t) => t.teamId),
-          results,
-          `${layout.seed}:${p}`,
-        )
+        const standings = tables.pools[p]?.standings ?? []
         return {
           name: NAMES[p] ?? String(p + 1),
           teams,

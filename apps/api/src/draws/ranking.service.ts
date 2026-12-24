@@ -3,6 +3,7 @@ import { finalRanking, type Gender } from '@padelja/fft-rules'
 import { rankingCsv } from '@padelja/moja'
 import { PrismaService } from '../prisma/prisma.service'
 import { type BracketLayout, BracketsService } from './brackets.service'
+import { loadPoolTables } from './pool-tables'
 import { PoolsService } from './pools.service'
 
 const GENDER = { MEN: 'Messieurs', WOMEN: 'Dames', MIXED: 'Mixte' } as const
@@ -71,6 +72,7 @@ export class RankingService {
         : []
       const layout = bracketStage?.layout as BracketLayout | undefined
       const pairs = event.registrations.length
+      const noPoints = (await loadPoolTables(this.prisma, event.id))?.out
       const ranking = pairs
         ? finalRanking({
             bracket: bracket.map((p) => ({ team: p.teamId, place: p.place })),
@@ -79,6 +81,8 @@ export class RankingService {
             pairs,
             category: event.category,
             gender: event.gender as Gender,
+            bracketPairs: layout?.placement.filter(Boolean).length,
+            noPoints,
           })
         : []
       const byTeam = new Map(event.registrations.map((r) => [r.teamId, r]))
@@ -133,7 +137,17 @@ export class RankingService {
     const problems = events.flatMap((e) => e.problems.map((p) => `${e.label} : ${p}`))
     if (problems.length)
       throw new ConflictException({ code: 'RANKING_INCOMPLETE', message: problems.join(' · ') })
-    const content = rankingCsv(events.flatMap((e) => e.rows.map((r) => ({ ...r, event: e.label }))))
+    // Paire absente sans justification en poule : elle ne figure pas sur l'état de résultats (guide 2027, p. 55)
+    const content = rankingCsv(
+      (
+        await Promise.all(
+          events.map(async (e) => {
+            const out = (await loadPoolTables(this.prisma, e.eventId))?.out
+            return e.rows.filter((r) => !out?.has(r.teamId)).map((r) => ({ ...r, event: e.label }))
+          }),
+        )
+      ).flat(),
+    )
     await this.prisma.$transaction([
       this.prisma.tournament.update({ where: { id: tournamentId }, data: { status: 'EXPORTED' } }),
       this.prisma.tournamentLog.create({

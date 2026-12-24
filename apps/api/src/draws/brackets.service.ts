@@ -2,15 +2,21 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common'
 import {
   bracketFormatIssues,
+  categoryPoints,
   type DrawFormat,
+  type DrawRow,
   type DrawTemplate,
+  drawPlaces,
   drawTemplate,
   generateDraw,
+  isDecided,
   MAX_TEAMS,
   type MatchFormatCode,
   MIN_TEAMS,
   minMatchesPerPair,
+  poolsToBracket,
   potSlots,
+  resolveDraw,
   roundLabel,
 } from '@padelja/fft-rules'
 import {
@@ -21,10 +27,11 @@ import {
   printName,
   WALKOVER_KIND_LABEL,
 } from '@padelja/shared'
-import type { Prisma } from '../generated/prisma/client'
+import { Prisma } from '../generated/prisma/client'
 import { LiveGateway } from '../live/live.gateway'
 import { PrismaService } from '../prisma/prisma.service'
 import { eventLabel } from '../public/registration.mails'
+import { loadPoolTables, parseWalkover } from './pool-tables'
 
 const sha256 = (text: string) => createHash('sha256').update(text).digest('hex')
 
@@ -39,15 +46,39 @@ export type BracketLayout = {
   reveal?: { order: string[]; shown: number } | null
   /** Tirage certifié (PJA-114) : paires au moment du tirage, horodatage et empreinte SHA-256. */
   proof?: { generatedAt: string; fingerprint: string; pairs: DrawProofPair[] }
+  /** Sortie de poules : qualifiés de chaque poule, dans l'ordre du classement, au moment du tirage. */
+  qualified?: string[][]
 }
-type Value = { team: string } | { bye: true } | { pending: true }
-type MatchRow = { status: string; teamAId: string | null; teamBId: string | null }
+type MatchRow = {
+  id: string
+  round: number
+  order: number
+  status: string
+  teamAId: string | null
+  teamBId: string | null
+  winnerId: string | null
+  walkoverReason: string | null
+}
 
-/** Match tranché : joué, W.O., ou non disputé alors que les deux paires étaient connues. */
-export const isDecided = (m: MatchRow) =>
-  m.status === 'FINISHED' ||
-  m.status === 'WALKOVER' ||
-  (m.status === 'NOT_PLAYED' && !!m.teamAId && !!m.teamBId)
+const toRow = (m: MatchRow, cancelled = false): DrawRow => ({
+  status: m.status,
+  teamA: m.teamAId,
+  teamB: m.teamBId,
+  winner: m.winnerId,
+  walkover: parseWalkover(m.walkoverReason),
+  cancelled,
+})
+
+/** Matchs en base rangés par identifiant du gabarit, pour le moteur de tableaux. */
+function toRows(t: DrawTemplate, matches: readonly MatchRow[], cancelled = new Set<string>()) {
+  const byKey = new Map(matches.map((m) => [`${m.round}:${m.order}`, m]))
+  return new Map(
+    [...templateKeys(t)].flatMap(([id, { round, order }]): [string, DrawRow][] => {
+      const m = byKey.get(`${round}:${order}`)
+      return m ? [[id, toRow(m, cancelled.has(m.id))]] : []
+    }),
+  )
+}
 
 export async function forfeitedTeams(tx: Tx, eventId: string) {
   const regs = await tx.registration.findMany({ where: { eventId, forfeitedAt: { not: null } } })
@@ -120,10 +151,20 @@ export class BracketsService {
       include: { tournament: true },
     })
     if (!event) throw new NotFoundException({ code: 'NOT_FOUND', message: 'Épreuve introuvable' })
-    if (!canEditEvents(event.tournament.status))
+    const poolTables = await loadPoolTables(this.prisma, eventId)
+    // Plusieurs poules : le tableau final n'accueille que les qualifiés, une fois les poules finies
+    const fromPools = poolTables && poolTables.pools.length > 1 ? poolTables : null
+    const running = ['DRAWS_PUBLISHED', 'IN_PROGRESS'].includes(event.tournament.status)
+    if (!canEditEvents(event.tournament.status) && !(fromPools && running))
       throw new ConflictException({
         code: 'TOURNAMENT_LOCKED',
         message: 'Tableaux publiés : le tableau est figé',
+      })
+    if (fromPools && !fromPools.finished)
+      throw new ConflictException({
+        code: 'POOLS_NOT_FINISHED',
+        message:
+          'Le tableau final accueille les 2 premiers de chaque poule : termine d’abord les matchs de poule',
       })
     if (!event.drawSeed)
       throw new ConflictException({
@@ -135,7 +176,10 @@ export class BracketsService {
       orderBy: { seed: 'asc' },
     })
     const existing = await this.prisma.match.count({
-      where: { stage: { eventId, type: 'BRACKET' }, status: { in: ['FINISHED', 'WALKOVER'] } },
+      where: {
+        stage: { eventId, type: 'BRACKET' },
+        status: { in: ['IN_PROGRESS', 'FINISHED', 'WALKOVER'] },
+      },
     })
     if (existing)
       throw new ConflictException({
@@ -143,9 +187,8 @@ export class BracketsService {
         message: 'Des matchs du tableau sont joués : régénération impossible',
       })
     // Contrôle du format (PJA-117) quand le tableau est la seule phase de l'épreuve
-    const pools = await this.prisma.stage.count({ where: { eventId, type: 'POOL' } })
     const issues =
-      pools || regs.length < MIN_TEAMS || regs.length > MAX_TEAMS
+      poolTables || regs.length < MIN_TEAMS || regs.length > MAX_TEAMS
         ? []
         : bracketFormatIssues(
             format,
@@ -157,13 +200,17 @@ export class BracketsService {
         code: 'FORMAT_NOT_COMPLIANT',
         message: `${issues.join(' ; ')}. Confirmer quand même ?`,
       })
-    let draw: ReturnType<typeof generateDraw>
+    let draw: Pick<ReturnType<typeof generateDraw>, 'template' | 'placement'>
     try {
-      draw = generateDraw(
-        format,
-        regs.map((r) => r.teamId),
-        event.drawSeed,
-      )
+      if (fromPools) {
+        const placement = poolsToBracket(fromPools.qualified, 2, event.drawSeed)
+        draw = { template: drawTemplate(format, placement.length), placement }
+      } else
+        draw = generateDraw(
+          format,
+          regs.map((r) => r.teamId),
+          event.drawSeed,
+        )
     } catch (e) {
       throw new ConflictException({ code: 'TEAM_COUNT', message: (e as Error).message })
     }
@@ -185,7 +232,10 @@ export class BracketsService {
       size: draw.template.size,
       seed: event.drawSeed,
       placement: draw.placement,
-      proof: { generatedAt, fingerprint, pairs },
+      // Le tirage certifié rejoue l'ordre d'entrée : sans objet après des poules
+      ...(fromPools
+        ? { qualified: fromPools.qualified }
+        : { proof: { generatedAt, fingerprint, pairs } }),
     }
     const keys = templateKeys(draw.template)
     const last = await this.prisma.stage.aggregate({ where: { eventId }, _max: { position: true } })
@@ -202,10 +252,12 @@ export class BracketsService {
         },
       })
       await this.propagate(tx, stage.id)
-      await tx.event.update({
-        where: { id: eventId },
-        data: { drawFormat: `${format}-${draw.template.size}` },
-      })
+      // Après des poules, l'épreuve garde sa formule « poules + tableau »
+      if (!poolTables)
+        await tx.event.update({
+          where: { id: eventId },
+          data: { drawFormat: `${format}-${draw.template.size}` },
+        })
       await tx.tournamentLog.create({
         data: {
           tournamentId,
@@ -289,103 +341,103 @@ export class BracketsService {
     const layout = stage.layout as unknown as BracketLayout
     const template = drawTemplate(layout.format, layout.size)
     const byKey = new Map(stage.matches.map((m) => [`${m.round}:${m.order}`, m]))
-    const forfeits = await forfeitedTeams(tx, stage.eventId)
     const cancelled = await cancelledWalkovers(
       tx,
       stage.matches.map((m) => m.id),
     )
-    const results = new Map<string, { winner: Value; loser: Value }>()
-    const resolve = (s: DrawTemplate['matches'][number]['a']): Value => {
-      if ('slot' in s) {
-        const team = layout.placement[s.slot]
-        return team ? { team } : { bye: true }
-      }
-      const r = results.get('winnerOf' in s ? s.winnerOf : s.loserOf)
-      if (!r) return { pending: true }
-      return 'winnerOf' in s ? r.winner : r.loser
-    }
-    for (const [id, { round, order, match: tm }] of templateKeys(template)) {
-      const row = byKey.get(`${round}:${order}`)
-      if (!row) continue
-      const a = resolve(tm.a)
-      const b = resolve(tm.b)
-      const teamAId = 'team' in a ? a.team : null
-      const teamBId = 'team' in b ? b.team : null
-      const played = isDecided(row)
-      if (played && (row.teamAId !== teamAId || row.teamBId !== teamBId))
-        throw new ConflictException({
-          code: 'DOWNSTREAM_PLAYED',
-          message:
-            'Un match suivant est déjà joué avec l’ancien vainqueur : corrige d’abord ce match',
-        })
-      let status = row.status
-      let winnerId = row.winnerId
-      let walkoverReason = row.walkoverReason
-      if (!played) {
-        const bye = ('bye' in a && !('pending' in b)) || ('bye' in b && !('pending' in a))
-        winnerId = null
-        walkoverReason = null
-        if (bye) {
-          status = 'NOT_PLAYED'
-          winnerId = teamAId ?? teamBId
-        } else if (
-          teamAId &&
-          teamBId &&
-          !cancelled.has(row.id) &&
-          (forfeits.has(teamAId) || forfeits.has(teamBId))
-        ) {
-          // Forfait en cascade : W.O. dès que la paire forfait est placée face à un adversaire connu
-          const out = forfeits.get(forfeits.has(teamAId) ? teamAId : teamBId)
-          if (forfeits.has(teamAId) && forfeits.has(teamBId)) status = 'NOT_PLAYED'
-          else {
-            status = 'WALKOVER'
-            winnerId = forfeits.has(teamAId) ? teamBId : teamAId
-            walkoverReason = JSON.stringify({
-              kind: 'WALKOVER',
-              justified: out?.justified ?? false,
-              reason: out?.reason,
-              auto: true,
-            })
-          }
-          await tx.matchEvent.create({
-            data: {
-              operationId: randomUUID(),
-              matchId: row.id,
-              type: 'WALKOVER_AUTO',
-              payload: { forfeit: true, winnerId },
-            },
-          })
-        } else
-          status =
-            teamAId && teamBId
-              ? row.status === 'CALLED' || row.status === 'IN_PROGRESS'
-                ? row.status
-                : 'READY'
-              : 'PENDING'
-      }
-      const done = played || status === 'NOT_PLAYED' || status === 'WALKOVER'
-      const contested = !!teamAId && !!teamBId && (played || status === 'WALKOVER')
-      const loserId = winnerId === teamAId ? teamBId : teamAId
-      results.set(id, {
-        winner: done ? (winnerId ? { team: winnerId } : { bye: true }) : { pending: true },
-        loser: done
-          ? contested && winnerId && loserId
-            ? { team: loserId }
-            : { bye: true }
-          : { pending: true },
+    const { rows, conflict } = resolveDraw(
+      template,
+      layout.placement,
+      toRows(template, stage.matches, cancelled),
+      await forfeitedTeams(tx, stage.eventId),
+    )
+    if (conflict)
+      throw new ConflictException({
+        code: 'DOWNSTREAM_PLAYED',
+        message:
+          'Un match suivant est déjà joué avec l’ancien vainqueur : corrige d’abord ce match',
       })
-      if (
-        row.teamAId !== teamAId ||
-        row.teamBId !== teamBId ||
-        row.status !== status ||
-        row.winnerId !== winnerId ||
-        row.walkoverReason !== walkoverReason
-      )
-        await tx.match.update({
-          where: { id: row.id },
-          data: { teamAId, teamBId, status, winnerId, walkoverReason },
+    for (const [id, { round, order }] of templateKeys(template)) {
+      const row = byKey.get(`${round}:${order}`)
+      const now = rows.get(id)
+      if (!row || !now) continue
+      const next = {
+        teamAId: now.teamA,
+        teamBId: now.teamB,
+        status: now.status as typeof row.status,
+        winnerId: now.winner,
+        walkoverReason: now.walkover?.auto ? JSON.stringify(now.walkover) : row.walkoverReason,
+      }
+      if (!now.walkover) next.walkoverReason = null
+      const keys = Object.keys(next) as (keyof typeof next)[]
+      if (keys.every((k) => row[k] === next[k])) continue
+      const replaced =
+        (!!row.teamAId && row.teamAId !== now.teamA) || (!!row.teamBId && row.teamBId !== now.teamB)
+      await tx.match.update({
+        where: { id: row.id },
+        data: {
+          ...next,
+          // Paire remplacée : un score préparé sur un autre appareil avec l'ancienne paire est refusé,
+          // et la saisie des joueurs repart de zéro
+          ...(replaced && {
+            version: { increment: 1 },
+            proposedScore: Prisma.DbNull,
+            proposedBy: null,
+            scoreDispute: false,
+          }),
+        },
+      })
+      if (now.walkover?.auto)
+        await tx.matchEvent.create({
+          data: {
+            operationId: randomUUID(),
+            matchId: row.id,
+            type: 'WALKOVER_AUTO',
+            payload: { forfeit: true, winnerId: now.winner },
+          },
         })
     }
+  }
+
+  /**
+   * Score de poule corrigé après le tirage du tableau final : si les qualifiés changent, le tableau est
+   * refait avec la même graine. Refusé si un match du tableau est lancé ou joué.
+   */
+  async syncWithPools(tx: Tx, eventId: string) {
+    const stage = await tx.stage.findFirst({
+      where: { eventId, type: 'BRACKET' },
+      include: { matches: true },
+    })
+    const layout = stage?.layout as unknown as BracketLayout | undefined
+    if (!stage || !layout?.qualified) return
+    const tables = await loadPoolTables(tx, eventId)
+    // Un match de poule rouvert : on attend son nouveau résultat
+    if (!tables?.finished) return
+    if (JSON.stringify(tables.qualified) === JSON.stringify(layout.qualified)) return
+    const placement = poolsToBracket(tables.qualified, 2, layout.seed)
+    if (stage.matches.some((m) => m.status === 'IN_PROGRESS' || isDecided(toRow(m))))
+      throw new ConflictException({
+        code: 'BRACKET_STARTED',
+        message:
+          'Cette correction change les qualifiés alors que le tableau final a commencé : annule d’abord les matchs du tableau',
+      })
+    // Nombre de qualifiés différent : le tableau n'a plus la bonne taille, le JAP le régénère
+    if (placement.length !== layout.size) {
+      await tx.stage.delete({ where: { id: stage.id } })
+      return
+    }
+    await tx.stage.update({
+      where: { id: stage.id },
+      data: {
+        layout: {
+          ...layout,
+          placement,
+          qualified: tables.qualified,
+          reveal: null,
+        } as unknown as Prisma.InputJsonValue,
+      },
+    })
+    await this.propagate(tx, stage.id)
   }
 
   /** `pub` : noms de la vue publique (mineurs et joueurs masqués). */
@@ -394,7 +446,7 @@ export class BracketsService {
       where: { eventId, type: 'BRACKET', event: { tournamentId } },
       include: {
         matches: { include: { court: true } },
-        event: { select: { matchFormat: true } },
+        event: { select: { matchFormat: true, category: true } },
       },
     })
     if (!stage)
@@ -417,19 +469,14 @@ export class BracketsService {
     )
     const show = (id: string | null) => (id && !hidden.has(id) ? id : null)
     const byKey = new Map(stage.matches.map((m) => [`${m.round}:${m.order}`, m]))
-    const places = new Map<string, number>()
+    const places = drawPlaces(template, layout.placement, toRows(template, stage.matches), {
+      forfeits: await forfeitedTeams(this.prisma, eventId),
+      playedBefore: (await loadPoolTables(this.prisma, eventId))?.played,
+      lenientClassification: categoryPoints(stage.event.category) >= 1000,
+    })
     const matches = [...templateKeys(template).values()].flatMap(({ round, order, match: tm }) => {
       const m = byKey.get(`${round}:${order}`)
       if (!m) return []
-      if (m.status === 'FINISHED' || m.status === 'WALKOVER') {
-        const loser = m.winnerId === m.teamAId ? m.teamBId : m.teamAId
-        if (tm.winnerPlace !== undefined && m.winnerId) places.set(m.winnerId, tm.winnerPlace)
-        if (tm.loserPlace !== undefined && loser) places.set(loser, tm.loserPlace)
-      } else if (isDecided(m)) {
-        // Non disputé : les deux paires au rang le moins favorable de la section
-        const worst = Number(tm.section.split('-')[1])
-        for (const t of [m.teamAId, m.teamBId]) if (t) places.set(t, worst)
-      }
       return [
         {
           id: m.id,
@@ -563,6 +610,13 @@ export class BracketsService {
       throw new NotFoundException({
         code: 'NOT_FOUND',
         message: 'Pas encore de tableau pour cette épreuve',
+      })
+    const status = (await this.prisma.tournament.findUniqueOrThrow({ where: { id: tournamentId } }))
+      .status
+    if (!canEditEvents(status))
+      throw new ConflictException({
+        code: 'TOURNAMENT_LOCKED',
+        message: 'Tableaux publiés : le tirage ne se relance plus',
       })
     const layout = stage.layout as unknown as BracketLayout
     const oldSeed = stage.event.drawSeed

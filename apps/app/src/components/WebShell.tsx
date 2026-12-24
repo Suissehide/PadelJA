@@ -414,7 +414,7 @@ function TournamentRail({
 
   const event = eventId ?? t?.events[0]?.id
   const format = t?.events.find((e) => e.id === event)?.drawFormat ?? ''
-  const groups = tournamentMenu(tournamentId, event, t?.clubId, route, vue, /POULE/i.test(format))
+  const groups = tournamentMenu(tournamentId, event, t?.clubId, route, vue, /POOL/i.test(format))
   return (
     <Rail
       title={t?.name ?? ' '}
