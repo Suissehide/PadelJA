@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { Check, Icon } from './Icon'
+import { Check, Icon, X } from './Icon'
 import { useTheme } from './theme'
 import { fonts, rules } from './tokens'
 
@@ -84,29 +84,43 @@ export function Steps({
   )
 }
 
-/** Bandeau PJ-Bandeau : message plein largeur (alerte orange, info bleue, encre), action à droite. */
+/**
+ * Bandeau PJ-Bandeau : message plein largeur (alerte orange, info bleue, encre), action à droite.
+ * `onClose` ajoute une croix qui le ferme (bandeau d'installation de l'app).
+ */
 export function Banner({
   text,
   action,
   tone = 'info',
   onPress,
+  onClose,
 }: {
   text: string
   action?: string
   tone?: 'alerte' | 'info' | 'encre'
   onPress?: () => void
+  onClose?: () => void
 }) {
   const c = useTheme()
   const bg = { alerte: c.alerte, info: c.piste, encre: '#111111' }[tone]
   return (
-    <Pressable
-      disabled={!onPress}
-      onPress={onPress}
-      style={[styles.banner, { backgroundColor: bg }]}
-    >
-      <Text style={[styles.bannerText, styles.grow]}>{text}</Text>
-      {action ? <Text style={styles.bannerText}>{action}</Text> : null}
-    </Pressable>
+    <View style={[styles.bannerRow, { backgroundColor: bg }]}>
+      <Pressable disabled={!onPress} onPress={onPress} style={[styles.banner, styles.grow]}>
+        <Text style={[styles.bannerText, styles.grow]}>{text}</Text>
+        {action ? <Text style={styles.bannerText}>{action}</Text> : null}
+      </Pressable>
+      {onClose ? (
+        <Pressable
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel="Fermer"
+          hitSlop={8}
+          style={styles.bannerClose}
+        >
+          <Icon icon={X} size={16} color="#FFFFFF" />
+        </Pressable>
+      ) : null}
+    </View>
   )
 }
 
@@ -239,7 +253,9 @@ const styles = StyleSheet.create({
   },
   step: { paddingVertical: 14, paddingHorizontal: 18 },
   stepText: { fontFamily: fonts.monoBold, fontSize: 13 },
+  bannerRow: { flexDirection: 'row', alignItems: 'center' },
   banner: { flexDirection: 'row', gap: 12, paddingVertical: 10, paddingHorizontal: 20 },
+  bannerClose: { paddingVertical: 10, paddingLeft: 4, paddingRight: 16 },
   bannerText: {
     fontFamily: fonts.monoBold,
     fontSize: 12,

@@ -10,6 +10,7 @@ import { useFonts } from 'expo-font'
 import { Stack } from 'expo-router'
 import { Fragment, useEffect } from 'react'
 import { ImpersonationBanner } from '@/components/ImpersonationBanner'
+import { InstallBanner } from '@/components/InstallBanner'
 import { OfflineBanner } from '@/components/OfflineBanner'
 import { LocalizedUi } from '@/components/UiTexts'
 import { WebShell } from '@/components/WebShell'
@@ -61,6 +62,8 @@ function RootLayout() {
               screenLayout={({ children }) => <Fragment key={locale}>{children}</Fragment>}
             />
           </WebShell>
+          {/* Sous l'écran, pas par-dessus : les barres du bas (jour J, joueur) restent visibles */}
+          <InstallBanner />
         </ToastProvider>
       </LocalizedUi>
     </ThemeProvider>

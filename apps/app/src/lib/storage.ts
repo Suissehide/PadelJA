@@ -22,3 +22,5 @@ export const PENDING_INVITATION = 'padelja_invitation'
 /** Page réservée ouverte sans être connecté : on y revient après la connexion. */
 export const PENDING_RETURN = 'padelja_return'
 export const MOJA_TEMPLATES = 'padelja_moja_templates'
+/** Bandeau « Installer l'app » fermé : date de fermeture (ms). */
+export const INSTALL_BANNER_CLOSED = 'padelja_install_banner'
