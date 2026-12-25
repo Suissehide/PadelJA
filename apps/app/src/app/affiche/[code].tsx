@@ -14,7 +14,7 @@ import { useState } from 'react'
 import { Image, Platform, ScrollView, Share, StyleSheet } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { API_URL } from '@/lib/auth'
-import { tr } from '@/lib/i18n'
+import { tr, withLang } from '@/lib/i18n'
 
 type Format = 'square' | 'story' | 'a4'
 const RATIO: Record<Format, number> = { square: 1, story: 1080 / 1920, a4: 1240 / 1754 }
@@ -26,7 +26,9 @@ export default function PosterScreen() {
   const [template, setTemplate] = useState<'clair' | 'encre'>('clair')
   const [message, setMessage] = useState<string | null>(null)
   const toast = useToast()
-  const url = `${API_URL}/public/tournaments/${code}/poster.png?format=${format}&template=${template}`
+  const url = withLang(
+    `${API_URL}/public/tournaments/${code}/poster.png?format=${format}&template=${template}`,
+  )
   const fileName = `affiche-${code}-${format}.png`
 
   async function share() {

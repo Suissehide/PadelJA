@@ -119,6 +119,8 @@ describe.skipIf(!hasDatabase)('Espace joueur (base du seed)', () => {
     expect(text).toContain('BEGIN:VCALENDAR')
     expect(text).toContain('DTSTART;VALUE=DATE:20270306')
     expect(text).toContain('SUMMARY:Padel · Test joueur · P100')
+    const english = await (await fetch(`${base}${path}?lang=en`)).text()
+    expect(english).toContain('SUMMARY:Padel · Test joueur · P100 Men')
     expect((await fetch(`${base}${path.replace(/\.[^.]+\.ics$/, '.faux.ics')}`)).status).toBe(403)
 
     // Suppression du compte : les inscriptions restent au tournoi, le lien calendrier ne renvoie plus rien

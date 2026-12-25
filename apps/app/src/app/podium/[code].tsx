@@ -20,7 +20,7 @@ import { PublicBand, usePublicLive } from '@/components/PublicBand'
 import { TournamentGone, useTournamentGone } from '@/components/TournamentGone'
 import { useDesktop } from '@/components/WebShell'
 import { API_URL } from '@/lib/auth'
-import { tr, useT } from '@/lib/i18n'
+import { tr, useT, withLang } from '@/lib/i18n'
 
 /** Visuel podium à partager (PJA-76) : carré pour les publications, story pour Instagram et WhatsApp. */
 export default function PodiumScreen() {
@@ -33,7 +33,9 @@ export default function PodiumScreen() {
   const desktop = useDesktop()
   const { view, error } = usePublicLive(desktop ? code : undefined)
   const gone = useTournamentGone(code, desktop ? !view && !!error : true)
-  const url = `${API_URL}/public/tournaments/${code}/podium.png?format=${format}${event ? `&event=${event}` : ''}`
+  const url = withLang(
+    `${API_URL}/public/tournaments/${code}/podium.png?format=${format}${event ? `&event=${event}` : ''}`,
+  )
   const fileName = `podium-${code}-${format}.png`
 
   async function share() {

@@ -221,7 +221,8 @@ export const es: Record<keyof typeof en, string> = {
   '{score} / {n} bonnes réponses': '{score} / {n} respuestas correctas',
   'Temps écoulé.': 'Se acabó el tiempo.',
   'Réponse : {answer}': 'Respuesta: {answer}',
-  '{explanation} Source : {source}.': '{explanation} Fuente: {source}.',
+  'Source : {source}.': 'Fuente: {source}.',
+  'Langue du document': 'Idioma del documento',
   'Le jour du tournoi, Padel JA applique ces règles pour vous : formats, repos, barèmes.':
     'El día del torneo, Padel JA aplica estas reglas por ti: formatos, descansos, puntos.',
   'Essayer Padel JA': 'Probar Padel JA',
@@ -1061,8 +1062,8 @@ export const es: Record<keyof typeof en, string> = {
   '{n} places': '{n} plazas',
   "Ce texte est une traduction : en cas d'écart, la version française fait foi.":
     'Este texto es una traducción: en caso de diferencia, prevalece la versión francesa.',
-  "Les questions restent en français, comme à l'examen.":
-    'Las preguntas siguen en francés, como en el examen.',
+  "L'examen se passe en français : le texte d'origine reste sous chaque traduction.":
+    'El examen es en francés: el texto original queda debajo de cada traducción.',
   'Montante-descendante': 'Pozo',
   'SUIVRE →': 'SEGUIR →',
   Gratuit: 'Gratis',

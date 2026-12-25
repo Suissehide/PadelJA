@@ -37,7 +37,7 @@ import {
 import QRCode from 'qrcode'
 import { z } from 'zod'
 import { Public } from '../auth/auth.decorators'
-import { UiLocale } from '../common/ui-locale'
+import { UiLocale, UrlLocale } from '../common/ui-locale'
 import { ZodBody, ZodResponse, ZodValidationPipe } from '../common/zod'
 import { loadEnv } from '../config/env'
 import { ConvocationsService } from '../draws/convocations.service'
@@ -70,11 +70,12 @@ export class PublicController {
   @ApiQuery({ name: 'format', required: false, enum: ['square', 'story'] })
   async podiumPng(
     @Param('code') code: string,
+    @UrlLocale() locale: Locale,
     @Query('event') event?: string,
     @Query('format') format?: string,
   ) {
     return new StreamableFile(
-      await this.podium.png(code, event, format === 'story' ? 'story' : 'square'),
+      await this.podium.png(code, event, format === 'story' ? 'story' : 'square', locale),
     )
   }
 
@@ -101,6 +102,7 @@ export class PublicController {
   @ApiQuery({ name: 'template', required: false, enum: ['clair', 'encre'] })
   async posterPng(
     @Param('code', new ZodValidationPipe(tournamentCodeSchema)) code: string,
+    @UrlLocale() locale: Locale,
     @Query('format') format?: string,
     @Query('template') template?: string,
   ) {
@@ -109,6 +111,7 @@ export class PublicController {
         code,
         format === 'story' || format === 'a4' ? format : 'square',
         template === 'encre' ? 'encre' : 'clair',
+        locale,
       ),
     )
   }
@@ -122,10 +125,11 @@ export class PublicController {
   share(
     @Param('code', new ZodValidationPipe(tournamentCodeSchema)) code: string,
     @Query('kind', new ZodValidationPipe(shareKindSchema)) kind: z.infer<typeof shareKindSchema>,
+    @UiLocale() locale: Locale,
     @Query('event') event?: string,
     @Query('match') match?: string,
   ) {
-    return this.live.share(code, kind, event, match)
+    return this.live.share(code, kind, event, match, locale)
   }
 
   /**
@@ -170,10 +174,11 @@ export class PublicController {
   async sharePng(
     @Param('code', new ZodValidationPipe(tournamentCodeSchema)) code: string,
     @Query('kind', new ZodValidationPipe(shareKindSchema)) kind: z.infer<typeof shareKindSchema>,
+    @UrlLocale() locale: Locale,
     @Query('event') event?: string,
     @Query('match') match?: string,
   ) {
-    return new StreamableFile(await this.live.sharePng(code, kind, event, match))
+    return new StreamableFile(await this.live.sharePng(code, kind, event, match, locale))
   }
 
   /** Recherche de tournois côté joueur (PJA-97) : places restantes en direct. */

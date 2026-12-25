@@ -216,6 +216,10 @@ export const PHRASES: readonly (readonly [string, string, string])[] = [
   ],
   ['{what} en trop', '{what} too many', '{what} de más'],
   ['Score négatif', 'Negative score', 'Resultado negativo'],
+  // Postes proposés dans la note de frais du JA
+  ['Indemnité journalière', 'Daily fee', 'Honorarios por día'],
+  ['Déplacement (km)', 'Travel (km)', 'Desplazamiento (km)'],
+  ['Repas', 'Meals', 'Comidas'],
   // Formats de match (« 2 sets à 6 jeux, jeu décisif à 6-6, point décisif »), traduits morceau par morceau
   ['1 set', '1 set', '1 set'],
   ['1 set à {n} jeux', '1 set to {n} games', '1 set a {n} juegos'],

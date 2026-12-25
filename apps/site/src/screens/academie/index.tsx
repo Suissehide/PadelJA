@@ -5,6 +5,7 @@ import { ACADEMY_THEMES, academyQuestions, calcExercise } from '@padelja/fft-rul
 import { Link } from 'expo-router'
 import { useEffect, useMemo, useState } from 'react'
 import { View } from 'react-native'
+import { ExamText } from '@/components/ExamText'
 import { SitePage, site } from '@/components/Site'
 import { RawText, Text, useT } from '@/i18n'
 
@@ -55,7 +56,7 @@ export default function AcademyPage() {
       </View>
       <Text style={site.h2}>Exercice de calcul</Text>
       <View style={site.card}>
-        <RawText style={site.p}>{ex.question}</RawText>
+        <ExamText style={site.p} text={ex.question} />
         <Field
           label={t('Votre réponse (points)')}
           value={answer}
@@ -63,15 +64,15 @@ export default function AcademyPage() {
           keyboardType="number-pad"
         />
         {shown ? (
-          <RawText style={site.p}>
-            {Number(answer) === ex.answer
-              ? t('Juste.')
-              : t('Réponse : {answer} points.', { answer: ex.answer })}{' '}
-            {t('{explanation} Source : {source}.', {
-              explanation: ex.explanation,
-              source: ex.source,
-            })}
-          </RawText>
+          <>
+            <RawText style={site.p}>
+              {Number(answer) === ex.answer
+                ? t('Juste.')
+                : t('Réponse : {answer} points.', { answer: ex.answer })}
+            </RawText>
+            <ExamText style={site.p} text={ex.explanation} />
+            <RawText style={site.p}>{t('Source : {source}.', { source: ex.source })}</RawText>
+          </>
         ) : null}
         <View style={site.actions}>
           <Button label={t('Corriger')} onPress={() => setShown(true)} />

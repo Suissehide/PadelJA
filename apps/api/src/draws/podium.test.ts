@@ -17,6 +17,8 @@ const input = {
 describe('visuel podium', () => {
   it('échappe les noms et rend un PNG carré et story en moins de 3 s', () => {
     expect(podiumSvg(input, 'square')).toContain('&lt;Durand&gt;')
+    expect(podiumSvg(input, 'square')).toContain('Résultats sur')
+    expect(podiumSvg(input, 'square', 'es')).toContain('PODIO')
     const t = performance.now()
     for (const [format, h] of [
       ['square', 1080],

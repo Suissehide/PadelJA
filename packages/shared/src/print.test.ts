@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { drawHtml, printName, registrationsHtml, teamLabels } from './print'
+import {
+  drawHtml,
+  jaExpensesHtml,
+  jaReportHtml,
+  printName,
+  registrationsHtml,
+  teamLabels,
+} from './print'
+import type { JaReport } from './schemas/draws'
 
 const p = (lastName: string, birthYear: number | null, ranking: number | null = null) => ({
   firstName: 'Léa',
@@ -38,6 +46,45 @@ describe('impression', () => {
     expect(html).toContain('A&lt;B (120) / C')
     expect(html).toContain('WC2')
     expect(teamLabels(regs, { ...all, rankings: false }).get('t1')).toBe('A<B / C')
+  })
+
+  it('rapport et note de frais : français par défaut, traduits sauf ce que le JA a écrit', () => {
+    const report: JaReport = {
+      tournament: 'Open',
+      club: 'Club',
+      dates: '06/03/2027 au 07/03/2027',
+      homologation: '42',
+      referee: 'Léa',
+      incidents: [
+        {
+          id: 'i',
+          kind: 'DISPUTE',
+          text: 'Balle litigieuse',
+          at: '2027-03-06T10:00:00Z',
+          context: 'P100 Messieurs · Finale · A / B',
+        },
+      ],
+      forfeits: [],
+      expenses: {
+        lines: [
+          { label: 'Repas', quantity: 2, unitCents: 1550 },
+          { label: 'Péage', quantity: 1, unitCents: 420 },
+        ],
+      },
+      balls: { estimate: 6, opened: 4, costCents: null },
+    }
+    const fr = jaReportHtml(report)
+    expect(fr).toContain('Rapport du JA · Open')
+    expect(fr).toContain('06/03/2027 au 07/03/2027 · homologation 42 · JA Léa')
+    expect(fr).toContain('Aucun forfait.')
+    const en = jaReportHtml(report, 'en')
+    expect(en).toContain('P100 Men · Final · A / B')
+    expect(en).toContain('Balle litigieuse')
+    expect(en).not.toMatch(/Aucun|Litige|FORFAITS|BALLES| au /)
+    const es = jaExpensesHtml(report, 'es')
+    expect(es).toContain('Comidas')
+    expect(es).toContain('Péage')
+    expect(jaExpensesHtml(report)).toContain('35,20')
   })
 
   it('tableau vierge : ni noms ni scores', () => {

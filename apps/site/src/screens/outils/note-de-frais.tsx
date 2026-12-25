@@ -1,7 +1,14 @@
 'use client'
 
-import { Button, Field } from '@padelja/design-system'
-import { DEFAULT_JA_EXPENSES, type JaReport, jaExpensesHtml } from '@padelja/shared'
+import { Button, Choices, Field } from '@padelja/design-system'
+import {
+  DEFAULT_JA_EXPENSES,
+  expenseLabel,
+  type JaReport,
+  jaExpensesHtml,
+  LOCALE_NAMES,
+  type Locale,
+} from '@padelja/shared'
 import { useEffect, useState } from 'react'
 import { View } from 'react-native'
 import { SitePage, site } from '@/components/Site'
@@ -28,6 +35,7 @@ const start = {
 export default function ExpensesTool() {
   const t = useT()
   const [f, setF] = useState(() => local.get('note-de-frais', start))
+  const [docLocale, setDocLocale] = useState<Locale>(t.locale)
   useEffect(() => local.set('note-de-frais', f), [f])
   const setLine = (i: number, patch: Partial<Line>) =>
     setF({ ...f, lines: f.lines.map((l, k) => (k === i ? { ...l, ...patch } : l)) })
@@ -35,19 +43,22 @@ export default function ExpensesTool() {
   function print() {
     track('outil-note-de-frais')
     printHtml(
-      jaExpensesHtml({
-        tournament: f.tournament,
-        club: f.club,
-        dates: f.dates,
-        referee: f.referee,
-        expenses: {
-          lines: f.lines.map((l) => ({
-            label: l.label,
-            quantity: num(l.quantity),
-            unitCents: Math.round(num(l.unit) * 100),
-          })),
-        },
-      } as JaReport),
+      jaExpensesHtml(
+        {
+          tournament: f.tournament,
+          club: f.club,
+          dates: f.dates,
+          referee: f.referee,
+          expenses: {
+            lines: f.lines.map((l) => ({
+              label: l.label,
+              quantity: num(l.quantity),
+              unitCents: Math.round(num(l.unit) * 100),
+            })),
+          },
+        } as JaReport,
+        docLocale,
+      ),
     )
   }
 
@@ -76,10 +87,10 @@ export default function ExpensesTool() {
       </View>
       {f.lines.map((l, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: lignes positionnelles, sans identifiant propre
-        <View key={`${i}-${l.label}`} style={site.row}>
+        <View key={i} style={site.row}>
           <Field
             label={t('Poste')}
-            value={l.label}
+            value={expenseLabel(t.locale, l.label)}
             onChangeText={(label) => setLine(i, { label })}
           />
           <Field
@@ -96,6 +107,19 @@ export default function ExpensesTool() {
           />
         </View>
       ))}
+      {t.locale === 'fr' ? null : (
+        <>
+          <Text style={site.p}>Langue du document</Text>
+          <Choices<Locale>
+            options={[t.locale, 'fr' as const].map((value) => ({
+              value,
+              label: LOCALE_NAMES[value],
+            }))}
+            value={docLocale}
+            onChange={setDocLocale}
+          />
+        </>
+      )}
       <View style={site.actions}>
         <Button
           label={t('Ajouter un poste')}

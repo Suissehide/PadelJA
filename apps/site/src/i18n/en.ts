@@ -218,7 +218,8 @@ export const en = {
   '{score} / {n} bonnes réponses': '{score} / {n} correct answers',
   'Temps écoulé.': "Time's up.",
   'Réponse : {answer}': 'Answer: {answer}',
-  '{explanation} Source : {source}.': '{explanation} Source: {source}.',
+  'Source : {source}.': 'Source: {source}.',
+  'Langue du document': 'Document language',
   'Le jour du tournoi, Padel JA applique ces règles pour vous : formats, repos, barèmes.':
     'On tournament day, Padel JA applies these rules for you: formats, rest times, points.',
   'Essayer Padel JA': 'Try Padel JA',
@@ -1051,8 +1052,8 @@ export const en = {
   '{n} places': '{n} spots',
   "Ce texte est une traduction : en cas d'écart, la version française fait foi.":
     'This text is a translation: if there is any difference, the French version prevails.',
-  "Les questions restent en français, comme à l'examen.":
-    'The questions stay in French, as in the exam.',
+  "L'examen se passe en français : le texte d'origine reste sous chaque traduction.":
+    'The exam is in French: the original text stays under each translation.',
   'Montante-descendante': 'King of the court',
   'SUIVRE →': 'FOLLOW →',
   Gratuit: 'Free',

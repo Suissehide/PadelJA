@@ -96,34 +96,51 @@ const ROUND_KEYS = {
 
 const straight = (text: string) => text.replace(/’/g, "'")
 const escaped = (text: string) => text.replace(/[.*+?^$()|[\]\\]/g, '\\$&')
-/** Phrases fixes par leur texte, phrases à variables par motif (les plus précises d'abord). */
-const FIXED = new Map(PHRASES.filter(([f]) => !f.includes('{')).map((p) => [straight(p[0]), p]))
-const PATTERNS = PHRASES.filter(([f]) => f.includes('{'))
-  .map((p) => ({
-    p,
-    names: [...p[0].matchAll(/\{(\w+)\}/g)].map((m) => m[1] ?? ''),
-    weight: p[0].replace(/\{\w+\}/g, '').length,
-    re: new RegExp(`^${escaped(straight(p[0])).replace(/\{\w+\}/g, '(.+?)')}$`),
-  }))
-  .sort((a, b) => b.weight - a.weight)
+type Phrases = readonly (readonly [string, string, string])[]
+
+/**
+ * Traducteur d'une liste de phrases : fixes par leur texte, à variables par motif (les plus précises
+ * d'abord). Une variable qui n'est pas elle-même une phrase connue passe par `value`.
+ */
+export function phraseTranslator(
+  phrases: Phrases,
+  value: (locale: Locale, text: string) => string = (_, text) => text,
+) {
+  const fixedPhrases = new Map(
+    phrases.filter(([f]) => !f.includes('{')).map((p) => [straight(p[0]), p]),
+  )
+  const patterns = phrases
+    .filter(([f]) => f.includes('{'))
+    .map((p) => ({
+      p,
+      names: [...p[0].matchAll(/\{(\w+)\}/g)].map((m) => m[1] ?? ''),
+      weight: p[0].replace(/\{\w+\}/g, '').length,
+      re: new RegExp(`^${escaped(straight(p[0])).replace(/\{\w+\}/g, '(.+?)')}$`),
+    }))
+    .sort((a, b) => b.weight - a.weight)
+  return function phrase(locale: Locale, text: string): string | null {
+    if (locale === 'fr') return text
+    const col = locale === 'en' ? 1 : 2
+    const plain = straight(text)
+    const fixed = fixedPhrases.get(plain)
+    if (fixed) return fixed[col]
+    for (const { p, names, re } of patterns) {
+      const m = plain.match(re)
+      if (!m) continue
+      const vars = Object.fromEntries(
+        names.map((n, i) => {
+          const v = m[i + 1] ?? ''
+          return [n, phrase(locale, v) ?? value(locale, v)]
+        }),
+      )
+      return p[col].replace(/\{(\w+)\}/g, (_, k: string) => vars[k] ?? '')
+    }
+    return null
+  }
+}
 
 /** Phrase de l'API (erreur, alerte, motif, libellé fixe) dans la langue voulue ; null si elle n'est pas connue. */
-export function translatePhrase(locale: Locale, text: string): string | null {
-  if (locale === 'fr') return text
-  const col = locale === 'en' ? 1 : 2
-  const plain = straight(text)
-  const fixed = FIXED.get(plain)
-  if (fixed) return fixed[col]
-  for (const { p, names, re } of PATTERNS) {
-    const m = plain.match(re)
-    if (!m) continue
-    const vars = Object.fromEntries(
-      names.map((n, i) => [n, translatePhrase(locale, m[i + 1] ?? '') ?? m[i + 1]]),
-    )
-    return p[col].replace(/\{(\w+)\}/g, (_, k: string) => vars[k] ?? '')
-  }
-  return null
-}
+export const translatePhrase = phraseTranslator(PHRASES)
 
 /**
  * Libellé composé en français par l'API (« P100 Messieurs », « Poule B · T2 », « Demi-finales »,

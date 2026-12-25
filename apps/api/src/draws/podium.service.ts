@@ -1,5 +1,14 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common'
-import { printName, tvConfigSchema } from '@padelja/shared'
+import {
+  formatMoney,
+  INTL,
+  type Locale,
+  printName,
+  translate,
+  translateHidden,
+  translateLabel,
+  tvConfigSchema,
+} from '@padelja/shared'
 import QRCode from 'qrcode'
 import { loadEnv } from '../config/env'
 import { PrismaService } from '../prisma/prisma.service'
@@ -21,7 +30,7 @@ export class PodiumService {
     private readonly ranking: RankingService,
   ) {}
 
-  async png(code: string, eventId: string | undefined, format: PodiumFormat) {
+  async png(code: string, eventId: string | undefined, format: PodiumFormat, locale: Locale) {
     const t = await this.prisma.tournament.findUnique({
       where: { code: code.toUpperCase() },
       include: { club: true },
@@ -43,22 +52,26 @@ export class PodiumService {
         tournament: t.name,
         club: t.club.name,
         color: t.club.color,
-        event: event.label,
-        date: t.startsOn.toLocaleDateString('fr-FR', {
+        event: translateLabel(locale, event.label),
+        date: t.startsOn.toLocaleDateString(INTL[locale], {
           day: 'numeric',
           month: 'short',
           year: 'numeric',
         }),
         rows: rows.map((r) => ({
           place: r.from,
-          names: r.players
-            .map((p) =>
-              printName({ ...p, ranking: null } as Parameters<typeof printName>[0], true, year),
-            )
-            .join(' / '),
+          names: translateHidden(
+            locale,
+            r.players
+              .map((p) =>
+                printName({ ...p, ranking: null } as Parameters<typeof printName>[0], true, year),
+              )
+              .join(' / '),
+          ),
         })),
       },
       format,
+      locale,
     )
   }
 
@@ -66,7 +79,7 @@ export class PodiumService {
    * Affiche d'annonce (PJA-104), toujours régénérée depuis le tournoi : nom, dates, épreuves et prix,
    * date limite, QR vers l'inscription, couleur du club et partenaires en Club Pro.
    */
-  async posterPng(code: string, format: PosterFormat, template: PosterTemplate) {
+  async posterPng(code: string, format: PosterFormat, template: PosterTemplate, locale: Locale) {
     const t = await this.prisma.tournament.findUnique({
       where: { code: code.toUpperCase() },
       include: { club: true, events: { orderBy: { createdAt: 'asc' } } },
@@ -76,7 +89,7 @@ export class PodiumService {
     const url = `${loadEnv().APP_URL}/inscription/${t.code}`
     const qr = QRCode.create(url, { errorCorrectionLevel: 'M' }).modules
     const day = (d: Date, year = false) =>
-      d.toLocaleDateString('fr-FR', {
+      d.toLocaleDateString(INTL[locale], {
         timeZone: 'Europe/Paris',
         day: 'numeric',
         month: 'long',
@@ -95,12 +108,18 @@ export class PodiumService {
         color: t.club.color,
         dates: same
           ? day(t.startsOn, true)
-          : `${t.startsOn.getMonth() === t.endsOn.getMonth() ? t.startsOn.getDate() : day(t.startsOn)} au ${day(t.endsOn, true)}`,
+          : translate(locale, 'visuel.dates', {
+              a:
+                t.startsOn.getMonth() === t.endsOn.getMonth()
+                  ? t.startsOn.getDate()
+                  : day(t.startsOn),
+              b: day(t.endsOn, true),
+            }),
         events: t.events.map((e) => ({
-          label: eventLabel(e),
-          price: e.priceCents ? `${(e.priceCents / 100).toLocaleString('fr-FR')} €` : '',
+          label: translateLabel(locale, eventLabel(e)),
+          price: e.priceCents ? formatMoney(locale, e.priceCents) : '',
         })),
-        deadline: closes ? `Avant le ${day(closes)}` : null,
+        deadline: closes ? translate(locale, 'visuel.avantLe', { date: day(closes) }) : null,
         url,
         qr: Array.from({ length: qr.size }, (_, r) =>
           Array.from({ length: qr.size }, (_, c) => qr.get(r, c) === 1),
@@ -109,6 +128,7 @@ export class PodiumService {
       },
       format,
       template,
+      locale,
     )
   }
 }

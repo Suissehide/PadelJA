@@ -1,5 +1,18 @@
-import { type Locale, translate, translateLabel } from './i18n'
-import type { DrawView, JaReport, TournamentRanking } from './schemas/draws'
+import {
+  formatMoney,
+  INTL,
+  type Locale,
+  type MessageKey,
+  translate,
+  translateLabel,
+  type Vars,
+} from './i18n'
+import {
+  DEFAULT_JA_EXPENSES,
+  type DrawView,
+  type JaReport,
+  type TournamentRanking,
+} from './schemas/draws'
 import type { PoolsView } from './schemas/pools'
 import type { RegistrationDetail } from './schemas/registrations'
 
@@ -12,6 +25,9 @@ type Player = Pick<
 
 /** Mention affichée à la place du nom d'un joueur opposé à l'affichage public. */
 export const HIDDEN_NAME = 'Joueur masqué'
+/** Mention traduite dans un nom de paire déjà composé (« Joueur masqué / LEROY »). */
+export const translateHidden = (locale: Locale, names: string) =>
+  names.replaceAll(HIDDEN_NAME, translate(locale, 'visuel.joueurMasque'))
 
 /**
  * Nom d'un joueur, fonction unique de toutes les surfaces (PJA-52). Par défaut, vue publique (page du
@@ -195,56 +211,112 @@ export function rankingHtml(title: string, ranking: TournamentRanking, locale: L
   return page(title, translate(locale, 'print.classement'), body, locale)
 }
 
-const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} €`
-const when = (iso: string) =>
-  new Date(iso).toLocaleString('fr-FR', {
-    day: '2-digit',
-    month: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+/** Poste proposé d'office dans la note de frais, traduit ; un poste écrit par le JA reste tel quel. */
+export const expenseLabel = (locale: Locale, label: string) =>
+  DEFAULT_JA_EXPENSES.lines.some((l) => l.label === label) ? translateLabel(locale, label) : label
 
-/** Rapport du JA (PJA-64), toujours en français : document remis à la FFT : incidents, litiges, forfaits. */
-export function jaReportHtml(r: JaReport) {
-  const head = `${r.club} · ${r.dates}${r.homologation ? ` · homologation ${r.homologation}` : ''} · JA ${r.referee}`
+/** « 03/12/2026 au 04/12/2026 », composé par l'API, dans la langue voulue. */
+export const translateDates = (locale: Locale, dates: string) => {
+  const [a, b] = dates.split(' au ')
+  return a && b ? translate(locale, 'visuel.dates', { a, b }) : dates
+}
+
+/** Rapport du JA (PJA-64) : incidents, litiges, forfaits. Le JA choisit la langue du document (français pour la FFT). */
+export function jaReportHtml(r: JaReport, locale: Locale = 'fr') {
+  const t = (key: MessageKey, vars?: Vars) => translate(locale, key, vars)
+  const when = (iso: string) =>
+    new Date(iso).toLocaleString(INTL[locale], {
+      day: '2-digit',
+      month: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+  const row = (cells: string[], tag = 'td') =>
+    `<tr>${cells.map((c) => `<${tag}>${c}</${tag}>`).join('')}</tr>`
+  const table = (head: string[], rows: string[]) =>
+    `<table>${row(head, 'th')}${rows.join('')}</table>`
+  const head = [
+    r.club,
+    translateDates(locale, r.dates),
+    ...(r.homologation ? [t('rapportPdf.homologation', { n: r.homologation })] : []),
+    t('rapportPdf.ja', { name: r.referee }),
+  ].join(' · ')
   const incidents = r.incidents.length
-    ? `<table><tr><th>HEURE</th><th>TYPE</th><th>CONTEXTE</th><th>DESCRIPTION</th></tr>${r.incidents
-        .map(
-          (i) =>
-            `<tr><td>${when(i.at)}</td><td>${i.kind === 'DISPUTE' ? 'Litige' : 'Incident'}</td><td>${esc(i.context)}</td><td>${esc(i.text)}</td></tr>`,
-        )
-        .join('')}</table>`
-    : '<p>Aucun incident ni litige.</p>'
+    ? table(
+        [
+          t('rapportPdf.heure'),
+          t('rapportPdf.type'),
+          t('rapportPdf.contexte'),
+          t('rapportPdf.description'),
+        ],
+        r.incidents.map((i) =>
+          row([
+            when(i.at),
+            t(i.kind === 'DISPUTE' ? 'rapport.litige' : 'rapport.incident'),
+            esc(translateLabel(locale, i.context)),
+            esc(i.text),
+          ]),
+        ),
+      )
+    : `<p>${t('rapportPdf.aucunIncident')}</p>`
   const forfeits = r.forfeits.length
-    ? `<table><tr><th>HEURE</th><th>ÉPREUVE</th><th>PAIRE</th><th>JUSTIFIÉ</th><th>MOTIF</th></tr>${r.forfeits
-        .map(
-          (f) =>
-            `<tr><td>${when(f.at)}</td><td>${esc(f.event)}</td><td>${esc(f.team)}</td><td>${f.justified ? 'oui' : '<b>non</b>'}</td><td>${esc(f.reason ?? '')}</td></tr>`,
-        )
-        .join('')}</table>`
-    : '<p>Aucun forfait.</p>'
+    ? table(
+        [
+          t('rapportPdf.heure'),
+          t('rapportPdf.epreuve'),
+          t('rapportPdf.paire'),
+          t('rapportPdf.justifie'),
+          t('rapportPdf.motif'),
+        ],
+        r.forfeits.map((f) =>
+          row([
+            when(f.at),
+            esc(translateLabel(locale, f.event)),
+            esc(f.team),
+            f.justified ? t('rapportPdf.oui') : `<b>${t('rapportPdf.non')}</b>`,
+            esc(f.reason ?? ''),
+          ]),
+        ),
+      )
+    : `<p>${t('rapportPdf.aucunForfait')}</p>`
+  const balls = r.balls
+    ? `<h2>${t('rapportPdf.balles')}</h2><p>${[
+        t('rapportPdf.boites', { n: r.balls.opened, estimate: r.balls.estimate }),
+        ...(r.balls.costCents === null
+          ? []
+          : [
+              t('rapportPdf.cout', {
+                amount: formatMoney(locale, r.balls.costCents, { cents: true }),
+              }),
+            ]),
+      ].join(' · ')}</p>`
+    : ''
   return page(
-    `Rapport du JA · ${r.tournament}`,
+    t('rapportPdf.titre', { name: r.tournament }),
     head,
-    `<h2>INCIDENTS ET LITIGES</h2>${incidents}<h2>FORFAITS</h2>${forfeits}${r.balls ? `<h2>BALLES</h2><p>${r.balls.opened} boîte(s) ouverte(s), estimation réglementaire ${r.balls.estimate}${r.balls.costCents === null ? '' : ` · coût ${(r.balls.costCents / 100).toFixed(2).replace('.', ',')} €`}</p>` : ''}<h2>SIGNATURE DU JA</h2><p style="height:20mm"></p>`,
+    `<h2>${t('rapport.incidentsLitiges')}</h2>${incidents}<h2>${t('rapportPdf.forfaits')}</h2>${forfeits}${balls}<h2>${t('rapportPdf.signatureJa')}</h2><p style="height:20mm"></p>`,
+    locale,
   )
 }
 
-/** Note de frais du JA (PJA-64). */
-export function jaExpensesHtml(r: JaReport) {
+/** Note de frais du JA (PJA-64), dans la langue choisie ; les postes proposés d'office sont traduits. */
+export function jaExpensesHtml(r: JaReport, locale: Locale = 'fr') {
+  const t = (key: MessageKey, vars?: Vars) => translate(locale, key, vars)
+  const euros = (cents: number) => formatMoney(locale, cents, { cents: true })
   const lines = r.expenses.lines.filter((l) => l.quantity > 0)
   const total = lines.reduce((s, l) => s + Math.round(l.quantity * l.unitCents), 0)
   return page(
-    `Note de frais · ${r.tournament}`,
-    `${r.club} · ${r.dates} · JA ${r.referee}`,
-    `<table><tr><th>POSTE</th><th class="r">QUANTITÉ</th><th class="r">PRIX UNITAIRE</th><th class="r">MONTANT</th></tr>${lines
+    t('fraisPdf.titre', { name: r.tournament }),
+    [r.club, translateDates(locale, r.dates), t('rapportPdf.ja', { name: r.referee })].join(' · '),
+    `<table><tr><th>${t('fraisPdf.poste')}</th><th class="r">${t('fraisPdf.quantite')}</th><th class="r">${t('fraisPdf.prixUnitaire')}</th><th class="r">${t('fraisPdf.montant')}</th></tr>${lines
       .map(
         (l) =>
-          `<tr><td>${esc(l.label)}</td><td class="r">${l.quantity}</td><td class="r">${euros(l.unitCents)}</td><td class="r">${euros(Math.round(l.quantity * l.unitCents))}</td></tr>`,
+          `<tr><td>${esc(expenseLabel(locale, l.label))}</td><td class="r">${l.quantity}</td><td class="r">${euros(l.unitCents)}</td><td class="r">${euros(Math.round(l.quantity * l.unitCents))}</td></tr>`,
       )
       .join(
         '',
-      )}<tr><td class="w">TOTAL</td><td></td><td></td><td class="r w">${euros(total)}</td></tr></table>
-<h2>SIGNATURES</h2><div class="cols"><div><p>Le JA</p><p style="height:20mm"></p></div><div><p>Le club</p><p style="height:20mm"></p></div></div>`,
+      )}<tr><td class="w">${t('fraisPdf.total')}</td><td></td><td></td><td class="r w">${euros(total)}</td></tr></table>
+<h2>${t('fraisPdf.signatures')}</h2><div class="cols"><div><p>${t('fraisPdf.leJa')}</p><p style="height:20mm"></p></div><div><p>${t('fraisPdf.leClub')}</p><p style="height:20mm"></p></div></div>`,
+    locale,
   )
 }

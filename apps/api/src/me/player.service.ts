@@ -1,7 +1,13 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common'
 import { getMatchFormat, isMatchFormat } from '@padelja/fft-rules'
-import type { MatchScore, MyStats, MyTournaments } from '@padelja/shared'
+import {
+  type Locale,
+  type MatchScore,
+  type MyStats,
+  type MyTournaments,
+  translateLabel,
+} from '@padelja/shared'
 import { loadEnv } from '../config/env'
 import { RankingService } from '../draws/ranking.service'
 import { PrismaService } from '../prisma/prisma.service'
@@ -247,7 +253,7 @@ export class PlayerService {
   }
 
   /** Abonnement calendrier : chaque match programmé, sinon le tournoi en journée entière. */
-  async calendar(token: string) {
+  async calendar(token: string, locale: Locale = 'fr') {
     const [userId, sig] = token.replace(/\.ics$/, '').split('.')
     const expected = userId ? this.sign(userId) : ''
     if (
@@ -264,7 +270,7 @@ export class PlayerService {
       for (const r of team.registrations) {
         if (!ACTIVE.includes(r.status)) continue
         const t = r.event.tournament
-        const label = `${t.name} · ${eventLabel(r.event)}`
+        const label = `${t.name} · ${translateLabel(locale, eventLabel(r.event))}`
         const duration = isMatchFormat(r.event.matchFormat)
           ? getMatchFormat(r.event.matchFormat).durationMin
           : 60
@@ -282,7 +288,7 @@ export class PlayerService {
                 `DTSTART:${stamp(start)}`,
                 `DTEND:${stamp(new Date(start.getTime() + duration * 60_000))}`,
                 `SUMMARY:${ics(`Padel · ${label}`)}`,
-                `LOCATION:${ics([t.club.name, m.court?.name].filter(Boolean).join(' · '))}`,
+                `LOCATION:${ics([t.club.name, translateLabel(locale, m.court?.name ?? '')].filter(Boolean).join(' · '))}`,
                 'END:VEVENT',
               ].join('\r\n'),
             )
