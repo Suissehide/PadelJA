@@ -709,6 +709,9 @@ export const fr = {
   'anim.finished': 'TERMINÉE',
   'anim.round': 'ROUND {n}',
   // Installer l'app
+  'install.banner': "Installe l'app Padel JA",
+  'install.bannerAction': 'Installer',
+  'install.bannerHow': 'Comment ?',
   'install.kicker': 'App Padel JA',
   'install.done': 'Padel JA est installée',
   'install.lead':

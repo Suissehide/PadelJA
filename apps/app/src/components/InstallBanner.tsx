@@ -1,6 +1,7 @@
 import { Banner } from '@padelja/design-system'
 import { router, useSegments } from 'expo-router'
 import { useEffect, useState } from 'react'
+import { useT } from '@/lib/i18n'
 import { useInstall } from '@/lib/install'
 import { INSTALL_BANNER_CLOSED, storage } from '@/lib/storage'
 
@@ -15,6 +16,7 @@ const HIDDEN = new Set(['installer', 'tv', 'widget', 'ecrans', 'affiche', 'impre
  * Rien sur les apps natives, une fois l'app installée, ni dans une page intégrée en iframe.
  */
 export function InstallBanner() {
+  const t = useT()
   const { state, install } = useInstall()
   const route = useSegments()[0] ?? ''
   const [closed, setClosed] = useState(true)
@@ -32,8 +34,8 @@ export function InstallBanner() {
   return (
     <Banner
       tone="encre"
-      text="Installe l'app Padel JA"
-      action={state === 'prompt' ? 'Installer' : 'Comment ?'}
+      text={t('install.banner')}
+      action={state === 'prompt' ? t('install.bannerAction') : t('install.bannerHow')}
       onPress={() => (state === 'prompt' ? install() : router.push('/installer'))}
       onClose={close}
     />

@@ -706,6 +706,9 @@ export const en: Messages = {
   'anim.finished': 'FINISHED',
   'anim.round': 'ROUND {n}',
   // Installer l'app
+  'install.banner': 'Install the Padel JA app',
+  'install.bannerAction': 'Install',
+  'install.bannerHow': 'How?',
   'install.kicker': 'Padel JA app',
   'install.done': 'Padel JA is installed',
   'install.lead':

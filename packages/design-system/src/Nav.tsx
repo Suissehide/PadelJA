@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { Check, Icon, X } from './Icon'
+import { useUiTexts } from './texts'
 import { useTheme } from './theme'
 import { fonts, rules } from './tokens'
 
@@ -102,6 +103,7 @@ export function Banner({
   onClose?: () => void
 }) {
   const c = useTheme()
+  const texts = useUiTexts()
   const bg = { alerte: c.alerte, info: c.piste, encre: '#111111' }[tone]
   return (
     <View style={[styles.bannerRow, { backgroundColor: bg }]}>
@@ -113,7 +115,7 @@ export function Banner({
         <Pressable
           onPress={onClose}
           accessibilityRole="button"
-          accessibilityLabel="Fermer"
+          accessibilityLabel={texts.close}
           hitSlop={8}
           style={styles.bannerClose}
         >
