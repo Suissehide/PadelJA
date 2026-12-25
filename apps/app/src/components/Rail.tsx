@@ -10,6 +10,7 @@ import {
   View,
   type ViewStyle,
 } from 'react-native'
+import { tr } from '@/lib/i18n'
 
 export type RailItem = { label: string; href: Href; selected: boolean }
 
@@ -34,7 +35,9 @@ export function Rail({
 }) {
   const block = (
     <>
-      {status ? <Text style={styles.status}>TOURNOI · {status.toUpperCase()}</Text> : null}
+      {status ? (
+        <Text style={styles.status}>{tr('rail.tournoi', { name: status.toUpperCase() })}</Text>
+      ) : null}
       <Text style={styles.title} numberOfLines={2}>
         {title}
       </Text>
@@ -52,7 +55,7 @@ export function Rail({
             style={(hovered) => [styles.back, hovered && styles.itemHover]}
           >
             <Icon icon={ArrowLeft} size={15} color={colors.blanc} />
-            <Text style={styles.backLabel}>Tous les tournois</Text>
+            <Text style={styles.backLabel}>{tr('ja.tousTournois')}</Text>
           </HoverLink>
         </View>
         {titleHref ? (

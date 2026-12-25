@@ -21,21 +21,24 @@ import {
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { api, errorMessage } from '@/lib/api'
+import { localeTag, tr } from '@/lib/i18n'
 
 type Method = (typeof MANUAL_METHODS)[number]
 const euros = (c: number) =>
-  (c / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })
+  (c / 100).toLocaleString(localeTag(), { style: 'currency', currency: 'EUR' })
 const toCents = (v: string) => Math.round(Number(v.replace(',', '.').replace(/\s|€/g, '')) * 100)
 const plain = (c: number) => (c / 100).toFixed(2).replace('.', ',')
 /** Encaisser : de l'argent reçu, donc sans « offert » (qui a son propre bouton). */
-const CASH_OPTIONS = ON_SITE_METHODS.map((m) => ({
-  value: m,
-  label: PAYMENT_METHOD_LABELS[m] ?? m,
-}))
-const METHOD_OPTIONS = MANUAL_METHODS.map((m) => ({
-  value: m,
-  label: PAYMENT_METHOD_LABELS[m] ?? m,
-}))
+const cashOptions = () =>
+  ON_SITE_METHODS.map((m) => ({
+    value: m,
+    label: tr.label(PAYMENT_METHOD_LABELS[m] ?? m),
+  }))
+const methodOptions = () =>
+  MANUAL_METHODS.map((m) => ({
+    value: m,
+    label: tr.label(PAYMENT_METHOD_LABELS[m] ?? m),
+  }))
 /** Un paiement saisi à la main qui compte encore (pas annulé). */
 const live = (p: CashPayment) => p.status !== 'CANCELLED'
 /** Paiement en ligne que Stripe peut encore rembourser. */
@@ -82,7 +85,7 @@ export function CashPanel({
 
   const add = (f: Extract<Form, { kind: 'add' }>) => {
     const cents = f.amount ? toCents(f.amount) : undefined
-    if (cents !== undefined && !(cents > 0)) return toast.error('Montant invalide')
+    if (cents !== undefined && !(cents > 0)) return toast.error(tr('cashPanel.montantInvalide'))
     const share = pair.shares.find((x) => x.id === f.shareId)
     const left = share ? share.remainingCents : pair.remainingCents
     const amount = cents ?? left
@@ -99,21 +102,22 @@ export function CashPanel({
             clientRef: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
           },
         }),
-      `${euros(amount)} ${f.method === 'WAIVED' ? 'offerts' : `encaissés (${PAYMENT_METHOD_LABELS[f.method]})`}${share ? ` · part de ${share.player}` : ''}`,
+      `${euros(amount)} ${f.method === 'WAIVED' ? tr('cashPanel.offerts') : tr('cashPanel.encaisses', { method: tr.label(PAYMENT_METHOD_LABELS[f.method]) })}${share ? tr('cashPanel.part', { player: share.player }) : ''}`,
     )
   }
 
   const save = (f: Extract<Form, { kind: 'edit' }>) => {
     const amountCents = toCents(f.amount)
     const refundedCents = f.method === 'WAIVED' ? 0 : toCents(f.refunded || '0')
-    if (!(amountCents > 0) || !(refundedCents >= 0)) return toast.error('Montant invalide')
+    if (!(amountCents > 0) || !(refundedCents >= 0))
+      return toast.error(tr('cashPanel.montantInvalide'))
     return run(
       () =>
         api.PATCH('/tournaments/{tournamentId}/payments/{paymentId}', {
           ...path(f.id),
           body: { method: f.method, amountCents, refundedCents, note: f.note || null },
         }),
-      'Paiement corrigé',
+      tr('cashPanel.paiementCorrige'),
     )
   }
 
@@ -124,12 +128,12 @@ export function CashPanel({
           ...path(p.id),
           body: { status },
         }),
-      status === 'CANCELLED' ? 'Saisie annulée, elle ne compte plus' : 'Saisie rétablie',
+      status === 'CANCELLED' ? tr('cashPanel.saisieAnnuleeElleNe') : tr('cashPanel.saisieRetablie'),
     )
 
   const refund = (f: Extract<Form, { kind: 'refund' }>, p: CashPayment) => {
     const cents = f.partial ? toCents(f.amount) : undefined
-    if (f.partial && !(cents && cents > 0)) return toast.error('Montant invalide')
+    if (f.partial && !(cents && cents > 0)) return toast.error(tr('cashPanel.montantInvalide'))
     const left = p.grossCents - p.refundedCents
     return run(
       () =>
@@ -141,15 +145,15 @@ export function CashPanel({
           },
         }),
       p.stripe
-        ? `${euros(cents ?? left)} remboursés par Stripe`
-        : `${euros(cents ?? left)} rendus notés`,
+        ? tr('cashPanel.remboursesParStripe', { left: euros(cents ?? left) })
+        : tr('cashPanel.rendusNotes', { left: euros(cents ?? left) }),
     )
   }
 
   const sync = (p: CashPayment) =>
     run(
       () => api.POST('/tournaments/{tournamentId}/payments/{paymentId}/sync', path(p.id)),
-      'Paiement relu sur Stripe',
+      tr('cashPanel.paiementReluSurStripe'),
     )
 
   const target =
@@ -162,13 +166,18 @@ export function CashPanel({
         <Text style={styles.team}>{pair.team}</Text>
         <Text style={styles.body}>
           {pair.event}
-          {pair.withdrawn ? ' · paire retirée' : ''}
+          {pair.withdrawn ? tr('cashPanel.paireRetiree') : ''}
         </Text>
         <View style={styles.inline}>
           <PaymentTag state={pair.state} />
           <Text style={styles.body}>
-            Dû {euros(pair.dueCents)} · réglé {euros(paid)}
-            {pair.remainingCents ? ` · reste ${euros(pair.remainingCents)}` : ''}
+            {tr('cashPanel.regle', {
+              dueCents: euros(pair.dueCents),
+              paid: euros(paid),
+              remainingCents: pair.remainingCents
+                ? tr('cashPanel.reste', { remainingCents: euros(pair.remainingCents) })
+                : '',
+            })}
           </Text>
         </View>
         {pair.shares.map((x) => (
@@ -184,50 +193,52 @@ export function CashPanel({
             </View>
             {x.remainingCents > 0 ? (
               <TextLink
-                label={`Encaisser ${euros(x.remainingCents)}`}
+                label={tr('cashPanel.encaisser', { remainingCents: euros(x.remainingCents) })}
                 onPress={() =>
                   setForm({ kind: 'add', method: 'CASH', amount: '', note: '', shareId: x.id })
                 }
               />
             ) : (
-              <Text style={styles.small}>Réglé</Text>
+              <Text style={styles.small}>{tr('cashPanel.regle2')}</Text>
             )}
           </View>
         ))}
         {pair.state === 'trop_percu' ? (
-          <Text style={styles.warn}>
-            La paire a versé plus que ce qu’elle doit : remboursez ou rendez la différence.
-          </Text>
+          <Text style={styles.warn}>{tr('cashPanel.paireVersePlusQue')}</Text>
         ) : null}
       </View>
 
-      <Text style={styles.h3}>Paiements</Text>
+      <Text style={styles.h3}>{tr('ja.paiements')}</Text>
       {pair.payments.length ? null : (
-        <Text style={styles.body}>Aucun paiement pour l’instant.</Text>
+        <Text style={styles.body}>{tr('cashPanel.aucunPaiementPourInstant')}</Text>
       )}
       {pair.payments.map((p) => (
         <View key={p.id} style={[styles.line, !live(p) && styles.off]}>
           <View style={styles.inline}>
             <Text style={[styles.label, styles.grow]}>
-              {PAYMENT_METHOD_LABELS[p.method] ?? p.method} {euros(p.grossCents)}
+              {tr.label(PAYMENT_METHOD_LABELS[p.method] ?? p.method)} {euros(p.grossCents)}
             </Text>
             <Text style={[styles.small, p.status !== 'SUCCEEDED' && styles.alert]}>
-              {PAYMENT_STATUS_LABELS[p.status] ?? p.status}
+              {tr.label(PAYMENT_STATUS_LABELS[p.status] ?? p.status)}
             </Text>
           </View>
           <Text style={styles.small}>
-            {new Date(p.at).toLocaleString('fr-FR', {
+            {new Date(p.at).toLocaleString(localeTag(), {
               day: '2-digit',
               month: '2-digit',
               hour: '2-digit',
               minute: '2-digit',
             })}
             {p.shareId
-              ? ` · part de ${pair.shares.find((x) => x.id === p.shareId)?.player ?? '?'}`
+              ? tr('cashPanel.part', {
+                  player: pair.shares.find((x) => x.id === p.shareId)?.player ?? '?',
+                })
               : pair.shares.length > 1
-                ? ' · pour la paire'
+                ? tr('cashPanel.pourPaire')
                 : ''}
-            {p.refundedCents ? ` · ${euros(p.refundedCents)} rendus` : ''}
+            {p.refundedCents
+              ? ` · ${tr('cashPanel.rendus', { amount: euros(p.refundedCents) })}`
+              : ''}
             {p.note ? ` · ${p.note}` : ''}
           </Text>
           <View style={styles.actions}>
@@ -235,19 +246,23 @@ export function CashPanel({
               <>
                 {stripeRefundable(p) ? (
                   <TextLink
-                    label="Rembourser"
+                    label={tr('ja.rembourser')}
                     onPress={() =>
                       setForm({ kind: 'refund', id: p.id, partial: false, amount: '', reason: '' })
                     }
                   />
                 ) : null}
-                <TextLink label="Relire Stripe" onPress={() => sync(p)} disabled={busy} />
-                <Text style={styles.small}>Tenu par Stripe</Text>
+                <TextLink
+                  label={tr('cashPanel.relireStripe')}
+                  onPress={() => sync(p)}
+                  disabled={busy}
+                />
+                <Text style={styles.small}>{tr('cashPanel.tenuParStripe')}</Text>
               </>
             ) : live(p) ? (
               <>
                 <TextLink
-                  label="Modifier"
+                  label={tr('common.edit')}
                   onPress={() =>
                     setForm({
                       kind: 'edit',
@@ -261,14 +276,14 @@ export function CashPanel({
                 />
                 {p.method !== 'WAIVED' && p.refundedCents < p.grossCents ? (
                   <TextLink
-                    label="Rendre"
+                    label={tr('cashPanel.rendre')}
                     onPress={() =>
                       setForm({ kind: 'refund', id: p.id, partial: false, amount: '', reason: '' })
                     }
                   />
                 ) : null}
                 <TextLink
-                  label="Annuler"
+                  label={tr('common.cancel')}
                   tone="alerte"
                   onPress={() => setStatus(p, 'CANCELLED')}
                   disabled={busy}
@@ -276,7 +291,7 @@ export function CashPanel({
               </>
             ) : (
               <TextLink
-                label="Rétablir"
+                label={tr('ja.retablir')}
                 onPress={() => setStatus(p, 'SUCCEEDED')}
                 disabled={busy}
               />
@@ -287,19 +302,19 @@ export function CashPanel({
             <View style={styles.form}>
               <Choices
                 size="petit"
-                options={METHOD_OPTIONS}
+                options={methodOptions()}
                 value={form.method}
                 onChange={(method) => setForm({ ...form, method })}
               />
               <Field
-                label="Montant encaissé (€)"
+                label={tr('cashPanel.montantEncaisse')}
                 value={form.amount}
                 onChangeText={(amount) => setForm({ ...form, amount })}
                 keyboardType="decimal-pad"
               />
               {form.method !== 'WAIVED' ? (
                 <Field
-                  label="Déjà rendu à la paire (€)"
+                  label={tr('cashPanel.dejaRenduPaire')}
                   value={form.refunded}
                   onChangeText={(refunded) => setForm({ ...form, refunded })}
                   keyboardType="decimal-pad"
@@ -307,14 +322,18 @@ export function CashPanel({
                 />
               ) : null}
               <Field
-                label="Note"
+                label={tr('ja.note')}
                 value={form.note}
                 onChangeText={(note) => setForm({ ...form, note })}
-                placeholder="Facultatif"
+                placeholder={tr('common.optional')}
               />
               <View style={styles.inline}>
-                <Button label="Annuler" variant="contour" onPress={() => setForm(null)} />
-                <Button label="Enregistrer" onPress={() => save(form)} disabled={busy} />
+                <Button
+                  label={tr('common.cancel')}
+                  variant="contour"
+                  onPress={() => setForm(null)}
+                />
+                <Button label={tr('common.save')} onPress={() => save(form)} disabled={busy} />
               </View>
             </View>
           ) : null}
@@ -324,15 +343,15 @@ export function CashPanel({
               <Choices
                 size="petit"
                 options={[
-                  { value: 'total', label: 'Total' },
-                  { value: 'partial', label: 'Partiel' },
+                  { value: 'total', label: tr('common.total') },
+                  { value: 'partial', label: tr('cashPanel.partiel') },
                 ]}
                 value={form.partial ? 'partial' : 'total'}
                 onChange={(v) => setForm({ ...form, partial: v === 'partial', amount: '' })}
               />
               {form.partial ? (
                 <Field
-                  label="Montant (€)"
+                  label={tr('cashPanel.montant')}
                   value={form.amount}
                   onChangeText={(amount) => setForm({ ...form, amount })}
                   keyboardType="decimal-pad"
@@ -340,20 +359,24 @@ export function CashPanel({
                 />
               ) : null}
               <Field
-                label="Motif"
+                label={tr('ja.motif')}
                 value={form.reason}
                 onChangeText={(reason) => setForm({ ...form, reason })}
-                placeholder="Remboursement par le juge-arbitre"
+                placeholder={'Remboursement par le juge-arbitre'}
               />
               <Text style={styles.body}>
                 {p.stripe
-                  ? 'Remboursé par Stripe sur la carte d’origine sous 5 à 10 jours. On ne peut pas revenir en arrière.'
-                  : 'Note l’argent rendu de la main à la main. Rien n’est versé par Padel JA.'}
+                  ? tr('cashPanel.rembourseParStripeSur')
+                  : tr('cashPanel.noteArgentRenduMain')}
               </Text>
               <View style={styles.inline}>
-                <Button label="Annuler" variant="contour" onPress={() => setForm(null)} />
                 <Button
-                  label={p.stripe ? 'Rembourser…' : 'Noter le rendu'}
+                  label={tr('common.cancel')}
+                  variant="contour"
+                  onPress={() => setForm(null)}
+                />
+                <Button
+                  label={p.stripe ? tr('cashPanel.rembourser') : tr('cashPanel.noterRendu')}
                   variant={p.stripe ? 'alerte' : 'noir'}
                   onPress={() => (p.stripe ? setConfirm(true) : refund(form, p))}
                   disabled={busy}
@@ -366,94 +389,99 @@ export function CashPanel({
 
       {form?.kind === 'add' && form.method === 'WAIVED' ? (
         <View style={styles.form}>
-          <Text style={styles.h3}>Offrir l’inscription</Text>
-          <Text style={styles.body}>
-            La paire ne paie pas : le montant offert solde ce qu’elle doit, sans argent reçu, et
-            n’entre pas dans le total encaissé.
-          </Text>
+          <Text style={styles.h3}>{tr('cashPanel.offrirInscription')}</Text>
+          <Text style={styles.body}>{tr('cashPanel.paireNePaiePas')}</Text>
           <Field
-            label="Montant offert (€)"
+            label={tr('cashPanel.montantOffert')}
             value={form.amount}
             onChangeText={(amount) => setForm({ ...form, amount })}
             keyboardType="decimal-pad"
-            placeholder={`${plain(pair.remainingCents)} (tout le reste dû)`}
+            placeholder={tr('cashPanel.toutReste', { remainingCents: plain(pair.remainingCents) })}
           />
           <Field
-            label="Motif"
+            label={tr('ja.motif')}
             value={form.note}
             onChangeText={(note) => setForm({ ...form, note })}
-            placeholder="Wild card, organisateur, geste commercial…"
+            placeholder={tr('cashPanel.wildCardOrganisateurGeste')}
           />
           <View style={styles.inline}>
-            <Button label="Annuler" variant="contour" onPress={() => setForm(null)} />
-            <Button label="Offrir" onPress={() => add(form)} disabled={busy} />
+            <Button label={tr('common.cancel')} variant="contour" onPress={() => setForm(null)} />
+            <Button label={tr('cashPanel.offrir')} onPress={() => add(form)} disabled={busy} />
           </View>
         </View>
       ) : form?.kind === 'add' ? (
         <View style={styles.form}>
           <Text style={styles.h3}>
-            Encaisser sur place
-            {form.shareId
-              ? ` · part de ${pair.shares.find((x) => x.id === form.shareId)?.player ?? ''}`
-              : ' · pour la paire'}
+            {tr('cashPanel.encaisserSurPlace', {
+              paire: form.shareId
+                ? tr('cashPanel.part', {
+                    player: pair.shares.find((x) => x.id === form.shareId)?.player ?? '',
+                  })
+                : tr('cashPanel.pourPaire'),
+            })}
           </Text>
           <Choices
             size="petit"
-            options={CASH_OPTIONS}
+            options={cashOptions()}
             value={form.method}
             onChange={(method) => setForm({ ...form, method })}
           />
           <Field
-            label="Montant (€)"
+            label={tr('cashPanel.montant')}
             value={form.amount}
             onChangeText={(amount) => setForm({ ...form, amount })}
             keyboardType="decimal-pad"
-            placeholder={`${plain(
-              pair.shares.find((x) => x.id === form.shareId)?.remainingCents ?? pair.remainingCents,
-            )} (tout le reste dû)`}
+            placeholder={tr('cashPanel.toutReste', {
+              remainingCents: plain(
+                pair.shares.find((x) => x.id === form.shareId)?.remainingCents ??
+                  pair.remainingCents,
+              ),
+            })}
           />
           <Field
-            label="Note"
+            label={tr('ja.note')}
             value={form.note}
             onChangeText={(note) => setForm({ ...form, note })}
-            placeholder="Facultatif (n° de chèque…)"
+            placeholder={tr('cashPanel.facultatifCheque')}
           />
           <View style={styles.inline}>
-            <Button label="Annuler" variant="contour" onPress={() => setForm(null)} />
-            <Button label="Encaisser" onPress={() => add(form)} disabled={busy} />
+            <Button label={tr('common.cancel')} variant="contour" onPress={() => setForm(null)} />
+            <Button label={tr('ja.encaisser')} onPress={() => add(form)} disabled={busy} />
           </View>
         </View>
       ) : pair.remainingCents > 0 ? (
         <View style={styles.inline}>
           <Button
-            label={`Encaisser ${euros(pair.remainingCents)}`}
+            label={tr('cashPanel.encaisser', { remainingCents: euros(pair.remainingCents) })}
             onPress={() => setForm({ kind: 'add', method: 'CASH', amount: '', note: '' })}
           />
           <TextLink
-            label="Offrir l’inscription"
+            label={tr('cashPanel.offrirInscription')}
             onPress={() => setForm({ kind: 'add', method: 'WAIVED', amount: '', note: '' })}
           />
         </View>
       ) : (
         <TextLink
-          label="Ajouter un encaissement"
+          label={tr('cashPanel.ajouterEncaissement')}
           onPress={() => setForm({ kind: 'add', method: 'CASH', amount: '', note: '' })}
         />
       )}
 
       <ConfirmDialog
         open={confirm && form?.kind === 'refund' && !!target}
-        title="Rembourser par Stripe ?"
+        title={tr('cashPanel.rembourserParStripe')}
         message={
           form?.kind === 'refund' && target
-            ? `${pair.team} : ${
-                form.partial && form.amount
-                  ? `${form.amount} €`
-                  : euros(target.grossCents - target.refundedCents)
-              } remboursés sur la carte d’origine. Le remboursement ne peut pas être annulé.`
+            ? tr('cashPanel.remboursesSurCarteOrigine', {
+                team: pair.team,
+                refundedCents:
+                  form.partial && form.amount
+                    ? `${form.amount} €`
+                    : euros(target.grossCents - target.refundedCents),
+              })
             : ''
         }
-        confirmLabel="Rembourser"
+        confirmLabel={tr('ja.rembourser')}
         onConfirm={() => form?.kind === 'refund' && target && refund(form, target)}
         onClose={() => setConfirm(false)}
         disabled={busy}

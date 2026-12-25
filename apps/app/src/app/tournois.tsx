@@ -10,9 +10,10 @@ import { EmptyTournaments } from '@/components/Onboarding'
 import { TrashList, useTrash } from '@/components/TrashList'
 import { PageHeader, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
+import { localeTag, tr } from '@/lib/i18n'
 
 const longDate = (iso: string) =>
-  new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', {
+  new Date(`${iso}T12:00:00`).toLocaleDateString(localeTag(), {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
@@ -38,18 +39,18 @@ export default function TournamentsScreen() {
           ? setList([...data].sort((a, b) => b.startsOn.localeCompare(a.startsOn)))
           : setError(errorMessage(e)),
       )
-      .catch(() => setError('Serveur injoignable'))
+      .catch(() => setError(tr('error.offline')))
   }, [])
   // Bureau : la vue d'ensemble ; téléphone : le menu du tournoi
   const open = (id: string) =>
     router.push({ pathname: desktop ? '/vue/[id]' : '/tournoi/[id]', params: { id } })
-  const loading = list ? null : <Meta>{error ?? 'Chargement…'}</Meta>
+  const loading = list ? null : <Meta>{error ?? tr('common.loading')}</Meta>
   const count = (n: number | undefined) => (n === undefined ? '' : ` · ${n}`)
   const tabs = (
     <Tabs
       items={[
-        { key: 'tous', label: `Tournois${count(list?.length)}` },
-        { key: 'corbeille', label: `Corbeille${count(trash.items?.length)}` },
+        { key: 'tous', label: tr('tournois.tournois', { n: count(list?.length) }) },
+        { key: 'corbeille', label: tr('tournois.corbeille', { n: count(trash.items?.length) }) },
       ]}
       active={tab}
       onSelect={(k) =>
@@ -67,12 +68,19 @@ export default function TournamentsScreen() {
         <PageHeader
           kicker={
             list
-              ? `${list.length} TOURNOI${list.length > 1 ? 'S' : ''}${trash.items?.length ? ` · ${trash.items.length} DANS LA CORBEILLE` : ''}`
+              ? tr.n('tournois.tournoi', list.length, {
+                  trash: trash.items?.length
+                    ? tr('tournois.dansCorbeille', { n: trash.items.length })
+                    : '',
+                })
               : ' '
           }
-          title="Tournois"
+          title={tr('ja.tournois')}
         >
-          <DeskButton label="Nouveau tournoi" onPress={() => router.push('/tournoi-nouveau')} />
+          <DeskButton
+            label={tr('ja.nouveauTournoi')}
+            onPress={() => router.push('/tournoi-nouveau')}
+          />
         </PageHeader>
         {tabs}
         {tab === 'corbeille' ? (
@@ -89,7 +97,7 @@ export default function TournamentsScreen() {
               return (
                 <TableRow key={t.id} columns={COLUMNS} live={live} onPress={() => open(t.id)}>
                   <Tag
-                    label={STATUS_LABEL[t.status]}
+                    label={tr.label(STATUS_LABEL[t.status])}
                     tone={live ? 'live' : t.status === 'FINISHED' ? 'done' : 'plain'}
                   />
                   <Text style={[desk.pair, live && desk.onLive]} numberOfLines={1}>
@@ -109,7 +117,7 @@ export default function TournamentsScreen() {
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.mContent}>
-        <Title>Tournois</Title>
+        <Title>{tr('ja.tournois')}</Title>
         <View style={styles.mTabs}>{tabs}</View>
         {tab === 'corbeille' ? (
           trashList
@@ -130,7 +138,7 @@ export default function TournamentsScreen() {
                       {t.name}
                     </Text>
                     <Meta>
-                      {longDate(t.startsOn)} · {STATUS_LABEL[t.status]}
+                      {longDate(t.startsOn)} · {tr.label(STATUS_LABEL[t.status])}
                     </Meta>
                   </View>
                   <Text style={styles.mArrow}>→</Text>
@@ -142,12 +150,12 @@ export default function TournamentsScreen() {
         )}
       </ScrollView>
       <BottomNav
-        items={['Accueil', 'Tournois', 'Compte']}
-        active="Tournois"
+        items={[tr('ja.accueil'), tr('ja.tournois'), tr('ja.compte')]}
+        active={tr('ja.tournois')}
         onSelect={(label) =>
-          label === 'Accueil'
+          label === tr('ja.accueil')
             ? router.push('/')
-            : label === 'Compte'
+            : label === tr('ja.compte')
               ? router.push('/compte')
               : null
         }
@@ -157,10 +165,30 @@ export default function TournamentsScreen() {
 }
 
 const COLUMNS = [
-  { label: 'Statut', width: 190 },
-  { label: 'Tournoi', flex: 1 },
-  { label: 'Date', width: 190 },
-  { label: 'Code', width: 90 },
+  {
+    get label() {
+      return tr('ja.statut')
+    },
+    width: 190,
+  },
+  {
+    get label() {
+      return tr('ja.tournoi')
+    },
+    flex: 1,
+  },
+  {
+    get label() {
+      return tr('ja.date')
+    },
+    width: 190,
+  },
+  {
+    get label() {
+      return tr('ja.code')
+    },
+    width: 90,
+  },
 ]
 
 const styles = StyleSheet.create({

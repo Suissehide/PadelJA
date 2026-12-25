@@ -17,6 +17,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
+import { tr } from '@/lib/i18n'
 
 /**
  * Arbitres du tournoi (id = tournoi) : le JAP principal invite un adjoint par e-mail et le retire en un geste.
@@ -57,10 +58,9 @@ export default function ArbitresScreen() {
       <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
         <Header style={desktop && deskScreen.header}>
           <Kicker style={desktop && deskScreen.kicker}>
-            {view.referees.length} ARBITRE{view.referees.length > 1 ? 'S' : ''} ·{' '}
-            {view.invitations.length} INVITATION{view.invitations.length > 1 ? 'S' : ''} EN ATTENTE
+            {`${tr.n('arbitres.arbitre', view.referees.length)} · ${tr.n('arbitres.invitationAttente', view.invitations.length)}`}
           </Kicker>
-          <Title style={desktop && deskScreen.title}>Arbitres</Title>
+          <Title style={desktop && deskScreen.title}>{tr('arbitres.arbitres')}</Title>
         </Header>
         <DeskBody desktop={desktop}>
           {view.referees.map((r) => (
@@ -68,13 +68,15 @@ export default function ArbitresScreen() {
               <View style={styles.grow}>
                 <Text style={styles.label}>{r.name}</Text>
                 <Meta>
-                  {r.role === 'JAP' ? 'Juge-arbitre principal' : 'Adjoint : lancements et scores'} ·{' '}
-                  {r.email}
+                  {r.role === 'JAP'
+                    ? tr('arbitres.jugeArbitrePrincipal')
+                    : tr('arbitres.adjointLancementsScores')}{' '}
+                  · {r.email}
                 </Meta>
               </View>
               {r.role === 'ASSISTANT' ? (
                 <Button
-                  label="Retirer"
+                  label={tr('ja.retirer')}
                   variant="contour"
                   onPress={async () =>
                     done(
@@ -91,10 +93,10 @@ export default function ArbitresScreen() {
             <View key={i.id} style={styles.row}>
               <View style={styles.grow}>
                 <Text style={styles.label}>{i.email}</Text>
-                <Meta>Invitation envoyée, en attente</Meta>
+                <Meta>{tr('arbitres.invitationEnvoyeeAttente')}</Meta>
               </View>
               <Button
-                label="Annuler"
+                label={tr('common.cancel')}
                 variant="contour"
                 onPress={async () =>
                   done(
@@ -108,22 +110,19 @@ export default function ArbitresScreen() {
             </View>
           ))}
           <Field
-            label="E-mail de l'adjoint"
+            label={tr('arbitres.eMailAdjoint')}
             value={email}
             onChangeText={setEmail}
             keyboardType="email-address"
             autoCapitalize="none"
           />
           <Button
-            label="Inviter un adjoint"
+            label={tr('arbitres.inviterAdjoint')}
             arrow
             onPress={invite}
             disabled={!email.includes('@')}
           />
-          <Meta>
-            L'adjoint reçoit un lien par e-mail et se connecte avec cette adresse. Le journal du
-            tournoi trace chaque lancement et chaque score.
-          </Meta>
+          <Meta>{tr('arbitres.adjointRecoitLienPar')}</Meta>
         </DeskBody>
       </ScrollView>
     </SafeAreaView>

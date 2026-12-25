@@ -20,7 +20,7 @@ import { PublicBand, usePublicLive } from '@/components/PublicBand'
 import { TournamentGone, useTournamentGone } from '@/components/TournamentGone'
 import { useDesktop } from '@/components/WebShell'
 import { API_URL } from '@/lib/auth'
-import { useT } from '@/lib/i18n'
+import { tr, useT } from '@/lib/i18n'
 
 /** Visuel podium à partager (PJA-76) : carré pour les publications, story pour Instagram et WhatsApp. */
 export default function PodiumScreen() {
@@ -115,13 +115,13 @@ export default function PodiumScreen() {
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
         <Header>
-          <Kicker>INSTAGRAM · WHATSAPP · FACEBOOK</Kicker>
+          <Kicker>{tr('podium.instagramWhatsappFacebook')}</Kicker>
           <Title>{t('podium.toShare')}</Title>
         </Header>
         <Choices
           options={[
             { value: 'square', label: t('podium.square') },
-            { value: 'story', label: 'Story 1080 × 1920' },
+            { value: 'story', label: tr('podium.story10801920') },
           ]}
           value={format}
           onChange={setFormat}

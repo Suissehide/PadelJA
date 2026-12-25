@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { storeSessionFromDeepLink } from '@/lib/auth'
+import { tr } from '@/lib/i18n'
 
 /** Arrivée du lien magique dans l'app (padelja://auth?cookie=…) : on garde la session puis on rentre à l'accueil. */
 export default function AuthCallback() {
@@ -14,12 +15,10 @@ export default function AuthCallback() {
 
   return (
     <View style={styles.page}>
-      <Text style={styles.text}>
-        {error ? 'Lien expiré ou déjà utilisé. Demande-en un nouveau.' : 'Connexion…'}
-      </Text>
+      <Text style={styles.text}>{error ? tr('auth.lienExpireOuDeja') : tr('auth.connexion')}</Text>
       {error ? (
         <Text style={styles.link} onPress={() => router.replace('/connexion')}>
-          NOUVEAU LIEN →
+          {tr('auth.nouveauLien')}
         </Text>
       ) : null}
     </View>

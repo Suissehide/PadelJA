@@ -71,7 +71,13 @@ const SPAN_Y = Math.max(...ys) - MIN_Y
  * Illustration des pages d'erreur, en perspective isométrique : la piste bleue avec ses vitres
  * et son grillage, la balle qui rebondit au fond puis sort par-dessus la vitre et retombe dehors.
  */
-export function OffCourt({ width = 420 }: { width?: number }) {
+export function OffCourt({
+  width = 420,
+  label = 'Une balle sortie de la piste par-dessus la vitre du fond',
+}: {
+  width?: number
+  label?: string
+}) {
   const c = useTheme()
   const s = width / SPAN_X
   const height = Math.ceil(SPAN_Y * s) + 2
@@ -159,11 +165,7 @@ export function OffCourt({ width = 420 }: { width?: number }) {
   const ball = Math.max(10, s * 0.75)
   const [bx, by] = at([LANDING[0], LANDING[1], 0])
   return (
-    <View
-      style={{ width, height }}
-      accessibilityRole="image"
-      accessibilityLabel="Une balle sortie de la piste par-dessus la vitre du fond"
-    >
+    <View style={{ width, height }} accessibilityRole="image" accessibilityLabel={label}>
       {/* Sol de la piste, vu de dessus puis basculé */}
       <View
         style={[

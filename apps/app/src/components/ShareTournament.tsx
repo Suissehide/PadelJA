@@ -12,6 +12,7 @@ import { router } from 'expo-router'
 import { useState } from 'react'
 import { Image, Platform, Share, StyleSheet, Text, View } from 'react-native'
 import { API_URL } from '@/lib/auth'
+import { tr } from '@/lib/i18n'
 
 /** Adresse publique du tournoi (page des joueurs, celle du QR). */
 export function publicTournamentUrl(code: string) {
@@ -28,7 +29,7 @@ export function publicTournamentUrl(code: string) {
  */
 export function ShareTournament({
   code,
-  label = 'Partager',
+  label = tr('common.share'),
   menu,
 }: {
   code: string
@@ -55,33 +56,39 @@ export function ShareTournament({
         variant="contour"
         onPress={() => setOpen(true)}
       />
-      <Dialog open={open} title="Partager le tournoi" onClose={() => setOpen(false)} width={520}>
+      <Dialog
+        open={open}
+        title={tr('shareTournament.partagerTournoi')}
+        onClose={() => setOpen(false)}
+        width={520}
+      >
         <View style={styles.qrRow}>
           <Image
             source={{ uri: `${API_URL}/public/tournaments/${code}/qr.png` }}
             style={styles.qr}
-            accessibilityLabel="QR vers la page publique du tournoi"
+            accessibilityLabel={tr('shareTournament.qrVersPagePublique')}
           />
           <View style={styles.qrText}>
             <Text selectable style={styles.url}>
               {url.replace(/^https?:\/\//, '')}
             </Text>
-            <Meta>
-              Les joueurs scannent pour suivre leurs matchs. Ceux qui suivent leur paire reçoivent
-              l’appel de leur match.
-            </Meta>
+            <Meta>{tr('shareTournament.joueursScannentPourSuivre')}</Meta>
           </View>
         </View>
         <Button
           label={
-            copied ? 'Lien copié' : Platform.OS === 'web' ? 'Copier le lien' : 'Envoyer le lien'
+            copied
+              ? tr('share.linkCopied')
+              : Platform.OS === 'web'
+                ? tr('share.copyLink')
+                : tr('shareTournament.envoyerLien')
           }
           onPress={copy}
         />
         <View style={styles.row}>
           <View style={styles.grow}>
             <Button
-              label="Écran TV"
+              label={tr('ja.ecranTv')}
               iconRight={ArrowUpRight}
               variant="contour"
               onPress={() => {
@@ -92,7 +99,7 @@ export function ShareTournament({
           </View>
           <View style={styles.grow}>
             <Button
-              label="Affiche"
+              label={tr('shareTournament.affiche')}
               iconRight={ArrowUpRight}
               variant="contour"
               onPress={() => {

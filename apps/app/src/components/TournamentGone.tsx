@@ -170,7 +170,7 @@ function CancelledMain({ gone }: { gone: Extract<Gone, { state: 'CANCELLED' }> }
       <View style={styles.clubLine}>
         <ClubLogo name={gone.clubName} image={gone.clubLogoUrl} size={desktop ? 64 : 52} />
         <Text style={styles.kicker}>
-          {gone.clubName.toUpperCase()} · CODE {gone.code}
+          {tr('ja.code2', { name: gone.clubName.toUpperCase(), code: gone.code })}
         </Text>
       </View>
       <Text style={[styles.title, desktop && styles.titleDesk]}>

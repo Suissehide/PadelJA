@@ -16,6 +16,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { Tag } from '@/components/Desk'
 import { cell, ToolPage, ToolTable } from '@/components/ToolPage'
 import { api, errorMessage } from '@/lib/api'
+import { localeTag, tr } from '@/lib/i18n'
 
 type Format = Animation['format']
 type Item = Pick<
@@ -27,20 +28,36 @@ type Item = Pick<
 
 /** Une ligne par format, pour choisir sans connaître les noms. */
 const FORMAT_HELP: Record<Format, string> = {
-  AMERICANO: 'Partenaire différent à chaque round, classement individuel.',
-  MEXICANO: 'Les paires se font selon le classement après chaque round.',
-  MIX: 'Quelques rounds d’americano, puis du mexicano.',
-  MONTANTE: 'Les gagnants montent d’une piste, les perdants descendent.',
+  get AMERICANO() {
+    return tr('animations.partenaireDifferentChaqueRound')
+  },
+  get MEXICANO() {
+    return tr('animations.pairesSeFontSelon')
+  },
+  get MIX() {
+    return tr('animations.quelquesRoundsAmericanoPuis')
+  },
+  get MONTANTE() {
+    return tr('animations.gagnantsMontentPistePerdants')
+  },
 }
 const SHORT: Record<Format, string> = {
-  AMERICANO: 'Americano',
-  MEXICANO: 'Mexicano',
-  MIX: 'Mix',
-  MONTANTE: 'Montante',
+  get AMERICANO() {
+    return tr('animations.americano')
+  },
+  get MEXICANO() {
+    return tr('animations.mexicano')
+  },
+  get MIX() {
+    return tr('animations.mix')
+  },
+  get MONTANTE() {
+    return tr('animations.montante')
+  },
 }
 const today = () => new Date().toISOString().slice(0, 10)
 const longDay = (iso: string) =>
-  new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', {
+  new Date(`${iso}T12:00:00`).toLocaleDateString(localeTag(), {
     weekday: 'short',
     day: 'numeric',
     month: '2-digit',
@@ -65,24 +82,26 @@ export default function AnimationsScreen() {
 
   return (
     <ToolPage
-      back={{ label: 'Club', onPress: () => router.push('/club') }}
-      kicker="Hors homologation, sans MOJA"
-      title="Animations"
-      actions={<Button label="+ Nouvelle animation" variant="bleu" onPress={() => setOpen(true)} />}
+      back={{ label: tr('profile.club'), onPress: () => router.push('/club') }}
+      kicker={tr('animations.horsHomologationSansMoja')}
+      title={tr('ja.animations')}
+      actions={
+        <Button
+          label={tr('animations.nouvelleAnimation')}
+          variant="bleu"
+          onPress={() => setOpen(true)}
+        />
+      }
     >
       <ToolTable
         columns={[
-          { label: 'Date', width: 130 },
-          { label: 'Animation' },
-          { label: 'Format', width: 140 },
-          { label: 'Participants', width: 220 },
-          { label: 'État', width: 140 },
+          { label: tr('ja.date'), width: 130 },
+          { label: tr('animations.animation') },
+          { label: tr('ja.format'), width: 140 },
+          { label: tr('animations.participants'), width: 220 },
+          { label: tr('ja.etat'), width: 140 },
         ]}
-        empty={
-          list
-            ? 'Aucune animation pour l’instant : lance la première avec « Nouvelle animation ».'
-            : undefined
-        }
+        empty={list ? tr('animations.aucuneAnimationPourInstant') : undefined}
         rows={(list ?? []).map((a) => ({
           key: a.id,
           onPress: () => openAnimation(a.id),
@@ -97,17 +116,20 @@ export default function AnimationsScreen() {
               <Tag label={SHORT[a.format]} tone="plain" />
             </View>,
             <Text key="p" style={cell.data}>
-              {a.size} {a.teams ? 'équipes' : 'joueurs'} · {a.courts} piste{a.courts > 1 ? 's' : ''}
+              {tr.n('animations.piste', a.courts, {
+                joueurs: a.teams ? tr('animations.equipes') : tr('ja.joueursMin'),
+                total: a.size,
+              })}
             </Text>,
             <View key="e" style={styles.start}>
               {a.finished ? (
-                <Tag label="Terminée" tone="done" />
+                <Tag label={tr('ja.terminee')} tone="done" />
               ) : a.date === today() ? (
-                <Tag label="Aujourd’hui" tone="live" />
+                <Tag label={tr('public.today')} tone="live" />
               ) : a.date < today() ? (
-                <Tag label="Pas terminée" tone="plain" />
+                <Tag label={tr('animations.pasTerminee')} tone="plain" />
               ) : (
-                <Tag label="À venir" tone="called" />
+                <Tag label={tr('mine.upcoming')} tone="called" />
               )}
             </View>,
           ],
@@ -136,7 +158,7 @@ function NewAnimation({
   onClose: () => void
   onCreated: (id: string) => void
 }) {
-  const [name, setName] = useState('Soirée americano')
+  const [name, setName] = useState(tr('animations.soireeAmericano'))
   const [date, setDate] = useState(today())
   const [format, setFormat] = useState<Format>('AMERICANO')
   const [teams, setTeams] = useState<'solo' | 'teams'>('solo')
@@ -149,11 +171,19 @@ function NewAnimation({
     .split('\n')
     .map((l) => l.trim())
     .filter(Boolean)
-  const unit = teams === 'teams' ? 'équipe' : 'joueur'
   const summary =
     lines.length < 2
-      ? `Ajoute au moins 2 ${unit}s`
-      : `${lines.length} ${unit}${lines.length > 1 ? 's' : ''} sur ${Number(courts) || 1} piste${Number(courts) > 1 ? 's' : ''} · ${Number(minutes) || 15} min par round`
+      ? teams === 'teams'
+        ? tr('ja.ajouteMoins2Equipes')
+        : tr('animations.ajouteMoins2Joueurs')
+      : tr('animations.minParRound', {
+          text:
+            teams === 'teams'
+              ? tr.n('animations.equipe', lines.length)
+              : tr.n('animations.joueur', lines.length),
+          text2: tr.n('animations.piste2', Number(courts) || 1, { courts: Number(courts) || 1 }),
+          minutes: Number(minutes) || 15,
+        })
 
   async function create() {
     const res = await api.POST('/clubs/{clubId}/animations', {
@@ -176,26 +206,31 @@ function NewAnimation({
   return (
     <Dialog
       open
-      title="Nouvelle animation"
+      title={tr('animations.nouvelleAnimation2')}
       onClose={onClose}
       width={760}
       footnote={summary}
       actions={
         <>
-          <Button label="Annuler" variant="contour" onPress={onClose} />
-          <Button label="Créer et lancer" arrow onPress={create} disabled={lines.length < 2} />
+          <Button label={tr('common.cancel')} variant="contour" onPress={onClose} />
+          <Button
+            label={tr('animations.creerLancer')}
+            arrow
+            onPress={create}
+            disabled={lines.length < 2}
+          />
         </>
       }
     >
       <View style={styles.inline}>
         <View style={styles.grow}>
-          <Field label="Nom" value={name} onChangeText={setName} />
+          <Field label={tr('player.lastName')} value={name} onChangeText={setName} />
         </View>
         <View style={styles.date}>
-          <Field label="Date (AAAA-MM-JJ)" value={date} onChangeText={setDate} />
+          <Field label={tr('animations.dateAaaaMmJj')} value={date} onChangeText={setDate} />
         </View>
       </View>
-      <FieldLabel>Format</FieldLabel>
+      <FieldLabel>{tr('ja.format')}</FieldLabel>
       <View style={styles.formats} accessibilityRole="radiogroup">
         {ANIMATION_FORMATS.map((f) => {
           const on = f === format
@@ -204,7 +239,7 @@ function NewAnimation({
               key={f}
               accessibilityRole="radio"
               accessibilityState={{ checked: on }}
-              accessibilityLabel={`${ANIMATION_FORMAT_LABELS[f]} : ${FORMAT_HELP[f]}`}
+              accessibilityLabel={`${tr.label(ANIMATION_FORMAT_LABELS[f])} : ${FORMAT_HELP[f]}`}
               onPress={() => setFormat(f)}
               style={[styles.format, on && styles.formatOn]}
             >
@@ -217,18 +252,23 @@ function NewAnimation({
       <View style={styles.inline}>
         <Choices
           options={[
-            { value: 'solo', label: 'Joueurs' },
-            { value: 'teams', label: 'Équipes fixes' },
+            { value: 'solo', label: tr('ja.joueurs') },
+            { value: 'teams', label: tr('animations.equipesFixes') },
           ]}
           value={teams}
           onChange={setTeams}
         />
         <View style={styles.small}>
-          <Field label="Pistes" value={courts} keyboardType="number-pad" onChangeText={setCourts} />
+          <Field
+            label={tr('ja.pistes')}
+            value={courts}
+            keyboardType="number-pad"
+            onChangeText={setCourts}
+          />
         </View>
         <View style={styles.small}>
           <Field
-            label="Minutes par round"
+            label={tr('animations.minutesParRound')}
             value={minutes}
             keyboardType="number-pad"
             onChangeText={setMinutes}
@@ -238,8 +278,8 @@ function NewAnimation({
       <Field
         label={
           teams === 'teams'
-            ? `Équipes, une par ligne (${lines.length})`
-            : `Joueurs, un par ligne (${lines.length})`
+            ? tr('animations.equipesParLigne', { n: lines.length })
+            : tr('animations.joueursParLigne', { n: lines.length })
         }
         value={names}
         onChangeText={setNames}

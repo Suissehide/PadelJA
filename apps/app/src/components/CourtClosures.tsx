@@ -3,6 +3,7 @@ import type { CourtClosure, ScheduleView } from '@padelja/shared'
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { api, errorMessage } from '@/lib/api'
+import { tr } from '@/lib/i18n'
 
 const QUARTER = /^([01]\d|2[0-3]):(00|15|30|45)$|^24:00$/
 
@@ -40,9 +41,9 @@ export function CourtClosures({
   }
 
   function add() {
-    if (!form.courtId) return setError('Choisis une piste')
+    if (!form.courtId) return setError(tr('courtClosures.choisisPiste'))
     if (!QUARTER.test(form.from) || !QUARTER.test(form.to) || form.from >= form.to)
-      return setError('Heures au quart d’heure, ex. 12:00 et 14:15')
+      return setError(tr('courtClosures.heuresQuartHeureEx'))
     const dates = form.all === 'yes' ? days : [form.date]
     save([
       ...view.courtClosures,
@@ -52,14 +53,14 @@ export function CourtClosures({
 
   return (
     <View style={styles.box}>
-      <Text style={styles.h}>INDISPONIBILITÉS DES PISTES</Text>
+      <Text style={styles.h}>{tr('courtClosures.indisponibilitesPistes')}</Text>
       {view.courtClosures.map((c, i) => (
         <View key={`${c.courtId}-${c.date}-${c.from}`} style={styles.row}>
           <Text style={[styles.label, styles.grow]}>
             {court(c.courtId)} · {c.date} · {c.from}-{c.to}
           </Text>
           <Button
-            label="Retirer"
+            label={tr('ja.retirer')}
             variant="discret"
             onPress={() => save(view.courtClosures.filter((_, k) => k !== i))}
           />
@@ -80,14 +81,14 @@ export function CourtClosures({
       <View style={styles.row}>
         <View style={styles.grow}>
           <Field
-            label="De (HH:MM)"
+            label={tr('courtClosures.hhMm')}
             value={form.from}
             onChangeText={(from) => setForm({ ...form, from })}
           />
         </View>
         <View style={styles.grow}>
           <Field
-            label="À (HH:MM)"
+            label={tr('courtClosures.hhMm2')}
             value={form.to}
             onChangeText={(to) => setForm({ ...form, to })}
           />
@@ -96,14 +97,14 @@ export function CourtClosures({
       {days.length > 1 ? (
         <Choices
           options={[
-            { value: 'no', label: 'Ce jour' },
-            { value: 'yes', label: 'Tous les jours du tournoi' },
+            { value: 'no', label: tr('courtClosures.ceJour') },
+            { value: 'yes', label: tr('courtClosures.tousJoursTournoi') },
           ]}
           value={form.all}
           onChange={(all) => setForm({ ...form, all })}
         />
       ) : null}
-      <Button label="Ajouter l’indisponibilité" variant="contour" onPress={add} />
+      <Button label={tr('courtClosures.ajouterIndisponibilite')} variant="contour" onPress={add} />
     </View>
   )
 }

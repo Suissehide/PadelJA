@@ -16,6 +16,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
+import { tr } from '@/lib/i18n'
 import { rememberSpace } from '@/lib/space'
 
 type Choice = {
@@ -33,29 +34,49 @@ const CHOICES: Choice[] = [
   {
     space: 'PLAYER',
     icon: User,
-    kicker: 'ESPACE JOUEUR',
-    title: 'Jouer',
-    short: 'Inscriptions, convocations, résultats.',
-    items: [
-      'M’inscrire à un tournoi avec mon partenaire',
-      'Mes convocations et mes résultats',
-      'Mon profil et mes disponibilités',
-    ],
-    cta: 'Je suis joueur',
+    get kicker() {
+      return tr('bienvenue.espaceJoueur')
+    },
+    get title() {
+      return tr('bienvenue.jouer')
+    },
+    get short() {
+      return tr('bienvenue.inscriptionsConvocationsResultats')
+    },
+    get items() {
+      return [
+        tr('bienvenue.inscrireTournoiAvecMon'),
+        tr('bienvenue.mesConvocationsMesResultats'),
+        tr('bienvenue.monProfilMesDisponibilites'),
+      ]
+    },
+    get cta() {
+      return tr('bienvenue.jeSuisJoueur')
+    },
     blue: false,
   },
   {
     space: 'CLUB',
     icon: Trophy,
-    kicker: 'ESPACE CLUB',
-    title: 'Organiser',
-    short: 'Juge-arbitre ou club : tournois, planning, page du club.',
-    items: [
-      'Créer et gérer des tournois',
-      'Planning, poules, tableaux, jour J',
-      'Page publique et pistes du club',
-    ],
-    cta: 'Je suis juge-arbitre ou club',
+    get kicker() {
+      return tr('bienvenue.espaceClub')
+    },
+    get title() {
+      return tr('bienvenue.organiser')
+    },
+    get short() {
+      return tr('bienvenue.jugeArbitreOuClub')
+    },
+    get items() {
+      return [
+        tr('bienvenue.creerGererTournois'),
+        tr('bienvenue.planningPoulesTableauxJour'),
+        tr('bienvenue.pagePubliquePistesClub'),
+      ]
+    },
+    get cta() {
+      return tr('bienvenue.jeSuisJugeArbitre')
+    },
     blue: true,
   },
 ]
@@ -82,21 +103,22 @@ export default function Welcome() {
     router.replace((space === 'CLUB' ? '/' : '/mes-tournois') as Href)
   }
 
-  const note =
-    'Ce n’est pas définitif : un seul compte pour les deux, et tu passes de l’un à l’autre à tout moment depuis le menu du compte.'
+  const note = tr('bienvenue.ceEstPasDefinitif')
 
   return (
     <SafeAreaView style={styles.page} edges={['top', 'bottom']}>
       <View style={styles.bar}>
-        <Text style={styles.logo}>PADEL JA</Text>
+        <Text style={styles.logo}>{tr('ja.padelJa')}</Text>
         {desktop && email ? <Text style={styles.email}>{email}</Text> : null}
       </View>
       <ScrollView contentContainerStyle={[styles.body, desktop && styles.bodyDesk]}>
         <View style={styles.head}>
           <Text style={styles.kicker}>
-            {desktop ? 'COMPTE CRÉÉ · UNE QUESTION POUR COMMENCER' : 'COMPTE CRÉÉ'}
+            {desktop ? tr('bienvenue.compteCreeQuestionPour') : tr('ja.compteCree')}
           </Text>
-          <Text style={[styles.title, desktop && styles.titleDesk]}>Tu viens pour…</Text>
+          <Text style={[styles.title, desktop && styles.titleDesk]}>
+            {tr('bienvenue.tuViensPour')}
+          </Text>
         </View>
         {desktop ? (
           <View style={styles.cards}>
@@ -168,9 +190,7 @@ export default function Welcome() {
             })}
           </View>
         )}
-        <Text style={styles.note}>
-          {desktop ? `${note} On ne te pose la question qu’une fois.` : note}
-        </Text>
+        <Text style={styles.note}>{desktop ? tr('bienvenue.onNeTePose', { note }) : note}</Text>
       </ScrollView>
     </SafeAreaView>
   )

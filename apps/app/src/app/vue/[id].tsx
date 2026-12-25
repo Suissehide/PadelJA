@@ -16,18 +16,29 @@ import { desk } from '@/components/Desk'
 import { ShareTournament } from '@/components/ShareTournament'
 import { PageHeader } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
+import { localeTag, tr } from '@/lib/i18n'
 import { useLive } from '@/lib/live'
 
 type Pending = z.infer<typeof pendingScoresSchema>
 
 const hhmm = (iso: string) =>
-  new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
-const euros = (c: number) => `${Math.round(c / 100).toLocaleString('fr-FR')} €`
+  new Date(iso).toLocaleTimeString(localeTag(), { hour: '2-digit', minute: '2-digit' })
+const euros = (c: number) => tr.money(Math.round(c / 100) * 100)
 const dayMonth = (iso: string) =>
-  new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })
-const GENDER_LONG = { MEN: 'Messieurs', WOMEN: 'Dames', MIXED: 'Mixte' } as const
+  new Date(`${iso}T12:00:00`).toLocaleDateString(localeTag(), { day: '2-digit', month: '2-digit' })
+const GENDER_LONG = {
+  get MEN() {
+    return tr('gender.MEN')
+  },
+  get WOMEN() {
+    return tr('gender.WOMEN')
+  },
+  get MIXED() {
+    return tr('gender.MIXED')
+  },
+} as const
 const names = (list: string[]) =>
-  list.slice(0, 2).join(', ') + (list.length > 2 ? ` et ${list.length - 2} autres` : '')
+  list.slice(0, 2).join(', ') + (list.length > 2 ? tr('vue.autres', { n: list.length - 2 }) : '')
 const AFTER_REGISTRATION = new Set([
   'REGISTRATION_CLOSED',
   'DRAWS_PUBLISHED',
@@ -96,9 +107,9 @@ export default function OverviewScreen() {
   if (!data)
     return (
       <View style={styles.page}>
-        <PageHeader title="Vue d'ensemble" />
+        <PageHeader title={tr('ja.vueEnsemble')} />
         <View style={styles.pad}>
-          <Meta>{error ?? 'Chargement…'}</Meta>
+          <Meta>{error ?? tr('common.loading')}</Meta>
         </View>
       </View>
     )
@@ -130,44 +141,46 @@ function Overview({ data: { t, regs, view, d, pending, convocations, payments } 
 
   const steps = [
     {
-      label: 'Inscriptions',
+      label: tr('public.step.registration'),
       done: AFTER_REGISTRATION.has(t.status),
       detail:
         t.status === 'DRAFT'
-          ? 'Pas encore ouvertes'
+          ? tr('vue.pasEncoreOuvertes')
           : AFTER_REGISTRATION.has(t.status)
-            ? 'Closes'
-            : `${confirmed.length} / ${capacity} paires`,
+            ? tr('public.step.registrationClosed')
+            : tr('vue.pairesSur', { a: confirmed.length, b: capacity }),
     },
     {
-      label: 'Tirage',
+      label: tr('ja.tirage'),
       done: regs.length > 0 && regs.every((r) => r.seededAt),
-      detail: regs.every((r) => r.seededAt) && regs.length ? 'Fait' : 'À faire',
+      detail: regs.every((r) => r.seededAt) && regs.length ? tr('vue.fait') : tr('ja.faire'),
     },
     {
-      label: 'Planning',
+      label: tr('ja.planning'),
       done: view.matches.some((m) => m.scheduledAt),
-      detail: view.matches.some((m) => m.scheduledAt) ? 'Publié' : 'À faire',
+      detail: view.matches.some((m) => m.scheduledAt) ? tr('vue.publie') : tr('ja.faire'),
     },
     {
-      label: 'Convocations',
+      label: tr('public.step.convocations'),
       done: sent.length > 0,
-      detail: sent.length ? `${sent.length - unread.length} / ${sent.length} lues` : 'À envoyer',
+      detail: sent.length
+        ? tr('vue.lues', { a: sent.length - unread.length, b: sent.length })
+        : tr('ja.envoyer'),
     },
     {
-      label: 'Jour J',
+      label: tr('vue.jour'),
       done: AFTER_DAY.has(t.status),
       detail:
         t.status === 'IN_PROGRESS'
-          ? 'En cours'
+          ? tr('ja.cours2')
           : AFTER_DAY.has(t.status)
-            ? 'Terminé'
-            : `Le ${dayMonth(t.startsOn)}`,
+            ? tr('ja.termine')
+            : tr('vue.texte', { startsOn: dayMonth(t.startsOn) }),
     },
     {
-      label: 'Clôture',
+      label: tr('ja.cloture'),
       done: t.status === 'EXPORTED' || t.status === 'ARCHIVED',
-      detail: 'Export MOJA, rapport',
+      detail: tr('vue.exportMojaRapport'),
     },
   ]
   const current = t.status === 'IN_PROGRESS' ? 4 : steps.findIndex((s) => !s.done)
@@ -176,81 +189,81 @@ function Overview({ data: { t, regs, view, d, pending, convocations, payments } 
   if (d.avgDelayMin >= 10 && upcoming.some((m) => Date.parse(m.scheduledAt ?? '') > now))
     alerts.push({
       status: 'retard',
-      tag: 'Retard',
-      title: `${upcoming.length} matchs à décaler · +${d.avgDelayMin} min`,
-      detail: `Prochain match prévu à ${hhmm(upcoming[0]?.scheduledAt ?? '')}`,
-      action: 'Décaler',
+      tag: tr('ja.retard'),
+      title: tr('vue.matchsDecalerMin', { n: upcoming.length, avgDelayMin: d.avgDelayMin }),
+      detail: tr('vue.prochainMatchPrevu', { scheduledAt: hhmm(upcoming[0]?.scheduledAt ?? '') }),
+      action: tr('vue.decaler'),
       href: go('/planning/[id]'),
     })
   if (absent.length)
     alerts.push({
       status: 'retard',
-      tag: 'Absents',
-      title: `${absent.length} match${absent.length > 1 ? 's' : ''} appelé${absent.length > 1 ? 's' : ''} sans les paires`,
+      tag: tr('vue.absents'),
+      title: tr.n('vue.matchAppeleSansPaires', absent.length),
       detail: names(absent.map((m) => `${m.teamA} - ${m.teamB}`)),
-      action: 'Rappeler',
+      action: tr('ja.rappeler'),
       href: go('/pointage/[id]'),
     })
   if (pending.length)
     alerts.push({
       status: 'appele',
-      tag: 'À valider',
-      title: `${pending.length} score${pending.length > 1 ? 's' : ''} saisi${pending.length > 1 ? 's' : ''} par QR`,
+      tag: tr('ja.valider2'),
+      title: tr.n('vue.scoreSaisiParQr', pending.length),
       detail: names(pending.map((p) => `${p.teamA} - ${p.teamB}`)),
-      action: 'Valider',
+      action: tr('ja.valider'),
       href: go('/terrains/[id]'),
     })
   if (toValidate.length)
     alerts.push({
       status: 'appele',
-      tag: 'Inscription',
-      title: `${toValidate.length} inscription${toValidate.length > 1 ? 's' : ''} à valider`,
+      tag: tr('vue.inscription'),
+      title: tr.n('vue.inscriptionValider', toValidate.length),
       detail: names(toValidate.map((g) => g.players.map((p) => p.lastName).join(' / '))),
-      action: 'Valider',
+      action: tr('ja.valider'),
       href: go('/tournoi/[id]'),
     })
   if (unpaid.length)
     alerts.push({
       status: 'attente',
-      tag: 'Paiement',
-      title: `${unpaid.length} paire${unpaid.length > 1 ? 's' : ''} à régler`,
+      tag: tr('ja.paiement'),
+      title: tr.n('vue.paireRegler', unpaid.length),
       detail: `${names(unpaid.map((p) => p.team))} · ${euros(unpaid.reduce((s, p) => s + p.remainingCents, 0))}`,
-      action: 'Encaisser',
+      action: tr('ja.encaisser'),
       href: go('/caisse/[id]'),
     })
   if (unread.length)
     alerts.push({
       status: 'attente',
-      tag: 'Convocation',
-      title: `${unread.length} convocation${unread.length > 1 ? 's' : ''} non lue${unread.length > 1 ? 's' : ''}`,
+      tag: tr('mine.convocation'),
+      title: tr.n('vue.convocationNonLue', unread.length),
       detail: names(unread.map((c) => c.team)),
-      action: 'Relancer',
+      action: tr('ja.relancer'),
       href: go('/convocations/[id]'),
     })
 
   const today = new Date()
-    .toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'long' })
+    .toLocaleDateString(localeTag(), { weekday: 'short', day: 'numeric', month: 'long' })
     .replace('.', '')
   return (
     <ScrollView style={styles.page}>
       <PageHeader
         kicker={`${t.name} · ${today} · ${hhmm(new Date().toISOString())}`}
-        title="Vue d'ensemble"
+        title={tr('ja.vueEnsemble')}
       >
         <ShareTournament code={t.code} menu />
         <KeyFigures
           items={[
-            { label: 'Paires', value: `${confirmed.length} / ${capacity}` },
-            { label: 'Matchs', value: `${d.done} / ${d.total}` },
-            { label: 'Encaissé', value: euros(cashed) },
-            { label: 'Fin estimée', value: d.estimatedEnd ? hhmm(d.estimatedEnd) : '—' },
+            { label: tr('ja.paires'), value: `${confirmed.length} / ${capacity}` },
+            { label: tr('ja.matchs'), value: `${d.done} / ${d.total}` },
+            { label: tr('ja.encaisse'), value: euros(cashed) },
+            { label: tr('vue.finEstimee'), value: d.estimatedEnd ? hhmm(d.estimatedEnd) : '—' },
           ]}
         />
       </PageHeader>
       <View style={styles.timeline}>
         <Timeline
           items={steps.map((s, i) => ({
-            label: s.label,
+            label: tr.label(s.label),
             detail: s.detail,
             state: s.done ? 'done' : i === current ? 'current' : 'todo',
           }))}
@@ -258,18 +271,18 @@ function Overview({ data: { t, regs, view, d, pending, convocations, payments } 
       </View>
       <View style={styles.columns}>
         <View style={styles.main}>
-          <Text style={styles.h2}>Alertes · {alerts.length}</Text>
+          <Text style={styles.h2}>{tr('vue.alertes', { n: alerts.length })}</Text>
           <View style={styles.list}>
             {alerts.map((a) => (
               <AlertRow key={a.tag + a.title} {...a} />
             ))}
             {alerts.length === 0 ? (
-              <Text style={styles.empty}>Rien à signaler : tout est en ordre.</Text>
+              <Text style={styles.empty}>{tr('vue.rienSignalerToutEst')}</Text>
             ) : null}
           </View>
         </View>
         <View style={styles.side}>
-          <Text style={styles.h2}>Épreuves</Text>
+          <Text style={styles.h2}>{tr('public.before.events')}</Text>
           {t.events.map((e) => {
             const r = regs.find((x) => x.eventId === e.id)
             const stats = d.events.find((x) => x.eventId === e.id)
@@ -280,12 +293,17 @@ function Overview({ data: { t, regs, view, d, pending, convocations, payments } 
             const next = upcoming.find((m) => m.eventId === e.id)
             const count = r?.registrations.filter((g) => g.status === 'CONFIRMED').length ?? 0
             const status = !matches.length
-              ? 'Tirage à faire'
+              ? tr('vue.tirageFaire')
               : stats && stats.done === stats.total
-                ? 'Terminée'
+                ? tr('ja.terminee')
                 : next?.scheduledAt
-                  ? `${stats?.done ?? 0} / ${stats?.total ?? 0} matchs · ${next.label.split(' · ')[0]} à ${hhmm(next.scheduledAt)}`
-                  : `${stats?.done ?? 0} / ${stats?.total ?? 0} matchs`
+                  ? tr('vue.matchs', {
+                      done: stats?.done ?? 0,
+                      total: stats?.total ?? 0,
+                      round: tr.label(next.label.split(' · ')[0]),
+                      scheduledAt: hhmm(next.scheduledAt),
+                    })
+                  : tr('vue.matchsSur', { a: stats?.done ?? 0, b: stats?.total ?? 0 })
             return (
               <Link key={e.id} href={go('/epreuve/[id]', { id: e.id, tournamentId: t.id })} asChild>
                 <Pressable style={styles.event}>
@@ -294,7 +312,10 @@ function Overview({ data: { t, regs, view, d, pending, convocations, payments } 
                       {e.category} {GENDER_LONG[e.gender]}
                     </Text>
                     <Text style={styles.eventMeta}>
-                      {count} paires{pools ? ` · ${pools} poules` : ''}
+                      {tr('vue.paires', {
+                        count,
+                        pools: pools ? ` · ${tr.n('vue.poules', pools)}` : '',
+                      })}
                     </Text>
                   </View>
                   <Text style={styles.eventStatus}>{status}</Text>
@@ -310,20 +331,22 @@ function Overview({ data: { t, regs, view, d, pending, convocations, payments } 
               </Link>
             )
           })}
-          <Text style={[styles.h2, styles.later]}>À suivre</Text>
+          <Text style={[styles.h2, styles.later]}>{tr('vue.suivre')}</Text>
           {upcoming.slice(0, 4).map((m) => (
             <View key={m.id} style={styles.next}>
               <Text style={styles.nextTime}>{hhmm(m.scheduledAt ?? '')}</Text>
               <Text style={styles.nextText}>
-                {m.label} {m.eventLabel}
-                {m.courtId ? ` sur ${view.courts.find((c) => c.id === m.courtId)?.name ?? ''}` : ''}
+                {tr.label(m.label)} {tr.label(m.eventLabel)}
+                {m.courtId
+                  ? tr('vue.sur', { name: view.courts.find((c) => c.id === m.courtId)?.name ?? '' })
+                  : ''}
               </Text>
             </View>
           ))}
           {upcoming.length === 0 ? (
-            <Text style={styles.empty}>Aucun match programmé à venir.</Text>
+            <Text style={styles.empty}>{tr('vue.aucunMatchProgrammeVenir')}</Text>
           ) : null}
-          {firstEvent ? null : <Meta>Aucune épreuve.</Meta>}
+          {firstEvent ? null : <Meta>{tr('vue.aucuneEpreuve')}</Meta>}
         </View>
       </View>
     </ScrollView>

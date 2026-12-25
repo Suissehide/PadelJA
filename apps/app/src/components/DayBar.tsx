@@ -13,6 +13,7 @@ import { type Href, router } from 'expo-router'
 import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { tr } from '@/lib/i18n'
 
 /** Écrans du jour J qui gardent la barre du bas sur téléphone (« tournoi » = menu du tournoi). */
 export const DAY_ROUTES = new Set(['pointage', 'terrains', 'planning', 'tournoi'])
@@ -20,25 +21,33 @@ export const DAY_ROUTES = new Set(['pointage', 'terrains', 'planning', 'tournoi'
 const TABS: { route: string; label: string; icon: LucideIcon; href: (id: string) => Href }[] = [
   {
     route: 'pointage',
-    label: 'Pointage',
+    get label() {
+      return tr('ja.pointage')
+    },
     icon: Check,
     href: (id) => ({ pathname: '/pointage/[id]', params: { id } }),
   },
   {
     route: 'terrains',
-    label: 'Terrains',
+    get label() {
+      return tr('ja.terrains')
+    },
     icon: LayoutGrid,
     href: (id) => ({ pathname: '/terrains/[id]', params: { id } }),
   },
   {
     route: 'planning',
-    label: 'Planning',
+    get label() {
+      return tr('ja.planning')
+    },
     icon: ListOrdered,
     href: (id) => ({ pathname: '/planning/[id]', params: { id } }),
   },
   {
     route: 'tournoi',
-    label: 'Menu',
+    get label() {
+      return tr('dayBar.menu')
+    },
     icon: Ellipsis,
     href: (id) => ({ pathname: '/tournoi/[id]', params: { id } }),
   },

@@ -4,6 +4,7 @@ import type { CutPreview, EventRegistrations } from '@padelja/shared'
 import { useCallback, useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { api, errorMessage } from '@/lib/api'
+import { localeTag, tr } from '@/lib/i18n'
 
 const local = (iso: string) => new Date(iso).toLocaleString('sv-SE').slice(0, 16)
 
@@ -51,7 +52,7 @@ export function CutSettings({
 
   async function save(text: string) {
     const date = text.trim() ? new Date(text.trim().replace(' ', 'T')) : null
-    if (date && Number.isNaN(date.getTime())) return setError('Cut : format AAAA-MM-JJ HH:MM')
+    if (date && Number.isNaN(date.getTime())) return setError(tr('cutSettings.cutFormatAaaaMm'))
     const { error: failure } = await api.PATCH('/tournaments/{tournamentId}/events/{eventId}', {
       params: { path },
       body: { cutAt: date?.toISOString() ?? null },
@@ -84,39 +85,48 @@ export function CutSettings({
     <View style={styles.box}>
       <Meta>
         {cut?.cutDoneAt
-          ? `Cut exécuté le ${new Date(cut.cutDoneAt).toLocaleString('fr-FR')}.`
+          ? tr('cutSettings.cutExecute', {
+              value: new Date(cut.cutDoneAt).toLocaleString(localeTag()),
+            })
           : cut?.cutAt
-            ? 'Le cut s’exécutera seul à cette date. Le reporter : changer la date ; l’annuler : la vider.'
-            : 'Pas de cut : les paires entrent dans l’ordre d’arrivée.'}
-        {days ? ` Défaut FFT en ${category} : J-${days}.` : ''}
+            ? tr('cutSettings.cutExecuteraSeulCette')
+            : tr('cutSettings.pasCutPairesEntrent')}
+        {days ? tr('cutSettings.defautFft', { category, days }) : ''}
       </Meta>
       <View style={styles.inline}>
         <View style={styles.grow}>
           <Field
-            label="Date et heure du cut (vide = pas de cut)"
+            label={tr('cutSettings.dateHeureCutVide')}
             value={value}
             onChangeText={setValue}
             placeholder="2027-02-27 23:59"
           />
         </View>
-        <Button label="Enregistrer" variant="contour" onPress={() => save(value)} />
+        <Button label={tr('common.save')} variant="contour" onPress={() => save(value)} />
       </View>
       <View style={styles.inline}>
         {days && !cut?.cutAt ? (
-          <Button label={`Régler à J-${days}`} variant="contour" onPress={fftDefault} />
+          <Button
+            label={tr('cutSettings.regler', { days })}
+            variant="contour"
+            onPress={fftDefault}
+          />
         ) : null}
-        <Button label="Lancer le cut maintenant" variant="contour" onPress={runNow} />
+        <Button label={tr('cutSettings.lancerCutMaintenant')} variant="contour" onPress={runNow} />
       </View>
       {cut && (cut.retained.length || cut.waitlist.length) ? (
         <>
           <Text style={styles.label}>
-            {cut.cutDoneAt ? 'Résultat' : 'Aperçu si le cut passait maintenant'} :{' '}
-            {cut.retained.length} retenues, {cut.waitlist.length} en attente
+            {tr('cutSettings.retenuesAttente', {
+              when: cut.cutDoneAt
+                ? tr('cutSettings.resultat')
+                : tr('cutSettings.apercuSiCutPassait'),
+              n: cut.retained.length,
+              n2: cut.waitlist.length,
+            })}
           </Text>
           {cut.waitlist.map((id, i) => (
-            <Meta key={id}>
-              Attente {i + 1} · {name(id)}
-            </Meta>
+            <Meta key={id}>{tr('cutSettings.attente', { index: i + 1, id: name(id) })}</Meta>
           ))}
         </>
       ) : null}

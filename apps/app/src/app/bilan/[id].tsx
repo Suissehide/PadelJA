@@ -18,10 +18,11 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { BackButton } from '@/components/BackButton'
 import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
+import { localeTag, tr } from '@/lib/i18n'
 import { printHtml } from '@/lib/print'
 
 const hhmm = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '—'
+  iso ? new Date(iso).toLocaleTimeString(localeTag(), { hour: '2-digit', minute: '2-digit' }) : '—'
 const esc = (s: string) =>
   s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c] ?? c)
 
@@ -30,39 +31,44 @@ function sections(r: Review, view: ScheduleView): [string, string[]][] {
   const court = new Map(view.courts.map((c) => [c.id, c.name]))
   return [
     [
-      'Horaires',
+      tr('bilan.horaires'),
       [
-        `Prévu : ${hhmm(r.planned.start)} → ${hhmm(r.planned.end)}`,
-        `Réel : ${hhmm(r.real.start)} → ${hhmm(r.real.end)}`,
+        tr('bilan.prevu', { start: hhmm(r.planned.start), end: hhmm(r.planned.end) }),
+        tr('bilan.reel', { start: hhmm(r.real.start), end: hhmm(r.real.end) }),
       ],
     ],
     [
-      'Matchs',
+      tr('ja.matchs'),
       [
-        `${r.matches.played} joués sur ${r.matches.total}`,
-        `${r.matches.walkovers} W.O. ou abandon${r.matches.walkovers > 1 ? 's' : ''} · ${r.matches.notPlayed} non disputé${r.matches.notPlayed > 1 ? 's' : ''}`,
-        ...view.durations.map(
-          (d) =>
-            `Format ${d.format} : ${d.realMin ?? '—'} min réelles pour ${d.defaultMin} prévues (${d.samples} match${d.samples > 1 ? 's' : ''})`,
+        tr('bilan.jouesSur', { played: r.matches.played, total: r.matches.total }),
+        `${tr.n('bilan.wOOuAbandon', r.matches.walkovers)} · ${tr.n('bilan.nonDispute', r.matches.notPlayed)}`,
+        ...view.durations.map((d) =>
+          tr.n('bilan.formatMinReellesPour', d.samples, {
+            format: d.format,
+            realMin: d.realMin ?? '—',
+            defaultMin: d.defaultMin,
+          }),
         ),
       ],
     ],
     [
-      'Attente des paires',
+      tr('bilan.attentePaires'),
       [
-        `Moyenne ${r.waiting.avgMin} min · maximum ${r.waiting.maxMin} min`,
+        tr('bilan.moyenneMinMaximumMin', { avgMin: r.waiting.avgMin, maxMin: r.waiting.maxMin }),
         ...r.waiting.longest.map((w) => `${w.team} : ${w.min} min`),
       ],
     ],
     [
-      'Retards au lancement (plus de 10 min)',
+      tr('bilan.retardsLancementPlus10'),
       [
-        `${r.late.count} match${r.late.count > 1 ? 's' : ''}${r.late.count ? `, ${r.late.avgMin} min en moyenne` : ''}`,
-        ...r.late.worst.map((d) => `${d.label} : +${d.min} min`),
+        tr.n('bilan.match', r.late.count, {
+          average: r.late.count ? tr('bilan.minMoyenne', { avgMin: r.late.avgMin }) : '',
+        }),
+        ...r.late.worst.map((d) => `${tr.label(d.label)} : +${d.min} min`),
       ],
     ],
     [
-      'Occupation des pistes',
+      tr('bilan.occupationPistes'),
       r.courts.map(
         (c) =>
           `${court.get(c.courtId) ?? c.courtId} : ${Math.round(c.rate * 100)} % (${c.busyMin} min)`,
@@ -102,7 +108,7 @@ export default function ReviewScreen() {
   const blocks = r && view ? sections(r, view) : []
   const pdf = () =>
     printHtml(
-      `<html><head><meta charset="utf-8"><title>Bilan ${esc(name)}</title><style>body{font-family:monospace;padding:24px}h1{font-family:sans-serif}h2{margin-top:20px;border-bottom:2px solid #111}</style></head><body><h1>Bilan · ${esc(name)}</h1>${blocks
+      `<html><head><meta charset="utf-8"><title>${esc(tr('bilan.titre', { name }))}</title><style>body{font-family:monospace;padding:24px}h1{font-family:sans-serif}h2{margin-top:20px;border-bottom:2px solid #111}</style></head><body><h1>${esc(tr('bilan.titre', { name }))}</h1>${blocks
         .map(
           ([h, lines]) => `<h2>${esc(h)}</h2>${lines.map((l) => `<div>${esc(l)}</div>`).join('')}`,
         )
@@ -113,8 +119,8 @@ export default function ReviewScreen() {
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
         <Header style={desktop && deskScreen.header}>
-          <Kicker style={desktop && deskScreen.kicker}>APRÈS LE TOURNOI</Kicker>
-          <Title style={desktop && deskScreen.title}>Bilan</Title>
+          <Kicker style={desktop && deskScreen.kicker}>{tr('bilan.apresTournoi')}</Kicker>
+          <Title style={desktop && deskScreen.title}>{tr('ja.bilan')}</Title>
           <Meta>{name}</Meta>
         </Header>
         <DeskBody desktop={desktop}>
@@ -128,9 +134,9 @@ export default function ReviewScreen() {
               ))}
             </Card>
           ))}
-          {r ? <Button label="Bilan en PDF" onPress={pdf} /> : null}
+          {r ? <Button label={tr('bilan.bilanPdf')} onPress={pdf} /> : null}
           <BackButton
-            label="Retour au tournoi"
+            label={tr('ja.retourTournoi')}
             onPress={() => router.replace({ pathname: '/tournoi/[id]', params: { id } })}
           />
         </DeskBody>

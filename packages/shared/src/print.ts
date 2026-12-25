@@ -1,3 +1,4 @@
+import { type Locale, translate, translateLabel } from './i18n'
 import type { DrawView, JaReport, TournamentRanking } from './schemas/draws'
 import type { PoolsView } from './schemas/pools'
 import type { RegistrationDetail } from './schemas/registrations'
@@ -54,8 +55,8 @@ export function teamLabels(
 const score = (s: { a: number; b: number }[] | null, o: PrintOptions) =>
   o.scores && !o.blank && s ? s.map((x) => `${x.a}-${x.b}`).join(' ') : ''
 
-function page(title: string, subtitle: string, body: string) {
-  return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>${esc(title)}</title><style>
+function page(title: string, subtitle: string, body: string, locale: Locale = 'fr') {
+  return `<!DOCTYPE html><html lang="${locale}"><head><meta charset="utf-8"><title>${esc(title)}</title><style>
 @page{size:A4;margin:10mm}body{font:10px/1.3 'IBM Plex Mono',monospace;color:#111}
 h1{font:700 22px Arial Narrow,Arial,sans-serif;margin:0}h2{font-size:11px;margin:10px 0 4px;letter-spacing:.06em}
 p.sub{margin:2px 0 8px;color:#555}table{width:100%;border-collapse:collapse}
@@ -73,17 +74,18 @@ export function registrationsHtml(
     'teamId' | 'players' | 'status' | 'seed' | 'wildcardNumber' | 'waitlistRank'
   >[],
   o: PrintOptions,
+  locale: Locale = 'fr',
 ) {
   const labels = teamLabels(regs, o)
   const status = (r: (typeof regs)[number]) =>
     r.status === 'WILDCARD'
       ? `WC${r.wildcardNumber ?? ''}`
       : r.status === 'WAITLIST'
-        ? `Attente ${r.waitlistRank ?? ''}`
+        ? translate(locale, 'print.attente', { n: r.waitlistRank })
         : r.status === 'QUALIFYING'
-          ? 'Qualif.'
+          ? translate(locale, 'print.qualif')
           : r.seed
-            ? `TS${r.seed}`
+            ? translate(locale, 'print.ts', { n: r.seed })
             : ''
   const rows = regs
     .filter((r) => r.status !== 'WITHDRAWN')
@@ -93,8 +95,9 @@ export function registrationsHtml(
     )
   return page(
     title,
-    'Liste des inscrits',
-    `<table><tr><th>#</th><th>Paire</th><th>Statut</th></tr>${rows.join('')}</table>`,
+    translate(locale, 'print.liste'),
+    `<table><tr><th>#</th><th>${translate(locale, 'print.paire')}</th><th>${translate(locale, 'print.statut')}</th></tr>${rows.join('')}</table>`,
+    locale,
   )
 }
 
@@ -104,9 +107,16 @@ export function drawHtml(
   draw: DrawView,
   labels: Map<string, string>,
   o: PrintOptions,
+  locale: Locale = 'fr',
 ) {
   const name = (id: string | null, fallback: string | null, bye: boolean) =>
-    id ? (o.blank ? '' : (labels.get(id) ?? fallback ?? '')) : bye ? 'Exempt' : ''
+    id
+      ? o.blank
+        ? ''
+        : (labels.get(id) ?? fallback ?? '')
+      : bye
+        ? translate(locale, 'print.exempt')
+        : ''
   const sections = [...new Set(draw.matches.map((m) => m.section))]
   const body = sections
     .map((section) => {
@@ -114,7 +124,7 @@ export function drawHtml(
       const rounds = [...new Set(ms.map((m) => m.round))].sort((a, b) => a - b)
       const cols = rounds.map((round) => {
         const list = ms.filter((m) => m.round === round)
-        return `<div><h2>${esc(list[0]?.label ?? '')}</h2>${list
+        return `<div><h2>${esc(translateLabel(locale, list[0]?.label ?? ''))}</h2>${list
           .map(
             (m) =>
               `<div class="m"><div class="${m.winnerId && m.winnerId === m.teamAId ? 'w' : ''}"><span>${esc(name(m.teamAId, m.teamA, m.status === 'NOT_PLAYED' && !!m.teamBId))}</span></div><div class="${m.winnerId && m.winnerId === m.teamBId ? 'w' : ''}"><span>${esc(name(m.teamBId, m.teamB, m.status === 'NOT_PLAYED' && !!m.teamAId))}</span><span>${esc(score(m.score, o))}</span></div></div>`,
@@ -124,7 +134,12 @@ export function drawHtml(
       return `<div class="cols">${cols.join('')}</div>`
     })
     .join('')
-  return page(title, `Tableau ${draw.format} de ${draw.size}`, body)
+  return page(
+    title,
+    translate(locale, 'print.tableau', { format: draw.format, size: draw.size }),
+    body,
+    locale,
+  )
 }
 
 /** Feuilles de poule : grille des résultats et classement. */
@@ -133,6 +148,7 @@ export function poolsHtml(
   view: PoolsView,
   labels: Map<string, string>,
   o: PrintOptions,
+  locale: Locale = 'fr',
 ) {
   const body = view.pools
     .map((pool) => {
@@ -156,14 +172,14 @@ export function poolsHtml(
         return `<tr><td>${esc(o.blank ? '' : (labels.get(a) ?? ''))}</td>${ids.map((b) => cell(a, b)).join('')}${tail}</tr>`
       })
       const head = ids.map((_, i) => `<th>${i + 1}</th>`).join('')
-      return `<h2>${esc(pool.name.toUpperCase())}</h2><table><tr><th>Paire</th>${head}<th class="r">Pts</th><th class="r">Rang</th></tr>${rows.join('')}</table>`
+      return `<h2>${esc(translateLabel(locale, pool.name).toUpperCase())}</h2><table><tr><th>${translate(locale, 'print.paire')}</th>${head}<th class="r">Pts</th><th class="r">${translate(locale, 'print.rang')}</th></tr>${rows.join('')}</table>`
     })
     .join('')
-  return page(title, 'Poules', body)
+  return page(title, translate(locale, 'print.poules'), body, locale)
 }
 
 /** Classement final par épreuve, avec les points FFT. */
-export function rankingHtml(title: string, ranking: TournamentRanking) {
+export function rankingHtml(title: string, ranking: TournamentRanking, locale: Locale = 'fr') {
   const body = ranking.events
     .filter((e) => e.rows.length)
     .map((e) => {
@@ -173,10 +189,10 @@ export function rankingHtml(title: string, ranking: TournamentRanking) {
             r.players.map((p) => printName({ ...p, ranking: null })).join(' / '),
           )}</td><td class="r">${r.points}</td></tr>`,
       )
-      return `<h2>${esc(e.label.toUpperCase())} · ${e.pairs} PAIRES</h2><table><tr><th>Rang</th><th>Paire</th><th class="r">Points</th></tr>${rows.join('')}</table>`
+      return `<h2>${esc(translate(locale, 'print.paires', { label: translateLabel(locale, e.label).toUpperCase(), n: e.pairs }))}</h2><table><tr><th>${translate(locale, 'print.rang')}</th><th>${translate(locale, 'print.paire')}</th><th class="r">${translate(locale, 'print.points')}</th></tr>${rows.join('')}</table>`
     })
     .join('')
-  return page(title, 'Classement final', body)
+  return page(title, translate(locale, 'print.classement'), body, locale)
 }
 
 const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} €`
@@ -188,7 +204,7 @@ const when = (iso: string) =>
     minute: '2-digit',
   })
 
-/** Rapport du JA (PJA-64) : incidents, litiges, forfaits. */
+/** Rapport du JA (PJA-64), toujours en français : document remis à la FFT : incidents, litiges, forfaits. */
 export function jaReportHtml(r: JaReport) {
   const head = `${r.club} · ${r.dates}${r.homologation ? ` · homologation ${r.homologation}` : ''} · JA ${r.referee}`
   const incidents = r.incidents.length

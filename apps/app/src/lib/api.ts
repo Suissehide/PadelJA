@@ -1,4 +1,5 @@
 import { createApiClient } from '@padelja/api-client'
+import { translatePhrase } from '@padelja/shared'
 import { router } from 'expo-router'
 import { eventFor, track } from './analytics'
 import { API_URL, authHeaders } from './auth'
@@ -54,7 +55,11 @@ export function errorMessage(error: unknown): string {
   if (error && typeof error === 'object' && 'code' in error && error.code === 'AUTH_REQUIRED')
     return ''
   if (error && typeof error === 'object' && 'message' in error)
-    return ('code' in error && errorText(error.code)) || String(error.message)
+    return (
+      translatePhrase(getLocale(), String(error.message)) ??
+      ('code' in error ? errorText(error.code) : null) ??
+      String(error.message)
+    )
   return tr('error.offline')
 }
 

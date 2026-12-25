@@ -19,6 +19,7 @@ import { useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { DeskButton, desk } from '@/components/Desk'
 import { api, errorMessage } from '@/lib/api'
+import { tr } from '@/lib/i18n'
 
 const LOGO_PX = 256
 
@@ -37,7 +38,9 @@ export function BrandSettings({
   const [city, setCity] = useState(club.city ?? '')
   const [color, setColor] = useState(club.color ?? '')
   const [logoUrl, setLogoUrl] = useState(club.logoUrl ?? '')
-  const [logoName, setLogoName] = useState<string | null>(club.logoUrl ? 'Logo actuel' : null)
+  const [logoName, setLogoName] = useState<string | null>(
+    club.logoUrl ? tr('brandSettings.logoActuel') : null,
+  )
   const [subdomain, setSubdomain] = useState(club.subdomain ?? '')
   const [customDomain, setCustomDomain] = useState(club.customDomain ?? '')
   const [hide, setHide] = useState(club.hidePoweredBy ?? false)
@@ -59,11 +62,11 @@ export function BrandSettings({
     })
     const b64 = (out.base64 ?? '').replace(/^data:image\/\w+;base64,/, '')
     setLogoUrl(`data:image/png;base64,${b64}`)
-    setLogoName(asset.fileName ?? 'Logo')
+    setLogoName(asset.fileName ?? tr('brandSettings.logo'))
   }
 
   async function save() {
-    if (!name.trim()) return toast.error('Indiquez le nom du club')
+    if (!name.trim()) return toast.error(tr('brandSettings.indiquezNomClub'))
     const res = await api.PATCH('/clubs/{clubId}', {
       params: { path: { clubId: club.id } },
       body: {
@@ -77,27 +80,27 @@ export function BrandSettings({
       },
     })
     if (!res.data) return toast.error(errorMessage(res.error))
-    toast.success('Réglages enregistrés')
+    toast.success(tr('brandSettings.reglagesEnregistres'))
     onSaved?.()
   }
 
   const nameFields = (
     <>
       <Field
-        label="Nom du club"
+        label={tr('ja.nomClub')}
         value={name}
         onChangeText={setName}
         placeholder="Padel Club de la Plage"
-        error={name.trim() ? undefined : 'Le nom est obligatoire'}
+        error={name.trim() ? undefined : tr('brandSettings.nomEstObligatoire')}
       />
-      <Field label="Ville" value={city} onChangeText={setCity} placeholder="Biarritz" />
+      <Field label={tr('ja.ville')} value={city} onChangeText={setCity} placeholder="Biarritz" />
     </>
   )
 
   const logoBlock = (
     <FileDrop
-      label="Logo du club"
-      help="PNG ou JPG, carré de préférence"
+      label={tr('brandSettings.logoClub')}
+      help={tr('brandSettings.pngOuJpgCarre')}
       fileName={logoName}
       preview={
         <ClubLogo name={club.name} image={logoUrl || null} color={valid ? used : null} size={64} />
@@ -107,14 +110,19 @@ export function BrandSettings({
   )
   const colorBlock = (
     <>
-      <ColorPicker label="Couleur du club" value={color || null} onChange={setColor} />
+      <ColorPicker label={tr('ja.couleurClub')} value={color || null} onChange={setColor} />
       {valid ? (
         <View style={styles.row}>
           <View style={[styles.swatch, { backgroundColor: used }]} />
           <Text style={styles.note}>
             {adjusted
-              ? `Couleur assombrie en ${used} pour rester lisible en plein soleil (contraste ${contrastRatio(used, colors.papier).toFixed(1)}:1).`
-              : `Contraste ${contrastRatio(used, colors.papier).toFixed(1)}:1 : lisible.`}
+              ? tr('brandSettings.couleurAssombriePourRester', {
+                  used,
+                  ratio: contrastRatio(used, colors.papier).toFixed(1),
+                })
+              : tr('brandSettings.contraste1Lisible', {
+                  ratio: contrastRatio(used, colors.papier).toFixed(1),
+                })}
           </Text>
         </View>
       ) : null}
@@ -123,25 +131,23 @@ export function BrandSettings({
   const addressFields = (
     <>
       <Field
-        label="Votre adresse en .padelja.fr"
+        label={tr('brandSettings.votreAdressePadeljaFr')}
         value={subdomain}
         onChangeText={setSubdomain}
         autoCapitalize="none"
         placeholder="monclub"
       />
       <Text style={styles.note}>
-        {`Vos joueurs retrouvent vos tournois sur ${subdomain || 'monclub'}.padelja.fr.`}
+        {tr('brandSettings.vosJoueursRetrouventVos', { slug: subdomain || 'monclub' })}
       </Text>
       <Field
-        label="Ou votre propre domaine (facultatif)"
+        label={tr('brandSettings.ouVotrePropreDomaine')}
         value={customDomain}
         onChangeText={setCustomDomain}
         autoCapitalize="none"
         placeholder="tournois.monclub.fr"
       />
-      <Text style={styles.note}>
-        Créez chez votre hébergeur un enregistrement CNAME vers padelja.fr.
-      </Text>
+      <Text style={styles.note}>{tr('brandSettings.creezChezVotreHebergeur')}</Text>
     </>
   )
 
@@ -150,40 +156,40 @@ export function BrandSettings({
     return (
       <View style={styles.columns}>
         <ScrollView style={styles.left} contentContainerStyle={styles.colContent}>
-          <Text style={desk.h2}>Nom du club</Text>
+          <Text style={desk.h2}>{tr('ja.nomClub')}</Text>
           {nameFields}
-          <Text style={[desk.h2, styles.spaced]}>Logo et couleurs du club</Text>
+          <Text style={[desk.h2, styles.spaced]}>{tr('brandSettings.logoCouleursClub')}</Text>
           <View style={styles.tiles}>
             <View style={[styles.tile, styles.tileLight]}>
               <ClubLogo name={club.name} image={logoUrl || null} color={bg} size={80} round />
-              <Text style={desk.small}>Sur fond clair</Text>
+              <Text style={desk.small}>{tr('brandSettings.surFondClair')}</Text>
             </View>
             <View style={[styles.tile, { backgroundColor: bg }]}>
               <ClubLogo name={club.name} image={logoUrl || null} color={bg} size={80} round />
-              <Text style={[desk.small, styles.onColor]}>Sur fond couleur</Text>
+              <Text style={[desk.small, styles.onColor]}>{tr('brandSettings.surFondCouleur')}</Text>
             </View>
           </View>
           {logoBlock}
           {colorBlock}
         </ScrollView>
         <View style={styles.right}>
-          <Text style={desk.h2}>Marque blanche · Club Pro</Text>
+          <Text style={desk.h2}>{tr('brandSettings.marqueBlancheClubPro')}</Text>
           {addressFields}
           <Checkbox
             checked={hide}
             onChange={() => setHide(!hide)}
-            label="Masquer « Propulsé par Padel JA » sur les pages publiques"
+            label={tr('brandSettings.masquerPropulseParPadel')}
           />
           <View style={styles.grow} />
-          <Text style={desk.label}>Aperçu de l’en-tête TV</Text>
+          <Text style={desk.label}>{tr('brandSettings.apercuTeteTv')}</Text>
           <View style={[styles.tvHead, { backgroundColor: bg }]}>
             <ClubLogo name={club.name} image={logoUrl || null} color={bg} size={32} round />
             <View>
-              <Text style={styles.tvTitle}>Votre tournoi</Text>
+              <Text style={styles.tvTitle}>{tr('brandSettings.votreTournoi')}</Text>
               <Text style={styles.tvClub}>{name || club.name}</Text>
             </View>
           </View>
-          <DeskButton label="Enregistrer →" onPress={save} />
+          <DeskButton label={tr('brandSettings.enregistrer')} onPress={save} />
         </View>
       </View>
     )
@@ -195,19 +201,19 @@ export function BrandSettings({
       {logoBlock}
       {colorBlock}
 
-      <Text style={styles.h2}>ADRESSE DE VOS PAGES (CLUB PRO)</Text>
+      <Text style={styles.h2}>{tr('brandSettings.adresseVosPagesClub')}</Text>
       {addressFields}
-      <Text style={styles.h2}>BAS DE VOS PAGES PUBLIQUES</Text>
+      <Text style={styles.h2}>{tr('brandSettings.basVosPagesPubliques')}</Text>
       <Choices<'show' | 'hide'>
         options={[
-          { value: 'show', label: 'Afficher « Propulsé par Padel JA »' },
-          { value: 'hide', label: 'Masquer' },
+          { value: 'show', label: tr('brandSettings.afficherPropulseParPadel') },
+          { value: 'hide', label: tr('brandSettings.masquer') },
         ]}
         value={hide ? 'hide' : 'show'}
         onChange={(v) => setHide(v === 'hide')}
       />
 
-      <Button label="Enregistrer" onPress={save} />
+      <Button label={tr('common.save')} onPress={save} />
     </View>
   )
 }

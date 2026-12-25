@@ -19,6 +19,7 @@ import { DeskButton, desk } from '@/components/Desk'
 import { MojaHelpButton } from '@/components/MojaGuide'
 import { DeskBody, deskScreen, PageHeader, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
+import { localeTag, tr } from '@/lib/i18n'
 
 const PLAYED = new Set(['FINISHED', 'WALKOVER', 'NOT_PLAYED'])
 const rank = (from: number, to: number) => (from === to ? `${from}` : `${from}-${to}`)
@@ -71,8 +72,8 @@ export default function RankingScreen() {
     }
     toast.success(
       Platform.OS === 'web'
-        ? `Fichier ${fileName} téléchargé.`
-        : `Fichier ${fileName} prêt à importer dans MOJA.`,
+        ? tr('classement.fichierTelecharge', { fileName })
+        : tr('classement.fichierPretImporterDans', { fileName }),
     )
     load()
   }
@@ -83,45 +84,47 @@ export default function RankingScreen() {
     const players = data?.events.flatMap((e) => e.rows.flatMap((r) => r.players)) ?? []
     const unlicensed = players.filter((p) => !/^\d+$/.test(p.licence)).length
     const played = matches.filter((m) => PLAYED.has(m.status)).length
-    const problems = data?.events.flatMap((e) => e.problems.map((p) => `${e.label} : ${p}`)) ?? []
+    const problems =
+      data?.events.flatMap((e) => e.problems.map((p) => `${tr.label(e.label)} : ${tr.label(p)}`)) ??
+      []
     const checks = [
       {
-        title: 'Licences vérifiées',
+        title: tr('classement.licencesVerifiees'),
         ok: players.length > 0 && !unlicensed,
         detail: unlicensed
-          ? `${unlicensed} joueur${unlicensed > 1 ? 's' : ''} sans licence FFT`
-          : `${players.length} joueurs, tous licenciés`,
+          ? tr.n('classement.joueurSansLicenceFft', unlicensed)
+          : tr('classement.joueursTousLicencies', { n: players.length }),
       },
       {
-        title: 'Scores saisis',
+        title: tr('classement.scoresSaisis'),
         ok: matches.length > 0 && played === matches.length,
-        detail: `${played} match${played > 1 ? 's' : ''} sur ${matches.length}, ${matches.length - played} restant${matches.length - played > 1 ? 's' : ''}`,
+        detail: `${tr.n('classement.matchSur', played, { total: matches.length })}, ${tr.n('classement.restant', matches.length - played)}`,
       },
       {
-        title: 'Tournoi terminé',
+        title: tr('classement.tournoiTermine'),
         ok: tournament?.status === 'FINISHED',
         detail:
           tournament?.status === 'FINISHED'
-            ? 'Clôturé, les résultats ne bougent plus'
-            : 'À passer « Terminé » après la dernière finale',
+            ? tr('classement.clotureResultatsNeBougent')
+            : tr('classement.passerTermineApresDerniere'),
       },
       {
-        title: 'Classement final par épreuve',
+        title: tr('classement.classementFinalParEpreuve'),
         ok: !!data && !problems.length,
-        detail: problems[0] ?? 'Rangs et points calculés pour chaque paire',
+        detail: problems[0] ?? tr('classement.rangsPointsCalculesPour'),
       },
       {
-        title: 'Juge-arbitre et homologation',
+        title: tr('classement.jugeArbitreHomologation'),
         ok: !!tournament?.homologationNumber,
         detail: tournament?.homologationNumber
-          ? `Tournoi n° ${tournament.homologationNumber}`
-          : 'N° d’homologation à saisir dans les paramètres du tournoi',
+          ? tr('classement.tournoi', { value: tournament.homologationNumber })
+          : tr('classement.homologationSaisirDansParametres'),
       },
     ]
     const ok = checks.filter((c) => c.ok).length
     return (
       <View style={styles.page}>
-        <PageHeader kicker="Transmission des résultats à la FFT" title="Export MOJA">
+        <PageHeader kicker={tr('classement.transmissionResultatsFft')} title={tr('ja.exportMoja')}>
           <MojaHelpButton tournamentId={id} header />
           <Text style={styles.count}>
             {ok}/{checks.length}
@@ -142,11 +145,14 @@ export default function RankingScreen() {
               <View key={e.eventId} style={styles.deskEvent}>
                 <View style={styles.eventHead}>
                   <Text style={[desk.label, styles.grow]}>
-                    Classement {e.label} · {e.pairs} paires
+                    {tr('classement.classementPaires', {
+                      label: tr.label(e.label),
+                      pairs: e.pairs,
+                    })}
                   </Text>
                   {code && !e.problems.length && e.rows.length ? (
                     <DeskButton
-                      label="Visuel podium"
+                      label={tr('classement.visuelPodium')}
                       tone="contour"
                       onPress={() =>
                         router.push({
@@ -161,19 +167,22 @@ export default function RankingScreen() {
                   <ListRow key={r.teamId}>
                     <Text style={styles.rank}>{rank(r.from, r.to)}</Text>
                     <Text style={styles.name}>{r.players.map((p) => p.lastName).join(' / ')}</Text>
-                    <Text style={styles.points}>{r.points} pts</Text>
+                    <Text style={styles.points}>{tr('classement.pts', { points: r.points })}</Text>
                   </ListRow>
                 ))}
               </View>
             ))}
           </ScrollView>
           <View style={desk.side}>
-            <Text style={desk.h2}>Fichier</Text>
+            <Text style={desk.h2}>{tr('classement.fichier')}</Text>
             <View style={styles.file}>
               {[
-                ['Format', 'MOJA .csv'],
-                ['Épreuves', data?.events.map((e) => e.label).join(' · ') ?? '—'],
-                ['Matchs', String(matches.length)],
+                [tr('ja.format'), 'MOJA .csv'],
+                [
+                  tr('public.before.events'),
+                  data?.events.map((e) => tr.label(e.label)).join(' · ') ?? '—',
+                ],
+                [tr('ja.matchs'), String(matches.length)],
               ].map(([k, v]) => (
                 <View key={k} style={styles.fileRow}>
                   <Text style={styles.fileKey}>{k}</Text>
@@ -181,23 +190,22 @@ export default function RankingScreen() {
                 </View>
               ))}
               <View style={styles.fileRow}>
-                <Text style={styles.fileKey}>État</Text>
+                <Text style={styles.fileKey}>{tr('ja.etat')}</Text>
                 <Text style={[styles.fileValue, ok < checks.length && styles.problem]}>
                   {ok === checks.length
                     ? data?.exportedAt
-                      ? `Exporté le ${new Date(data.exportedAt).toLocaleDateString('fr-FR')}`
-                      : 'Prêt'
-                    : `${checks.length - ok} point${checks.length - ok > 1 ? 's' : ''} à régler`}
+                      ? tr('classement.exporte', {
+                          value: new Date(data.exportedAt).toLocaleDateString(localeTag()),
+                        })
+                      : tr('ja.pret')
+                    : tr.n('classement.pointRegler', checks.length - ok)}
                 </Text>
               </View>
             </View>
-            <Text style={desk.body}>
-              Le fichier se génère quand tous les points sont réglés. Il s’importe tel quel dans
-              MOJA : points par joueur, rang partagé au rang le moins favorable.
-            </Text>
+            <Text style={desk.body}>{tr('classement.fichierSeGenereQuand')}</Text>
             <View style={styles.grow} />
             <DeskButton
-              label={data?.exportedAt ? 'Générer à nouveau' : 'Générer le fichier'}
+              label={data?.exportedAt ? tr('classement.genererNouveau') : tr('ja.genererFichier')}
               tone={blocked ? 'contour' : 'piste'}
               onPress={exportFile}
               disabled={blocked}
@@ -207,7 +215,7 @@ export default function RankingScreen() {
                 style={[desk.label, styles.link]}
                 onPress={() => router.push({ pathname: '/planning/[id]', params: { id } })}
               >
-                Voir les {matches.length - played} matchs restants
+                {tr('classement.voirMatchsRestants', { played: matches.length - played })}
               </Text>
             ) : null}
           </View>
@@ -222,17 +230,19 @@ export default function RankingScreen() {
         <Header style={desktop && deskScreen.header}>
           <Kicker style={desktop && deskScreen.kicker}>
             {data?.exportedAt
-              ? `EXPORTÉ LE ${new Date(data.exportedAt).toLocaleString('fr-FR')}`
-              : 'À RENVOYER À MOJA'}
+              ? tr('classement.exporte2', {
+                  value: new Date(data.exportedAt).toLocaleString(localeTag()),
+                })
+              : tr('classement.renvoyerMoja')}
           </Kicker>
-          <Title style={desktop && deskScreen.title}>Classement</Title>
+          <Title style={desktop && deskScreen.title}>{tr('player.ranking')}</Title>
         </Header>
         <DeskBody desktop={desktop}>
           <MojaHelpButton tournamentId={id} />
           {data?.events.map((e) => (
             <View key={e.eventId} style={styles.section}>
               <Kicker>
-                {e.label.toUpperCase()} · {e.pairs} PAIRES
+                {tr('classement.paires', { name: tr.label(e.label).toUpperCase(), pairs: e.pairs })}
               </Kicker>
               {e.problems.map((p) => (
                 <Text key={p} style={styles.problem}>
@@ -241,7 +251,7 @@ export default function RankingScreen() {
               ))}
               {code && !e.problems.length && e.rows.length ? (
                 <Button
-                  label="Visuel podium à partager"
+                  label={tr('classement.visuelPodiumPartager')}
                   variant="contour"
                   onPress={() =>
                     router.push({ pathname: '/podium/[code]', params: { code, event: e.eventId } })
@@ -252,20 +262,21 @@ export default function RankingScreen() {
                 <ListRow key={r.teamId}>
                   <Text style={styles.rank}>{rank(r.from, r.to)}</Text>
                   <Text style={styles.name}>{r.players.map((p) => p.lastName).join(' / ')}</Text>
-                  <Text style={styles.points}>{r.points} pts</Text>
+                  <Text style={styles.points}>{tr('classement.pts', { points: r.points })}</Text>
                 </ListRow>
               ))}
             </View>
           ))}
           <Button
-            label={data?.exportedAt ? 'Réexporter pour MOJA' : 'Exporter pour MOJA'}
+            label={
+              data?.exportedAt
+                ? tr('classement.reexporterPourMoja')
+                : tr('classement.exporterPourMoja')
+            }
             onPress={exportFile}
             disabled={blocked}
           />
-          <Meta>
-            Tournoi à passer « Terminé » avant l’export. Points par joueur ; rang partagé = rang le
-            moins favorable.
-          </Meta>
+          <Meta>{tr('classement.tournoiPasserTermineAvant')}</Meta>
         </DeskBody>
       </ScrollView>
     </SafeAreaView>

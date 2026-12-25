@@ -17,6 +17,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { api, errorMessage } from '@/lib/api'
+import { tr } from '@/lib/i18n'
 
 /** Minuteur du round : temps restant depuis le lancement du round. */
 function useCountdown(startedAt: string | undefined, minutes: number) {
@@ -81,42 +82,57 @@ export default function AnimationScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         <Header>
           <Kicker>
-            {ANIMATION_FORMAT_LABELS[a.format].toUpperCase()} · {a.units.length}{' '}
-            {a.teams ? 'ÉQUIPES' : 'JOUEURS'} · {a.courts} PISTES · CODE {a.code}
+            {tr('animation.pistesCode', {
+              name: tr.label(ANIMATION_FORMAT_LABELS[a.format]).toUpperCase(),
+              n: a.units.length,
+              unit: a.teams ? tr('animation.equipes') : 'JOUEURS',
+              courts: a.courts,
+              code: a.code,
+            })}
           </Kicker>
           <Title>{a.name}</Title>
         </Header>
         <View style={styles.inline}>
           {a.finished ? null : (
             <Button
-              label={round ? `Lancer le round ${roundIndex + 2}` : 'Lancer le round 1'}
+              label={
+                round
+                  ? tr('animation.lancerRound', { roundIndex: roundIndex + 2 })
+                  : tr('animation.lancerRound1')
+              }
               onPress={next}
             />
           )}
           <Button
-            label="Classement public / TV"
+            label={tr('animation.classementPublicTv')}
             variant="contour"
             onPress={() => router.push({ pathname: '/a/[code]', params: { code: a.code } })}
           />
           {a.finished || !round ? null : (
-            <Button label="Terminer" variant="discret" onPress={finish} />
+            <Button label={tr('animation.terminer')} variant="discret" onPress={finish} />
           )}
         </View>
         {round ? (
           <>
             <H2>
-              ROUND {roundIndex + 1} {timer ? `· ${timer}` : ''}
+              {tr('animation.round', {
+                roundIndex: roundIndex + 1,
+                timer: timer ? `· ${timer}` : '',
+              })}
             </H2>
             {round.matches.map((m) => (
               <Card key={m.court}>
-                <Meta>PISTE {m.court}</Meta>
+                <Meta>{tr('animation.piste', { court: m.court })}</Meta>
                 <Label>
-                  {m.a.map(name).join(' + ')} contre {m.b.map(name).join(' + ')}
+                  {tr('animation.contre', {
+                    names: m.a.map(name).join(' + '),
+                    names2: m.b.map(name).join(' + '),
+                  })}
                 </Label>
                 <View style={styles.inline}>
                   <View style={styles.score}>
                     <Field
-                      label="Points A"
+                      label={tr('animation.points')}
                       keyboardType="number-pad"
                       value={draft[m.court]?.a ?? (m.scoreA === null ? '' : String(m.scoreA))}
                       onChangeText={(v) =>
@@ -129,7 +145,7 @@ export default function AnimationScreen() {
                   </View>
                   <View style={styles.score}>
                     <Field
-                      label="Points B"
+                      label={tr('animation.pointsB')}
                       keyboardType="number-pad"
                       value={draft[m.court]?.b ?? (m.scoreB === null ? '' : String(m.scoreB))}
                       onChangeText={(v) =>
@@ -140,17 +156,29 @@ export default function AnimationScreen() {
                       }
                     />
                   </View>
-                  <Button label="Valider" variant="contour" onPress={() => save(m.court)} />
+                  <Button
+                    label={tr('ja.valider')}
+                    variant="contour"
+                    onPress={() => save(m.court)}
+                  />
                 </View>
               </Card>
             ))}
-            {round.bye.length ? <Meta>Au repos : {round.bye.map(name).join(', ')}</Meta> : null}
+            {round.bye.length ? (
+              <Meta>{tr('animation.repos', { names: round.bye.map(name).join(', ') })}</Meta>
+            ) : null}
           </>
         ) : null}
-        <H2>CLASSEMENT</H2>
+        <H2>{tr('animation.classement')}</H2>
         {a.standings.map((s, i) => (
           <Label key={s.id}>
-            {i + 1}. {s.name} · {s.points} pts · {s.wins} V / {s.played} J
+            {tr('animation.ptsV', {
+              index: i + 1,
+              name: s.name,
+              points: s.points,
+              wins: s.wins,
+              played: s.played,
+            })}
           </Label>
         ))}
       </ScrollView>

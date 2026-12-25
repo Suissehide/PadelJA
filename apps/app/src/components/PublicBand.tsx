@@ -77,7 +77,9 @@ export function PublicBand({
         code: t.code,
       })}
       title={t.name}
-      live={live ? `En direct · ${done}/${view.matches.length}` : before ? countdown : null}
+      live={
+        live ? tr('publicBand.direct', { done, n: view.matches.length }) : before ? countdown : null
+      }
       action={
         // Inscriptions ouvertes : le lien d'inscription, déjà présent sur téléphone, manquait sur ordinateur
         t.status === 'REGISTRATION_OPEN' ? (

@@ -17,7 +17,7 @@ import { type ReactNode, useState } from 'react'
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { HoverLink } from '@/components/Rail'
 import { authClient, endSession } from '@/lib/auth'
-import { setLocale, useT } from '@/lib/i18n'
+import { setLocale, tr, useT } from '@/lib/i18n'
 import { useInstall } from '@/lib/install'
 import { SITE_URL } from '@/lib/site'
 import { useAccount } from '@/lib/space'
@@ -93,7 +93,7 @@ export function PlayerLayout({
   const logo = (
     <Link href={(connected ? '/mes-tournois' : SITE_URL) as Href} asChild>
       <Pressable accessibilityRole="link" style={styles.logoLink}>
-        <Text style={[styles.logo, phone && styles.logoPhone]}>PADEL JA</Text>
+        <Text style={[styles.logo, phone && styles.logoPhone]}>{tr('ja.padelJa')}</Text>
         <Text style={styles.tag}>{t('nav.player')}</Text>
       </Pressable>
     </Link>

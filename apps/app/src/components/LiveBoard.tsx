@@ -6,16 +6,17 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { z } from 'zod'
 import { formatScore } from '@/components/ScoreEntry'
 import { PageHeader } from '@/components/WebShell'
+import { localeTag, tr } from '@/lib/i18n'
 
 type Pending = z.infer<typeof pendingScoresSchema>[number]
 type Match = ScheduleView['matches'][number]
 
 const hhmm = (iso: string) =>
-  new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+  new Date(iso).toLocaleTimeString(localeTag(), { hour: '2-digit', minute: '2-digit' })
 const ago = (iso: string, now: number) => Math.max(0, Math.round((now - Date.parse(iso)) / 60_000))
 const today = () =>
   new Date()
-    .toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+    .toLocaleDateString(localeTag(), { weekday: 'long', day: 'numeric', month: 'long' })
     .concat(` · ${hhmm(new Date().toISOString())}`)
 
 /**
@@ -56,21 +57,23 @@ export function LiveBoard({
 
   return (
     <View style={styles.page}>
-      <PageHeader kicker={today()} title="En direct">
+      <PageHeader kicker={today()} title={tr('ja.direct')}>
         <View style={styles.stats}>
-          <Stat label="Joués" value={`${d.done}/${d.total}`} />
-          <Stat label="En jeu" value={String(playing.length)} />
+          <Stat label={tr('ja.joues')} value={`${d.done}/${d.total}`} />
+          <Stat label={tr('ja.jeu')} value={String(playing.length)} />
           <Stat
-            label="Fin est."
+            label={tr('ja.finEst')}
             value={d.estimatedEnd ? hhmm(d.estimatedEnd) : '—'}
             alert={d.late}
           />
-          {d.avgDelayMin > 0 ? <Stat label="Retard" value={`+${d.avgDelayMin}`} filled /> : null}
+          {d.avgDelayMin > 0 ? (
+            <Stat label={tr('ja.retard')} value={`+${d.avgDelayMin}`} filled />
+          ) : null}
         </View>
       </PageHeader>
       <View style={styles.body}>
         <View style={styles.courtsCol}>
-          <Text style={styles.bar}>PISTES</Text>
+          <Text style={styles.bar}>{tr('liveBoard.pistes')}</Text>
           <ScrollView contentContainerStyle={styles.courts}>
             {view.courts.map((c) => (
               <Court
@@ -86,41 +89,46 @@ export function LiveBoard({
           </ScrollView>
         </View>
         <View style={styles.todoCol}>
-          <Text style={styles.bar}>À FAIRE · {todo}</Text>
+          <Text style={styles.bar}>{tr('ja.faire2', { todo })}</Text>
           <ScrollView>
             {absent.map((m) => (
               <Todo
                 key={`a-${m.id}`}
-                kicker={`${courtName(view, m)} · appelés à ${m.scheduledAt ? hhmm(m.scheduledAt) : '—'}`}
+                kicker={tr('liveBoard.appeles', {
+                  label: courtName(view, m),
+                  scheduledAt: m.scheduledAt ? hhmm(m.scheduledAt) : '—',
+                })}
                 alert
-                title="Paires absentes de la piste"
-                text={`${m.teamA ?? '?'} et ${m.teamB ?? '?'}`}
-                action="Rappeler"
+                title={tr('liveBoard.pairesAbsentesPiste')}
+                text={tr('liveBoard.texte', { teamA: m.teamA ?? '?', teamB: m.teamB ?? '?' })}
+                action={tr('ja.rappeler')}
                 onPress={() => go('/pointage/[id]')}
               />
             ))}
             {pending.map((p) => (
               <Todo
                 key={`s-${p.matchId}`}
-                kicker={p.dispute ? 'Score contesté' : 'Score à valider'}
+                kicker={p.dispute ? tr('liveBoard.scoreConteste') : tr('liveBoard.scoreValider')}
                 alert={p.dispute}
                 title={`${p.teamA} - ${p.teamB}`}
-                text={`${formatScore(p.score)} saisi par les joueurs`}
-                action={p.dispute ? 'Voir' : 'Valider'}
+                text={tr('liveBoard.saisiParJoueurs', { score: formatScore(p.score) })}
+                action={p.dispute ? tr('ja.voir') : tr('ja.valider')}
                 onPress={() => (p.dispute ? go('/terrains/[id]') : onAccept(p))}
               />
             ))}
             {late && upcoming.length ? (
               <Todo
-                kicker={`Retard +${d.avgDelayMin} min`}
+                kicker={tr('liveBoard.retardMin', { avgDelayMin: d.avgDelayMin })}
                 alert
-                title={`${upcoming.length} matchs à décaler`}
-                text={`Prochains matchs à partir de ${hhmm(upcoming[0]?.scheduledAt ?? '')}`}
-                action="Prévenir"
+                title={tr('liveBoard.matchsDecaler', { n: upcoming.length })}
+                text={tr('liveBoard.prochainsMatchsPartir', {
+                  scheduledAt: hhmm(upcoming[0]?.scheduledAt ?? ''),
+                })}
+                action={tr('liveBoard.prevenir')}
                 onPress={() => go('/convocations/[id]')}
               />
             ) : null}
-            {todo === 0 ? <Text style={styles.empty}>Rien à faire pour l'instant.</Text> : null}
+            {todo === 0 ? <Text style={styles.empty}>{tr('ja.rienFairePourInstant')}</Text> : null}
           </ScrollView>
         </View>
       </View>
@@ -129,7 +137,7 @@ export function LiveBoard({
 }
 
 const courtName = (view: ScheduleView, m: Match) =>
-  view.courts.find((c) => c.id === m.courtId)?.name ?? 'Piste ?'
+  tr.label(view.courts.find((c) => c.id === m.courtId)?.name) || tr('liveBoard.piste')
 
 export function Stat({
   label,
@@ -184,7 +192,7 @@ function Court({
         <View style={styles.courtTop}>
           <Text style={[nameStyle, styles.onDark]}>{short}</Text>
           <Text style={[styles.courtMeta, styles.onDark]}>
-            {live.eventLabel} · {live.label}
+            {tr.label(live.eventLabel)} · {tr.label(live.label)}
           </Text>
         </View>
         <View style={styles.courtTeams}>
@@ -193,8 +201,8 @@ function Court({
           {live.startedAt ? (
             <Text style={[styles.courtMeta, styles.onDark]}>
               {ago(live.startedAt, now) > 180
-                ? `Lancé à ${hhmm(live.startedAt)}`
-                : `Depuis ${ago(live.startedAt, now)} min`}
+                ? tr('liveBoard.lance', { startedAt: hhmm(live.startedAt) })
+                : tr('liveBoard.depuisMin', { now: ago(live.startedAt, now) })}
             </Text>
           ) : null}
         </View>
@@ -206,21 +214,23 @@ function Court({
       <View style={styles.court}>
         <View style={styles.courtTop}>
           <Text style={[nameStyle, styles.piste]}>{short}</Text>
-          <Text style={styles.tag}>APPELÉ</Text>
+          <Text style={styles.tag}>{tr('ui.status.appele')}</Text>
         </View>
         <View style={styles.courtTeams}>
           {called.scheduledAt ? (
             <Text style={[styles.courtMeta, missing && styles.alertText]}>
-              Appelés {hhmm(called.scheduledAt)}
-              {missing ? ' · pas encore sur la piste' : ''}
+              {tr('liveBoard.appeles2', {
+                scheduledAt: hhmm(called.scheduledAt),
+                court: missing ? tr('liveBoard.pasEncoreSurPiste') : '',
+              })}
             </Text>
           ) : null}
           <Text style={styles.team}>
             {called.teamA} × {called.teamB}
           </Text>
           <View style={styles.actions}>
-            <Action label="Lancer le match" filled onPress={onLaunch} />
-            <Action label="Rappeler" onPress={onRecall} />
+            <Action label={tr('liveBoard.lancerMatch')} filled onPress={onLaunch} />
+            <Action label={tr('ja.rappeler')} onPress={onRecall} />
           </View>
         </View>
       </View>
@@ -230,23 +240,25 @@ function Court({
     <View style={styles.court}>
       <View style={styles.courtTop}>
         <Text style={[nameStyle, styles.piste]}>{short}</Text>
-        <Text style={styles.courtMeta}>LIBRE</Text>
+        <Text style={styles.courtMeta}>{tr('ui.tv.free')}</Text>
       </View>
       <View style={styles.courtTeams}>
         {next ? (
           <>
             <Text style={styles.courtMeta}>
-              Prochain · {next.scheduledAt ? hhmm(next.scheduledAt) : ''}
+              {tr('liveBoard.prochain', {
+                scheduledAt: next.scheduledAt ? hhmm(next.scheduledAt) : '',
+              })}
             </Text>
             <Text style={styles.team}>
-              {next.teamA ?? 'À définir'} × {next.teamB ?? 'À définir'}
+              {next.teamA ?? tr('ja.definir')} × {next.teamB ?? tr('ja.definir')}
             </Text>
             <View style={styles.actions}>
-              <Action label="Lancer le match" filled onPress={onLaunch} />
+              <Action label={tr('liveBoard.lancerMatch')} filled onPress={onLaunch} />
             </View>
           </>
         ) : (
-          <Text style={styles.courtMeta}>Aucun match prévu</Text>
+          <Text style={styles.courtMeta}>{tr('liveBoard.aucunMatchPrevu')}</Text>
         )}
       </View>
     </View>

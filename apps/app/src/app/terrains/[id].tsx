@@ -25,6 +25,7 @@ import type { z } from 'zod'
 import { formatScore, operationId } from '@/components/ScoreEntry'
 import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
+import { localeTag, tr } from '@/lib/i18n'
 import { useLive } from '@/lib/live'
 
 type PendingScores = z.infer<typeof pendingScoresSchema>
@@ -36,18 +37,18 @@ const RECALL_WINDOW_MIN = 30
 /** Ce qui est parti au rappel, en une phrase. */
 function sentSummary(r: MatchCallResult) {
   const parts = [
-    r.push ? `${r.push} notification${r.push > 1 ? 's' : ''}` : null,
+    r.push ? tr.n('terrains.notification', r.push) : null,
     r.sms ? `${r.sms} SMS` : null,
   ].filter(Boolean)
   const issue =
     r.smsIssue === 'NO_CREDITS'
-      ? 'plus de crédit SMS'
+      ? tr('terrains.plusCreditSms')
       : r.smsIssue === 'NO_PHONE'
-        ? 'aucun numéro pour le SMS'
+        ? tr('terrains.aucunNumeroPourSms')
         : null
   if (!parts.length)
-    return `Rappel : personne à prévenir${issue ? ` (${issue})` : ''}. Aucun joueur ne suit la paire.`
-  return `Rappel envoyé : ${parts.join(', ')}${issue ? ` · ${issue}` : ''}.`
+    return tr('terrains.rappelPersonnePrevenirAucun', { issue: issue ? ` (${issue})` : '' })
+  return tr('terrains.rappelEnvoye', { names: parts.join(', '), issue: issue ? ` · ${issue}` : '' })
 }
 
 /** Terrains en temps réel et file de lancement : piste libre → match prêt proposé, lancement en un geste (id = tournoi). */
@@ -126,7 +127,10 @@ export default function CourtsScreen() {
   async function start(matchId: string, courtId: string, q: QueueItem | undefined, force = false) {
     const m = view?.matches.find((x) => x.id === matchId)
     if (!m || !q) return
-    if (!q.ready && !q.onlyRest) return setError(`Impossible de lancer : ${q.reasons.join(' · ')}`)
+    if (!q.ready && !q.onlyRest)
+      return setError(
+        tr('terrains.impossibleLancer', { names: q.reasons.map(tr.label).join(' · ') }),
+      )
     if (!q.ready && !force) return setConfirm({ matchId, courtId, reasons: q.reasons })
     const res = await api.POST('/tournaments/{tournamentId}/matches/{matchId}/start', {
       params: { path: { tournamentId: id, matchId } },
@@ -135,7 +139,7 @@ export default function CourtsScreen() {
         version: m.version,
         operationId: operationId(),
         courtId,
-        ...(q.ready ? {} : { underRest: q.reasons.join(' · ') }),
+        ...(q.ready ? {} : { underRest: q.reasons.map(tr.label).join(' · ') }),
       },
     })
     setConfirm(null)
@@ -151,11 +155,16 @@ export default function CourtsScreen() {
         {proposals.map((p) => (
           <View key={p.matchId} style={styles.proposal}>
             <Text style={[styles.proposalText, p.dispute && styles.error]}>
-              {p.dispute ? 'DÉSACCORD · ' : 'SCORE DES JOUEURS · '}
-              {p.label} · {p.teamA} / {p.teamB} · {formatScore(p.score)} (saisi par la paire{' '}
-              {p.proposedBy})
+              {tr('terrains.saisiParPaire', {
+                unit: p.dispute ? tr('terrains.desaccord') : tr('terrains.scoreJoueurs'),
+                label: tr.label(p.label),
+                teamA: p.teamA,
+                teamB: p.teamB,
+                score: formatScore(p.score),
+                proposedBy: p.proposedBy,
+              })}
             </Text>
-            <Button label="Valider" variant="contour" onPress={() => acceptScore(p)} />
+            <Button label={tr('ja.valider')} variant="contour" onPress={() => acceptScore(p)} />
           </View>
         ))}
       </SafeAreaView>
@@ -209,7 +218,9 @@ export default function CourtsScreen() {
   }
   const title = (mid: string) => {
     const m = byId.get(mid)
-    return m ? `${m.eventLabel} · ${m.label} · ${m.teamA ?? '?'} × ${m.teamB ?? '?'}` : ''
+    return m
+      ? `${tr.label(m.eventLabel)} · ${tr.label(m.label)} · ${m.teamA ?? '?'} × ${m.teamB ?? '?'}`
+      : ''
   }
 
   // Mobile : l'appel du prochain match en grand, la suite en dessous ; « autre piste » ouvre la vue complète
@@ -224,25 +235,25 @@ export default function CourtsScreen() {
     const late = m?.scheduledAt ? Math.round(nowMin - (minutes(m.scheduledAt) ?? nowMin)) : 0
     const next = queue.filter((x) => x.id !== heroMatch).slice(0, 8)
     const hhmm = (iso: string | null) =>
-      iso ? new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '—'
+      iso
+        ? new Date(iso).toLocaleTimeString(localeTag(), { hour: '2-digit', minute: '2-digit' })
+        : '—'
     return (
       <SafeAreaView style={styles.page}>
         <ScrollView>
           <View style={styles.mHead}>
-            <Text style={styles.mTitle}>Appel</Text>
+            <Text style={styles.mTitle}>{tr('terrains.appel')}</Text>
             <Text style={styles.mCount}>
-              {free.length} piste{free.length > 1 ? 's' : ''} libre{free.length > 1 ? 's' : ''}
-              {'\n'}
-              {queue.length} en attente
+              {tr.n('terrains.pisteLibreAttente', free.length, { n2: queue.length })}
             </Text>
           </View>
           {proposals.map((p) => (
             <View key={p.matchId} style={styles.pCard}>
               <Text style={[styles.pBand, p.dispute && styles.pBandAlert]}>
                 {p.dispute
-                  ? 'DÉSACCORD ENTRE LES PAIRES'
-                  : 'À VALIDER · SAISI PAR LES JOUEURS VIA LE QR'}{' '}
-                · {p.label}
+                  ? tr('terrains.desaccordEntrePaires')
+                  : tr('terrains.validerSaisiParJoueurs')}{' '}
+                · {tr.label(p.label)}
               </Text>
               {(['a', 'b'] as const).map((side) => {
                 const won = p.score.filter((x) => (side === 'a' ? x.a > x.b : x.b > x.a)).length
@@ -265,19 +276,28 @@ export default function CourtsScreen() {
                 )
               })}
               <Meta>
-                Saisi par la paire {p.proposedBy === 'A' ? p.teamA : p.teamB}. Rien n’est publié
-                avant ta validation.
+                {tr('terrains.saisiParPaireRien', {
+                  teamB: p.proposedBy === 'A' ? p.teamA : p.teamB,
+                })}
               </Meta>
               {p.dispute ? null : (
-                <Button label="Valider et publier" arrow onPress={() => acceptScore(p)} />
+                <Button
+                  label={tr('terrains.validerPublier')}
+                  arrow
+                  onPress={() => acceptScore(p)}
+                />
               )}
             </View>
           ))}
           {confirm ? (
             <View style={[styles.confirm, styles.mPad]}>
-              <ErrorText>Repos FFT insuffisant : {confirm.reasons.join(' · ')}</ErrorText>
+              <ErrorText>
+                {tr('terrains.reposFftInsuffisant', {
+                  names: confirm.reasons.map(tr.label).join(' · '),
+                })}
+              </ErrorText>
               <Button
-                label="Lancer malgré le repos"
+                label={tr('terrains.lancerMalgreRepos')}
                 variant="contour"
                 onPress={() =>
                   start(
@@ -288,23 +308,35 @@ export default function CourtsScreen() {
                   )
                 }
               />
-              <Button label="Annuler" variant="discret" onPress={() => setConfirm(null)} />
+              <Button
+                label={tr('common.cancel')}
+                variant="discret"
+                onPress={() => setConfirm(null)}
+              />
             </View>
           ) : null}
-          {waiting.length ? <Text style={styles.mSection}>APPELÉS, PAS ENCORE LÀ</Text> : null}
+          {waiting.length ? (
+            <Text style={styles.mSection}>{tr('terrains.appelesPasEncore')}</Text>
+          ) : null}
           {waiting.map((w) => {
             const miss = missing(w)
             const courtName = view.courts.find((c) => c.id === w.courtId)?.name ?? ''
             return (
               <View key={w.id} style={styles.mAbsent}>
                 <Text style={styles.mKicker}>
-                  {courtName} · lancé il y a {Math.round(nowMin - (minutes(w.startedAt) ?? nowMin))}{' '}
-                  min
+                  {tr('terrains.lanceIlYMin', {
+                    courtName,
+                    nowMin: Math.round(nowMin - (minutes(w.startedAt) ?? nowMin)),
+                  })}
                 </Text>
                 <Text style={styles.mAbsentTeams}>{miss.map((x) => x.name).join(' · ')}</Text>
-                <Meta>Pas encore pointée{miss.length > 1 ? 's' : ''} à l’accueil.</Meta>
+                <Meta>{tr.n('terrains.pasEncorePointeeAccueil', miss.length)}</Meta>
                 <Button
-                  label={miss.length > 1 ? 'Rappeler les deux paires' : `Rappeler ${miss[0]?.name}`}
+                  label={
+                    miss.length > 1
+                      ? tr('terrains.rappelerDeuxPaires')
+                      : tr('terrains.rappeler', { name: miss[0]?.name })
+                  }
                   variant="alerte"
                   onPress={() =>
                     recall(
@@ -321,8 +353,10 @@ export default function CourtsScreen() {
               <View style={styles.mHero}>
                 <View style={styles.mHeroTop}>
                   <Text style={styles.mKicker}>
-                    {m.eventLabel} · {m.label}
-                    {m.scheduledAt ? ` · prévu ${hhmm(m.scheduledAt)}` : ''}
+                    {tr.label(m.eventLabel)} · {tr.label(m.label)}
+                    {m.scheduledAt
+                      ? tr('terrains.prevu', { scheduledAt: hhmm(m.scheduledAt) })
+                      : ''}
                   </Text>
                   {late > 0 ? (
                     <Text style={styles.mLate}>+{late > 180 ? '3 h' : `${late} min`}</Text>
@@ -331,23 +365,24 @@ export default function CourtsScreen() {
                 <Text style={styles.mTeams}>{m.teamA}</Text>
                 <Text style={styles.mTeams}>× {m.teamB}</Text>
                 <View style={styles.mCourtRow}>
-                  <Text style={styles.mKicker}>Sur la piste</Text>
+                  <Text style={styles.mKicker}>{tr('terrains.surPiste')}</Text>
                   <Text style={styles.mCourt}>{short}</Text>
                 </View>
                 <Meta>
-                  {[m.teamAId, m.teamBId].filter((t) => t && present.has(t)).length * 2} joueurs
-                  pointés présents
-                  {q?.reasons.length ? ` · ${q.reasons.join(' · ')}` : ''}.
+                  {tr('terrains.joueursPointesPresents', {
+                    n: [m.teamAId, m.teamBId].filter((t) => t && present.has(t)).length * 2,
+                    names: q?.reasons.length ? ` · ${q.reasons.map(tr.label).join(' · ')}` : '',
+                  })}
                 </Meta>
               </View>
               <View style={styles.mActions}>
                 <Button
-                  label={`Appeler sur ${short}`}
+                  label={tr('terrains.appelerSur', { short })}
                   arrow
                   onPress={() => start(m.id, court.id, q)}
                 />
                 <Button
-                  label="Choisir une autre piste"
+                  label={tr('terrains.choisirAutrePiste')}
                   variant="contour"
                   onPress={() => setAllCourts(true)}
                 />
@@ -356,16 +391,16 @@ export default function CourtsScreen() {
           ) : (
             <View style={styles.mHero}>
               <Text style={styles.mTeams}>
-                {free.length ? 'Aucun match prêt' : 'Toutes les pistes jouent'}
+                {free.length ? tr('terrains.aucunMatchPret') : tr('terrains.toutesPistesJouent')}
               </Text>
               <Button
-                label="Voir les pistes"
+                label={tr('ja.voirPistes')}
                 variant="contour"
                 onPress={() => setAllCourts(true)}
               />
             </View>
           )}
-          {next.length ? <Text style={styles.mSection}>ENSUITE</Text> : null}
+          {next.length ? <Text style={styles.mSection}>{tr('terrains.ensuite')}</Text> : null}
           {next.map((x) => {
             const nm = byId.get(x.id)
             if (!nm) return null
@@ -384,16 +419,18 @@ export default function CourtsScreen() {
                 </View>
                 <View style={styles.grow}>
                   <Meta>
-                    {nm.eventLabel} · {nm.label}
+                    {tr.label(nm.eventLabel)} · {tr.label(nm.label)}
                   </Meta>
                   <Text style={styles.mRowTeams}>{nm.teamA ?? '?'}</Text>
                   <Text style={styles.mRowTeams}>× {nm.teamB ?? '?'}</Text>
                   <Text style={[styles.mTag, (wait || !x.ready) && styles.mTagAlert]}>
                     {wait
-                      ? `Attente ${(x.waitingMin ?? 0) > 180 ? '+3 h' : `${x.waitingMin} min`}`
+                      ? tr('terrains.attente', {
+                          min: (x.waitingMin ?? 0) > 180 ? '+3 h' : `${x.waitingMin} min`,
+                        })
                       : x.ready
-                        ? 'Prêt'
-                        : (x.reasons[0] ?? 'En attente')}
+                        ? tr('ja.pret')
+                        : tr.label(x.reasons[0]) || tr('terrains.attente2')}
                   </Text>
                 </View>
               </Pressable>
@@ -409,57 +446,71 @@ export default function CourtsScreen() {
       <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
         <Header style={desktop && deskScreen.header}>
           <Kicker style={desktop && deskScreen.kicker}>
-            {live.size} EN COURS · {free.length} LIBRE{free.length > 1 ? 'S' : ''} · {ready.length}{' '}
-            PRÊT{ready.length > 1 ? 'S' : ''}
+            {tr('terrains.cours', {
+              n: live.size,
+              free: tr.n('terrains.libre', free.length),
+              ready: tr.n('terrains.pret', ready.length),
+            })}
           </Kicker>
-          <Title style={desktop && deskScreen.title}>Terrains</Title>
+          <Title style={desktop && deskScreen.title}>{tr('ja.terrains')}</Title>
         </Header>
         {/* Chiffres du jour et À faire : ordinateur et téléphone (maquette App M10) */}
         {view.matches.length ? (
           <View style={[styles.today, !desktop && styles.todayPhone]}>
             <KeyFigures
               items={[
-                { label: 'Joués', value: `${day.done}/${day.total}` },
-                { label: 'En jeu', value: live.size },
+                { label: tr('ja.joues'), value: `${day.done}/${day.total}` },
+                { label: tr('ja.jeu'), value: live.size },
                 {
-                  label: day.done === day.total && day.total ? 'Fin réelle' : 'Fin est.',
+                  label:
+                    day.done === day.total && day.total
+                      ? tr('terrains.finReelle')
+                      : tr('ja.finEst'),
                   value: day.estimatedEnd
-                    ? new Date(day.estimatedEnd).toLocaleTimeString('fr-FR', {
+                    ? new Date(day.estimatedEnd).toLocaleTimeString(localeTag(), {
                         hour: '2-digit',
                         minute: '2-digit',
                       })
                     : '—',
                 },
                 {
-                  label: 'Retard',
-                  value: day.avgDelayMin > 0 ? `+${day.avgDelayMin} min` : 'à l’heure',
+                  label: tr('ja.retard'),
+                  value: day.avgDelayMin > 0 ? `+${day.avgDelayMin} min` : tr('terrains.heure'),
                 },
               ]}
             />
             {todo ? (
               <View style={styles.todo}>
-                <Text style={styles.todoTitle}>À FAIRE · {todo}</Text>
+                <Text style={styles.todoTitle}>{tr('ja.faire2', { todo })}</Text>
                 {proposals.map((p) => (
                   <View key={p.matchId} style={styles.todoRow}>
                     <Text style={[styles.todoText, p.dispute && styles.error]}>
-                      {p.dispute ? 'Désaccord sur le score' : 'Score saisi par les joueurs'} ·{' '}
-                      {p.label} · {p.teamA} / {p.teamB} · {formatScore(p.score)}
+                      {p.dispute
+                        ? tr('terrains.desaccordSurScore')
+                        : tr('terrains.scoreSaisiParJoueurs')}{' '}
+                      · {tr.label(p.label)} · {p.teamA} / {p.teamB} · {formatScore(p.score)}
                     </Text>
                     {p.dispute ? null : (
-                      <Button label="Valider" variant="contour" onPress={() => acceptScore(p)} />
+                      <Button
+                        label={tr('ja.valider')}
+                        variant="contour"
+                        onPress={() => acceptScore(p)}
+                      />
                     )}
                   </View>
                 ))}
                 {waiting.map((w) => (
                   <View key={w.id} style={styles.todoRow}>
                     <Text style={[styles.todoText, styles.error]}>
-                      {missing(w)
-                        .map((x) => x.name)
-                        .join(' · ')}{' '}
-                      pas encore là ({view.courts.find((c) => c.id === w.courtId)?.name})
+                      {tr('terrains.pasEncore', {
+                        names: missing(w)
+                          .map((x) => x.name)
+                          .join(' · '),
+                        name: view.courts.find((c) => c.id === w.courtId)?.name,
+                      })}
                     </Text>
                     <Button
-                      label="Rappeler"
+                      label={tr('ja.rappeler')}
                       variant="alerte"
                       onPress={() =>
                         recall(
@@ -473,10 +524,10 @@ export default function CourtsScreen() {
                 {lateDay ? (
                   <View style={styles.todoRow}>
                     <Text style={[styles.todoText, styles.error]}>
-                      Retard moyen +{day.avgDelayMin} min : annoncer le retard ou replanifier
+                      {tr('terrains.retardMoyenMinAnnoncer', { avgDelayMin: day.avgDelayMin })}
                     </Text>
                     <Button
-                      label="Replanifier"
+                      label={tr('ja.replanifier')}
                       variant="contour"
                       onPress={() => router.push({ pathname: '/planning/[id]', params: { id } })}
                     />
@@ -489,14 +540,14 @@ export default function CourtsScreen() {
         <DeskBody desktop={desktop}>
           {desktop ? null : (
             <Button
-              label="Retour à l’appel"
+              label={tr('terrains.retourAppel')}
               variant="discret"
               onPress={() => setAllCourts(false)}
             />
           )}
           <View style={styles.small}>
             <Field
-              label="Alerte attente (min)"
+              label={tr('terrains.alerteAttenteMin')}
               value={maxWait}
               onChangeText={setMaxWait}
               keyboardType="number-pad"
@@ -505,11 +556,14 @@ export default function CourtsScreen() {
           {confirm ? (
             <View style={styles.confirm}>
               <ErrorText>
-                Repos FFT insuffisant ({confirm.reasons.join(' · ')}) : {title(confirm.matchId)}
+                {tr('terrains.reposFftInsuffisant2', {
+                  names: confirm.reasons.map(tr.label).join(' · '),
+                  matchId: title(confirm.matchId),
+                })}
               </ErrorText>
               <View style={styles.inline}>
                 <Button
-                  label="Lancer malgré le repos"
+                  label={tr('terrains.lancerMalgreRepos')}
                   variant="contour"
                   onPress={() =>
                     start(
@@ -520,12 +574,18 @@ export default function CourtsScreen() {
                     )
                   }
                 />
-                <Button label="Annuler" variant="discret" onPress={() => setConfirm(null)} />
+                <Button
+                  label={tr('common.cancel')}
+                  variant="discret"
+                  onPress={() => setConfirm(null)}
+                />
               </View>
             </View>
           ) : null}
           {selected ? (
-            <Text style={styles.label}>Touche une piste libre pour lancer : {title(selected)}</Text>
+            <Text style={styles.label}>
+              {tr('terrains.touchePisteLibrePour', { selected: title(selected) })}
+            </Text>
           ) : null}
           <View style={styles.tiles}>
             {view.courts.map((c) => {
@@ -542,7 +602,7 @@ export default function CourtsScreen() {
                   ]}
                 >
                   <Text style={[styles.court, m && styles.onDark]}>
-                    {c.name}
+                    {tr.label(c.name)}
                     {c.central ? ' ' : ''}
                     {c.central ? (
                       <Icon
@@ -561,13 +621,14 @@ export default function CourtsScreen() {
                       {missing(m).length ? (
                         <View style={styles.absent}>
                           <Text style={styles.absentText}>
-                            Pas encore pointée :{' '}
-                            {missing(m)
-                              .map((x) => x.name)
-                              .join(' · ')}
+                            {tr('terrains.pasEncorePointee', {
+                              names: missing(m)
+                                .map((x) => x.name)
+                                .join(' · '),
+                            })}
                           </Text>
                           <Button
-                            label="Rappeler"
+                            label={tr('ja.rappeler')}
                             variant="alerte"
                             onPress={() =>
                               recall(
@@ -582,20 +643,25 @@ export default function CourtsScreen() {
                         {(() => {
                           const d = Math.round(nowMin - (minutes(m.startedAt) ?? nowMin))
                           return d > 180
-                            ? `Lancé à ${new Date(m.startedAt ?? '').toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`
+                            ? tr('terrains.lance', {
+                                date: new Date(m.startedAt ?? '').toLocaleTimeString(localeTag(), {
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                }),
+                              })
                             : `${d} min`
                         })()}
-                        {late ? ' · en retard' : ''}
+                        {late ? tr('terrains.retard') : ''}
                       </Text>
                     </>
                   ) : (
                     <>
-                      <Text style={styles.big}>Libre</Text>
+                      <Text style={styles.big}>{tr('terrains.libre2')}</Text>
                       {next ? (
                         <>
                           <Meta numberOfLines={2}>{title(next)}</Meta>
                           <Button
-                            label="Lancer"
+                            label={tr('ja.lancer')}
                             onPress={() =>
                               start(
                                 next,
@@ -606,7 +672,7 @@ export default function CourtsScreen() {
                           />
                         </>
                       ) : (
-                        <Meta>Aucun match prêt</Meta>
+                        <Meta>{tr('terrains.aucunMatchPret')}</Meta>
                       )}
                     </>
                   )}
@@ -615,7 +681,7 @@ export default function CourtsScreen() {
             })}
           </View>
 
-          <Text style={styles.section}>File de lancement</Text>
+          <Text style={styles.section}>{tr('terrains.fileLancement')}</Text>
           {queue.map((q) => (
             <Pressable
               key={q.id}
@@ -623,24 +689,32 @@ export default function CourtsScreen() {
               style={[styles.row, selected === q.id && styles.rowSelected]}
             >
               <Text style={[styles.tag, q.ready ? styles.tagReady : styles.tagWait]}>
-                {q.ready ? 'PRÊT' : 'ATTENTE'}
+                {q.ready ? tr('terrains.pret2') : 'ATTENTE'}
               </Text>
               <View style={styles.grow}>
                 <Text style={styles.label}>{title(q.id)}</Text>
                 <Meta>
                   {byId.get(q.id)?.scheduledAt
-                    ? `Prévu ${new Date(byId.get(q.id)?.scheduledAt ?? '').toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`
-                    : 'Non programmé'}
-                  {q.reasons.length ? ` · ${q.reasons.join(' · ')}` : ''}
+                    ? tr('terrains.prevu2', {
+                        date: new Date(byId.get(q.id)?.scheduledAt ?? '').toLocaleTimeString(
+                          localeTag(),
+                          { hour: '2-digit', minute: '2-digit' },
+                        ),
+                      })
+                    : tr('terrains.nonProgramme')}
+                  {q.reasons.length ? ` · ${q.reasons.map(tr.label).join(' · ')}` : ''}
                 </Meta>
                 {q.waitingMin !== null ? (
                   <Text
                     style={q.waitingMin > Number(maxWait || Infinity) ? styles.error : styles.meta}
                   >
-                    Attente {q.waitingMin} min
-                    {q.waitingMin > Number(maxWait || Infinity)
-                      ? ' : à faire jouer en priorité'
-                      : ''}
+                    {tr('terrains.attenteMin', {
+                      waitingMin: q.waitingMin,
+                      priority:
+                        q.waitingMin > Number(maxWait || Infinity)
+                          ? tr('terrains.faireJouerPriorite')
+                          : '',
+                    })}
                   </Text>
                 ) : null}
               </View>

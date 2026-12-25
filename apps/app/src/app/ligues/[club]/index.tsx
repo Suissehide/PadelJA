@@ -19,6 +19,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { Tag } from '@/components/Desk'
 import { cell, ToolPage, ToolTable } from '@/components/ToolPage'
 import { api, errorMessage } from '@/lib/api'
+import { localeTag, tr } from '@/lib/i18n'
 
 type League = {
   id: string
@@ -36,7 +37,7 @@ type League = {
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
 const dayMonth = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
 const weekday = (iso: string) =>
-  new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')
+  new Date(`${iso}T12:00:00`).toLocaleDateString(localeTag(), { weekday: 'short' }).replace('.', '')
 const addDays = (iso: string, days: number) =>
   new Date(new Date(`${iso}T12:00:00Z`).getTime() + days * 86_400_000).toISOString().slice(0, 10)
 
@@ -67,25 +68,25 @@ export default function LeaguesScreen() {
 
   return (
     <ToolPage
-      back={{ label: 'Club', onPress: () => router.push('/club') }}
-      kicker={`Une journée par semaine, sans MOJA${running ? ` · ${running} en cours` : ''}`}
-      title="Ligues"
-      actions={<Button label="+ Nouvelle ligue" variant="bleu" onPress={() => setOpen(true)} />}
+      back={{ label: tr('profile.club'), onPress: () => router.push('/club') }}
+      kicker={tr('ligues.journeeParSemaineSans', {
+        state: running ? tr('ligues.cours', { running }) : '',
+      })}
+      title={tr('ja.ligues')}
+      actions={
+        <Button label={tr('ligues.nouvelleLigue')} variant="bleu" onPress={() => setOpen(true)} />
+      }
     >
       <ToolTable
         columns={[
-          { label: 'Ligue' },
-          { label: 'Niveau', width: 90 },
-          { label: 'Journée', width: 100 },
-          { label: 'Équipes', width: 90 },
-          { label: 'Prochaine', width: 130 },
-          { label: 'État', width: 250 },
+          { label: tr('ja.ligue') },
+          { label: tr('ligues.niveau'), width: 90 },
+          { label: tr('ligues.journee2'), width: 100 },
+          { label: tr('ligues.equipes'), width: 90 },
+          { label: tr('ligues.prochaine'), width: 130 },
+          { label: tr('ja.etat'), width: 250 },
         ]}
-        empty={
-          list
-            ? 'Aucune ligue pour l’instant : crée la première avec « Nouvelle ligue ».'
-            : undefined
-        }
+        empty={list ? tr('ligues.aucuneLiguePourInstant') : undefined}
         rows={(list ?? []).map((l) => ({
           key: l.id,
           onPress: () => openLeague(l.id),
@@ -100,18 +101,21 @@ export default function LeaguesScreen() {
               {l.currentWeek} / {l.weeks}
             </Text>,
             <Text key="t" style={cell.data}>
-              {l.teams} équipes
+              {tr('ligues.equipes2', { teams: l.teams })}
             </Text>,
             <Text key="d" style={cell.data}>
               {l.nextDate ? `${weekday(l.nextDate)} ${dayMonth(l.nextDate)}` : '—'}
             </Text>,
             <View key="s" style={styles.start}>
               {l.closed ? (
-                <Tag label={l.leader ? `Terminée · ${l.leader}` : 'Terminée'} tone="done" />
+                <Tag
+                  label={l.leader ? tr('ligues.terminee', { leader: l.leader }) : tr('ja.terminee')}
+                  tone="done"
+                />
               ) : l.currentWeek === 0 ? (
-                <Tag label={`Débute le ${dayMonth(l.startsOn)}`} tone="plain" />
+                <Tag label={tr('ligues.debute', { startsOn: dayMonth(l.startsOn) })} tone="plain" />
               ) : (
-                <Tag label="En cours" tone="live" />
+                <Tag label={tr('ja.cours2')} tone="live" />
               )}
             </View>,
           ],
@@ -141,7 +145,7 @@ function NewLeague({
   onClose: () => void
   onCreated: (id: string) => void
 }) {
-  const [name, setName] = useState('Ligue du jeudi')
+  const [name, setName] = useState(tr('ligues.ligueJeudi'))
   const [level, setLevel] = useState('')
   const [startsOn, setStartsOn] = useState(new Date().toISOString().slice(0, 10))
   const [weeks, setWeeks] = useState('6')
@@ -166,11 +170,14 @@ function NewLeague({
   const end = ISO_DAY.test(startsOn) ? addDays(startsOn, (count + breaks.length - 1) * 7) : null
   const summary =
     lines.length < 2
-      ? 'Ajoute au moins 2 équipes'
-      : `${count} journée${count > 1 ? 's' : ''}${end ? ` · du ${dayMonth(startsOn)} au ${dayMonth(end)}` : ''}${breaks.length ? ` (${breaks.length} trêve${breaks.length > 1 ? 's' : ''})` : ''}`
+      ? tr('ja.ajouteMoins2Equipes')
+      : tr.n('ligues.journee3', count, {
+          end: end ? tr('ligues.texte', { startsOn: dayMonth(startsOn), end: dayMonth(end) }) : '',
+          text: breaks.length ? tr.n('ligues.treve2', breaks.length) : '',
+        })
 
   function addBreak() {
-    if (!ISO_DAY.test(breakDay)) return setError('Trêve : date au format AAAA-MM-JJ')
+    if (!ISO_DAY.test(breakDay)) return setError(tr('ligues.treveDateFormatAaaa'))
     if (!breaks.includes(breakDay)) setBreaks([...breaks, breakDay].sort())
     setBreakDay('')
   }
@@ -200,15 +207,15 @@ function NewLeague({
   return (
     <Dialog
       open
-      title="Nouvelle ligue"
+      title={tr('ligues.nouvelleLigue2')}
       onClose={onClose}
       width={760}
       footnote={summary}
       actions={
         <>
-          <Button label="Annuler" variant="contour" onPress={onClose} />
+          <Button label={tr('common.cancel')} variant="contour" onPress={onClose} />
           <Button
-            label="Créer la ligue"
+            label={tr('ligues.creerLigue')}
             arrow
             onPress={create}
             disabled={lines.length < 2 || !name.trim()}
@@ -218,35 +225,39 @@ function NewLeague({
     >
       <View style={styles.inline}>
         <View style={styles.grow}>
-          <Field label="Nom" value={name} onChangeText={setName} />
+          <Field label={tr('player.lastName')} value={name} onChangeText={setName} />
         </View>
         <View style={styles.narrow}>
           <Field
-            label="Niveau"
+            label={tr('ligues.niveau')}
             value={level}
             onChangeText={setLevel}
-            placeholder="P250, débutants…"
+            placeholder={tr('ligues.p250Debutants')}
           />
         </View>
       </View>
-      <FieldLabel>Calendrier</FieldLabel>
+      <FieldLabel>{tr('public.before.calendar')}</FieldLabel>
       <Choices
         options={[
-          { value: '1', label: 'Aller simple' },
-          { value: '2', label: 'Aller-retour' },
-          { value: '0', label: 'Nombre de semaines' },
+          { value: '1', label: tr('ligues.allerSimple') },
+          { value: '2', label: tr('ligues.allerRetour') },
+          { value: '0', label: tr('ligues.nombreSemaines') },
         ]}
         value={rounds}
         onChange={setRounds}
       />
       <View style={styles.inline}>
         <View style={styles.narrow}>
-          <Field label="1re journée (AAAA-MM-JJ)" value={startsOn} onChangeText={setStartsOn} />
+          <Field
+            label={tr('ligues.1reJourneeAaaaMm')}
+            value={startsOn}
+            onChangeText={setStartsOn}
+          />
         </View>
         {rounds === '0' ? (
           <View style={styles.small}>
             <Field
-              label="Semaines"
+              label={tr('ligues.semaines')}
               value={weeks}
               keyboardType="number-pad"
               onChangeText={setWeeks}
@@ -254,14 +265,14 @@ function NewLeague({
           </View>
         ) : null}
       </View>
-      <FieldLabel>Trêves</FieldLabel>
+      <FieldLabel>{tr('ligues.treves')}</FieldLabel>
       {breaks.length ? (
         <View style={styles.chips}>
           {breaks.map((b) => (
             <Pressable
               key={b}
               accessibilityRole="button"
-              accessibilityLabel={`Retirer la trêve du ${dayMonth(b)}`}
+              accessibilityLabel={tr('ligues.retirerTreve', { b: dayMonth(b) })}
               onPress={() => setBreaks(breaks.filter((x) => x !== b))}
               style={styles.chip}
             >
@@ -271,33 +282,36 @@ function NewLeague({
           ))}
         </View>
       ) : (
-        <Meta>Aucune trêve : les journées s’enchaînent chaque semaine.</Meta>
+        <Meta>{tr('ligues.aucuneTreveJourneesEnchainent')}</Meta>
       )}
       <View style={styles.inline}>
         <View style={styles.breakField}>
           <Field
-            label="Ajouter une trêve (AAAA-MM-JJ)"
+            label={tr('ligues.ajouterTreveAaaaMm')}
             value={breakDay}
             onChangeText={setBreakDay}
             onSubmitEditing={addBreak}
             placeholder="2026-12-24"
           />
         </View>
-        <Button label="Ajouter" variant="contour" onPress={addBreak} />
+        <Button label={tr('common.add')} variant="contour" onPress={addBreak} />
       </View>
-      <FieldLabel>Barème</FieldLabel>
+      <FieldLabel>{tr('ligues.bareme')}</FieldLabel>
       <Choices
-        options={LEAGUE_SCORINGS.map((k) => ({ value: k, label: LEAGUE_SCORING_LABELS[k] }))}
+        options={LEAGUE_SCORINGS.map((k) => ({
+          value: k,
+          label: tr.label(LEAGUE_SCORING_LABELS[k]),
+        }))}
         value={scoring}
         onChange={setScoring}
       />
-      <FieldLabel>Fin de saison</FieldLabel>
+      <FieldLabel>{tr('ligues.finSaison')}</FieldLabel>
       <View style={styles.inline}>
         <Choices
           options={[
-            { value: 'MANUAL', label: 'À la main' },
-            { value: 'POINTS', label: 'À N points' },
-            { value: 'MATCHES', label: 'Après N matchs' },
+            { value: 'MANUAL', label: tr('ligues.main') },
+            { value: 'POINTS', label: tr('ligues.points') },
+            { value: 'MATCHES', label: tr('ligues.apresMatchs') },
           ]}
           value={endKind}
           onChange={setEndKind}
@@ -314,13 +328,13 @@ function NewLeague({
         ) : null}
       </View>
       <Field
-        label={`Équipes, une par ligne · e-mail facultatif (${lines.length})`}
+        label={tr('ligues.equipesParLigneE', { n: lines.length })}
         value={teams}
         onChangeText={setTeams}
         multiline
         placeholder={'Léa / Max ; lea@mail.fr\nInès / Tom'}
       />
-      <Meta>Les équipes avec e-mail reçoivent leur lien de saisie et un rappel la veille.</Meta>
+      <Meta>{tr('ligues.equipesAvecEMail')}</Meta>
     </Dialog>
   )
 }

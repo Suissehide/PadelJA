@@ -201,7 +201,11 @@ function ExitLink({ clubId }: { clubId?: string }) {
   const tr = useT()
   const account = useAccount()
   const back = router.canGoBack()
-  const label = clubId ? tr('club.public.backToClub') : back ? tr('club.public.back') : 'PADEL JA'
+  const label = clubId
+    ? tr('club.public.backToClub')
+    : back
+      ? tr('club.public.back')
+      : tr('ja.padelJa')
   const exit = () => {
     if (clubId)
       return back

@@ -10,6 +10,7 @@ import { DeskLayout } from '@/components/DeskLayout'
 import { PlayerLayout } from '@/components/PlayerLayout'
 import { HoverLink, Rail, railText } from '@/components/Rail'
 import { api } from '@/lib/api'
+import { localeTag, tr } from '@/lib/i18n'
 import { useLive } from '@/lib/live'
 import { PLAYER_SPACE, rememberSpace } from '@/lib/space'
 
@@ -57,12 +58,12 @@ export const DESKTOP_MIN = 1024
 
 const GENDER = { MEN: 'M', WOMEN: 'D', MIXED: 'X' } as const
 export const eventShortLabel = (e: { category: string; gender: keyof typeof GENDER }) =>
-  `${e.category} ${GENDER[e.gender]}`
+  tr.label(`${e.category} ${GENDER[e.gender]}`)
 
 type Item = {
   label: string
   /** '' : en tête du menu, sans intitulé. */
-  group: '' | 'Avant' | 'Jour J' | 'Après' | 'Réglages'
+  group: '' | 'before' | 'day' | 'after' | 'settings'
   route: string
   href: (t: string, e: string | undefined) => Href | null
   /** Vue de l'écran (paramètre `vue`) quand deux rubriques partagent une route. */
@@ -81,17 +82,25 @@ export function tournamentMenu(
   /** L'épreuve commence par des poules : « Résultats » ouvre les poules plutôt que le tableau. */
   poolsFirst = false,
 ) {
-  return (['', 'Avant', 'Jour J', 'Après', 'Réglages'] as const).map((label) => ({
-    label,
-    items: ITEMS.filter((item) => item.group === label)
-      .sort((a, b) => ORDER.indexOf(a.label) - ORDER.indexOf(b.label))
+  const order = menuOrder()
+  const groupLabel = {
+    '': '',
+    before: tr('webShell.avant'),
+    day: tr('webShell.jourJ'),
+    after: tr('webShell.apres'),
+    settings: tr('ja.reglages'),
+  }
+  return (['', 'before', 'day', 'after', 'settings'] as const).map((group) => ({
+    label: groupLabel[group],
+    items: ITEMS.filter((item) => item.group === group)
+      .sort((a, b) => order.indexOf(a.label) - order.indexOf(b.label))
       .flatMap((item) => {
         const href =
           item.route === 'ecrans'
             ? clubId
               ? ({ pathname: '/ecrans/[id]', params: { id: clubId, tournamentId } } as Href)
               : null
-            : item.label === 'Résultats' && poolsFirst && eventId
+            : item.route === 'tableau' && poolsFirst && eventId
               ? ({ pathname: '/poules/[id]', params: { id: eventId, tournamentId } } as Href)
               : item.href(tournamentId, eventId)
         return href
@@ -109,106 +118,132 @@ export function tournamentMenu(
 }
 
 /** Ordre des rubriques dans le menu du tournoi (maquette PJ-Rail). */
-const ORDER = [
-  "Vue d'ensemble",
-  'Inscriptions',
-  'Paires',
-  'Paiements',
-  'Import MOJA',
-  'Tirage',
-  'Convocations',
-  'Pointage',
-  'Terrains',
-  'Planning',
-  'Résultats',
-  'Export MOJA',
-  'Rapport',
-  'Bilan',
-  'Paramètres',
-  'Équipe du tournoi',
-  'Personnalisation',
+const menuOrder = () => [
+  tr('ja.vueEnsemble'),
+  tr('public.step.registration'),
+  tr('ja.paires'),
+  tr('ja.paiements'),
+  tr('ja.importMoja'),
+  tr('ja.tirage'),
+  tr('public.step.convocations'),
+  tr('ja.pointage'),
+  tr('ja.terrains'),
+  tr('ja.planning'),
+  tr('public.tab.results'),
+  tr('ja.exportMoja'),
+  tr('ja.rapport'),
+  tr('ja.bilan'),
+  tr('webShell.parametres'),
+  tr('webShell.equipeTournoi'),
+  tr('webShell.personnalisation'),
 ]
 
 const ITEMS: Item[] = [
   {
-    label: "Vue d'ensemble",
+    get label() {
+      return tr('ja.vueEnsemble')
+    },
     group: '',
     route: 'vue',
     href: (t) => ({ pathname: '/vue/[id]', params: { id: t } }),
   },
   {
-    label: 'Pointage',
-    group: 'Jour J',
+    get label() {
+      return tr('ja.pointage')
+    },
+    group: 'day',
     route: 'pointage',
     href: (t) => ({ pathname: '/pointage/[id]', params: { id: t } }),
   },
   {
-    label: 'Terrains',
-    group: 'Jour J',
+    get label() {
+      return tr('ja.terrains')
+    },
+    group: 'day',
     route: 'terrains',
     href: (t) => ({ pathname: '/terrains/[id]', params: { id: t } }),
     // Ancien « Tableau de bord » : ses chiffres et son « À faire » sont en tête de Terrains
     also: ['jour-j'],
   },
   {
-    label: 'Planning',
-    group: 'Jour J',
+    get label() {
+      return tr('ja.planning')
+    },
+    group: 'day',
     route: 'planning',
     href: (t) => ({ pathname: '/planning/[id]', params: { id: t } }),
   },
   {
     // Poules et tableau final d'une épreuve, réunis : bascule en tête de page (ResultsTabs)
-    label: 'Résultats',
-    group: 'Jour J',
+    get label() {
+      return tr('public.tab.results')
+    },
+    group: 'day',
     route: 'tableau',
     href: (t, e) => (e ? { pathname: '/tableau/[id]', params: { id: e, tournamentId: t } } : null),
     also: ['poules'],
   },
   {
-    label: 'Tirage',
-    group: 'Avant',
+    get label() {
+      return tr('ja.tirage')
+    },
+    group: 'before',
     route: 'tirage',
     href: (t, e) => (e ? { pathname: '/tirage/[id]', params: { id: e, tournamentId: t } } : null),
   },
   {
-    label: 'Paires',
-    group: 'Avant',
+    get label() {
+      return tr('ja.paires')
+    },
+    group: 'before',
     route: 'epreuve',
     href: (t, e) => (e ? { pathname: '/epreuve/[id]', params: { id: e, tournamentId: t } } : null),
   },
   {
-    label: 'Paiements',
-    group: 'Avant',
+    get label() {
+      return tr('ja.paiements')
+    },
+    group: 'before',
     route: 'caisse',
     href: (t) => ({ pathname: '/caisse/[id]', params: { id: t } }),
   },
   {
-    label: 'Convocations',
-    group: 'Avant',
+    get label() {
+      return tr('public.step.convocations')
+    },
+    group: 'before',
     route: 'convocations',
     href: (t) => ({ pathname: '/convocations/[id]', params: { id: t } }),
   },
   {
-    label: 'Import MOJA',
-    group: 'Avant',
+    get label() {
+      return tr('ja.importMoja')
+    },
+    group: 'before',
     route: 'import',
     href: (t) => ({ pathname: '/import', params: { tournamentId: t } }),
   },
   {
-    label: 'Export MOJA',
-    group: 'Après',
+    get label() {
+      return tr('ja.exportMoja')
+    },
+    group: 'after',
     route: 'classement',
     href: (t) => ({ pathname: '/classement/[id]', params: { id: t } }),
   },
   {
-    label: 'Rapport',
-    group: 'Après',
+    get label() {
+      return tr('ja.rapport')
+    },
+    group: 'after',
     route: 'rapport',
     href: (t) => ({ pathname: '/rapport/[id]', params: { id: t } }),
   },
   {
-    label: 'Inscriptions',
-    group: 'Avant',
+    get label() {
+      return tr('public.step.registration')
+    },
+    group: 'before',
     route: 'epreuve',
     vue: 'inscriptions',
     href: (t, e) =>
@@ -217,26 +252,34 @@ const ITEMS: Item[] = [
         : null,
   },
   {
-    label: 'Bilan',
-    group: 'Après',
+    get label() {
+      return tr('ja.bilan')
+    },
+    group: 'after',
     route: 'bilan',
     href: (t) => ({ pathname: '/bilan/[id]', params: { id: t } }),
   },
   {
-    label: 'Paramètres',
-    group: 'Réglages',
+    get label() {
+      return tr('webShell.parametres')
+    },
+    group: 'settings',
     route: 'tournoi',
     href: (t) => ({ pathname: '/tournoi/[id]', params: { id: t } }),
   },
   {
-    label: 'Équipe du tournoi',
-    group: 'Réglages',
+    get label() {
+      return tr('webShell.equipeTournoi')
+    },
+    group: 'settings',
     route: 'arbitres',
     href: (t) => ({ pathname: '/arbitres/[id]', params: { id: t } }),
   },
   {
-    label: 'Personnalisation',
-    group: 'Réglages',
+    get label() {
+      return tr('webShell.personnalisation')
+    },
+    group: 'settings',
     route: 'ecrans',
     href: () => null,
   },
@@ -363,9 +406,9 @@ const GENERAL = new Set([
 const NEUTRAL = new Set(['compte', 'introuvable', 'supprime'])
 
 const hhmm = (iso: string) =>
-  new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+  new Date(iso).toLocaleTimeString(localeTag(), { hour: '2-digit', minute: '2-digit' })
 const day = (iso: string) =>
-  new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', {
+  new Date(`${iso}T12:00:00`).toLocaleDateString(localeTag(), {
     weekday: 'short',
     day: '2-digit',
     month: '2-digit',
@@ -418,7 +461,7 @@ function TournamentRail({
   return (
     <Rail
       title={t?.name ?? ' '}
-      status={t ? STATUS_LABEL[t.status] : undefined}
+      status={t ? tr.label(STATUS_LABEL[t.status]) : undefined}
       info={t ? [day(t.startsOn), ...t.events.map(eventShortLabel)].join(' · ') : undefined}
       titleHref={{ pathname: '/vue/[id]', params: { id: tournamentId } }}
       groups={groups}
@@ -429,7 +472,11 @@ function TournamentRail({
               {d.done}/{d.total}
             </Text>
             <Text style={railText.info}>
-              Matchs joués{d.estimatedEnd ? ` · fin estimée ${hhmm(d.estimatedEnd)}` : ''}
+              {tr('webShell.matchsJoues', {
+                estimatedEnd: d.estimatedEnd
+                  ? tr('webShell.finEstimee', { estimatedEnd: hhmm(d.estimatedEnd) })
+                  : '',
+              })}
             </Text>
           </>
         ) : undefined
@@ -488,12 +535,12 @@ function ResultsTabs({
   eventId: string
 }) {
   const tabs = [
-    { route: 'poules', label: 'Poules', pathname: '/poules/[id]' },
-    { route: 'tableau', label: 'Tableau final', pathname: '/tableau/[id]' },
+    { route: 'poules', label: tr('public.tab.pools'), pathname: '/poules/[id]' },
+    { route: 'tableau', label: tr('webShell.tableauFinal'), pathname: '/tableau/[id]' },
   ] as const
   return (
     <View style={styles.resultsBar} accessibilityRole="tablist">
-      <Text style={styles.resultsLabel}>RÉSULTATS</Text>
+      <Text style={styles.resultsLabel}>{tr('webShell.resultats')}</Text>
       {tabs.map((t) => {
         const on = t.route === route
         return (
@@ -520,7 +567,7 @@ export function BackLink({ label, onPress }: { label: string; onPress: () => voi
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel={`Retour : ${label}`}
+      accessibilityLabel={tr('webShell.retour', { label })}
       onPress={onPress}
       style={({ hovered }) => [styles.back, hovered && styles.backHover]}
     >

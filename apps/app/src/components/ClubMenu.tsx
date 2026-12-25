@@ -21,6 +21,7 @@ import { useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { HoverLink, MENU_WIDTH, RAIL_HOVER } from '@/components/Rail'
 import { api } from '@/lib/api'
+import { tr } from '@/lib/i18n'
 import { useInstall } from '@/lib/install'
 
 /** Pages ouvertes depuis la page Club (plan, outils) : « Club » reste surligné. */
@@ -52,11 +53,11 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
   /** Menu en trois rubriques (maquette Web · Menu juge-arbitre, M3). */
   const groups: { title: string; items: Item[] }[] = [
     {
-      title: 'Tournois',
+      title: tr('ja.tournois'),
       items: [
-        { label: 'Accueil', icon: House, href: '/', selected: route === '' },
+        { label: tr('ja.accueil'), icon: House, href: '/', selected: route === '' },
         {
-          label: 'Tournois',
+          label: tr('ja.tournois'),
           icon: Trophy,
           href: '/tournois',
           // La corbeille est un onglet de Tournois (maquette Web 03)
@@ -65,10 +66,10 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
       ],
     },
     {
-      title: 'Club',
+      title: tr('profile.club'),
       items: [
         {
-          label: 'Club',
+          label: tr('profile.club'),
           icon: Building2,
           href: '/club',
           selected: (route === 'club' && !vue) || route === 'club-nouveau' || CLUB_PAGES.has(route),
@@ -76,7 +77,7 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
         ...(club
           ? [
               {
-                label: 'Page publique',
+                label: tr('ja.pagePublique'),
                 icon: Globe,
                 href: { pathname: '/espace-club/[id]', params: { id: club.id } } as Href,
                 selected: route === 'espace-club',
@@ -87,13 +88,13 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
         ...(club
           ? [
               {
-                label: 'Identité',
+                label: tr('ja.identite'),
                 icon: PaletteIcon,
                 href: '/club?vue=identite' as Href,
                 selected: route === 'club' && vue === 'identite',
               },
               {
-                label: 'Statistiques',
+                label: tr('ja.statistiques'),
                 icon: ChartColumn,
                 href: { pathname: '/statistiques/[id]', params: { id: club.id } } as Href,
                 selected: route === 'statistiques',
@@ -103,12 +104,12 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
       ],
     },
     {
-      title: 'Compte',
+      title: tr('ja.compte'),
       items: [
         ...(club
           ? [
               {
-                label: 'Abonnement',
+                label: tr('clubMenu.abonnement'),
                 icon: CreditCard,
                 href: '/abonnement' as Href,
                 selected: route === 'abonnement',
@@ -118,7 +119,7 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
         ...(me
           ? [
               {
-                label: 'Espace joueur',
+                label: tr('clubMenu.espaceJoueur'),
                 icon: ArrowLeftRight,
                 href: '/mes-tournois' as Href,
                 selected: false,
@@ -129,7 +130,7 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
           ? []
           : [
               {
-                label: "Installer l'app",
+                label: tr('nav.install'),
                 icon: Download,
                 href: '/installer' as Href,
                 selected: false,
@@ -149,7 +150,7 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
     <View style={styles.menu}>
       <View style={club ? styles.headClub : undefined}>
         <Link href="/" style={styles.logo}>
-          PADEL JA
+          {tr('ja.padelJa')}
         </Link>
         {club ? (
           <Link href="/club" asChild>
@@ -176,8 +177,8 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
               <Icon icon={Plus} size={16} color={colors.blanc} />
             </View>
             <View style={styles.grow}>
-              <Text style={styles.clubName}>Pas encore de club</Text>
-              <Text style={styles.noClubLink}>Créer mon club →</Text>
+              <Text style={styles.clubName}>{tr('ja.pasEncoreClub')}</Text>
+              <Text style={styles.noClubLink}>{tr('clubMenu.creerMonClub')}</Text>
             </View>
           </HoverLink>
         ) : null}
@@ -190,11 +191,11 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
             selected={false}
             style={(hovered) => [styles.live, hovered && styles.liveHover]}
           >
-            <Text style={styles.liveKicker}>● EN COURS</Text>
+            <Text style={styles.liveKicker}>{tr('clubMenu.cours')}</Text>
             <Text style={styles.liveName} numberOfLines={2}>
               {live.name}
             </Text>
-            <Text style={styles.liveLink}>Jour J →</Text>
+            <Text style={styles.liveLink}>{tr('clubMenu.jour')}</Text>
           </HoverLink>
         ) : null}
         <Pressable
@@ -203,7 +204,7 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
           style={styles.cta}
         >
           <Icon icon={Plus} size={18} />
-          <Text style={styles.ctaLabel}>Nouveau tournoi</Text>
+          <Text style={styles.ctaLabel}>{tr('ja.nouveauTournoi')}</Text>
         </Pressable>
         {groups.map((g) => (
           <View key={g.title}>
@@ -241,9 +242,11 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
         ) : null}
         <View style={styles.grow}>
           <Text style={styles.userName} numberOfLines={1}>
-            {name || 'Se connecter'}
+            {name || tr('ja.seConnecter')}
           </Text>
-          <Text style={styles.userHint}>{me ? 'Mon compte' : 'Lien reçu par e-mail'}</Text>
+          <Text style={styles.userHint}>
+            {me ? tr('clubMenu.monCompte') : tr('clubMenu.lienRecuParE')}
+          </Text>
         </View>
         <View style={styles.chevron} />
       </HoverLink>

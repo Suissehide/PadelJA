@@ -1,8 +1,10 @@
+import { jaFr } from './ja/fr'
 /**
  * Textes de référence (français). Toute clé ajoutée ici doit exister dans chaque langue :
  * sinon `pnpm typecheck` échoue (contrôle de la CI). Le vocabulaire FFT (TDL, TMC, P100, W.O.) ne se traduit pas.
  */
 export const fr = {
+  ...jaFr,
   'common.poweredBy': 'Propulsé par Padel JA',
   'common.language': 'Langue',
   'common.share': 'Partager',
@@ -114,6 +116,7 @@ export const fr = {
   'gone.allNear': 'Tous les tournois près de chez toi →',
   'gone.places': '{n} places',
   'notFound.kicker': 'Adresse demandée · {path}',
+  'notFound.image': 'Une balle sortie de la piste par-dessus la vitre du fond',
   'notFound.title': 'Page introuvable',
   'notFound.text':
     'Cette adresse ne mène à aucune page de Padel JA. Le lien a peut-être été mal copié, ou la page a changé de place.',

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Pressable, type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native'
 import { Button } from './Button'
 import { Check, Icon, Plus } from './Icon'
+import { useUiTexts } from './texts'
 import { useTheme } from './theme'
 import { fonts, rules } from './tokens'
 
@@ -89,6 +90,7 @@ export function MemberRow({
   busy?: boolean
   style?: StyleProp<ViewStyle>
 }) {
+  const texts = useUiTexts()
   const c = useTheme()
   const [asking, setAsking] = useState(false)
   return (
@@ -97,7 +99,7 @@ export function MemberRow({
         <View style={styles.who}>
           <Text style={[styles.name, { color: c.encre }]} numberOfLines={1}>
             {name}
-            {you ? <Text style={[styles.you, { color: c.piste }]}> · VOUS</Text> : null}
+            {you ? <Text style={[styles.you, { color: c.piste }]}> · {texts.you}</Text> : null}
           </Text>
           {detail ? (
             <Text style={[styles.detail, { color: c.grisTexte }]} numberOfLines={1}>

@@ -21,6 +21,7 @@ import { DeskButton, desk } from '@/components/Desk'
 import { Stat } from '@/components/LiveBoard'
 import { DeskBody, deskScreen, PageHeader, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
+import { localeTag, tr } from '@/lib/i18n'
 import { printHtml } from '@/lib/print'
 
 type Line = { label: string; quantity: string; unit: string }
@@ -97,86 +98,87 @@ export default function ReportScreen() {
   const total = lines.reduce((s, l) => s + num(l.quantity) * num(l.unit), 0)
 
   if (desktop) {
-    const euros = (n: number) => `${n.toFixed(2).replace('.', ',')} €`
+    const euros = (n: number) => tr.money(Math.round(n * 100), { cents: true })
     const unjustified = r?.forfeits.filter((f) => !f.justified).length ?? 0
     const hhmm = (iso: string) =>
-      new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+      new Date(iso).toLocaleTimeString(localeTag(), { hour: '2-digit', minute: '2-digit' })
     return (
       <View style={styles.page}>
         <PageHeader
           kicker={r ? `${r.referee} · ${r.tournament} · ${r.dates}` : ''}
-          title="Rapport"
+          title={tr('ja.rapport')}
         />
         <View style={desk.columns}>
           <ScrollView style={desk.main} contentContainerStyle={styles.deskMain}>
-            <Text style={desk.h2}>Incidents</Text>
+            <Text style={desk.h2}>{tr('rapport.incidents')}</Text>
             {r?.incidents.map((i) => (
               <View key={i.id} style={styles.incident}>
                 <Text style={styles.time}>{hhmm(i.at)}</Text>
                 <View style={styles.flex}>
                   <Text style={styles.incidentTitle}>
-                    {i.kind === 'DISPUTE' ? 'Litige' : 'Incident'}
+                    {i.kind === 'DISPUTE' ? tr('rapport.litige') : tr('rapport.incident')}
                     {i.context ? ` · ${i.context}` : ''}
                   </Text>
                   <Text style={desk.body}>{i.text}</Text>
                 </View>
                 <Text style={[desk.label, styles.link]} onPress={() => remove(i.id)}>
-                  Retirer
+                  {tr('ja.retirer')}
                 </Text>
               </View>
             ))}
             {r && !r.incidents.length ? (
-              <Text style={desk.body}>Aucun incident noté pour l’instant.</Text>
+              <Text style={desk.body}>{tr('rapport.aucunIncidentNotePour')}</Text>
             ) : null}
             <View style={styles.addIncident}>
               <Choices<'INCIDENT' | 'DISPUTE'>
                 options={[
-                  { value: 'INCIDENT', label: 'Incident' },
-                  { value: 'DISPUTE', label: 'Litige' },
+                  { value: 'INCIDENT', label: tr('rapport.incident') },
+                  { value: 'DISPUTE', label: tr('rapport.litige') },
                 ]}
                 value={kind}
                 onChange={setKind}
               />
               <View style={styles.flex}>
-                <Field label="Ce qui s’est passé" value={text} onChangeText={setText} />
+                <Field label={tr('rapport.ceQuiEstPasse')} value={text} onChangeText={setText} />
               </View>
-              <DeskButton label="Noter" onPress={add} disabled={!text.trim()} />
+              <DeskButton label={tr('rapport.noter')} onPress={add} disabled={!text.trim()} />
             </View>
             <View style={styles.stats}>
               <Stat
-                label="Forfaits non justifiés"
+                label={tr('rapport.forfaitsNonJustifies')}
                 value={String(unjustified)}
                 alert={unjustified > 0}
               />
               <Stat
-                label="Forfaits justifiés"
+                label={tr('rapport.forfaitsJustifies')}
                 value={String((r?.forfeits.length ?? 0) - unjustified)}
               />
-              <Stat label="Boîtes de balles" value={String(r?.balls?.opened ?? 0)} />
+              <Stat label={tr('rapport.boitesBalles')} value={String(r?.balls?.opened ?? 0)} />
             </View>
             {r?.forfeits.map((f) => (
               <Text key={`${f.event}${f.team}`} style={[desk.body, !f.justified && styles.error]}>
-                {f.event} · {f.team} · {f.justified ? 'justifié' : 'non justifié'}
+                {tr.label(f.event)} · {f.team} ·{' '}
+                {f.justified ? tr('ja.justifie') : tr('ja.nonJustifie')}
                 {f.reason ? ` · ${f.reason}` : ''}
               </Text>
             ))}
           </ScrollView>
           <View style={desk.side}>
             <ScrollView contentContainerStyle={styles.sideContent}>
-              <Text style={desk.h2}>Note de frais</Text>
+              <Text style={desk.h2}>{tr('rapport.noteFrais')}</Text>
               {lines.map((l, i) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: lignes éditées sur place
                 <View key={i} style={styles.expense}>
                   <View style={styles.flex}>
                     <Field
-                      label="Poste"
+                      label={tr('rapport.poste')}
                       value={l.label}
                       onChangeText={(v) => set(i, { label: v })}
                     />
                   </View>
                   <View style={styles.qty}>
                     <Field
-                      label="Qté"
+                      label={tr('rapport.qte')}
                       value={l.quantity}
                       keyboardType="decimal-pad"
                       onChangeText={(v) => set(i, { quantity: v })}
@@ -196,21 +198,21 @@ export default function ReportScreen() {
                 style={[desk.label, styles.link]}
                 onPress={() => setLines([...lines, { label: '', quantity: '0', unit: '0' }])}
               >
-                + Ajouter un poste
+                {tr('rapport.ajouterPoste')}
               </Text>
               <View style={styles.total}>
-                <Text style={desk.h2}>Total</Text>
+                <Text style={desk.h2}>{tr('common.total')}</Text>
                 <Text style={styles.totalValue}>{euros(total)}</Text>
               </View>
-              <Text style={desk.body}>Versée par le club organisateur.</Text>
+              <Text style={desk.body}>{tr('rapport.verseeParClubOrganisateur')}</Text>
             </ScrollView>
             <View style={styles.sideFoot}>
               <DeskButton
-                label="Rapport du JA (PDF)"
+                label={tr('rapport.rapportJaPdf')}
                 onPress={() => r && printHtml(jaReportHtml(r))}
               />
               <DeskButton
-                label="Note de frais (PDF)"
+                label={tr('rapport.noteFraisPdf')}
                 tone="contour"
                 onPress={async () => {
                   const next = await saveExpenses()
@@ -218,7 +220,7 @@ export default function ReportScreen() {
                 }}
               />
               <Text style={[desk.label, styles.link]} onPress={saveExpenses}>
-                Enregistrer la note de frais
+                {tr('rapport.enregistrerNoteFrais')}
               </Text>
             </View>
           </View>
@@ -234,49 +236,57 @@ export default function ReportScreen() {
           <Kicker style={desktop && deskScreen.kicker}>
             {r ? `${r.club.toUpperCase()} · ${r.dates} · JA ${r.referee}` : ''}
           </Kicker>
-          <Title style={desktop && deskScreen.title}>Rapport du JA</Title>
+          <Title style={desktop && deskScreen.title}>{tr('rapport.rapportJa')}</Title>
         </Header>
         <DeskBody desktop={desktop}>
-          <H2>INCIDENTS ET LITIGES</H2>
+          <H2>{tr('rapport.incidentsLitiges')}</H2>
           <Choices<'INCIDENT' | 'DISPUTE'>
             options={[
-              { value: 'INCIDENT', label: 'Incident' },
-              { value: 'DISPUTE', label: 'Litige' },
+              { value: 'INCIDENT', label: tr('rapport.incident') },
+              { value: 'DISPUTE', label: tr('rapport.litige') },
             ]}
             value={kind}
             onChange={setKind}
           />
-          <Field label="Description" value={text} onChangeText={setText} multiline />
-          <Button label="Noter (horodaté)" onPress={add} disabled={!text.trim()} />
+          <Field label={tr('rapport.description')} value={text} onChangeText={setText} multiline />
+          <Button label={tr('rapport.noterHorodate')} onPress={add} disabled={!text.trim()} />
           {r?.incidents.map((i) => (
             <View key={i.id} style={styles.row}>
               <Text style={styles.grow}>
-                {new Date(i.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}{' '}
-                · {i.kind === 'DISPUTE' ? 'Litige' : 'Incident'}
+                {new Date(i.at).toLocaleTimeString(localeTag(), {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}{' '}
+                · {i.kind === 'DISPUTE' ? tr('rapport.litige') : tr('rapport.incident')}
                 {i.context ? ` · ${i.context}` : ''} · {i.text}
               </Text>
-              <Button label="Retirer" variant="discret" onPress={() => remove(i.id)} />
+              <Button label={tr('ja.retirer')} variant="discret" onPress={() => remove(i.id)} />
             </View>
           ))}
 
-          <H2>FORFAITS ({r?.forfeits.length ?? 0})</H2>
+          <H2>{tr('rapport.forfaits', { n: r?.forfeits.length ?? 0 })}</H2>
           {r?.forfeits.map((f) => (
             <Meta key={`${f.event}${f.team}`} style={!f.justified && styles.error}>
-              {f.event} · {f.team} · {f.justified ? 'justifié' : 'non justifié'}
+              {tr.label(f.event)} · {f.team} ·{' '}
+              {f.justified ? tr('ja.justifie') : tr('ja.nonJustifie')}
               {f.reason ? ` · ${f.reason}` : ''}
             </Meta>
           ))}
 
-          <H2>NOTE DE FRAIS</H2>
+          <H2>{tr('rapport.noteFrais2')}</H2>
           {lines.map((l, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: lignes éditées sur place
             <View key={i} style={styles.inline}>
               <View style={styles.wide}>
-                <Field label="Poste" value={l.label} onChangeText={(v) => set(i, { label: v })} />
+                <Field
+                  label={tr('rapport.poste')}
+                  value={l.label}
+                  onChangeText={(v) => set(i, { label: v })}
+                />
               </View>
               <View style={styles.grow}>
                 <Field
-                  label="Quantité"
+                  label={tr('rapport.quantite')}
                   value={l.quantity}
                   keyboardType="decimal-pad"
                   onChangeText={(v) => set(i, { quantity: v })}
@@ -284,7 +294,7 @@ export default function ReportScreen() {
               </View>
               <View style={styles.grow}>
                 <Field
-                  label="Prix unitaire €"
+                  label={tr('rapport.prixUnitaire')}
                   value={l.unit}
                   keyboardType="decimal-pad"
                   onChangeText={(v) => set(i, { unit: v })}
@@ -293,24 +303,33 @@ export default function ReportScreen() {
             </View>
           ))}
           <Button
-            label="+ poste"
+            label={tr('rapport.poste2')}
             variant="discret"
             onPress={() => setLines([...lines, { label: '', quantity: '0', unit: '0' }])}
           />
-          <Text style={styles.big}>Total {total.toFixed(2).replace('.', ',')} €</Text>
-          <Button label="Enregistrer la note de frais" variant="contour" onPress={saveExpenses} />
-
-          <H2>PDF</H2>
-          <Button label="Rapport du JA (PDF)" onPress={() => r && printHtml(jaReportHtml(r))} />
+          <Text style={styles.big}>
+            {tr('rapport.total', { replace: total.toFixed(2).replace('.', ',') })}
+          </Text>
           <Button
-            label="Note de frais (PDF)"
+            label={tr('rapport.enregistrerNoteFrais')}
+            variant="contour"
+            onPress={saveExpenses}
+          />
+
+          <H2>{tr('ja.pdf')}</H2>
+          <Button
+            label={tr('rapport.rapportJaPdf')}
+            onPress={() => r && printHtml(jaReportHtml(r))}
+          />
+          <Button
+            label={tr('rapport.noteFraisPdf')}
             onPress={async () => {
               const next = await saveExpenses()
               if (next) printHtml(jaExpensesHtml(next))
             }}
           />
           <BackButton
-            label="Retour au tournoi"
+            label={tr('ja.retourTournoi')}
             onPress={() => router.replace({ pathname: '/tournoi/[id]', params: { id } })}
           />
         </DeskBody>

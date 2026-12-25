@@ -32,6 +32,7 @@ import { ShareTournament } from '@/components/ShareTournament'
 import { DeskBody, deskScreen, tournamentMenu, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { confirm } from '@/lib/confirm'
+import { localeTag, tr } from '@/lib/i18n'
 import { logLine } from '@/lib/tournamentLog'
 
 const GENDER_LABEL = { MEN: 'M', WOMEN: 'D', MIXED: 'X' } as const
@@ -93,11 +94,10 @@ export default function TournamentScreen() {
 
   async function trash() {
     if (!t) return
-    const players =
-      t.status === 'DRAFT' ? '' : ' Les paires inscrites sont désistées et remboursées.'
+    const players = t.status === 'DRAFT' ? '' : tr('tournoi.pairesInscritesSontDesistees')
     const ok = await confirm(
-      `Supprimer ${t.name} ?`,
-      `Il disparaît tout de suite des pages publiques et reste récupérable 30 jours dans la corbeille.${players}`,
+      tr('tournoi.supprimer', { name: t.name }),
+      tr('tournoi.ilDisparaitToutSuite', { players }),
     )
     if (!ok) return
     const { error: failure } = await api.POST('/tournaments/{tournamentId}/trash', {
@@ -112,7 +112,7 @@ export default function TournamentScreen() {
     return (
       <SafeAreaView style={styles.page}>
         <View style={styles.content}>
-          <Meta>{error ?? 'Chargement…'}</Meta>
+          <Meta>{error ?? tr('common.loading')}</Meta>
         </View>
       </SafeAreaView>
     )
@@ -132,11 +132,14 @@ export default function TournamentScreen() {
               style={styles.mBackRow}
             >
               <Icon icon={ArrowLeft} size={15} color={colors.blanc} />
-              <Text style={styles.mBack}>Tous les tournois</Text>
+              <Text style={styles.mBack}>{tr('ja.tousTournois')}</Text>
             </Pressable>
             <Text style={styles.mTitle}>{t.name}</Text>
             <Text style={styles.mBack}>
-              {STATUS_LABEL[t.status].toUpperCase()} · CODE {t.code}
+              {tr('ja.code2', {
+                name: tr.label(STATUS_LABEL[t.status]).toUpperCase(),
+                code: t.code,
+              })}
             </Text>
             <View style={styles.mShare}>
               <ShareTournament code={t.code} />
@@ -145,7 +148,7 @@ export default function TournamentScreen() {
         )}
         {desktop ? null : (
           <View>
-            <Text style={styles.mMenuTitle}>Menu du tournoi</Text>
+            <Text style={styles.mMenuTitle}>{tr('tournoi.menuTournoi')}</Text>
             {tournamentMenu(t.id, t.events[0]?.id, t.clubId, 'tournoi').map((g) => (
               <View key={g.label}>
                 {g.label ? <Text style={styles.mGroup}>{g.label}</Text> : null}
@@ -169,8 +172,11 @@ export default function TournamentScreen() {
         {desktop ? (
           <Header style={desktop && deskScreen.header}>
             <Kicker style={desktop && deskScreen.kicker}>
-              {t.startsOn === t.endsOn ? t.startsOn : `${t.startsOn} → ${t.endsOn}`} · CODE {t.code}{' '}
-              · RÈGLES {t.rulesVersion}
+              {tr('tournoi.codeRegles', {
+                endsOn: t.startsOn === t.endsOn ? t.startsOn : `${t.startsOn} → ${t.endsOn}`,
+                code: t.code,
+                rulesVersion: t.rulesVersion,
+              })}
             </Kicker>
             <Title style={desktop && deskScreen.title}>{t.name.toUpperCase()}</Title>
           </Header>
@@ -178,23 +184,27 @@ export default function TournamentScreen() {
         <DeskBody desktop={desktop}>
           <Status
             status={t.status === 'IN_PROGRESS' ? 'direct' : 'appele'}
-            label={STATUS_LABEL[t.status].toUpperCase()}
+            label={tr.label(STATUS_LABEL[t.status]).toUpperCase()}
           />
           {forward.map((s) => (
-            <Button key={s} label={STATUS_LABEL[s]} arrow onPress={() => go(s)} />
+            <Button key={s} label={tr.label(STATUS_LABEL[s])} arrow onPress={() => go(s)} />
           ))}
           {back.map((s) => (
             <Button
               key={s}
-              label={`Revenir à « ${STATUS_LABEL[s]} »`}
+              label={tr('tournoi.revenir', { text: tr.label(STATUS_LABEL[s]) })}
               variant="discret"
               onPress={() => go(s)}
             />
           ))}
 
           <Text style={styles.section}>
-            ÉPREUVES · {t.events.reduce((n, e) => n + e.maxTeams, 0)} PAIRES MAX ·{' '}
-            {t.courtIds.length} PISTES · {t.dayStartsAt}–{t.dayEndsAt}
+            {tr('tournoi.epreuvesPairesMaxPistes', {
+              maxTeams: t.events.reduce((n, e) => n + e.maxTeams, 0),
+              n: t.courtIds.length,
+              dayStartsAt: t.dayStartsAt,
+              dayEndsAt: t.dayEndsAt,
+            })}
           </Text>
           {t.events.map((e) => (
             <Pressable
@@ -206,80 +216,86 @@ export default function TournamentScreen() {
               style={styles.row}
             >
               <Text style={styles.eventCode}>
-                {e.category} {GENDER_LABEL[e.gender]}
+                {tr.label(`${e.category} ${GENDER_LABEL[e.gender]}`)}
               </Text>
               <Meta style={styles.grow}>
-                {e.ageGroup === 'SENIOR' ? '' : `${e.ageGroup} · `}Format {e.matchFormat} ·{' '}
-                {e.maxTeams} paires
-                {e.priceCents ? ` · ${e.priceCents / 100} € / joueur` : ''}
-                {e.blockedSpots ? ` · ${e.blockedSpots} bloquées` : ''} · paires →
+                {tr('tournoi.formatPairesPaires', {
+                  ageGroup: e.ageGroup === 'SENIOR' ? '' : `${e.ageGroup} · `,
+                  matchFormat: e.matchFormat,
+                  maxTeams: e.maxTeams,
+                  price: e.priceCents
+                    ? ` · ${tr('ja.parJoueur', { price: tr.money(e.priceCents) })}`
+                    : '',
+                  suffix2: e.blockedSpots
+                    ? tr('tournoi.bloquees', { blockedSpots: e.blockedSpots })
+                    : '',
+                })}
               </Meta>
               {canEditEvents(t.status) && t.events.length > 1 ? (
-                <Button label="Retirer" variant="discret" onPress={() => removeEvent(e.id)} />
+                <Button
+                  label={tr('ja.retirer')}
+                  variant="discret"
+                  onPress={() => removeEvent(e.id)}
+                />
               ) : null}
             </Pressable>
           ))}
-          {!canEditEvents(t.status) ? (
-            <Meta>Tableaux publiés : les épreuves ne se modifient plus.</Meta>
-          ) : null}
+          {!canEditEvents(t.status) ? <Meta>{tr('tournoi.tableauxPubliesEpreuvesNe')}</Meta> : null}
 
-          <Text style={styles.section}>MOJA</Text>
+          <Text style={styles.section}>{tr('tournoi.moja')}</Text>
           <LinkRow
-            title="Tuto MOJA"
-            detail="Récupérer les inscrits Ten’Up, renvoyer le classement, clôturer sous 24 h"
+            title={tr('ja.tutoMoja')}
+            detail={tr('tournoi.recupererInscritsTenUp')}
             onPress={() => router.push({ pathname: '/aide/moja', params: { tournamentId: t.id } })}
           />
 
           {/* Page publique, écran TV et affiche : « Partager » ; le reste est dans le menu du tournoi */}
-          <Text style={styles.section}>APPEL DES MATCHS</Text>
+          <Text style={styles.section}>{tr('tournoi.appelMatchs')}</Text>
           <MatchCallSettings tournamentId={t.id} />
 
-          <Text style={styles.section}>PARTAGER</Text>
+          <Text style={styles.section}>{tr('tournoi.partager')}</Text>
           <View style={styles.inline}>
-            <ShareTournament code={t.code} label="Lien, QR, écran TV, affiche" />
+            <ShareTournament code={t.code} label={tr('tournoi.lienQrEcranTv')} />
           </View>
 
-          <Text style={styles.section}>DUPLIQUER</Text>
-          <Meta>Mêmes épreuves, pistes et horaires, dates décalées, aucune paire reprise.</Meta>
+          <Text style={styles.section}>{tr('tournoi.dupliquer')}</Text>
+          <Meta>{tr('tournoi.memesEpreuvesPistesHoraires')}</Meta>
           <View style={styles.inline}>
             <View style={styles.grow}>
               <Field
-                label="Nouvelle date de début"
+                label={tr('tournoi.nouvelleDateDebut')}
                 value={copyDate}
                 onChangeText={setCopyDate}
-                placeholder="AAAA-MM-JJ"
+                placeholder={tr('ja.aaaaMmJj')}
               />
             </View>
-            <Button label="Dupliquer" variant="contour" onPress={duplicate} />
+            <Button label={tr('tournoi.dupliquer2')} variant="contour" onPress={duplicate} />
           </View>
 
-          <Text style={styles.section}>SUPPRIMER LE TOURNOI</Text>
-          <Meta>
-            Il disparaît des pages publiques : les joueurs voient « tournoi annulé » et le motif.
-            Récupérable 30 jours depuis la corbeille, puis effacé.
-          </Meta>
+          <Text style={styles.section}>{tr('tournoi.supprimerTournoi')}</Text>
+          <Meta>{tr('tournoi.ilDisparaitPagesPubliques')}</Meta>
           <View style={styles.inline}>
             <View style={styles.grow}>
               <Field
-                label="Motif montré aux joueurs"
+                label={tr('tournoi.motifMontreJoueurs')}
                 value={reason}
                 onChangeText={setReason}
-                placeholder="Travaux sur les pistes 3 et 4"
+                placeholder={tr('tournoi.travauxSurPistes3')}
               />
             </View>
             <Button
-              label="Supprimer"
+              label={tr('ja.supprimer')}
               variant="contour"
               disabled={reason.trim().length < 3}
               onPress={trash}
             />
           </View>
 
-          <Text style={styles.section}>JOURNAL DES ACTIONS</Text>
+          <Text style={styles.section}>{tr('tournoi.journalActions')}</Text>
           {log.map((l) => (
             <View key={l.id} style={styles.logRow}>
               <Text style={styles.logTime}>
-                {new Date(l.createdAt).toLocaleString('fr-FR', {
+                {new Date(l.createdAt).toLocaleString(localeTag(), {
                   day: '2-digit',
                   month: '2-digit',
                   hour: '2-digit',
@@ -289,7 +305,7 @@ export default function TournamentScreen() {
               <Text style={styles.logText}>{logLine(l)}</Text>
             </View>
           ))}
-          <BackButton label="Accueil" onPress={() => router.replace('/')} />
+          <BackButton label={tr('ja.accueil')} onPress={() => router.replace('/')} />
         </DeskBody>
       </ScrollView>
     </SafeAreaView>

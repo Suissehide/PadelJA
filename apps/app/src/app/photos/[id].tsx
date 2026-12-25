@@ -19,6 +19,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { API_URL } from '@/lib/auth'
+import { tr } from '@/lib/i18n'
 
 const MAX = 1600
 
@@ -71,7 +72,7 @@ export default function PhotosScreen() {
     setBusy(false)
     if (res.data) {
       setCaption('')
-      toast.success('Photo publiée sur la page du tournoi.')
+      toast.success(tr('photos.photoPublieeSurPage'))
       load()
     } else toast.error(errorMessage(res.error))
   }
@@ -80,30 +81,30 @@ export default function PhotosScreen() {
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
         <Header style={desktop && deskScreen.header}>
-          <Kicker style={desktop && deskScreen.kicker}>PAGE PUBLIQUE · RETRAIT SUR DEMANDE</Kicker>
-          <Title style={desktop && deskScreen.title}>Photos</Title>
+          <Kicker style={desktop && deskScreen.kicker}>
+            {tr('photos.pagePubliqueRetraitSur')}
+          </Kicker>
+          <Title style={desktop && deskScreen.title}>{tr('public.tab.photos')}</Title>
         </Header>
         <DeskBody desktop={desktop}>
-          <Field label="Légende (facultatif)" value={caption} onChangeText={setCaption} />
-          <Text style={styles.note}>
-            Pas de mineur reconnaissable sans l'accord du club et de ses parents.
-          </Text>
+          <Field label={tr('photos.legendeFacultatif')} value={caption} onChangeText={setCaption} />
+          <Text style={styles.note}>{tr('photos.pasMineurReconnaissableSans')}</Text>
           <Choices<'oui' | 'non'>
             options={[
-              { value: 'non', label: 'À vérifier' },
-              { value: 'oui', label: 'Pas de mineur, ou accord obtenu' },
+              { value: 'non', label: tr('photos.verifier') },
+              { value: 'oui', label: tr('photos.pasMineurOuAccord') },
             ]}
             value={consent}
             onChange={setConsent}
           />
           <View style={styles.row}>
             <Button
-              label="Prendre une photo"
+              label={tr('photos.prendrePhoto')}
               onPress={() => pick(true)}
               disabled={busy || consent !== 'oui'}
             />
             <Button
-              label="Depuis la galerie"
+              label={tr('photos.depuisGalerie')}
               variant="contour"
               onPress={() => pick(false)}
               disabled={busy || consent !== 'oui'}
@@ -116,13 +117,13 @@ export default function PhotosScreen() {
                 style={[styles.img, { aspectRatio: p.width / p.height }, p.hidden && styles.dim]}
               />
               <Text style={styles.note}>
-                {p.caption || 'Sans légende'}
-                {p.hidden ? ' · retrait demandé par un joueur, masquée' : ''}
+                {p.caption || tr('photos.sansLegende')}
+                {p.hidden ? tr('photos.retraitDemandeParJoueur') : ''}
               </Text>
               <View style={styles.row}>
                 {p.hidden ? (
                   <Button
-                    label="Remettre en ligne"
+                    label={tr('photos.remettreLigne')}
                     variant="discret"
                     onPress={async () => {
                       const res = await api.POST(
@@ -136,7 +137,7 @@ export default function PhotosScreen() {
                   />
                 ) : null}
                 <Button
-                  label="Supprimer"
+                  label={tr('ja.supprimer')}
                   variant="discret"
                   onPress={async () => {
                     await api.DELETE('/tournaments/{tournamentId}/photos/{id}', {

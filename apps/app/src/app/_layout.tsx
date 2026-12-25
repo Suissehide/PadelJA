@@ -8,12 +8,13 @@ import { colors, ThemeProvider, ToastProvider } from '@padelja/design-system'
 import { activateRules, registerRules } from '@padelja/fft-rules'
 import { useFonts } from 'expo-font'
 import { Stack } from 'expo-router'
-import { useEffect } from 'react'
+import { Fragment, useEffect } from 'react'
 import { ImpersonationBanner } from '@/components/ImpersonationBanner'
 import { OfflineBanner } from '@/components/OfflineBanner'
 import { LocalizedUi } from '@/components/UiTexts'
 import { WebShell } from '@/components/WebShell'
 import { api } from '@/lib/api'
+import { useLocale } from '@/lib/i18n'
 // Garde l'invite d'installation du navigateur, envoyée une seule fois au chargement
 import '@/lib/install'
 import { useTrackRoute } from '@/lib/loginRedirect'
@@ -27,6 +28,7 @@ function RootLayout() {
     IBMPlexMono_500Medium,
     IBMPlexMono_600SemiBold,
   })
+  const locale = useLocale()
   useHotUpdates()
   useTrackRoute()
   // Saisons FFT saisies au back-office (PJA-78), ajoutées aux règles du code
@@ -55,6 +57,8 @@ function RootLayout() {
                 headerShown: false,
                 contentStyle: { backgroundColor: colors.papier },
               }}
+              // Changer de langue remonte les écrans : `tr` se lit au rendu, sans abonnement
+              screenLayout={({ children }) => <Fragment key={locale}>{children}</Fragment>}
             />
           </WebShell>
         </ToastProvider>

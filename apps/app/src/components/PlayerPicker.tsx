@@ -3,6 +3,7 @@ import type { ClubPlayer } from '@padelja/shared'
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { api } from '@/lib/api'
+import { tr } from '@/lib/i18n'
 
 export type Sex = 'M' | 'F'
 export type PlayerForm = {
@@ -72,7 +73,7 @@ export const licenceLabel = (licence: string) => licence.replace(/^(\d{4})(\d+)$
 
 /** « 1 840e » ou « NC ». */
 export const rankLabel = (ranking: string | number | null | undefined) =>
-  ranking ? `${Number(ranking).toLocaleString('fr-FR')}e` : 'NC'
+  ranking ? tr.ord(Number(ranking)) : 'NC'
 
 /** Saisie à la main d'un joueur hors carnet. */
 function PlayerFields({
@@ -103,7 +104,7 @@ function PlayerFields({
       <View style={styles.inline}>
         <View style={styles.grow}>
           <Field
-            label="Licence"
+            label={tr('player.licenceShort')}
             value={value.licence}
             onChangeText={(licence) => {
               // Licence déjà au carnet (joueur déjà venu au club) : la fiche se remplit d'elle-même
@@ -118,31 +119,35 @@ function PlayerFields({
         </View>
         <View style={styles.grow}>
           <Field
-            label="Classement"
+            label={tr('player.ranking')}
             value={value.ranking}
             onChangeText={set('ranking')}
             keyboardType="number-pad"
-            placeholder="NC"
+            placeholder={tr('player.unranked')}
           />
         </View>
       </View>
       <View style={styles.inline}>
         <View style={styles.grow}>
           <Field
-            label="Nom"
+            label={tr('player.lastName')}
             value={value.lastName}
             onChangeText={set('lastName')}
             autoCapitalize="characters"
           />
         </View>
         <View style={styles.grow}>
-          <Field label="Prénom" value={value.firstName} onChangeText={set('firstName')} />
+          <Field
+            label={tr('player.firstName')}
+            value={value.firstName}
+            onChangeText={set('firstName')}
+          />
         </View>
       </View>
       <View style={styles.inline}>
         <View style={styles.grow}>
           <Field
-            label="E-mail (convocations)"
+            label={tr('playerPicker.eMailConvocations')}
             value={value.email}
             onChangeText={set('email')}
             keyboardType="email-address"
@@ -151,7 +156,7 @@ function PlayerFields({
         </View>
         <View style={styles.grow}>
           <Field
-            label="Mobile"
+            label={tr('player.phone')}
             value={value.phone}
             onChangeText={set('phone')}
             keyboardType="phone-pad"
@@ -164,9 +169,7 @@ function PlayerFields({
         value={value.sex}
         onChange={(sex) => onChange({ ...value, sex })}
       />
-      {shared ? (
-        <Meta>Profil joueur Padel JA : fiche remplie par le joueur, vérifiez-la.</Meta>
-      ) : null}
+      {shared ? <Meta>{tr('playerPicker.profilJoueurPadelJa')}</Meta> : null}
     </View>
   )
 }
@@ -201,45 +204,60 @@ export function PlayerSlot({
       <PersonCard
         kicker={title}
         name={`${value.lastName} ${value.firstName}`}
-        action="Changer"
+        action={tr('playerPicker.changer')}
         onAction={() => {
           onChange(emptyPlayer(value.sex))
           setEditing(true)
         }}
         detail={[
-          `Licence ${value.licence}`,
+          tr('playerPicker.licence', { licence: value.licence }),
           rankLabel(value.ranking),
           value.sex === 'F' ? 'F' : 'H',
           value.email,
         ]
           .filter(Boolean)
           .join(' · ')}
-        check={book.some((b) => b.licence === value.licence) ? 'Déjà venu au club' : undefined}
+        check={
+          book.some((b) => b.licence === value.licence)
+            ? tr('playerPicker.dejaVenuClub')
+            : undefined
+        }
       />
     )
 
   const found = searchBook(book, query)
   return (
-    <PersonCard kicker={title} active action={onCancel ? 'Annuler' : undefined} onAction={onCancel}>
+    <PersonCard
+      kicker={title}
+      active
+      action={onCancel ? tr('common.cancel') : undefined}
+      onAction={onCancel}
+    >
       {manual ? (
         <>
           <PlayerFields value={value} onChange={onChange} book={book} clubId={clubId} />
           <View style={styles.inline}>
             {isFilled(value) ? (
-              <TextLink label="Valider ce joueur" onPress={() => setEditing(false)} />
+              <TextLink
+                label={tr('playerPicker.validerCeJoueur')}
+                onPress={() => setEditing(false)}
+              />
             ) : null}
             {book.length ? (
-              <TextLink label="Chercher dans le carnet" onPress={() => setManual(false)} />
+              <TextLink
+                label={tr('playerPicker.chercherDansCarnet')}
+                onPress={() => setManual(false)}
+              />
             ) : null}
           </View>
         </>
       ) : (
         <>
           <Field
-            label="Carnet du club (nom ou licence)"
+            label={tr('playerPicker.carnetClubNomOu')}
             value={query}
             onChangeText={setQuery}
-            placeholder="Ex. Mercier ou 1234567"
+            placeholder={tr('playerPicker.exMercierOu1234567')}
             autoCorrect={false}
             autoFocus
           />
@@ -249,7 +267,7 @@ export function PlayerSlot({
               title: `${p.lastName.toUpperCase()} ${p.firstName} · ${p.licence}`,
               detail: `${rankLabel(p.ranking)} · ${p.sex === 'F' ? 'F' : 'H'}`,
             }))}
-            empty={query.trim().length >= 2 ? 'Personne dans le carnet' : undefined}
+            empty={query.trim().length >= 2 ? tr('playerPicker.personneDansCarnet') : undefined}
             onPick={(licence) => {
               const p = book.find((b) => b.licence === licence)
               if (!p) return
@@ -257,7 +275,10 @@ export function PlayerSlot({
               setQuery('')
               setEditing(false)
             }}
-            extra={{ label: '+ Saisir à la main (hors carnet)', onPress: () => setManual(true) }}
+            extra={{
+              label: tr('playerPicker.saisirMainHorsCarnet'),
+              onPress: () => setManual(true),
+            }}
           />
         </>
       )}

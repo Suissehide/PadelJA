@@ -2,6 +2,7 @@ import { Button, colors, fonts, rules } from '@padelja/design-system'
 import type { RegistrationDetail } from '@padelja/shared'
 import { useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { tr } from '@/lib/i18n'
 
 /**
  * Joueurs inscrits seuls : le JA en choisit deux et forme la paire. Elle prend une place s'il en
@@ -22,11 +23,8 @@ export function SoloPairing({
   const [a, b] = picked
   return (
     <View style={styles.box}>
-      <Text style={styles.title}>SEULS · {solos.length} À ASSOCIER</Text>
-      <Text style={styles.hint}>
-        Choisissez deux joueurs pour former une paire. Elle prend une place s’il en reste, sinon la
-        liste d’attente.
-      </Text>
+      <Text style={styles.title}>{tr('soloPairing.seulsAssocier', { n: solos.length })}</Text>
+      <Text style={styles.hint}>{tr('soloPairing.choisissezDeuxJoueursPour')}</Text>
       {solos.map((r) => {
         const p = r.players[0]
         const on = picked.includes(r.id)
@@ -43,7 +41,7 @@ export function SoloPairing({
               {p ? `${p.lastName} ${p.firstName}` : '?'}
             </Text>
             <Text style={[styles.meta, on && styles.textOn]}>
-              {p?.ranking ? `${p.ranking.toLocaleString('fr-FR')}e` : 'NC'}
+              {p?.ranking ? tr.ord(p.ranking) : 'NC'}
               {p?.sex === 'F' ? ' · F' : ''}
               {r.availability ? ` · ${r.availability}` : ''}
             </Text>
@@ -51,7 +49,7 @@ export function SoloPairing({
         )
       })}
       <Button
-        label={a && b ? 'Former la paire' : 'Choisissez deux joueurs'}
+        label={a && b ? tr('soloPairing.formerPaire') : tr('soloPairing.choisissezDeuxJoueurs')}
         disabled={!a || !b || busy}
         onPress={async () => {
           if (!a || !b) return

@@ -19,10 +19,11 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { BackButton } from '@/components/BackButton'
 import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
+import { localeTag, tr } from '@/lib/i18n'
 import { useLive } from '@/lib/live'
 
 const hhmm = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : ''
+  iso ? new Date(iso).toLocaleTimeString(localeTag(), { hour: '2-digit', minute: '2-digit' }) : ''
 /** « 14:05 » le même jour que `ref` → ISO. */
 function atTime(ref: string, value: string) {
   const [h, m] = value.split(':').map(Number)
@@ -76,34 +77,35 @@ export default function DurationsScreen() {
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
         <Header style={desktop && deskScreen.header}>
-          <Kicker style={desktop && deskScreen.kicker}>JOUR J</Kicker>
-          <Title style={desktop && deskScreen.title}>Durées réelles</Title>
+          <Kicker style={desktop && deskScreen.kicker}>{tr('durees.jour')}</Kicker>
+          <Title style={desktop && deskScreen.title}>{tr('durees.dureesReelles')}</Title>
         </Header>
         <DeskBody desktop={desktop}>
           {view?.durations.map((d) => (
             <Card key={d.format}>
-              <Text style={styles.name}>Format {d.format}</Text>
+              <Text style={styles.name}>{tr('durees.format', { format: d.format })}</Text>
               <Meta>
-                Prévu {d.defaultMin} min ·{' '}
-                {d.realMin === null
-                  ? 'aucun match terminé'
-                  : `réel ${d.realMin} min sur ${d.samples} match${d.samples > 1 ? 's' : ''}`}
+                {tr('durees.prevuMin', {
+                  defaultMin: d.defaultMin,
+                  text:
+                    d.realMin === null
+                      ? tr('durees.aucunMatchTermine')
+                      : tr.n('durees.reelMinSurMatch', d.samples, { realMin: d.realMin }),
+                })}
               </Meta>
               <Meta>
-                {d.applied
-                  ? 'Écart de plus de 10 % : la durée réelle sert à la suite du planning.'
-                  : 'Le planning garde la durée prévue (écart sous 10 % ou moins de 3 matchs).'}
+                {d.applied ? tr('durees.ecartPlus10Duree') : tr('durees.planningGardeDureePrevue')}
               </Meta>
             </Card>
           ))}
-          <Text style={styles.section}>MATCHS LANCÉS</Text>
-          {timed.length ? null : <Meta>Aucun match lancé.</Meta>}
+          <Text style={styles.section}>{tr('durees.matchsLances')}</Text>
+          {timed.length ? null : <Meta>{tr('durees.aucunMatchLance')}</Meta>}
           {timed.map((m) => {
             const e = edit[m.id]
             return (
               <Card key={m.id}>
                 <Label>
-                  {m.eventLabel} · {m.label}
+                  {tr.label(m.eventLabel)} · {tr.label(m.label)}
                 </Label>
                 <Meta numberOfLines={2}>
                   {m.teamA} — {m.teamB}
@@ -112,7 +114,7 @@ export default function DurationsScreen() {
                   <View style={styles.inline}>
                     <View style={styles.time}>
                       <Field
-                        label="Début"
+                        label={tr('durees.debut')}
                         value={e.start}
                         onChangeText={(start) => setEdit({ ...edit, [m.id]: { ...e, start } })}
                       />
@@ -120,27 +122,27 @@ export default function DurationsScreen() {
                     {m.finishedAt ? (
                       <View style={styles.time}>
                         <Field
-                          label="Fin"
+                          label={tr('durees.fin')}
                           value={e.end}
                           onChangeText={(end) => setEdit({ ...edit, [m.id]: { ...e, end } })}
                         />
                       </View>
                     ) : null}
                     <Button
-                      label="Enregistrer"
+                      label={tr('common.save')}
                       onPress={() => save(m.id, m.startedAt as string, m.finishedAt)}
                     />
                   </View>
                 ) : (
                   <View style={styles.inline}>
                     <Label>
-                      {hhmm(m.startedAt)} → {m.finishedAt ? hhmm(m.finishedAt) : 'en cours'}
+                      {hhmm(m.startedAt)} → {m.finishedAt ? hhmm(m.finishedAt) : tr('ja.cours')}
                       {m.startedAt && m.finishedAt
                         ? ` · ${minutes(m.startedAt, m.finishedAt)} min`
                         : ''}
                     </Label>
                     <Button
-                      label="Corriger"
+                      label={tr('ja.corriger')}
                       variant="discret"
                       onPress={() =>
                         setEdit({
@@ -155,7 +157,7 @@ export default function DurationsScreen() {
             )
           })}
           <BackButton
-            label="Retour au planning"
+            label={tr('ja.retourPlanning')}
             onPress={() => router.replace({ pathname: '/planning/[id]', params: { id } })}
           />
         </DeskBody>

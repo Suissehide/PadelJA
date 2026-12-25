@@ -19,9 +19,10 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { BackButton } from '@/components/BackButton'
 import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
+import { tr } from '@/lib/i18n'
 import { useLive } from '@/lib/live'
 
-const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} €`
+const euros = (cents: number) => tr.money(cents, { cents: true })
 
 /** Suivi des balles (PJA-93) : estimation selon le cahier des charges FFT, boîtes ouvertes par match, coût. */
 export default function BallsScreen() {
@@ -77,44 +78,51 @@ export default function BallsScreen() {
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
         <Header style={desktop && deskScreen.header}>
-          <Kicker style={desktop && deskScreen.kicker}>MATÉRIEL</Kicker>
-          <Title style={desktop && deskScreen.title}>Balles</Title>
+          <Kicker style={desktop && deskScreen.kicker}>{tr('balles.materiel')}</Kicker>
+          <Title style={desktop && deskScreen.title}>{tr('balles.balles')}</Title>
         </Header>
         <DeskBody desktop={desktop}>
           {balls ? (
             <Card>
               <Text style={styles.name}>
-                {balls.opened} / {balls.estimate} boîtes
+                {tr('balles.boites', { opened: balls.opened, estimate: balls.estimate })}
               </Text>
               <Meta>
-                Ouvertes / estimation réglementaire (3 balles neuves par boîte, cahier des charges
-                FFT)
-                {balls.costCents === null ? '' : ` · coût ${euros(balls.costCents)}`}
+                {tr('balles.ouvertesEstimationReglementaire3', {
+                  costCents:
+                    balls.costCents === null
+                      ? ''
+                      : tr('balles.cout', { costCents: euros(balls.costCents) }),
+                })}
               </Meta>
               {balls.events.map((e) => (
                 <Meta key={e.eventId}>
-                  {e.label} : {e.opened} ouverte(s), {e.estimate} prévue(s)
+                  {tr('balles.ouvertePrevue', {
+                    label: tr.label(e.label),
+                    opened: e.opened,
+                    estimate: e.estimate,
+                  })}
                 </Meta>
               ))}
               <View style={styles.inline}>
                 <View style={styles.price}>
                   <Field
-                    label="Prix d'une boîte (€)"
+                    label={tr('balles.prixBoite')}
                     value={price}
                     onChangeText={setPrice}
                     keyboardType="decimal-pad"
                   />
                 </View>
-                <Button label="Enregistrer" variant="discret" onPress={savePrice} />
+                <Button label={tr('common.save')} variant="discret" onPress={savePrice} />
               </View>
             </Card>
           ) : null}
-          <Text style={styles.section}>BOÎTES OUVERTES PAR MATCH</Text>
+          <Text style={styles.section}>{tr('balles.boitesOuvertesParMatch')}</Text>
           {matches.map((m) => (
             <Card key={m.id} style={styles.row}>
               <View style={styles.grow}>
                 <Label>
-                  {m.eventLabel} · {m.label}
+                  {tr.label(m.eventLabel)} · {tr.label(m.label)}
                 </Label>
                 <Meta numberOfLines={1}>
                   {m.teamA} — {m.teamB}
@@ -125,14 +133,20 @@ export default function BallsScreen() {
                 variant="discret"
                 onPress={() => setCount(m.id, (m.ballBoxes ?? 0) - 1)}
               />
-              <Text style={styles.name} accessibilityLabel={`${m.ballBoxes ?? 0} boîtes`}>
+              <Text
+                style={styles.name}
+                accessibilityLabel={tr('balles.boites2', { ballBoxes: m.ballBoxes ?? 0 })}
+              >
                 {m.ballBoxes ?? 0}
               </Text>
-              <Button label="+1 boîte" onPress={() => setCount(m.id, (m.ballBoxes ?? 0) + 1)} />
+              <Button
+                label={tr('balles.1Boite')}
+                onPress={() => setCount(m.id, (m.ballBoxes ?? 0) + 1)}
+              />
             </Card>
           ))}
           <BackButton
-            label="Retour au planning"
+            label={tr('ja.retourPlanning')}
             onPress={() => router.replace({ pathname: '/planning/[id]', params: { id } })}
           />
         </DeskBody>

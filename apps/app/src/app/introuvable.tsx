@@ -3,6 +3,7 @@ import { router } from 'expo-router'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { PageHeader, useDesktop } from '@/components/WebShell'
+import { tr } from '@/lib/i18n'
 
 /** Lien d'un tournoi qui n'existe pas (ou plus) : on le dit, et on ramène à la liste. */
 export default function MissingTournamentScreen() {
@@ -11,22 +12,26 @@ export default function MissingTournamentScreen() {
     <SafeAreaView style={styles.page}>
       <ScrollView>
         {desktop ? (
-          <PageHeader kicker="Erreur 404 · lien ouvert" title="Tournoi introuvable" />
+          <PageHeader
+            kicker={tr('introuvable.erreur404LienOuvert')}
+            title={tr('public.notFound')}
+          />
         ) : (
           <Header style={styles.mHead}>
-            <Kicker>ERREUR 404 · LIEN OUVERT</Kicker>
-            <Title>TOURNOI INTROUVABLE</Title>
+            <Kicker>{tr('introuvable.erreur404LienOuvert2')}</Kicker>
+            <Title>{tr('introuvable.tournoiIntrouvable')}</Title>
           </Header>
         )}
         <View style={[styles.body, desktop && styles.bodyDesk]}>
-          <Text style={styles.lead}>
-            Ce lien ne mène à aucun tournoi. Il a peut-être été mal copié, ou le tournoi a été
-            effacé définitivement après 30 jours dans la corbeille.
-          </Text>
+          <Text style={styles.lead}>{tr('introuvable.ceLienNeMene')}</Text>
           <View style={[styles.buttons, !desktop && styles.stack]}>
-            <Button label="Retour aux tournois" arrow onPress={() => router.replace('/tournois')} />
             <Button
-              label="Corbeille"
+              label={tr('ja.retourTournois')}
+              arrow
+              onPress={() => router.replace('/tournois')}
+            />
+            <Button
+              label={tr('introuvable.corbeille')}
               variant="contour"
               onPress={() => router.push({ pathname: '/tournois', params: { vue: 'corbeille' } })}
             />

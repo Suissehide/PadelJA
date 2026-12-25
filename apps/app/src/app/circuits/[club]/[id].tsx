@@ -16,6 +16,7 @@ import { Tag } from '@/components/Desk'
 import { cell, ToolPage } from '@/components/ToolPage'
 import { SwitchBar, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
+import { tr } from '@/lib/i18n'
 import { SITE_URL } from '@/lib/site'
 
 const dayMonth = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
@@ -55,12 +56,12 @@ export default function CircuitScreen() {
     )
 
   const back = {
-    label: 'Circuits',
+    label: tr('ja.circuits'),
     onPress: () => router.push({ pathname: '/circuits/[club]', params: { club } }),
   }
   if (!c)
     return (
-      <ToolPage back={back} title="Circuit">
+      <ToolPage back={back} title={tr('ja.circuit')}>
         <View />
       </ToolPage>
     )
@@ -70,9 +71,9 @@ export default function CircuitScreen() {
 
   const stages = (
     <View>
-      <Text style={[styles.h2, styles.pad]}>Étapes</Text>
+      <Text style={[styles.h2, styles.pad]}>{tr('ja.etapes')}</Text>
       {c.stages.length ? null : (
-        <Text style={[cell.muted, styles.pad]}>Aucune étape pour l’instant.</Text>
+        <Text style={[cell.muted, styles.pad]}>{tr('ja.aucuneEtapePourInstant')}</Text>
       )}
       {c.stages.map((s, i) => (
         <View key={s.tournamentId} style={styles.stage}>
@@ -86,14 +87,21 @@ export default function CircuitScreen() {
             </Text>
           </View>
           <Text style={[cell.data, styles.code]}>{s.code}</Text>
-          <Tag label={s.done ? 'Jouée' : 'À venir'} tone={s.done ? 'plain' : 'called'} />
-          <Button label="Retirer" variant="discret" onPress={() => remove(s.tournamentId)} />
+          <Tag
+            label={s.done ? tr('circuits.jouee') : tr('mine.upcoming')}
+            tone={s.done ? 'plain' : 'called'}
+          />
+          <Button
+            label={tr('ja.retirer')}
+            variant="discret"
+            onPress={() => remove(s.tournamentId)}
+          />
         </View>
       ))}
       <View style={[styles.add, styles.pad]}>
         <View style={styles.codeField}>
           <Field
-            label="Code du tournoi"
+            label={tr('ja.codeTournoi')}
             value={code}
             onChangeText={setCode}
             onSubmitEditing={add}
@@ -101,26 +109,30 @@ export default function CircuitScreen() {
             placeholder="OA-171O"
           />
         </View>
-        <Button label="Ajouter l’étape" onPress={add} disabled={code.trim().length < 4} />
-        <Meta>Un tournoi de n’importe quel club : son code est sur sa page publique.</Meta>
+        <Button
+          label={tr('circuits.ajouterEtape')}
+          onPress={add}
+          disabled={code.trim().length < 4}
+        />
+        <Meta>{tr('circuits.tournoiImporteQuelClub')}</Meta>
       </View>
     </View>
   )
 
   const ranking = (
     <View style={styles.side}>
-      <Text style={styles.h2}>Classement</Text>
+      <Text style={styles.h2}>{tr('player.ranking')}</Text>
       {c.standings.length > 1 ? (
         <SwitchBar
-          options={c.standings.map((g) => ({ value: g.label, label: g.label }))}
+          options={c.standings.map((g) => ({ value: g.label, label: tr.label(g.label) }))}
           value={shown?.label ?? ''}
           onChange={setGroup}
         />
       ) : null}
       <Meta>
         {shown
-          ? `Les ${c.qualifiers} premiers jouent le master.`
-          : 'Le classement apparaît après la première étape terminée.'}
+          ? tr('circuits.premiersJouentMaster', { qualifiers: c.qualifiers })
+          : tr('ja.classementApparaitApresPremiere')}
       </Meta>
       {shown?.rows.map((r, i) => {
         const lastQualified = r.qualified && !shown.rows[i + 1]?.qualified
@@ -128,7 +140,7 @@ export default function CircuitScreen() {
           <View key={`${r.rank}-${r.name}`} style={[styles.rankRow, lastQualified && styles.cut]}>
             <Text style={[styles.rank, r.qualified && styles.blue]}>{r.rank}</Text>
             <Text style={[cell.data, styles.grow]}>{r.name}</Text>
-            <Text style={cell.muted}>{r.stages} ét.</Text>
+            <Text style={cell.muted}>{tr('circuits.texte', { stages: r.stages })}</Text>
             <Text style={styles.rank}>{r.points}</Text>
           </View>
         )
@@ -139,11 +151,16 @@ export default function CircuitScreen() {
   return (
     <ToolPage
       back={back}
-      kicker={`${c.stages.length} étapes · ${played} jouées · barème ${c.scale.slice(0, 3).join('/')}… · code ${c.code}`}
+      kicker={tr('circuits.etapesJoueesBaremeCode', {
+        n: c.stages.length,
+        played,
+        names: c.scale.slice(0, 3).join('/'),
+        code: c.code,
+      })}
       title={c.name}
       actions={
         <Button
-          label="Page publique"
+          label={tr('ja.pagePublique')}
           iconRight={ArrowUpRight}
           variant="contour"
           onPress={() => Linking.openURL(`${SITE_URL}/circuit/${c.code}`)}

@@ -8,8 +8,10 @@ import {
   pickLocale,
   translate,
   translateLabel,
+  translatePhrase,
   translatePlural,
 } from './index'
+import { PHRASES } from './phrases'
 
 describe('traductions (PJA-101)', () => {
   it('chaque langue a toutes les clés du français, sans texte vide', () => {
@@ -57,5 +59,37 @@ describe('traductions (PJA-101)', () => {
     expect([1, 2, 3, 11, 21].map((n) => formatOrdinal('en', n)).join()).toBe(
       '1st,2nd,3rd,11th,21st',
     )
+  })
+})
+
+describe('phrases de l’API', () => {
+  it('traduit une phrase fixe, une phrase à variables et les valeurs qu’elle contient', () => {
+    expect(translatePhrase('en', 'Ligue introuvable')).toBe('League not found')
+    expect(translatePhrase('es', '3 matchs non terminés')).toBe('3 partidos sin terminar')
+    // Apostrophe droite ou courbe, valeur elle-même traduite
+    expect(
+      translatePhrase('en', "Set 2 (7-6), jeu décisif : 2 points d'écart sont nécessaires"),
+    ).toBe('Set 2 (7-6), tie-break: a 2-point lead is needed')
+    expect(translatePhrase('en', 'Impossible de passer de « Brouillon » à « Terminé »')).toBe(
+      'Can’t go from “Draft” to “Finished”',
+    )
+    expect(translatePhrase('en', 'Texte inconnu')).toBeNull()
+    expect(translateLabel('en', '2 sets à 6 jeux, jeu décisif à 6-6, point décisif')).toBe(
+      '2 sets to 6 games, tie-break at 6-6, golden point',
+    )
+    expect(translateLabel('es', 'P100 Messieurs · Piste centrale')).toBe(
+      'P100 Masculino · Pista central',
+    )
+  })
+  it('garde les mêmes variables dans les trois langues', () => {
+    const vars = (s: string) =>
+      [...s.matchAll(/\{\w+\}/g)]
+        .map((m) => m[0])
+        .sort()
+        .join()
+    for (const [fr, en, es] of PHRASES) {
+      expect(vars(en), fr).toBe(vars(fr))
+      expect(vars(es), fr).toBe(vars(fr))
+    }
   })
 })

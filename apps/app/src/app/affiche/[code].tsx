@@ -14,6 +14,7 @@ import { useState } from 'react'
 import { Image, Platform, ScrollView, Share, StyleSheet } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { API_URL } from '@/lib/auth'
+import { tr } from '@/lib/i18n'
 
 type Format = 'square' | 'story' | 'a4'
 const RATIO: Record<Format, number> = { square: 1, story: 1080 / 1920, a4: 1240 / 1754 }
@@ -31,19 +32,17 @@ export default function PosterScreen() {
   async function share() {
     if (Platform.OS !== 'web') return Share.share({ url, message: url })
     const res = await fetch(url)
-    if (!res.ok) return setMessage('Affiche disponible une fois le tournoi publié.')
+    if (!res.ok) return setMessage(tr('affiche.afficheDisponibleFoisTournoi'))
     const file = new File([await res.blob()], fileName, { type: 'image/png' })
     if (format !== 'a4' && navigator.canShare?.({ files: [file] }))
-      await navigator.share({ files: [file], title: 'Affiche du tournoi' })
+      await navigator.share({ files: [file], title: tr('affiche.afficheTournoi') })
     else {
       const a = document.createElement('a')
       a.href = URL.createObjectURL(file)
       a.download = fileName
       a.click()
       toast.success(
-        format === 'a4'
-          ? 'Image A4 téléchargée : imprime-la en pleine page.'
-          : 'Image téléchargée.',
+        format === 'a4' ? tr('affiche.imageA4TelechargeeImprime') : tr('affiche.imageTelechargee'),
       )
     }
   }
@@ -52,13 +51,13 @@ export default function PosterScreen() {
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
         <Header>
-          <Kicker>INSTAGRAM · WHATSAPP · IMPRESSION</Kicker>
-          <Title>Affiche du tournoi</Title>
+          <Kicker>{tr('affiche.instagramWhatsappImpression')}</Kicker>
+          <Title>{tr('affiche.afficheTournoi')}</Title>
         </Header>
         <Choices<Format>
           options={[
-            { value: 'square', label: 'Carré' },
-            { value: 'story', label: 'Story' },
+            { value: 'square', label: tr('affiche.carre') },
+            { value: 'story', label: tr('affiche.story') },
             { value: 'a4', label: 'A4' },
           ]}
           value={format}
@@ -66,8 +65,8 @@ export default function PosterScreen() {
         />
         <Choices<'clair' | 'encre'>
           options={[
-            { value: 'clair', label: 'Clair' },
-            { value: 'encre', label: 'Encre' },
+            { value: 'clair', label: tr('affiche.clair') },
+            { value: 'encre', label: tr('affiche.encre') },
           ]}
           value={template}
           onChange={setTemplate}
@@ -76,17 +75,16 @@ export default function PosterScreen() {
           source={{ uri: url }}
           style={[styles.preview, { aspectRatio: RATIO[format] }]}
           resizeMode="contain"
-          onError={() => setMessage('Affiche disponible une fois le tournoi publié.')}
+          onError={() => setMessage(tr('affiche.afficheDisponibleFoisTournoi'))}
         />
         {message ? <Meta>{message}</Meta> : null}
         <Button
-          label={format === 'a4' ? 'Télécharger pour imprimer' : 'Partager l’image'}
+          label={
+            format === 'a4' ? tr('affiche.telechargerPourImprimer') : tr('affiche.partagerImage')
+          }
           onPress={share}
         />
-        <Meta>
-          Nom, dates, épreuves et prix suivent le tournoi : modifie-le, l'affiche suit. Le QR mène à
-          l'inscription en ligne.
-        </Meta>
+        <Meta>{tr('affiche.nomDatesEpreuvesPrix')}</Meta>
       </ScrollView>
     </SafeAreaView>
   )

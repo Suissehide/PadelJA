@@ -20,6 +20,7 @@ import { type Href, router } from 'expo-router'
 import { type ReactNode, useEffect, useState } from 'react'
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 import { api } from '@/lib/api'
+import { tr } from '@/lib/i18n'
 import { useAccount } from '@/lib/space'
 import { CURRENT_CLUB, storage } from '@/lib/storage'
 
@@ -166,41 +167,45 @@ export function FirstSteps({
   const active = courts.filter((c) => c.active)
   const indoor = active.filter((c) => c.indoor).length
   const courtsText = active.length
-    ? `${indoor} intérieure${indoor > 1 ? 's' : ''}, ${active.length - indoor} extérieure${active.length - indoor > 1 ? 's' : ''}.`
+    ? `${tr.n('onboarding.interieure', indoor)}, ${tr.n('onboarding.exterieure', active.length - indoor)}.`
     : ''
   return (
     <View style={styles.steps}>
-      <Text style={styles.kicker}>TON PREMIER TOURNOI EN 3 ÉTAPES</Text>
+      <Text style={styles.kicker}>{tr('onboarding.tonPremierTournoi3')}</Text>
       <View style={styles.stepList}>
         {club ? (
           <Step
             n={1}
-            title="Club créé"
+            title={tr('onboarding.clubCree')}
             text={`${[club.name, club.city].filter(Boolean).join(' · ')}.`}
             state="done"
-            link={{ label: 'Modifier', href: '/club?vue=identite' }}
+            link={{ label: tr('common.edit'), href: '/club?vue=identite' }}
           />
         ) : (
           <Step
             n={1}
-            title="Crée ton club"
-            text="Nom, adresse, horaires et couleur : 2 minutes. Tu en deviens l’administrateur."
+            title={tr('onboarding.creeTonClub')}
+            text={tr('onboarding.nomAdresseHorairesCouleur')}
             state="current"
             action={
-              desktop ? <Action label="Créer mon club" onPress={go('/club-nouveau')} /> : null
+              desktop ? (
+                <Action label={tr('onboarding.creerMonClub')} onPress={go('/club-nouveau')} />
+              ) : null
             }
           >
             <View style={styles.join}>
-              {desktop ? null : <Action label="Créer mon club" onPress={go('/club-nouveau')} />}
+              {desktop ? null : (
+                <Action label={tr('onboarding.creerMonClub')} onPress={go('/club-nouveau')} />
+              )}
               <Text style={styles.small}>
-                Ton club est déjà sur Padel JA ? Demande à son administrateur de t’inviter
+                {tr('onboarding.tonClubEstDeja')}
                 {email ? (
                   <>
                     {' '}
-                    avec <Text style={styles.bold}>{email}</Text>
+                    {tr('onboarding.avec')} <Text style={styles.bold}>{email}</Text>
                   </>
                 ) : null}{' '}
-                (Club › Membres). Tu recevras le lien par e-mail.
+                {tr('onboarding.clubMembresTuRecevras')}
               </Text>
             </View>
           </Step>
@@ -208,48 +213,51 @@ export function FirstSteps({
         {club && active.length ? (
           <Step
             n={2}
-            title={`${active.length} piste${active.length > 1 ? 's' : ''} ajoutée${active.length > 1 ? 's' : ''}`}
+            title={tr.n('onboarding.pisteAjoutee', active.length)}
             text={courtsText}
             state="done"
-            link={{ label: 'Voir les pistes', href: '/club' }}
+            link={{ label: tr('ja.voirPistes'), href: '/club' }}
           />
         ) : (
           <Step
             n={2}
-            title="Ajoute tes pistes"
-            text="Nombre de pistes, intérieur ou extérieur : le planning s’en sert."
+            title={tr('onboarding.ajouteTesPistes')}
+            text={tr('onboarding.nombrePistesInterieurOu')}
             state={club ? 'current' : 'next'}
-            action={club ? <Action label="Ajouter mes pistes" onPress={go('/club')} /> : null}
+            action={
+              club ? (
+                <Action label={tr('onboarding.ajouterMesPistes')} onPress={go('/club')} />
+              ) : null
+            }
           />
         )}
         {club && active.length ? null : (
           <Step
             n={3}
-            title="Lance un tournoi"
-            text="Épreuves, format suggéré, inscriptions en ligne. Ou importe un tournoi de MOJA."
+            title={tr('onboarding.lanceTournoi')}
+            text={tr('onboarding.epreuvesFormatSuggereInscriptions')}
             state="next"
           />
         )}
       </View>
       {club && active.length ? (
         <View style={styles.hero}>
-          <Text style={[styles.kicker, styles.kickerBlue]}>ÉTAPE 3 · TON PREMIER TOURNOI</Text>
+          <Text style={[styles.kicker, styles.kickerBlue]}>
+            {tr('onboarding.etape3TonPremier')}
+          </Text>
           <Text style={[styles.heroTitle, !desktop && styles.heroTitlePhone]}>
-            Crée ton premier tournoi
+            {tr('onboarding.creeTonPremierTournoi')}
           </Text>
-          <Text style={styles.heroText}>
-            Nom, dates, épreuves : Padel JA te propose un format selon le nombre de paires et de
-            pistes. Rien n’est publié tant que tu n’ouvres pas les inscriptions.
-          </Text>
+          <Text style={styles.heroText}>{tr('onboarding.nomDatesEpreuvesPadel')}</Text>
           <View style={styles.actions}>
             <Action
-              label="Nouveau tournoi"
+              label={tr('ja.nouveauTournoi')}
               icon={Plus}
               tone="blanc"
               onPress={go('/tournoi-nouveau')}
             />
             <Action
-              label="Importer depuis MOJA"
+              label={tr('onboarding.importerDepuisMoja')}
               icon={Upload}
               tone="contourBlanc"
               onPress={go('/import')}
@@ -265,12 +273,10 @@ export function FirstSteps({
 export function PlayerToo() {
   return (
     <View style={styles.playerToo}>
-      <Text style={styles.kicker}>TU JOUES AUSSI ?</Text>
-      <Text style={styles.small}>
-        Tes inscriptions, ton profil et tes convocations sont dans l’espace joueur.
-      </Text>
+      <Text style={styles.kicker}>{tr('onboarding.tuJouesAussi')}</Text>
+      <Text style={styles.small}>{tr('onboarding.tesInscriptionsTonProfil')}</Text>
       <Text accessibilityRole="link" style={styles.link} onPress={go('/mes-tournois')}>
-        Espace joueur →
+        {tr('onboarding.espaceJoueur')}
       </Text>
     </View>
   )
@@ -279,18 +285,30 @@ export function PlayerToo() {
 const TIPS: { icon: LucideIcon; title: string; text: string }[] = [
   {
     icon: ListChecks,
-    title: 'Format suggéré',
-    text: 'Poules, tableau, multi-chances : choisi selon tes paires et tes pistes.',
+    get title() {
+      return tr('onboarding.formatSuggere')
+    },
+    get text() {
+      return tr('onboarding.poulesTableauMultiChances')
+    },
   },
   {
     icon: CalendarDays,
-    title: 'Planning automatique',
-    text: 'Les matchs se placent sur tes pistes, horaires des joueurs compris.',
+    get title() {
+      return tr('onboarding.planningAutomatique')
+    },
+    get text() {
+      return tr('onboarding.matchsSePlacentSur')
+    },
   },
   {
     icon: QrCode,
-    title: 'Inscriptions en ligne',
-    text: 'Un lien et un QR à partager : les paires s’inscrivent et paient seules.',
+    get title() {
+      return tr('onboarding.inscriptionsLigne')
+    },
+    get text() {
+      return tr('onboarding.lienQrPartagerPaires')
+    },
   },
 ]
 
@@ -303,15 +321,12 @@ export function EmptyTournaments({ desktop }: { desktop: boolean }) {
           <Icon icon={Trophy} size={desktop ? 56 : 40} color={colors.pisteHover} />
         </View>
         <View style={[styles.grow, styles.gap12]}>
-          <Text style={styles.emptyTitle}>Aucun tournoi pour l’instant</Text>
-          <Text style={styles.body}>
-            Crée ton premier tournoi : nom, dates et épreuves. Le format et les horaires se règlent
-            ensuite, rien n’est publié avant l’ouverture des inscriptions.
-          </Text>
+          <Text style={styles.emptyTitle}>{tr('onboarding.aucunTournoiPourInstant')}</Text>
+          <Text style={styles.body}>{tr('onboarding.creeTonPremierTournoi2')}</Text>
           <View style={styles.actions}>
-            <Action label="Nouveau tournoi" icon={Plus} onPress={go('/tournoi-nouveau')} />
+            <Action label={tr('ja.nouveauTournoi')} icon={Plus} onPress={go('/tournoi-nouveau')} />
             <Action
-              label="Importer depuis MOJA"
+              label={tr('onboarding.importerDepuisMoja')}
               icon={Upload}
               tone="contour"
               onPress={go('/import')}
@@ -364,41 +379,44 @@ export function NoClub({ desktop }: { desktop: boolean }) {
   return (
     <View style={[styles.noClub, desktop && styles.noClubDesk]}>
       <Text style={[styles.body, styles.ink]}>
-        Un tournoi appartient toujours à un club : ses pistes, sa page publique, ses arbitres et son
-        abonnement. Deux façons de commencer :
+        {tr('onboarding.tournoiAppartientToujoursClub')}
       </Text>
       <View style={[styles.choices, desktop && styles.choicesDesk]}>
         {card(
           true,
-          'TON CLUB N’EST PAS ENCORE SUR PADEL JA',
-          'Créer mon club',
+          tr('onboarding.tonClubEstPas'),
+          tr('onboarding.creerMonClub'),
           [
-            'Tu en deviens l’administrateur',
-            'Tu ajoutes tes pistes et invites tes arbitres',
-            'Page publique aux couleurs du club',
+            tr('onboarding.tuDeviensAdministrateur'),
+            tr('onboarding.tuAjoutesTesPistes'),
+            tr('onboarding.pagePubliqueCouleursClub'),
           ],
-          <Action label="Créer mon club" tone="blanc" onPress={go('/club-nouveau')} />,
+          <Action
+            label={tr('onboarding.creerMonClub')}
+            tone="blanc"
+            onPress={go('/club-nouveau')}
+          />,
         )}
         {card(
           false,
-          'TON CLUB EST DÉJÀ INSCRIT',
-          'Rejoindre mon club',
+          tr('onboarding.tonClubEstDeja2'),
+          tr('onboarding.rejoindreMonClub'),
           [
-            'Demande à l’administrateur du club de t’inviter (Club › Membres)',
+            tr('onboarding.demandeAdministrateurClubInviter'),
             <>
-              Avec cette adresse : <Text style={styles.bold}>{email ?? '…'}</Text>
+              {tr('onboarding.avecCetteAdresse')} <Text style={styles.bold}>{email ?? '…'}</Text>
             </>,
-            'Le lien d’invitation arrive par e-mail',
+            tr('onboarding.lienInvitationArrivePar'),
           ],
           Platform.OS === 'web' && email ? (
             <Action
-              label="Copier mon e-mail"
+              label={tr('onboarding.copierMonEMail')}
               icon={Copy}
               tone="contour"
               onPress={() =>
                 navigator.clipboard
                   ?.writeText(email)
-                  .then(() => setMessage('Adresse copiée'))
+                  .then(() => setMessage(tr('onboarding.adresseCopiee')))
                   .catch(() => null)
               }
             />
@@ -415,15 +433,13 @@ export function NeedClub({ desktop }: { desktop: boolean }) {
     <View style={[styles.need, desktop && styles.needDesk]}>
       {desktop ? <Icon icon={Building2} size={36} color={colors.blanc} /> : null}
       <View style={[styles.grow, styles.gap6]}>
-        <Text style={styles.needTitle}>Crée d’abord ton club</Text>
-        <Text style={[styles.body, styles.white]}>
-          Un tournoi se joue sur les pistes d’un club. 2 minutes, puis le formulaire s’ouvre ici.
-        </Text>
+        <Text style={styles.needTitle}>{tr('onboarding.creeAbordTonClub')}</Text>
+        <Text style={[styles.body, styles.white]}>{tr('onboarding.tournoiSeJoueSur')}</Text>
       </View>
       <View style={styles.needActions}>
-        <Action label="Créer mon club" tone="blanc" onPress={go('/club-nouveau')} />
+        <Action label={tr('onboarding.creerMonClub')} tone="blanc" onPress={go('/club-nouveau')} />
         <Text accessibilityRole="link" style={[styles.link, styles.white]} onPress={go('/club')}>
-          Rejoindre un club
+          {tr('onboarding.rejoindreClub')}
         </Text>
       </View>
     </View>

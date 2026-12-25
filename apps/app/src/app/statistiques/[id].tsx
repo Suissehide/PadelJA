@@ -20,16 +20,16 @@ import { DeskSide, desk } from '@/components/Desk'
 import { MonthlyReportCard } from '@/components/MonthlyReportCard'
 import { PageHeader, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
+import { localeTag, tr } from '@/lib/i18n'
 import { saveCsv } from '@/lib/print'
 
-const euros = (c: number) => `${(c / 100).toFixed(2).replace('.', ',')} €`
-const eurosRound = (c: number) => `${Math.round(c / 100).toLocaleString('fr-FR')} €`
-const decimal = (n: number) => n.toFixed(1).replace('.', ',')
+const euros = (c: number) => tr.money(c, { cents: true })
+const eurosRound = (c: number) => tr.money(Math.round(c / 100) * 100)
+const decimal = (n: number) => tr.num(Math.round(n * 10) / 10)
 const pct = (teams: number, capacity: number) =>
   capacity ? `${Math.round((100 * teams) / capacity)} %` : '—'
 const date = (d: string) =>
-  new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
-const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`
+  new Date(d).toLocaleDateString(localeTag(), { day: 'numeric', month: 'short', year: 'numeric' })
 
 type Row = ClubStats['tournaments'][number]
 
@@ -40,25 +40,25 @@ function figures(s: ClubStats) {
   const cashed = s.totals.onlineCents + s.totals.onSiteCents
   return {
     head: [
-      { label: 'Tournois', value: n },
-      { label: 'Paires', value: s.totals.teams },
-      { label: 'Remplissage', value: `${Math.round(s.totals.fill * 100)} %` },
-      { label: 'Encaissé', value: eurosRound(cashed) },
+      { label: tr('ja.tournois'), value: n },
+      { label: tr('ja.paires'), value: s.totals.teams },
+      { label: tr('statistiques.remplissage'), value: `${Math.round(s.totals.fill * 100)} %` },
+      { label: tr('ja.encaisse'), value: eurosRound(cashed) },
     ],
     filling: [
-      { label: 'Paires par tournoi', value: n ? decimal(s.totals.teams / n) : '—' },
-      { label: 'Tournois complets', value: `${full.length}/${n}` },
+      { label: tr('statistiques.pairesParTournoi'), value: n ? decimal(s.totals.teams / n) : '—' },
+      { label: tr('statistiques.tournoisComplets'), value: `${full.length}/${n}` },
       {
-        label: 'Complet en',
+        label: tr('statistiques.complet'),
         value: full.length
           ? `${decimal(full.reduce((a, t) => a + (t.daysToFill ?? 0), 0) / full.length)} j`
           : '—',
       },
     ],
     money: [
-      { label: 'En ligne', value: eurosRound(s.totals.onlineCents) },
-      { label: 'Sur place', value: eurosRound(s.totals.onSiteCents) },
-      { label: 'Par tournoi', value: n ? eurosRound(cashed / n) : '—' },
+      { label: tr('mine.method.ONLINE'), value: eurosRound(s.totals.onlineCents) },
+      { label: tr('ja.surPlace'), value: eurosRound(s.totals.onSiteCents) },
+      { label: tr('statistiques.parTournoi'), value: n ? eurosRound(cashed / n) : '—' },
     ],
   }
 }
@@ -78,7 +78,7 @@ function monthly(s: ClubStats) {
     .slice(-12)
     .map((m) => ({
       ...m,
-      label: new Date(`${m.key}-01`).toLocaleDateString('fr-FR', {
+      label: new Date(`${m.key}-01`).toLocaleDateString(localeTag(), {
         month: 'short',
         year: '2-digit',
       }),
@@ -88,15 +88,15 @@ function monthly(s: ClubStats) {
 function toCsv(s: ClubStats) {
   const rows = [
     [
-      'Tournoi',
-      'Date',
-      'Statut',
-      'Paires',
-      'Places',
-      'Remplissage',
-      'Jours pour remplir',
-      'En ligne (€)',
-      'Sur place (€)',
+      tr('ja.tournoi'),
+      tr('ja.date'),
+      tr('ja.statut'),
+      tr('ja.paires'),
+      tr('statistiques.places'),
+      tr('statistiques.remplissage'),
+      tr('statistiques.joursPourRemplir'),
+      tr('statistiques.ligne'),
+      tr('statistiques.surPlace'),
     ],
     ...s.tournaments.map((t) => [
       t.name,
@@ -110,17 +110,33 @@ function toCsv(s: ClubStats) {
       (t.onSiteCents / 100).toFixed(2).replace('.', ','),
     ]),
     [],
-    ['Catégorie', 'Tournois', 'Paires', 'Places', 'Remplissage'],
+    [
+      tr('ja.categorie'),
+      tr('ja.tournois'),
+      tr('ja.paires'),
+      tr('statistiques.places'),
+      tr('statistiques.remplissage'),
+    ],
     ...s.categories.map((c) => [
-      c.label,
+      tr.label(c.label),
       c.tournaments,
       c.teams,
       c.capacity,
       pct(c.teams, c.capacity),
     ]),
     [],
-    ['Joueur', 'Licence', 'Tournois', 'Catégories'],
-    ...s.players.map((p) => [p.name, p.licence, p.tournaments, p.categories.join(', ')]),
+    [
+      tr('profile.player'),
+      tr('player.licenceShort'),
+      tr('ja.tournois'),
+      tr('statistiques.categories'),
+    ],
+    ...s.players.map((p) => [
+      p.name,
+      p.licence,
+      p.tournaments,
+      p.categories.map(tr.label).join(', '),
+    ]),
   ]
   return rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n')
 }
@@ -159,16 +175,18 @@ export default function ClubStatsScreen() {
     <StatRow
       key={t.id}
       title={t.name}
-      value={`${t.teams}/${t.capacity} paires · ${pct(t.teams, t.capacity)}`}
+      value={`${tr('vue.pairesSur', { a: t.teams, b: t.capacity })} · ${pct(t.teams, t.capacity)}`}
       bar={{ value: t.teams, max: t.capacity }}
       detail={[
         date(t.startsOn),
-        STATUS_LABEL[t.status as keyof typeof STATUS_LABEL],
-        t.daysToFill !== null ? `complet en ${decimal(t.daysToFill)} j` : null,
-        `${euros(t.onlineCents)} en ligne`,
-        `${euros(t.onSiteCents)} sur place`,
+        tr.label(STATUS_LABEL[t.status as keyof typeof STATUS_LABEL]),
+        t.daysToFill !== null
+          ? tr('statistiques.complet2', { daysToFill: decimal(t.daysToFill) })
+          : null,
+        tr('statistiques.ligne2', { onlineCents: euros(t.onlineCents) }),
+        tr('statistiques.surPlace2', { onSiteCents: euros(t.onSiteCents) }),
         t.events.length > 1
-          ? t.events.map((e) => `${e.label} ${e.teams}/${e.capacity}`).join(', ')
+          ? t.events.map((e) => `${tr.label(e.label)} ${e.teams}/${e.capacity}`).join(', ')
           : null,
       ]
         .filter(Boolean)
@@ -190,18 +208,18 @@ export default function ClubStatsScreen() {
     return (
       <>
         {desktop ? null : <KeyFigures items={f.head} />}
-        {section('Remplissage', <KeyFigures items={f.filling} />)}
-        {section('Encaissements', <KeyFigures items={f.money} />)}
+        {section(tr('statistiques.remplissage'), <KeyFigures items={f.filling} />)}
+        {section(tr('statistiques.encaissements'), <KeyFigures items={f.money} />)}
         {months.length
           ? section(
-              'Paires inscrites par mois',
+              tr('statistiques.pairesInscritesParMois'),
               <View style={styles.months}>
                 {months.map((m) => (
                   <View
                     key={m.key}
                     style={styles.month}
                     accessible
-                    accessibilityLabel={`${m.label} : ${plural(m.teams, 'paire')}, ${euros(m.cents)}`}
+                    accessibilityLabel={`${tr.label(m.label)} : ${tr.n('ja.paires', m.teams)}, ${euros(m.cents)}`}
                   >
                     <Text style={styles.monthValue}>{m.teams}</Text>
                     <View style={styles.monthTrack}>
@@ -212,36 +230,33 @@ export default function ClubStatsScreen() {
                         ]}
                       />
                     </View>
-                    <Text style={styles.monthLabel}>{m.label}</Text>
+                    <Text style={styles.monthLabel}>{tr.label(m.label)}</Text>
                   </View>
                 ))}
               </View>,
             )
           : null}
         {upcoming.length
-          ? section(`À venir (${upcoming.length})`, upcoming.map(tournamentRow))
+          ? section(tr('statistiques.venir', { n: upcoming.length }), upcoming.map(tournamentRow))
           : null}
         {section(
-          'Remplissage par catégorie',
+          tr('statistiques.remplissageParCategorie'),
           categories.length ? (
             categories.map((c) => (
               <StatRow
                 key={c.label}
-                title={c.label}
-                value={`${c.teams}/${c.capacity} paires · ${pct(c.teams, c.capacity)}`}
+                title={tr.label(c.label)}
+                value={`${tr('vue.pairesSur', { a: c.teams, b: c.capacity })} · ${pct(c.teams, c.capacity)}`}
                 bar={{ value: c.teams, max: c.capacity }}
-                detail={plural(c.tournaments, 'tournoi')}
+                detail={tr.n('ja.tournois', c.tournaments)}
               />
             ))
           ) : (
-            <Text style={desk.body}>
-              Pas encore d'inscriptions dans vos tournois publiés : le remplissage par catégorie
-              apparaîtra ici.
-            </Text>
+            <Text style={desk.body}>{tr('statistiques.pasEncoreInscriptionsDans')}</Text>
           ),
         )}
         {section(
-          `Joueurs fidèles (${s.players.length})`,
+          tr('statistiques.joueursFideles', { n: s.players.length }),
           s.players.length ? (
             s.players
               .slice(0, desktop ? 10 : 20)
@@ -249,16 +264,18 @@ export default function ClubStatsScreen() {
                 <StatRow
                   key={p.licence}
                   title={p.name}
-                  value={plural(p.tournaments, 'tournoi')}
+                  value={tr.n('ja.tournois', p.tournaments)}
                   bar={{ value: p.tournaments, max: maxLoyal }}
-                  detail={p.categories.join(', ')}
+                  detail={p.categories.map(tr.label).join(', ')}
                 />
               ))
           ) : (
-            <Text style={desk.body}>Aucun joueur n'a encore joué deux tournois de votre club.</Text>
+            <Text style={desk.body}>{tr('statistiques.aucunJoueurEncoreJoue')}</Text>
           ),
         )}
-        {past.length ? section(`Tournois passés (${past.length})`, past.map(tournamentRow)) : null}
+        {past.length
+          ? section(tr('statistiques.tournoisPasses', { n: past.length }), past.map(tournamentRow))
+          : null}
       </>
     )
   })()
@@ -266,7 +283,7 @@ export default function ClubStatsScreen() {
   if (desktop)
     return (
       <View style={styles.page}>
-        <PageHeader kicker={clubName ?? ' '} title="Statistiques">
+        <PageHeader kicker={clubName ?? ' '} title={tr('ja.statistiques')}>
           {f ? <KeyFigures items={f.head} /> : null}
         </PageHeader>
         <View style={desk.columns}>
@@ -274,16 +291,16 @@ export default function ClubStatsScreen() {
             {content}
           </ScrollView>
           <DeskSide>
-            <Text style={desk.h2}>Bilan mensuel</Text>
+            <Text style={desk.h2}>{tr('statistiques.bilanMensuel')}</Text>
             <MonthlyReportCard clubId={id} bare />
             <View style={styles.grow} />
             {s ? (
               <Text style={[desk.label, styles.link]} onPress={exportCsv}>
-                Exporter les statistiques en CSV
+                {tr('statistiques.exporterStatistiquesCsv')}
               </Text>
             ) : null}
             <Text style={[desk.label, styles.link]} onPress={openPublic}>
-              Page publique du club
+              {tr('statistiques.pagePubliqueClub')}
             </Text>
           </DeskSide>
         </View>
@@ -295,13 +312,13 @@ export default function ClubStatsScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         <Header>
           <Kicker>{clubName?.toUpperCase() ?? ' '}</Kicker>
-          <Title>Statistiques</Title>
+          <Title>{tr('ja.statistiques')}</Title>
         </Header>
         {content}
         {s ? (
           <>
             <MonthlyReportCard clubId={id} />
-            <Button label="Exporter en CSV" variant="contour" onPress={exportCsv} />
+            <Button label={tr('ja.exporterCsv')} variant="contour" onPress={exportCsv} />
           </>
         ) : null}
         <BackButton onPress={() => router.replace('/club')} />

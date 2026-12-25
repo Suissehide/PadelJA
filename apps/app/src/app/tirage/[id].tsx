@@ -17,6 +17,7 @@ import { BackButton } from '@/components/BackButton'
 import { DeskButton, desk, Tag } from '@/components/Desk'
 import { DeskBody, deskScreen, EventSwitch, PageHeader, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
+import { tr } from '@/lib/i18n'
 import { useLive } from '@/lib/live'
 
 const GENDER = { MEN: 'M', WOMEN: 'D', MIXED: 'X' } as const
@@ -82,7 +83,7 @@ export default function LiveDrawScreen() {
 
   if (desktop) {
     const event = tournament?.events.find((e) => e.id === id)
-    const name = event ? `${event.category} ${GENDER[event.gender]}` : ''
+    const name = event ? tr.label(`${event.category} ${GENDER[event.gender]}`) : ''
     const confirmed =
       regs?.registrations.filter((x) => x.status === 'CONFIRMED' || x.status === 'WILDCARD') ?? []
     const seeds = confirmed
@@ -109,8 +110,8 @@ export default function LiveDrawScreen() {
     return (
       <View style={styles.page}>
         <PageHeader
-          kicker={`${name} · ${confirmed.length} paires${view ? ` · tableau de ${view.size}` : ''}`}
-          title="Tirage"
+          kicker={`${name} · ${tr.n('ja.paires', confirmed.length)}${view ? tr('tirage.tableau', { n: view.size }) : ''}`}
+          title={tr('ja.tirage')}
         >
           {tournament ? (
             <EventSwitch
@@ -122,7 +123,7 @@ export default function LiveDrawScreen() {
         </PageHeader>
         <View style={desk.columns}>
           <ScrollView style={styles.seedCol} contentContainerStyle={styles.colContent}>
-            <Text style={desk.h2}>Têtes de série</Text>
+            <Text style={desk.h2}>{tr('tirage.tetesSerie')}</Text>
             {seeds.map((x) => (
               <View key={x.id} style={styles.seedRow}>
                 <Text style={styles.seedNum}>{x.seed}</Text>
@@ -133,29 +134,28 @@ export default function LiveDrawScreen() {
               </View>
             ))}
             {!seeds.length ? (
-              <Text style={desk.body}>Les têtes de série sont fixées au tirage, au poids.</Text>
+              <Text style={desk.body}>{tr('tirage.tetesSerieSontFixees')}</Text>
             ) : null}
             {view ? (
               <View style={styles.seedBox}>
-                <Text style={styles.boxLabel}>GRAINE DU TIRAGE</Text>
+                <Text style={styles.boxLabel}>{tr('tirage.graineTirage')}</Text>
                 <Text style={styles.seedValue}>{view.seed}</Text>
-                <Text style={desk.body}>
-                  Le même tirage se rejoue à l’identique avec cette graine. Elle figure au rapport
-                  du JA.
-                </Text>
+                <Text style={desk.body}>{tr('tirage.memeTirageSeRejoue')}</Text>
               </View>
             ) : null}
           </ScrollView>
           <ScrollView style={desk.main} contentContainerStyle={styles.colContent}>
             <Text style={desk.h2}>
-              Premier tour {name}
-              {r ? ` · ${r.shown} / ${r.total} placées` : ''}
+              {tr('tirage.premierTour', {
+                name,
+                suffix2: r ? tr('tirage.placees', { shown: r.shown, total: r.total }) : '',
+              })}
             </Text>
             {view ? (
               <View style={styles.grid}>
                 {opening.map((m, i) => (
                   <View key={m.id} style={styles.box}>
-                    <Text style={styles.boxHead}>Match {i + 1}</Text>
+                    <Text style={styles.boxHead}>{tr('tirage.match', { index: i + 1 })}</Text>
                     {cell(m.teamAId, m.teamA)}
                     {cell(m.teamBId, m.teamB)}
                   </View>
@@ -164,12 +164,13 @@ export default function LiveDrawScreen() {
             ) : (
               <>
                 <Text style={desk.body}>
-                  {error ?? 'Pas encore de tableau pour cette épreuve'}. Générez-le depuis la page
-                  Tableaux, puis revenez ici pour le tirage en direct.
+                  {tr('tirage.generezDepuisPageTableaux', {
+                    event: error ?? tr('tirage.pasEncoreTableauPour'),
+                  })}
                 </Text>
                 <View style={styles.start}>
                   <DeskButton
-                    label="Aller aux tableaux"
+                    label={tr('tirage.allerTableaux')}
                     tone="contour"
                     onPress={() =>
                       router.push({ pathname: '/tableau/[id]', params: { id, tournamentId } })
@@ -184,53 +185,58 @@ export default function LiveDrawScreen() {
               <>
                 <View style={styles.ball}>
                   <Text style={styles.ballKicker}>
-                    {last ? `DERNIÈRE BOULE · ${r.shown}E` : 'PRÊT À TIRER'}
+                    {last
+                      ? tr('tirage.derniereBouleE', { shown: r.shown })
+                      : tr('tirage.pretTirer')}
                   </Text>
-                  <Text style={styles.ballTeam}>{last ? last.label : `${r.total} paires`}</Text>
-                  {last ? <Text style={styles.ballPlace}>→ Place {last.slot}</Text> : null}
+                  <Text style={styles.ballTeam}>
+                    {last ? last.label : tr.n('ja.paires', r.total)}
+                  </Text>
+                  {last ? (
+                    <Text style={styles.ballPlace}>{tr('tirage.place', { slot: last.slot })}</Text>
+                  ) : null}
                 </View>
                 <View style={styles.start}>
-                  <Tag label="En direct TV + page" tone="live" />
+                  <Tag label={tr('tirage.directTvPage')} tone="live" />
                 </View>
                 <Text style={desk.body}>
-                  {r.total - r.shown} paire{r.total - r.shown > 1 ? 's' : ''} reste
-                  {r.total - r.shown > 1 ? 'nt' : ''} dans le chapeau. Les spectateurs voient chaque
-                  paire au moment où vous la tirez.
+                  {tr.n('tirage.paireResteDansChapeau', r.total - r.shown)}
                 </Text>
               </>
             ) : (
               <>
-                <Text style={desk.h2}>Tirage en direct</Text>
-                <Text style={desk.body}>
-                  Le tableau est déjà tiré avec sa graine. En direct, la page publique et la TV le
-                  masquent, puis chaque paire apparaît quand vous la tirez.
-                </Text>
+                <Text style={desk.h2}>{tr('tirage.tirageDirect')}</Text>
+                <Text style={desk.body}>{tr('tirage.tableauEstDejaTire')}</Text>
               </>
             )}
             <View style={styles.grow} />
             {!view ? null : !r ? (
               <DeskButton
-                label="Lancer le tirage en direct"
+                label={tr('tirage.lancerTirageDirect')}
                 tone="piste"
                 onPress={() => act('start')}
               />
             ) : r.shown < r.total ? (
               <>
                 <DeskButton
-                  label="Tirer la boule suivante"
+                  label={tr('tirage.tirerBouleSuivante')}
                   tone="piste"
                   onPress={() => act('next')}
                 />
                 <DeskButton
-                  label={`Tirer le chapeau ${pot}`}
+                  label={tr('tirage.tirerChapeau', { pot })}
                   tone="contour"
                   onPress={() => act('pot')}
                 />
-                <DeskButton label="Tout révéler" tone="contour" onPress={() => act('all')} />
+                <DeskButton
+                  label={tr('tirage.toutReveler')}
+                  tone="contour"
+                  onPress={() => act('all')}
+                />
               </>
             ) : (
               <DeskButton
-                label="Terminer : tableau visible de tous"
+                label={tr('tirage.terminerTableauVisibleTous')}
                 tone="piste"
                 onPress={() => act('stop')}
               />
@@ -238,17 +244,17 @@ export default function LiveDrawScreen() {
             {view && (!r || r.shown === 0) ? (
               confirmReseed ? (
                 <>
-                  <Text style={desk.body}>Nouvelle graine, l’ancienne reste au journal.</Text>
-                  <DeskButton label="Relancer le tirage" onPress={reseed} />
+                  <Text style={desk.body}>{tr('tirage.nouvelleGraineAncienneReste')}</Text>
+                  <DeskButton label={tr('tirage.relancerTirage')} onPress={reseed} />
                   <DeskButton
-                    label="Annuler"
+                    label={tr('common.cancel')}
                     tone="contour"
                     onPress={() => setConfirmReseed(false)}
                   />
                 </>
               ) : (
                 <DeskButton
-                  label="Relancer le tirage"
+                  label={tr('tirage.relancerTirage')}
                   tone="contour"
                   onPress={() => setConfirmReseed(true)}
                 />
@@ -264,21 +270,15 @@ export default function LiveDrawScreen() {
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
         <Header style={desktop && deskScreen.header}>
-          <Kicker style={desktop && deskScreen.kicker}>TABLEAU · TIRAGE EN DIRECT</Kicker>
-          <Title style={desktop && deskScreen.title}>Tirage au sort</Title>
-          <Meta>
-            Graine {view?.seed ?? '…'} · le tableau est identique à un tirage non animé avec cette
-            graine.
-          </Meta>
+          <Kicker style={desktop && deskScreen.kicker}>{tr('tirage.tableauTirageDirect')}</Kicker>
+          <Title style={desktop && deskScreen.title}>{tr('public.step.draw')}</Title>
+          <Meta>{tr('tirage.graineTableauEstIdentique', { seed: view?.seed ?? '…' })}</Meta>
         </Header>
         <DeskBody desktop={desktop}>
           {!r ? (
             <>
-              <Meta>
-                Les spectateurs (page publique et TV) ne voient plus le tableau, puis chaque paire
-                apparaît à ton geste.
-              </Meta>
-              <Button label="Lancer le tirage en direct" onPress={() => act('start')} />
+              <Meta>{tr('tirage.spectateursPagePubliqueTv')}</Meta>
+              <Button label={tr('tirage.lancerTirageDirect')} onPress={() => act('start')} />
             </>
           ) : (
             <>
@@ -287,53 +287,71 @@ export default function LiveDrawScreen() {
                   {r.shown} / {r.total}
                 </Text>
                 <Text style={styles.big} numberOfLines={2}>
-                  {last ? last.label : 'Prêt'}
+                  {last ? last.label : tr('ja.pret')}
                 </Text>
                 {last ? (
                   <Text style={styles.onDark}>
-                    Place {last.slot}
-                    {last.weight !== null ? ` · poids ${last.weight}` : ''}
+                    {tr('tirage.place2', {
+                      slot: last.slot,
+                      weight:
+                        last.weight !== null ? tr('tirage.poids', { weight: last.weight }) : '',
+                    })}
                   </Text>
                 ) : null}
               </View>
               {r.shown < r.total ? (
                 <View style={styles.row}>
-                  <Button label="Révéler la paire suivante" onPress={() => act('next')} />
+                  <Button label={tr('tirage.revelerPaireSuivante')} onPress={() => act('next')} />
                   <Button
-                    label={`Révéler le chapeau ${pot}`}
+                    label={tr('tirage.revelerChapeau', { pot })}
                     variant="contour"
                     onPress={() => act('pot')}
                   />
-                  <Button label="Tout révéler" variant="discret" onPress={() => act('all')} />
+                  <Button
+                    label={tr('tirage.toutReveler')}
+                    variant="discret"
+                    onPress={() => act('all')}
+                  />
                 </View>
               ) : (
-                <Button label="Terminer : tableau visible de tous" onPress={() => act('stop')} />
+                <Button
+                  label={tr('tirage.terminerTableauVisibleTous')}
+                  onPress={() => act('stop')}
+                />
               )}
-              <Text style={styles.section}>PAIRES RÉVÉLÉES</Text>
+              <Text style={styles.section}>{tr('tirage.pairesRevelees')}</Text>
               {r.teams.map((t, i) => (
                 <Text key={t.teamId} style={styles.line}>
-                  {String(i + 1).padStart(2, '0')} · {t.label} · place {t.slot}
-                  {t.weight !== null ? ` · poids ${t.weight}` : ''}
+                  {tr('tirage.place3', {
+                    number: String(i + 1).padStart(2, '0'),
+                    label: t.label,
+                    slot: t.slot,
+                    weight: t.weight !== null ? tr('tirage.poids', { weight: t.weight }) : '',
+                  })}
                 </Text>
               ))}
             </>
           )}
-          <Text style={styles.section}>RELANCE</Text>
+          <Text style={styles.section}>{tr('tirage.relance')}</Text>
           {confirmReseed ? (
             <View style={styles.row}>
-              <Meta>Nouvelle graine, ancienne graine gardée au journal. Sûr ?</Meta>
-              <Button label="Relancer le tirage" onPress={reseed} />
-              <Button label="Annuler" variant="discret" onPress={() => setConfirmReseed(false)} />
+              <Meta>{tr('tirage.nouvelleGraineAncienneGraine')}</Meta>
+              <Button label={tr('tirage.relancerTirage')} onPress={reseed} />
+              <Button
+                label={tr('common.cancel')}
+                variant="discret"
+                onPress={() => setConfirmReseed(false)}
+              />
             </View>
           ) : (
             <Button
-              label="Relancer le tirage (avant publication)"
+              label={tr('tirage.relancerTirageAvantPublication')}
               variant="contour"
               onPress={() => setConfirmReseed(true)}
             />
           )}
           <BackButton
-            label="Retour au tableau"
+            label={tr('ja.retourTableau')}
             onPress={() =>
               router.replace({ pathname: '/tableau/[id]', params: { id, tournamentId } })
             }

@@ -52,6 +52,7 @@ import {
 import { ShareButton } from '@/components/ShareButton'
 import { PageHeader, SwitchBar, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
+import { localeTag, tr } from '@/lib/i18n'
 import { useLive } from '@/lib/live'
 import { printHtml } from '@/lib/print'
 import { timetableHtml } from '@/lib/timetable'
@@ -61,11 +62,36 @@ const STEP = 15
 const ROW = 22
 const EVENT_COLORS = ['#0068ad', '#ae3200', '#1a4d2e', '#6b3fa0', '#7a5c00', '#00606b']
 const COLUMNS: Column[] = [
-  { label: 'Heure', width: 136 },
-  { label: 'Piste', width: 120 },
-  { label: 'Paires', flex: 1 },
-  { label: 'Score', width: 200 },
-  { label: 'Statut', width: 150 },
+  {
+    get label() {
+      return tr('planning.heure')
+    },
+    width: 136,
+  },
+  {
+    get label() {
+      return tr('ja.piste2')
+    },
+    width: 120,
+  },
+  {
+    get label() {
+      return tr('ja.paires')
+    },
+    flex: 1,
+  },
+  {
+    get label() {
+      return tr('ja.score')
+    },
+    width: 200,
+  },
+  {
+    get label() {
+      return tr('ja.statut')
+    },
+    width: 150,
+  },
 ]
 /** Match tranché : sa piste est libre. */
 const OVER = new Set(['FINISHED', 'WALKOVER', 'NOT_PLAYED'])
@@ -212,7 +238,8 @@ export default function PlanningScreen() {
   }))
   const alerts = input ? checkSchedule(input, placements) : []
   const alertsBy = new Map<string, string[]>()
-  for (const a of alerts) alertsBy.set(a.matchId, [...(alertsBy.get(a.matchId) ?? []), a.message])
+  for (const a of alerts)
+    alertsBy.set(a.matchId, [...(alertsBy.get(a.matchId) ?? []), tr.label(a.message)])
 
   /** Calcul complet (créneaux verrouillés gardés) : montré en aperçu, comme une replanification. */
   function compute() {
@@ -241,7 +268,7 @@ export default function PlanningScreen() {
       ...out,
       moves,
       teams,
-      reason: plan.size ? 'Recalcul complet' : 'Premier calcul',
+      reason: plan.size ? tr('planning.recalculComplet') : tr('planning.premierCalcul'),
     } as ReturnType<typeof Replan> & { reason: string })
   }
 
@@ -261,7 +288,7 @@ export default function PlanningScreen() {
     const m = byMatchId(selected)
     const next = new Map(plan).set(selected, { courtId, start, locked: true })
     setPlan(next)
-    if (await save(next, 'Déplacement manuel'))
+    if (await save(next, tr('planning.deplacementManuel')))
       await reconvoke([m?.teamAId, m?.teamBId].filter((x): x is string => !!x))
   }
 
@@ -321,7 +348,10 @@ export default function PlanningScreen() {
     setClosed(list)
     setCloseOpen(false)
     previewReplan(
-      `Piste ${name} fermée ${closure.minutes === 'rest' ? 'jusqu’au soir' : `${minutes} min`}`,
+      tr('planning.pisteFermee', {
+        name,
+        min: closure.minutes === 'rest' ? tr('planning.jusquSoir') : `${minutes} min`,
+      }),
       list,
     )
   }
@@ -362,7 +392,9 @@ export default function PlanningScreen() {
       setError(errorMessage(res.error))
       return false
     }
-    toast.success(reason ? `Planning enregistré · ${reason}` : 'Planning enregistré')
+    toast.success(
+      reason ? tr('planning.planningEnregistre', { reason }) : tr('planning.planningEnregistre2'),
+    )
     return true
   }
 
@@ -418,7 +450,7 @@ export default function PlanningScreen() {
         <Text style={styles.blockText} numberOfLines={wide ? 3 : 2}>
           {p.locked ? <Icon icon={Lock} size={11} color={colors.blanc} /> : null}
           {p.locked ? ' ' : ''}
-          {clock(p.start % 1440)} · {m.eventLabel} · {m.label}
+          {clock(p.start % 1440)} · {tr.label(m.eventLabel)} · {tr.label(m.label)}
         </Text>
         <Text style={styles.blockText} numberOfLines={1}>
           {m.teamA ?? '?'} × {m.teamB ?? '?'}
@@ -428,10 +460,12 @@ export default function PlanningScreen() {
   }
 
   const status = (m: ScheduleView['matches'][number], start: number) => {
-    if (m.status === 'IN_PROGRESS') return <Tag label="En jeu" tone="live" />
-    if (m.status === 'CALLED') return <Tag label="Appelé" tone="called" />
+    if (m.status === 'IN_PROGRESS') return <Tag label={tr('ja.jeu')} tone="live" />
+    if (m.status === 'CALLED') return <Tag label={tr('planning.appele')} tone="called" />
     if (m.status === 'FINISHED' || m.status === 'WALKOVER' || m.status === 'NOT_PLAYED')
-      return <Tag label={m.status === 'FINISHED' ? 'Terminé' : 'Forfait'} tone="done" />
+      return (
+        <Tag label={m.status === 'FINISHED' ? tr('ja.termine') : tr('ja.forfait')} tone="done" />
+      )
     if (plan.get(m.id)?.locked)
       return (
         <View style={styles.lockedTag}>
@@ -447,7 +481,7 @@ export default function PlanningScreen() {
     return lateMin > 0 ? (
       <Tag label={`+${lateMin} min`} tone="late" />
     ) : (
-      <Tag label="À l’heure" tone="ok" />
+      <Tag label={tr('planning.heure2')} tone="ok" />
     )
   }
 
@@ -460,8 +494,11 @@ export default function PlanningScreen() {
       <View style={[styles.bar, styles.barWhite, !desktop && styles.barPhone]}>
         <SwitchBar
           options={[
-            { value: 'list' as const, label: desktop ? 'Ordre de jeu' : 'Liste' },
-            { value: 'grid' as const, label: 'Grille' },
+            {
+              value: 'list' as const,
+              label: desktop ? tr('public.tab.schedule') : tr('planning.liste'),
+            },
+            { value: 'grid' as const, label: tr('planning.grille') },
           ]}
           value={tab}
           onChange={setTab}
@@ -469,8 +506,8 @@ export default function PlanningScreen() {
         {events.length > 1 ? (
           <SwitchBar
             options={[
-              { value: '', label: 'Toutes' },
-              ...events.map((e) => ({ value: e, label: e })),
+              { value: '', label: tr('ja.toutes') },
+              ...events.map((e) => ({ value: e, label: tr.label(e) })),
             ]}
             value={only}
             onChange={setOnly}
@@ -480,7 +517,7 @@ export default function PlanningScreen() {
           <Choices
             options={dates.map((d, i) => ({
               value: String(i),
-              label: new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR', {
+              label: new Date(`${d}T12:00:00`).toLocaleDateString(localeTag(), {
                 weekday: 'short',
                 day: 'numeric',
                 month: '2-digit',
@@ -494,13 +531,13 @@ export default function PlanningScreen() {
         {plan.size ? (
           <>
             <Button
-              label="Replanifier"
-              accessibilityHint="Replanifie les matchs à venir à partir de maintenant"
+              label={tr('ja.replanifier')}
+              accessibilityHint={tr('planning.replanifieMatchsVenirPartir')}
               variant="contour"
-              onPress={() => previewReplan('Retard')}
+              onPress={() => previewReplan(tr('ja.retard'))}
             />
             <Button
-              label="Fermer une piste…"
+              label={tr('planning.fermerPiste')}
               variant="contour"
               onPress={() => setCloseOpen(true)}
             />
@@ -508,14 +545,14 @@ export default function PlanningScreen() {
         ) : null}
         {tab === 'grid' || !plan.size ? (
           <Button
-            label={plan.size ? 'Recalculer tout' : 'Calculer le planning'}
+            label={plan.size ? tr('planning.recalculerTout') : tr('planning.calculerPlanning')}
             variant={plan.size ? 'contour' : 'noir'}
             onPress={compute}
           />
         ) : null}
         <IconButton
           icon={Ellipsis}
-          label="Outils du planning"
+          label={tr('planning.outilsPlanning')}
           size={38}
           onPress={() => setToolsOpen(true)}
         />
@@ -524,24 +561,22 @@ export default function PlanningScreen() {
         <View style={[styles.alerts, !desktop && styles.alertsPhone]} accessibilityRole="alert">
           {answers.declined ? (
             <AlertItem
-              title={`${answers.declined} refus de convocation`}
-              detail={`match${answers.declined > 1 ? 's' : ''} à reprogrammer`}
-              action="Voir les convocations"
+              title={tr('planning.refusConvocation', { declined: answers.declined })}
+              detail={tr.n('planning.matchReprogrammer', answers.declined)}
+              action={tr('planning.voirConvocations')}
               onPress={() => router.push({ pathname: '/convocations/[id]', params: { id } })}
             />
           ) : null}
           {alerts.length || unscheduled ? (
             <AlertItem
               title={[
-                alerts.length ? `${alerts.length} alerte${alerts.length > 1 ? 's' : ''}` : null,
-                unscheduled
-                  ? `${unscheduled} match${unscheduled > 1 ? 's' : ''} sans créneau`
-                  : null,
+                alerts.length ? tr.n('planning.alerte', alerts.length) : null,
+                unscheduled ? tr.n('planning.matchSansCreneau', unscheduled) : null,
               ]
                 .filter(Boolean)
                 .join(' · ')}
-              detail={[...new Set(alerts.map((a) => a.message))].slice(0, 2).join(' · ')}
-              action={tab === 'grid' ? undefined : 'Voir dans la grille'}
+              detail={[...new Set(alerts.map((a) => tr.label(a.message)))].slice(0, 2).join(' · ')}
+              action={tab === 'grid' ? undefined : tr('planning.voirDansGrille')}
               onPress={() => setTab('grid')}
             />
           ) : null}
@@ -565,10 +600,10 @@ export default function PlanningScreen() {
             <CourtLabel name={court} live={live} />
             <View>
               <Text style={[desk.pair, live && desk.onLive]} numberOfLines={1}>
-                {m.teamA ?? 'À définir'} × {m.teamB ?? 'À définir'}
+                {m.teamA ?? tr('ja.definir')} × {m.teamB ?? tr('ja.definir')}
               </Text>
               <Text style={[desk.small, live && desk.onLive]}>
-                {m.eventLabel} · {m.label}
+                {tr.label(m.eventLabel)} · {tr.label(m.label)}
               </Text>
             </View>
             <Text style={[desk.score, live && desk.onLive]}>
@@ -595,11 +630,11 @@ export default function PlanningScreen() {
             <Text style={[styles.mTime, live && styles.onLive]}>{clock(p.start % 1440)}</Text>
             <View style={styles.grow}>
               <Text style={[styles.mTeams, live && styles.onLive]} numberOfLines={2}>
-                {m.teamA ?? 'À définir'} × {m.teamB ?? 'À définir'}
+                {m.teamA ?? tr('ja.definir')} × {m.teamB ?? tr('ja.definir')}
               </Text>
               <Text style={[styles.meta, live && styles.onLive]}>
-                {view.courts.find((c) => c.id === p.courtId)?.name ?? '—'} · {m.eventLabel} ·{' '}
-                {m.label}
+                {tr.label(view.courts.find((c) => c.id === p.courtId)?.name ?? '—')} ·{' '}
+                {tr.label(m.eventLabel)} · {tr.label(m.label)}
               </Text>
             </View>
             {live ? null : status(m, p.start)}
@@ -624,7 +659,7 @@ export default function PlanningScreen() {
         {view.courts.map((c) => (
           <View key={c.id} style={styles.column}>
             <Text style={styles.courtName}>
-              {c.name}
+              {tr.label(c.name)}
               {c.central ? ' ' : ''}
               {c.central ? <Icon icon={Star} size={12} fill={colors.encre} /> : null}
             </Text>
@@ -659,8 +694,13 @@ export default function PlanningScreen() {
   const panel = sel ? (
     <View style={styles.side}>
       <View style={styles.between}>
-        <Text style={styles.sideKicker}>MATCH SÉLECTIONNÉ</Text>
-        <IconButton icon={X} label="Fermer" size={30} onPress={() => setSelected(null)} />
+        <Text style={styles.sideKicker}>{tr('planning.matchSelectionne')}</Text>
+        <IconButton
+          icon={X}
+          label={tr('common.close')}
+          size={30}
+          onPress={() => setSelected(null)}
+        />
       </View>
       <Text style={styles.sideTitle}>
         {sel.teamA ?? '?'}
@@ -668,10 +708,15 @@ export default function PlanningScreen() {
         {sel.teamB ?? '?'}
       </Text>
       <Meta>
-        {sel.eventLabel} · {sel.label}
+        {tr.label(sel.eventLabel)} · {tr.label(sel.label)}
         {plan.get(sel.id)
-          ? ` · prévu ${clock((plan.get(sel.id)?.start ?? 0) % 1440)} sur ${view.courts.find((c) => c.id === plan.get(sel.id)?.courtId)?.name ?? '—'}`
-          : ' · sans créneau'}
+          ? tr('planning.prevuSur', {
+              start: clock((plan.get(sel.id)?.start ?? 0) % 1440),
+              name: tr.label(
+                view.courts.find((c) => c.id === plan.get(sel.id)?.courtId)?.name ?? '—',
+              ),
+            })
+          : tr('planning.sansCreneau')}
       </Meta>
       {(alertsBy.get(sel.id) ?? []).map((a) => (
         <ErrorText key={a}>{a}</ErrorText>
@@ -689,74 +734,81 @@ export default function PlanningScreen() {
         )
         return common ? (
           <Text style={styles.label}>
-            Créneaux communs : {common.length ? common.join(', ') : 'aucun'}
+            {tr('planning.creneauxCommuns', {
+              slots: common.length ? common.join(', ') : tr('planning.aucunCreneau'),
+            })}
           </Text>
         ) : null
       })()}
-      {tab === 'grid' ? (
-        <Meta>Touche une case de la grille pour y déplacer le match, ou choisis :</Meta>
-      ) : null}
+      {tab === 'grid' ? <Meta>{tr('planning.toucheCaseGrillePour')}</Meta> : null}
       <Choices
         options={view.courts.map((c) => ({ value: c.id, label: c.name }))}
         value={target.courtId || plan.get(sel.id)?.courtId || null}
         onChange={(courtId) => setTarget({ ...target, courtId })}
       />
       <Field
-        label="Heure"
+        label={tr('planning.heure')}
         placeholder="14:30"
         value={target.time}
         onChangeText={(time) => setTarget({ ...target, time })}
       />
       <Button
-        label="Déplacer et re-convoquer"
+        label={tr('planning.deplacerReConvoquer')}
         onPress={() => {
           const courtId = target.courtId || plan.get(sel.id)?.courtId
           if (courtId && /^\d{1,2}:\d{2}$/.test(target.time))
             moveTo(courtId, day.from - (day.from % 1440) + toMin(target.time))
-          else setError('Choisis une piste et une heure (ex. 14:30)')
+          else setError(tr('planning.choisisPisteHeureEx'))
         }}
       />
       {plan.has(sel.id) ? (
         <Button
-          label={plan.get(sel.id)?.locked ? 'Déverrouiller' : 'Verrouiller ce créneau'}
+          label={
+            plan.get(sel.id)?.locked
+              ? tr('planning.deverrouiller')
+              : tr('planning.verrouillerCeCreneau')
+          }
           icon={plan.get(sel.id)?.locked ? LockOpen : Lock}
           variant="discret"
           onPress={() => toggleLock(sel.id)}
         />
       ) : null}
-      <Meta>Un créneau verrouillé ne bouge plus au recalcul.</Meta>
+      <Meta>{tr('planning.creneauVerrouilleNeBouge')}</Meta>
     </View>
   ) : null
 
-  const court = (cid?: string) => view.courts.find((c) => c.id === cid)?.name ?? '—'
+  const court = (cid?: string) => tr.label(view.courts.find((c) => c.id === cid)?.name ?? '—')
   const dialogs = (
     <>
       <Dialog
         open={!!preview}
-        title={preview?.reason ?? 'Aperçu'}
+        title={preview?.reason ?? tr('planning.apercu')}
         onClose={() => setPreview(null)}
         width={760}
         footnote={
           preview
-            ? `${preview.moves.length} match${preview.moves.length > 1 ? 's' : ''} déplacé${preview.moves.length > 1 ? 's' : ''} · ${preview.teams.length} paire${preview.teams.length > 1 ? 's' : ''} à re-convoquer`
+            ? `${tr.n('planning.matchDeplace', preview.moves.length)} · ${tr.n('planning.paireReConvoquer', preview.teams.length)}`
             : undefined
         }
         actions={
           <>
-            <Button label="Annuler" variant="contour" onPress={() => setPreview(null)} />
             <Button
-              label="Valider et re-convoquer"
+              label={tr('common.cancel')}
+              variant="contour"
+              onPress={() => setPreview(null)}
+            />
+            <Button
+              label={tr('planning.validerReConvoquer')}
               onPress={applyPreview}
               disabled={!preview?.moves.length}
             />
           </>
         }
       >
-        <Meta>
-          Les matchs lancés, verrouillés ou convoqués dans moins de 30 min ne bougent pas. Les
-          paires dont l’horaire change reçoivent une nouvelle convocation par e-mail.
-        </Meta>
-        {preview && !preview.moves.length ? <Text style={styles.label}>Rien ne bouge.</Text> : null}
+        <Meta>{tr('planning.matchsLancesVerrouillesOu')}</Meta>
+        {preview && !preview.moves.length ? (
+          <Text style={styles.label}>{tr('planning.rienNeBouge')}</Text>
+        ) : null}
         {preview?.moves.map((mv) => {
           const m = byMatch.get(mv.matchId)
           return (
@@ -766,7 +818,7 @@ export default function PlanningScreen() {
                   {m?.teamA ?? '?'} × {m?.teamB ?? '?'}
                 </Text>
                 <Text style={styles.meta}>
-                  {m?.eventLabel} · {m?.label}
+                  {tr.label(m?.eventLabel)} · {tr.label(m?.label)}
                 </Text>
               </View>
               <Text style={styles.meta}>
@@ -774,66 +826,86 @@ export default function PlanningScreen() {
               </Text>
               <Text style={styles.label}>→</Text>
               <Text style={styles.moveTo}>
-                {mv.to ? `${clock(mv.to.start % 1440)} ${court(mv.to.courtId)}` : 'sans créneau'}
+                {mv.to
+                  ? `${clock(mv.to.start % 1440)} ${court(mv.to.courtId)}`
+                  : tr('planning.sansCreneau2')}
               </Text>
             </View>
           )
         })}
         {preview?.violations.length ? (
-          <ErrorText>{preview.violations.length} match(s) sans créneau après recalcul</ErrorText>
+          <ErrorText>
+            {tr('planning.matchSansCreneauApres', { n: preview.violations.length })}
+          </ErrorText>
         ) : null}
       </Dialog>
 
       <Dialog
         open={closeOpen}
-        title="Fermer une piste"
+        title={tr('planning.fermerPiste2')}
         onClose={() => setCloseOpen(false)}
         width={560}
         actions={
           <>
-            <Button label="Annuler" variant="contour" onPress={() => setCloseOpen(false)} />
-            <Button label="Voir l’aperçu" arrow onPress={closeCourt} disabled={!closure.courtId} />
+            <Button
+              label={tr('common.cancel')}
+              variant="contour"
+              onPress={() => setCloseOpen(false)}
+            />
+            <Button
+              label={tr('planning.voirApercu')}
+              arrow
+              onPress={closeCourt}
+              disabled={!closure.courtId}
+            />
           </>
         }
       >
-        <Meta>Pluie, panne d’éclairage : les matchs prévus dessus sont replanifiés ailleurs.</Meta>
-        <Text style={styles.sideKicker}>PISTE</Text>
+        <Meta>{tr('planning.pluiePanneEclairageMatchs')}</Meta>
+        <Text style={styles.sideKicker}>{tr('planning.piste')}</Text>
         <Choices
           options={view.courts.map((c) => ({ value: c.id, label: c.name }))}
           value={closure.courtId || null}
           onChange={(courtId) => setClosure({ ...closure, courtId })}
         />
-        <Text style={styles.sideKicker}>PENDANT</Text>
+        <Text style={styles.sideKicker}>{tr('planning.pendant')}</Text>
         <Choices
           options={[
             { value: '30', label: '30 min' },
             { value: '60', label: '1 h' },
             { value: '120', label: '2 h' },
-            { value: 'rest', label: 'Reste de la journée' },
+            { value: 'rest', label: tr('planning.resteJournee') },
           ]}
           value={closure.minutes}
           onChange={(minutes) => setClosure({ ...closure, minutes })}
         />
       </Dialog>
 
-      <Dialog open={toolsOpen} title="Outils du planning" onClose={() => setToolsOpen(false)}>
-        <ShareButton tournamentId={id} kind="schedule" label="Partager l’ordre de jeu" />
+      <Dialog
+        open={toolsOpen}
+        title={tr('planning.outilsPlanning')}
+        onClose={() => setToolsOpen(false)}
+      >
+        <ShareButton tournamentId={id} kind="schedule" label={tr('planning.partagerOrdreJeu')} />
         {[
           {
-            label: 'Programmation du jour (PDF)',
+            label: tr('planning.programmationJourPdf'),
             onPress: () => printHtml(timetableHtml(view, plan, dayIndex, dates[dayIndex] ?? '')),
           },
-          { label: 'Indisponibilités prévues des pistes', onPress: () => setClosuresOpen(true) },
           {
-            label: 'Durées réelles des matchs',
+            label: tr('planning.indisponibilitesPrevuesPistes'),
+            onPress: () => setClosuresOpen(true),
+          },
+          {
+            label: tr('planning.dureesReellesMatchs'),
             onPress: () => router.push({ pathname: '/durees/[id]', params: { id } }),
           },
           {
-            label: 'Balles : boîtes ouvertes et coût',
+            label: tr('planning.ballesBoitesOuvertesCout'),
             onPress: () => router.push({ pathname: '/balles/[id]', params: { id } }),
           },
           {
-            label: 'Photos des matchs',
+            label: tr('planning.photosMatchs'),
             onPress: () => router.push({ pathname: '/photos/[id]', params: { id } }),
           },
         ].map((x) => (
@@ -851,15 +923,19 @@ export default function PlanningScreen() {
           .filter((d) => d.realMin !== null)
           .map((d) => (
             <Text key={d.format} style={styles.meta}>
-              {d.format} : {d.realMin} min réelles en moyenne pour {d.defaultMin} prévues
-              {d.applied ? ' · utilisée pour la suite' : ''}
+              {tr('planning.minReellesMoyennePour', {
+                format: d.format,
+                realMin: d.realMin,
+                defaultMin: d.defaultMin,
+                suffix: d.applied ? tr('planning.utiliseePourSuite') : '',
+              })}
             </Text>
           ))}
       </Dialog>
 
       <Dialog
         open={closuresOpen}
-        title="Indisponibilités prévues"
+        title={tr('planning.indisponibilitesPrevues')}
         onClose={() => setClosuresOpen(false)}
         width={760}
       >
@@ -869,7 +945,7 @@ export default function PlanningScreen() {
       {!desktop || tab === 'list' ? (
         <Dialog
           open={!!sel}
-          title="Déplacer le match"
+          title={tr('planning.deplacerMatch')}
           onClose={() => setSelected(null)}
           width={480}
         >
@@ -879,18 +955,18 @@ export default function PlanningScreen() {
     </>
   )
 
-  const kicker = `${view.courts.length} pistes · fin estimée ${end([...plan.keys()])}${
-    answers.waiting
-      ? ` · ${answers.waiting} convocation${answers.waiting > 1 ? 's' : ''} sans réponse`
-      : ''
-  }`
+  const kicker = tr('planning.pistesFinEstimee', {
+    n: view.courts.length,
+    time: end([...plan.keys()]),
+    unanswered: answers.waiting ? tr.n('planning.convocationSansReponse', answers.waiting) : '',
+  })
 
   if (desktop)
     return (
       <View style={styles.page}>
-        <PageHeader kicker={kicker} title="Planning">
+        <PageHeader kicker={kicker} title={tr('ja.planning')}>
           <DeskButton
-            label="Appeler le suivant →"
+            label={tr('planning.appelerSuivant')}
             tone="piste"
             onPress={() => router.push({ pathname: '/terrains/[id]', params: { id } })}
           />
@@ -913,7 +989,7 @@ export default function PlanningScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         <Header>
           <Kicker>{kicker.toUpperCase()}</Kicker>
-          <Title>Planning</Title>
+          <Title>{tr('ja.planning')}</Title>
         </Header>
         {bars}
         {tab === 'list' || !wide ? list : grid}

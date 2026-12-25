@@ -27,7 +27,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { LanguagePicker } from '@/components/LanguagePicker'
 import { authCallbackURL, authClient } from '@/lib/auth'
 import { setDevUser, useDevUser } from '@/lib/devUser'
-import { type T, useT } from '@/lib/i18n'
+import { type T, tr, useT } from '@/lib/i18n'
 import { cancelLogin, leaveLogin } from '@/lib/loginRedirect'
 import { SITE_URL } from '@/lib/site'
 import { AFTER_LOGIN, spaceHome } from '@/lib/space'
@@ -195,7 +195,7 @@ export default function Connexion() {
           </>
         ) : (
           <>
-            <Text style={styles.logo}>PADEL JA</Text>
+            <Text style={styles.logo}>{tr('ja.padelJa')}</Text>
             {sentTo ? null : <Text style={styles.slogan}>{t('login.slogan')}</Text>}
           </>
         )}

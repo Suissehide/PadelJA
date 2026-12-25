@@ -1,4 +1,5 @@
 import type { Middleware } from 'openapi-fetch'
+import { tr } from '@/lib/i18n'
 import { kv } from './kv'
 
 /**
@@ -41,15 +42,33 @@ const save = () => {
 const QUEUABLE =
   /\/tournaments\/[^/]+\/(matches\/[^/]+\/\w+|convocations\/check-in|payments\/on-site|events\/[^/]+\/draw\/(forfeit|move|undo))$/
 const LABEL: Record<string, string> = {
-  score: 'Score',
-  move: 'Placement dans le tableau',
-  undo: 'Annulation de placement',
-  start: 'Lancement',
-  walkover: 'Forfait',
-  reset: 'Annulation',
-  'check-in': 'Pointage',
-  'on-site': 'Encaissement',
-  forfeit: 'Forfait',
+  get score() {
+    return tr('ja.score')
+  },
+  get move() {
+    return tr('offline.placementDansTableau')
+  },
+  get undo() {
+    return tr('offline.annulationPlacement')
+  },
+  get start() {
+    return tr('offline.lancement')
+  },
+  get walkover() {
+    return tr('ja.forfait')
+  },
+  get reset() {
+    return tr('offline.annulation')
+  },
+  get 'check-in'() {
+    return tr('ja.pointage')
+  },
+  get 'on-site'() {
+    return tr('offline.encaissement')
+  },
+  get forfeit() {
+    return tr('ja.forfait')
+  },
 }
 
 /**
@@ -91,7 +110,10 @@ export async function flush() {
         set({
           conflicts: [
             ...state.conflicts,
-            { label: op.label, message: err.message ?? `Refusé (${res.status})` },
+            {
+              label: op.label,
+              message: err.message ?? tr('offline.refuse', { status: res.status }),
+            },
           ],
         })
       }
@@ -147,7 +169,7 @@ export function offlineMiddleware(headers: () => Promise<Record<string, string>>
         url: request.url,
         method: request.method,
         body,
-        label: LABEL[action] ?? 'Action',
+        label: LABEL[action] ?? tr('offline.action'),
       })
       await save()
       // 202 : acceptée, envoyée plus tard ; les écrans rechargent depuis le cache

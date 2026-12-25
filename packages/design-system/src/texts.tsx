@@ -14,6 +14,7 @@ export type UiTexts = {
   error: string
   info: string
   full: string
+  you: string
   openTournament: string
   tvFree: string
   tvRecall: string
@@ -33,6 +34,7 @@ const FR: UiTexts = {
   error: 'ERREUR',
   info: 'INFO',
   full: 'COMPLET',
+  you: 'VOUS',
   openTournament: 'Ouvrir le tournoi',
   tvFree: 'LIBRE',
   tvRecall: 'RAPPEL',

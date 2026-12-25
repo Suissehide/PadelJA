@@ -17,6 +17,7 @@ import { Tag } from '@/components/Desk'
 import { cell, ToolPage } from '@/components/ToolPage'
 import { SwitchBar, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
+import { localeTag, tr } from '@/lib/i18n'
 import { formatSets, parseSets } from '@/lib/league'
 
 type Match = League['matches'][number]
@@ -24,7 +25,7 @@ type TabKey = 'classement' | 'calendrier' | 'equipes'
 
 const dayMonth = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
 const weekdayDay = (iso: string) =>
-  new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', {
+  new Date(`${iso}T12:00:00`).toLocaleDateString(localeTag(), {
     weekday: 'short',
     day: 'numeric',
     month: '2-digit',
@@ -78,7 +79,7 @@ export default function LeagueAdmin() {
     setWithdrawing(null)
   }
   const postpone = async (matchId: string, date: string) => {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return setError('Report : date au format AAAA-MM-JJ')
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return setError(tr('ligues.reportDateFormatAaaa'))
     done(
       await api.PUT('/clubs/{clubId}/leagues/{id}/matches/{matchId}/date', {
         params: { path: { clubId: club, id, matchId } },
@@ -89,12 +90,12 @@ export default function LeagueAdmin() {
   }
 
   const back = {
-    label: 'Ligues',
+    label: tr('ja.ligues'),
     onPress: () => router.push({ pathname: '/ligues/[club]', params: { club } }),
   }
   if (!l)
     return (
-      <ToolPage back={back} title="Ligue">
+      <ToolPage back={back} title={tr('ja.ligue')}>
         <View />
       </ToolPage>
     )
@@ -118,15 +119,15 @@ export default function LeagueAdmin() {
 
   const state = (m: Match) =>
     m.forfeit ? (
-      <Tag label={`Forfait ${name(m.forfeit)}`} tone="late" />
+      <Tag label={tr('ligues.forfait', { forfeit: name(m.forfeit) })} tone="late" />
     ) : m.sets ? (
-      <Tag label="Confirmé" tone="plain" />
+      <Tag label={tr('ligues.confirme')} tone="plain" />
     ) : m.proposal ? (
-      <Tag label="À confirmer" tone="late" />
+      <Tag label={tr('ligues.confirmer')} tone="late" />
     ) : m.postponedTo ? (
-      <Tag label={`Reporté au ${dayMonth(m.postponedTo)}`} tone="done" />
+      <Tag label={tr('ligues.reporte', { postponedTo: dayMonth(m.postponedTo) })} tone="done" />
     ) : (
-      <Tag label="À saisir" tone="called" />
+      <Tag label={tr('ligues.saisir')} tone="called" />
     )
 
   const matchCard = (m: Match) => (
@@ -142,14 +143,14 @@ export default function LeagueAdmin() {
       </Text>
       {!played(m) && m.proposal ? (
         <>
-          <Meta>Proposé par {name(m.proposal.by)}, en attente de l’adversaire.</Meta>
+          <Meta>{tr('ligues.proposeParAttenteAdversaire', { by: name(m.proposal.by) })}</Meta>
           <View style={styles.inline}>
             <Button
-              label="Valider"
+              label={tr('ja.valider')}
               onPress={() => save(m.id, { sets: m.proposal?.sets ?? null, forfeit: null })}
             />
             <Button
-              label="Corriger"
+              label={tr('ja.corriger')}
               variant="contour"
               onPress={() => {
                 setTab('calendrier')
@@ -160,7 +161,7 @@ export default function LeagueAdmin() {
         </>
       ) : !played(m) ? (
         <Button
-          label="Saisir le score"
+          label={tr('ligues.saisirScore')}
           onPress={() => {
             setTab('calendrier')
             setOpenMatch(m.id)
@@ -173,7 +174,7 @@ export default function LeagueAdmin() {
   const standings = (
     <View>
       <View style={[styles.standRow, styles.standHead]}>
-        {['#', 'Équipe', 'J', 'V', 'D', 'Sets', 'Pts'].map((h, i) => (
+        {['#', tr('ligues.equipe'), 'J', 'V', 'D', tr('ja.sets'), tr('ligues.pts')].map((h, i) => (
           <Text key={h} style={[styles.headText, i === 1 ? styles.grow : styles.num]}>
             {h.toUpperCase()}
           </Text>
@@ -184,7 +185,7 @@ export default function LeagueAdmin() {
           <Text style={[styles.rank, styles.num, i === 0 && styles.first]}>{i + 1}</Text>
           <View style={styles.grow}>
             <Text style={cell.name}>{s.name}</Text>
-            {withdrawn(s.id) ? <Text style={cell.muted}>Retirée</Text> : null}
+            {withdrawn(s.id) ? <Text style={cell.muted}>{tr('ligues.retiree')}</Text> : null}
           </View>
           <Text style={[cell.data, styles.num]}>{s.played}</Text>
           <Text style={[cell.data, styles.num]}>{s.wins}</Text>
@@ -202,7 +203,7 @@ export default function LeagueAdmin() {
   const currentDay = (
     <View style={[styles.side, !desktop && styles.sidePhone]}>
       <Text style={styles.h2}>
-        Journée {current} · {weekdayDay(weekDate(current))}
+        {tr('ligues.journee', { current, current2: weekdayDay(weekDate(current)) })}
       </Text>
       {l.matches.filter((m) => m.week === current).map(matchCard)}
     </View>
@@ -218,8 +219,8 @@ export default function LeagueAdmin() {
           <Fragment key={w}>
             {breaksBefore(date, prev).map((b) => (
               <View key={b} style={[styles.week, styles.truce]}>
-                <Text style={[styles.weekTitle, styles.muted]}>Trêve</Text>
-                <Text style={cell.muted}>{weekdayDay(b)} · pas de matchs</Text>
+                <Text style={[styles.weekTitle, styles.muted]}>{tr('ligues.treve')}</Text>
+                <Text style={cell.muted}>{tr('ligues.pasMatchs', { b: weekdayDay(b) })}</Text>
               </View>
             ))}
             <View style={styles.week}>
@@ -253,10 +254,7 @@ export default function LeagueAdmin() {
   const teamsTab = (
     <View>
       <View style={styles.explain}>
-        <Meta>
-          Chaque équipe saisit ses résultats avec son lien ; l’adversaire confirme en saisissant le
-          même score. Les équipes avec e-mail reçoivent un rappel la veille de chaque journée.
-        </Meta>
+        <Meta>{tr('ligues.chaqueEquipeSaisitSes')}</Meta>
       </View>
       {l.teams.map((t) => {
         const link = l.links.find((k) => k.id === t.id)
@@ -264,9 +262,7 @@ export default function LeagueAdmin() {
           <View key={t.id} style={styles.teamRow}>
             <View style={styles.grow}>
               <Text style={cell.name}>{t.name}</Text>
-              <Text style={cell.muted}>
-                {link?.email ?? 'Pas d’e-mail : envoie le lien toi-même'}
-              </Text>
+              <Text style={cell.muted}>{link?.email ?? tr('ligues.pasEMailEnvoie')}</Text>
               {link ? (
                 <Text selectable style={styles.link} numberOfLines={1}>
                   {link.url}
@@ -275,15 +271,19 @@ export default function LeagueAdmin() {
             </View>
             {link && Platform.OS === 'web' ? (
               <Button
-                label="Copier le lien"
+                label={tr('share.copyLink')}
                 variant="contour"
                 onPress={() => navigator.clipboard?.writeText(link.url)}
               />
             ) : null}
             {t.withdrawn ? (
-              <Tag label="Retirée" tone="done" />
+              <Tag label={tr('ligues.retiree')} tone="done" />
             ) : (
-              <Button label="Retirer" variant="discret" onPress={() => setWithdrawing(t.id)} />
+              <Button
+                label={tr('ja.retirer')}
+                variant="discret"
+                onPress={() => setWithdrawing(t.id)}
+              />
             )}
           </View>
         )
@@ -293,27 +293,33 @@ export default function LeagueAdmin() {
 
   const rule =
     l.endRule.kind === 'MANUAL'
-      ? 'fin de saison à la main'
+      ? tr('ligues.finSaisonMain')
       : l.endRule.kind === 'POINTS'
-        ? `fin au premier à ${l.endRule.value} points`
-        : `fin à ${l.endRule.value} matchs joués`
+        ? tr('ligues.finPremierPoints', { value: l.endRule.value })
+        : tr('ligues.finMatchsJoues', { value: l.endRule.value })
 
   return (
     <ToolPage
       back={back}
-      kicker={`${l.level ? `${l.level} · ` : ''}${l.teams.filter((t) => !t.withdrawn).length} équipes · du ${dayMonth(l.startsOn)} au ${dayMonth(end)} · code ${l.code}`}
+      kicker={tr('ligues.equipesCode', {
+        level: l.level ? `${l.level} · ` : '',
+        n: l.teams.filter((t) => !t.withdrawn).length,
+        startsOn: dayMonth(l.startsOn),
+        end: dayMonth(end),
+        code: l.code,
+      })}
       title={l.name}
       actions={
         <>
-          {l.closed ? <Tag label="Saison terminée" tone="done" /> : null}
+          {l.closed ? <Tag label={tr('ligues.saisonTerminee')} tone="done" /> : null}
           <Button
-            label="Page publique"
+            label={tr('ja.pagePublique')}
             iconRight={ArrowUpRight}
             variant="contour"
             onPress={() => router.push({ pathname: '/ligue/[code]', params: { code: l.code } })}
           />
           <Button
-            label={l.closed ? 'Rouvrir la saison' : 'Clore la saison'}
+            label={l.closed ? tr('ligues.rouvrirSaison') : tr('ligues.cloreSaison')}
             variant="contour"
             onPress={() => setClosed(!l.closed)}
           />
@@ -323,16 +329,19 @@ export default function LeagueAdmin() {
       <View style={[styles.tabs, !desktop && styles.tabsPhone]}>
         <SwitchBar
           options={[
-            { value: 'classement' as TabKey, label: 'Classement' },
-            { value: 'calendrier' as TabKey, label: 'Calendrier' },
-            { value: 'equipes' as TabKey, label: 'Équipes et liens' },
+            { value: 'classement' as TabKey, label: tr('player.ranking') },
+            { value: 'calendrier' as TabKey, label: tr('public.before.calendar') },
+            { value: 'equipes' as TabKey, label: tr('ligues.equipesLiens') },
           ]}
           value={tab}
           onChange={setTab}
         />
         <Text style={cell.muted}>
-          {LEAGUE_SCORING_LABELS[l.scoring]} · {rule} · {toPlay} match{toPlay > 1 ? 's' : ''} à
-          jouer{pending ? ` · ${pending} à confirmer` : ''}
+          {tr.n('ligues.matchJouer', toPlay, {
+            scoring: tr.label(LEAGUE_SCORING_LABELS[l.scoring]),
+            rule,
+            pending: pending ? tr('ligues.confirmer2', { pending }) : '',
+          })}
         </Text>
       </View>
       {tab === 'classement' ? (
@@ -354,9 +363,9 @@ export default function LeagueAdmin() {
       )}
       <ConfirmDialog
         open={withdrawing !== null}
-        title={`Retirer ${withdrawing ? name(withdrawing) : ''} ?`}
-        message="Avant la moitié de ses matchs, ses résultats sont annulés ; ensuite, ses matchs restants sont perdus par forfait."
-        confirmLabel="Retirer l’équipe"
+        title={tr('ligues.retirer', { withdrawing: withdrawing ? name(withdrawing) : '' })}
+        message={tr('ligues.avantMoitieSesMatchs')}
+        confirmLabel={tr('ligues.retirerEquipe')}
         onClose={() => setWithdrawing(null)}
         onConfirm={() => withdrawing && withdraw(withdrawing)}
       />
@@ -393,7 +402,11 @@ function MatchRow({
     <View style={[styles.match, open && styles.matchOpen]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${name(m.a)} contre ${name(m.b)} : ${open ? 'fermer' : 'saisir ou corriger'}`}
+        accessibilityLabel={tr('ligues.contre', {
+          a: name(m.a),
+          b: name(m.b),
+          action: open ? 'fermer' : tr('ligues.saisirOuCorriger'),
+        })}
         onPress={onToggle}
         style={({ hovered }) => [styles.matchLine, hovered && styles.hover]}
       >
@@ -407,18 +420,23 @@ function MatchRow({
         <View style={styles.editor}>
           <View style={styles.inline}>
             <View style={styles.scoreField}>
-              <Field label="Score (6-4 3-6 7-5)" value={score} onChangeText={setScore} autoFocus />
+              <Field
+                label={tr('ligues.score643')}
+                value={score}
+                onChangeText={setScore}
+                autoFocus
+              />
             </View>
             <Button
-              label="Valider"
+              label={tr('ja.valider')}
               onPress={() => {
                 const sets = parseSets(score)
                 if (sets) onScore(sets)
-                else onError('Score illisible : écris par exemple 6-4 3-6 7-5')
+                else onError(tr('ligues.scoreIllisibleEcrisPar'))
               }}
             />
             <Button
-              label={more ? 'Fermer' : '···'}
+              label={more ? tr('common.close') : '···'}
               variant="contour"
               onPress={() => setMore(!more)}
             />
@@ -426,20 +444,28 @@ function MatchRow({
           {more ? (
             <View style={styles.more}>
               <Button
-                label={`Forfait ${name(m.a)}`}
+                label={tr('ligues.forfait2', { a: name(m.a) })}
                 variant="alerte"
                 onPress={() => onForfeit(m.a)}
               />
               <Button
-                label={`Forfait ${name(m.b)}`}
+                label={tr('ligues.forfait3', { b: name(m.b) })}
                 variant="alerte"
                 onPress={() => onForfeit(m.b)}
               />
               <View style={styles.inline}>
                 <View style={styles.scoreField}>
-                  <Field label="Reporter au (AAAA-MM-JJ)" value={date} onChangeText={setDate} />
+                  <Field
+                    label={tr('ligues.reporterAaaaMmJj')}
+                    value={date}
+                    onChangeText={setDate}
+                  />
                 </View>
-                <Button label="Reporter" variant="contour" onPress={() => onPostpone(date)} />
+                <Button
+                  label={tr('ligues.reporter')}
+                  variant="contour"
+                  onPress={() => onPostpone(date)}
+                />
               </View>
             </View>
           ) : null}

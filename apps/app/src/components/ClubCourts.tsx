@@ -16,13 +16,18 @@ import { StyleSheet, Text, View } from 'react-native'
 import { PlanBoard } from '@/components/ClubPlan'
 import { Tag } from '@/components/Desk'
 import { api, errorMessage } from '@/lib/api'
+import { tr } from '@/lib/i18n'
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
 const frenchDay = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`
 const todayIso = () => new Date().toISOString().slice(0, 10)
 
 function courtDetail(c: Court) {
-  return [c.indoor ? 'Couverte' : 'Extérieur', c.lighting && 'éclairée', c.isCentral && 'centrale']
+  return [
+    c.indoor ? tr('clubCourts.couverte') : tr('ja.exterieur'),
+    c.lighting && tr('clubCourts.eclairee'),
+    c.isCentral && 'centrale',
+  ]
     .filter(Boolean)
     .join(' · ')
 }
@@ -31,7 +36,9 @@ function courtDetail(c: Court) {
 function closure(c: Court) {
   return [
     c.closedReason,
-    c.closedUntil ? `jusqu’au ${frenchDay(c.closedUntil)}` : 'jusqu’à nouvel ordre',
+    c.closedUntil
+      ? tr('clubCourts.jusqu', { closedUntil: frenchDay(c.closedUntil) })
+      : tr('clubCourts.jusquNouvelOrdre'),
   ]
     .filter(Boolean)
     .join(' · ')
@@ -97,7 +104,7 @@ export function ClubCourts({
         <View key={c.id} style={styles.row}>
           <Text style={[styles.number, !c.active && styles.closedText]}>P{c.position + 1}</Text>
           <View style={styles.rowText}>
-            <Text style={styles.name}>{c.name}</Text>
+            <Text style={styles.name}>{tr.label(c.name)}</Text>
             <Text style={c.active ? styles.detail : styles.closure}>
               {c.active ? courtDetail(c) : closure(c)}
             </Text>
@@ -106,11 +113,14 @@ export function ClubCourts({
             <Switch
               value={c.active}
               onChange={(on) => (on ? patch(c, { active: true }) : setClosing(c))}
-              label="Disponible"
-              accessibilityLabel={`${c.name} disponible`}
+              label={tr('ja.disponible')}
+              accessibilityLabel={tr('clubCourts.disponible', { name: tr.label(c.name) })}
             />
           ) : (
-            <Tag label={c.active ? 'Disponible' : 'Fermée'} tone={c.active ? 'plain' : 'late'} />
+            <Tag
+              label={c.active ? tr('ja.disponible') : tr('clubCourts.fermee')}
+              tone={c.active ? 'plain' : 'late'}
+            />
           )}
         </View>
       ))}
@@ -119,26 +129,27 @@ export function ClubCourts({
           <View style={styles.addRow}>
             <View style={styles.grow}>
               <Field
-                label="Nouvelle piste"
+                label={tr('clubCourts.nouvellePiste')}
                 value={name}
                 onChangeText={setName}
                 onSubmitEditing={add}
                 autoFocus
               />
             </View>
-            <Button label="Ajouter" onPress={add} />
-            <Button label="Annuler" variant="discret" onPress={() => setAdding(false)} />
+            <Button label={tr('common.add')} onPress={add} />
+            <Button
+              label={tr('common.cancel')}
+              variant="discret"
+              onPress={() => setAdding(false)}
+            />
           </View>
         ) : (
           <Text style={styles.link} accessibilityRole="button" onPress={() => setAdding(true)}>
-            + Ajouter une piste
+            {tr('clubCourts.ajouterPiste')}
           </Text>
         )
       ) : null}
-      <Meta>
-        Fermer une piste ici la retire de tous les tournois. Pour quelques heures, passe par le
-        Planning du tournoi.
-      </Meta>
+      <Meta>{tr('clubCourts.fermerPisteIciRetire')}</Meta>
     </View>
   )
 
@@ -153,7 +164,7 @@ export function ClubCourts({
             courts={placed.map((c) => ({
               key: c.id,
               number: c.position + 1,
-              caption: c.active ? c.name : 'Fermée',
+              caption: c.active ? c.name : tr('clubCourts.fermee'),
               x: c.mapX ?? 0,
               y: c.mapY ?? 0,
               vertical: c.mapVertical,
@@ -162,14 +173,14 @@ export function ClubCourts({
           />
         ) : (
           <View style={styles.empty}>
-            <Text style={styles.emptyTitle}>Pistes pas encore placées</Text>
-            <Meta>Le plan sert à l’écran TV et à l’app joueur.</Meta>
+            <Text style={styles.emptyTitle}>{tr('clubCourts.pistesPasEncorePlacees')}</Text>
+            <Meta>{tr('clubCourts.planSertEcranTv')}</Meta>
           </View>
         )}
       </View>
       {canEdit && courts.length ? (
         <Button
-          label={placed.length ? 'Modifier le plan' : 'Placer les pistes'}
+          label={placed.length ? tr('clubCourts.modifierPlan') : tr('clubCourts.placerPistes')}
           variant={placed.length ? 'noir' : 'bleu'}
           arrow
           onPress={() => router.push('/plan')}
@@ -181,10 +192,11 @@ export function ClubCourts({
   return (
     <View style={styles.wrap}>
       <View style={styles.head}>
-        <Text style={desktop ? styles.titleDesk : styles.title}>PISTES ET PLAN</Text>
+        <Text style={desktop ? styles.titleDesk : styles.title}>{tr('clubCourts.pistesPlan')}</Text>
         <Text style={styles.count}>
-          {courts.length} piste{courts.length > 1 ? 's' : ''}
-          {closed ? ` · ${closed} fermée${closed > 1 ? 's' : ''}` : ''}
+          {tr.n('clubCourts.piste', courts.length, {
+            text: closed ? tr.n('clubCourts.fermee2', closed) : '',
+          })}
         </Text>
       </View>
       <View style={desktop ? styles.columns : styles.stack}>
@@ -243,55 +255,62 @@ function CloseCourtDialog({
   return (
     <ConfirmDialog
       open
-      title={`Fermer la piste ${court.position + 1} · ${court.name} ?`}
-      confirmLabel="Fermer la piste"
+      title={tr('clubCourts.fermerPiste', { position: court.position + 1, name: court.name })}
+      confirmLabel={tr('clubCourts.fermerPiste2')}
       disabled={!ready}
       onClose={onClose}
       onConfirm={() => onConfirm(mode === 'date' ? until : null, reason.trim() || null)}
     >
       <Choices
         options={[
-          { value: 'date', label: 'Jusqu’à une date' },
-          { value: 'open', label: 'Jusqu’à nouvel ordre' },
+          { value: 'date', label: tr('clubCourts.jusquDate') },
+          { value: 'open', label: tr('clubCourts.jusquNouvelOrdre2') },
         ]}
         value={mode}
         onChange={setMode}
       />
       {mode === 'date' ? (
         <Field
-          label="Fermée jusqu’au (inclus, AAAA-MM-JJ)"
+          label={tr('clubCourts.fermeeJusquInclusAaaa')}
           value={until}
           onChangeText={setUntil}
           placeholder={todayIso()}
-          error={until && !dateOk ? 'Date au format AAAA-MM-JJ, aujourd’hui ou après' : null}
-          hint="La piste rouvre seule le lendemain."
+          error={until && !dateOk ? tr('clubCourts.dateFormatAaaaMm') : null}
+          hint={tr('clubCourts.pisteRouvreSeuleLendemain')}
         />
       ) : null}
       <Field
-        label="Motif, vu de l’équipe du club"
+        label={tr('clubCourts.motifVuEquipeClub')}
         value={reason}
         onChangeText={setReason}
-        placeholder="Éclairage en panne"
+        placeholder={tr('clubCourts.eclairagePanne')}
         maxLength={120}
       />
       {touched.length ? (
         <View style={styles.impact} accessibilityRole="alert">
           <Text style={styles.impactTitle}>
-            {touched.length > 1 ? `${touched.length} tournois concernés` : '1 tournoi concerné'} ·{' '}
-            {matches} match{matches > 1 ? 's' : ''} à replanifier
+            {tr.n('clubCourts.matchReplanifier', matches, {
+              summary:
+                touched.length > 1
+                  ? tr('clubCourts.tournoisConcernes', { n: touched.length })
+                  : tr('clubCourts.1TournoiConcerne'),
+            })}
           </Text>
           {touched.map((t) => (
             <Text key={t.id} style={styles.impactLine}>
-              {t.name} (le {frenchDay(t.startsOn)}) · {t.matches} match{t.matches > 1 ? 's' : ''}
+              {tr.n('clubCourts.match', t.matches, {
+                name: t.name,
+                startsOn: frenchDay(t.startsOn),
+              })}
             </Text>
           ))}
-          <Text style={styles.impactLine}>
-            Ces matchs restent sur la piste : déplace-les dans le Planning du tournoi.
-          </Text>
+          <Text style={styles.impactLine}>{tr('clubCourts.cesMatchsRestentSur')}</Text>
         </View>
       ) : ready && impact ? (
         <Meta>
-          Aucun match prévu sur cette piste{mode === 'date' ? ' pendant la fermeture' : ''}.
+          {tr('clubCourts.aucunMatchPrevuSur', {
+            closure: mode === 'date' ? tr('clubCourts.pendantFermeture') : '',
+          })}
         </Meta>
       ) : null}
     </ConfirmDialog>

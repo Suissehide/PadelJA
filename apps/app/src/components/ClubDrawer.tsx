@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Modal, Pressable, StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { ClubMenu } from '@/components/ClubMenu'
+import { tr } from '@/lib/i18n'
 
 /**
  * Téléphone : menu du club en tiroir à gauche (maquette App M13), le même que sur ordinateur
@@ -19,7 +20,7 @@ export function ClubDrawerButton({ route }: { route: string }) {
     <>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Ouvrir le menu du club"
+        accessibilityLabel={tr('clubDrawer.ouvrirMenuClub')}
         onPress={() => setOpen(true)}
         style={styles.burger}
       >
@@ -31,7 +32,7 @@ export function ClubDrawerButton({ route }: { route: string }) {
             <ClubMenu route={route} />
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Fermer le menu"
+              accessibilityLabel={tr('ui.closeMenu')}
               onPress={() => setOpen(false)}
               style={styles.close}
             >
@@ -39,7 +40,7 @@ export function ClubDrawerButton({ route }: { route: string }) {
             </Pressable>
           </SafeAreaView>
           <Pressable
-            accessibilityLabel="Fermer le menu"
+            accessibilityLabel={tr('ui.closeMenu')}
             style={styles.backdrop}
             onPress={() => setOpen(false)}
           />

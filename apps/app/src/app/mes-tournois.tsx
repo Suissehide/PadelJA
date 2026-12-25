@@ -424,7 +424,7 @@ export default function MyTournamentsScreen() {
               <View style={styles.inline}>
                 {t.upcoming && t.convocationId ? (
                   <Button
-                    label="Ma convocation"
+                    label={tr('mesTournois.maConvocation')}
                     variant="contour"
                     onPress={() =>
                       router.push({
@@ -445,7 +445,7 @@ export default function MyTournamentsScreen() {
           ))}
           <Payments list={payments} compact />
           <Button
-            label="Mon profil joueur"
+            label={tr('ja.monProfilJoueur')}
             variant="contour"
             onPress={() => router.push('/profil-joueur')}
           />

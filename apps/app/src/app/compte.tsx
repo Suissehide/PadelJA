@@ -18,9 +18,11 @@ import { useCallback, useEffect, useState } from 'react'
 import { Alert, Platform, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { BackButton } from '@/components/BackButton'
+import { LanguagePicker } from '@/components/LanguagePicker'
 import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { authClient, endSession } from '@/lib/auth'
+import { localeTag, tr } from '@/lib/i18n'
 
 const LEVELS: JapLevel[] = ['JAP1', 'JAP2', 'JAP3']
 
@@ -61,7 +63,7 @@ export default function Compte() {
     if (data) {
       setMe(data)
       setError(null)
-      setMessage('Profil enregistré')
+      setMessage(tr('compte.profilEnregistre'))
     } else setError(errorMessage(failure))
   }
 
@@ -72,7 +74,7 @@ export default function Compte() {
 
   async function exportData() {
     const { data } = await api.GET('/me/export', { parseAs: 'text' })
-    if (!data) return setError('Export impossible')
+    if (!data) return setError(tr('compte.exportImpossible'))
     if (Platform.OS === 'web') {
       const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }))
       const link = Object.assign(document.createElement('a'), {
@@ -81,7 +83,7 @@ export default function Compte() {
       })
       link.click()
       URL.revokeObjectURL(url)
-    } else await Share.share({ message: data, title: 'Mes données Padel JA' })
+    } else await Share.share({ message: data, title: tr('compte.mesDonneesPadelJa') })
   }
 
   function confirmDelete() {
@@ -89,16 +91,16 @@ export default function Compte() {
       const { error: failure, response } = await api.DELETE('/me')
       if (!response.ok) return setError(errorMessage(failure))
       await endSession()
-      setMessage('Compte supprimé')
+      setMessage(tr('compte.compteSupprime'))
       router.replace('/connexion')
     }
-    const text = 'Ton compte, tes accès aux clubs et aux tournois seront supprimés. Continuer ?'
+    const text = tr('compte.tonCompteTesAcces')
     if (Platform.OS === 'web') {
       if (window.confirm(text)) run()
     } else
-      Alert.alert('Supprimer mon compte', text, [
-        { text: 'Annuler', style: 'cancel' },
-        { text: 'Supprimer', style: 'destructive', onPress: run },
+      Alert.alert(tr('compte.supprimerMonCompte'), text, [
+        { text: tr('common.cancel'), style: 'cancel' },
+        { text: tr('ja.supprimer'), style: 'destructive', onPress: run },
       ])
   }
 
@@ -112,59 +114,71 @@ export default function Compte() {
       <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
         <Header style={desktop && deskScreen.header}>
           <Kicker style={desktop && deskScreen.kicker}>{me?.email ?? ' '}</Kicker>
-          <Title style={desktop && deskScreen.title}>MON COMPTE</Title>
+          <Title style={desktop && deskScreen.title}>{tr('ja.monCompte')}</Title>
         </Header>
         <DeskBody desktop={desktop}>
-          <Text style={styles.section}>PROFIL JA</Text>
-          <Field label="Nom" value={name} onChangeText={setName} />
+          <Text style={styles.section}>{tr('common.language').toUpperCase()}</Text>
+          <LanguagePicker />
+          <Text style={styles.section}>{tr('compte.profilJa')}</Text>
+          <Field label={tr('player.lastName')} value={name} onChangeText={setName} />
           <Field
-            label="Licence FFT"
+            label={tr('player.licence')}
             value={licence}
             onChangeText={setLicence}
             keyboardType="number-pad"
             placeholder="1234567"
           />
-          <Text style={styles.label}>NIVEAU</Text>
+          <Text style={styles.label}>{tr('compte.niveau')}</Text>
           <Choices
             options={LEVELS.map((l) => ({ value: l, label: l }))}
             value={level}
             onChange={(l) => setLevel(level === l ? null : l)}
           />
-          <Button label="Enregistrer" onPress={save} />
+          <Button label={tr('common.save')} onPress={save} />
 
-          <Text style={styles.section}>APPAREILS CONNECTÉS</Text>
+          <Text style={styles.section}>{tr('compte.appareilsConnectes')}</Text>
           {sessions.map((s) => (
             <ListRow key={s.id}>
               <View style={styles.rowText}>
                 <Text style={styles.text} numberOfLines={1}>
-                  {s.userAgent || 'Appareil inconnu'}
+                  {s.userAgent || tr('compte.appareilInconnu')}
                 </Text>
                 <Text style={styles.meta}>
                   {s.token === current?.session.token
-                    ? 'CET APPAREIL'
-                    : `VU LE ${new Date(s.updatedAt).toLocaleDateString('fr-FR')}`}
+                    ? tr('compte.cetAppareil')
+                    : tr('compte.vu', {
+                        value: new Date(s.updatedAt).toLocaleDateString(localeTag()),
+                      })}
                 </Text>
               </View>
               {s.token !== current?.session.token ? (
-                <Button label="Déconnecter" variant="discret" onPress={() => revoke(s.token)} />
+                <Button
+                  label={tr('compte.deconnecter')}
+                  variant="discret"
+                  onPress={() => revoke(s.token)}
+                />
               ) : null}
             </ListRow>
           ))}
 
-          <Text style={styles.section}>MES DONNÉES</Text>
+          <Text style={styles.section}>{tr('compte.mesDonnees')}</Text>
           <Button
-            label="Espace joueur : mes tournois"
+            label={tr('compte.espaceJoueurMesTournois')}
             variant="contour"
             onPress={() => router.push('/mes-tournois')}
           />
           <Button
-            label="Mon profil joueur"
+            label={tr('ja.monProfilJoueur')}
             variant="contour"
             onPress={() => router.push('/profil-joueur')}
           />
-          <Button label="Exporter mes données" variant="contour" onPress={exportData} />
-          <Button label="Se déconnecter" variant="contour" onPress={signOut} />
-          <Button label="Supprimer mon compte" variant="discret" onPress={confirmDelete} />
+          <Button label={tr('compte.exporterMesDonnees')} variant="contour" onPress={exportData} />
+          <Button label={tr('nav.signOut')} variant="contour" onPress={signOut} />
+          <Button
+            label={tr('compte.supprimerMonCompte')}
+            variant="discret"
+            onPress={confirmDelete}
+          />
           <BackButton onPress={() => router.replace('/')} />
         </DeskBody>
       </ScrollView>

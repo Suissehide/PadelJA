@@ -3,6 +3,7 @@ import { type MonthlyReport, monthlyReportHtml } from '@padelja/shared'
 import { useCallback, useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { api, errorMessage } from '@/lib/api'
+import { tr } from '@/lib/i18n'
 import { printHtml } from '@/lib/print'
 
 const lastMonth = () => {
@@ -51,15 +52,15 @@ export function MonthlyReportCard({ clubId, bare }: { clubId: string; bare?: boo
   const c = report?.current
   return (
     <View style={styles.box}>
-      {bare ? null : <Text style={styles.h2}>BILAN MENSUEL</Text>}
+      {bare ? null : <Text style={styles.h2}>{tr('monthlyReportCard.bilanMensuel')}</Text>}
       <View style={styles.inline}>
         <View style={styles.field}>
-          <Field label="Mois (AAAA-MM)" value={month} onChangeText={setMonth} />
+          <Field label={tr('monthlyReportCard.moisAaaaMm')} value={month} onChangeText={setMonth} />
         </View>
-        <Button label="Afficher" variant="contour" onPress={load} />
+        <Button label={tr('ja.afficher')} variant="contour" onPress={load} />
         {report ? (
           <Button
-            label="Imprimer en PDF"
+            label={tr('monthlyReportCard.imprimerPdf')}
             variant="contour"
             onPress={() => printHtml(monthlyReportHtml(report, ''))}
           />
@@ -68,16 +69,21 @@ export function MonthlyReportCard({ clubId, bare }: { clubId: string; bare?: boo
       {c ? (
         <Meta>
           {report?.empty
-            ? 'Rien ce mois-ci : pas de bilan envoyé.'
-            : `${c.tournaments} tournois · ${c.teams} paires · remplissage ${Math.round(c.fill * 100)} % · ${c.visitors} visiteurs`}
+            ? tr('monthlyReportCard.rienCeMoisCi')
+            : tr('monthlyReportCard.tournoisPairesRemplissageVisiteurs', {
+                tournaments: c.tournaments,
+                teams: c.teams,
+                fill: Math.round(c.fill * 100),
+                visitors: c.visitors,
+              })}
         </Meta>
       ) : null}
       {enabled !== null ? (
         <Switch
           value={enabled}
           onChange={toggle}
-          label="Recevoir le bilan par e-mail le 1er du mois"
-          detail="Envoyé aux admins du club"
+          label={tr('monthlyReportCard.recevoirBilanParE')}
+          detail={tr('monthlyReportCard.envoyeAdminsClub')}
         />
       ) : null}
     </View>
