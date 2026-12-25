@@ -3,13 +3,15 @@
 import { Button, Choices, Field } from '@padelja/design-system'
 import { type AnimationFormat, type AnimationRound, nextRound, standings } from '@padelja/scheduler'
 import { useEffect, useState } from 'react'
-import { Text, TextInput, View } from 'react-native'
+import { TextInput, View } from 'react-native'
 import { SitePage, site } from '@/components/Site'
+import { Text, useT } from '@/i18n'
 import { track } from '@/lib/analytics'
 import { local } from '@/lib/local'
 
 /** Générateur americano / mexicano / montante-descendante sans compte (PJA-95), moteur de PJA-74. */
 export default function AmericanoTool() {
+  const t = useT()
   const [s, setS] = useState(() =>
     local.get('americano', {
       format: 'AMERICANO' as AnimationFormat,
@@ -64,7 +66,7 @@ export default function AmericanoTool() {
         options={[
           { value: 'AMERICANO', label: 'Americano' },
           { value: 'MEXICANO', label: 'Mexicano' },
-          { value: 'MONTANTE', label: 'Montante-descendante' },
+          { value: 'MONTANTE', label: t('Montante-descendante') },
         ]}
         value={s.format}
         onChange={(format) => setS({ ...s, format, rounds: [] })}
@@ -72,14 +74,14 @@ export default function AmericanoTool() {
       {s.rounds.length ? null : (
         <View style={site.row}>
           <Field
-            label="Joueurs (un par ligne)"
+            label={t('Joueurs (un par ligne)')}
             value={s.names}
             onChangeText={(names) => setS({ ...s, names })}
             multiline
             numberOfLines={8}
           />
           <Field
-            label="Pistes"
+            label={t('Pistes')}
             value={s.courts}
             onChangeText={(courts) => setS({ ...s, courts })}
             keyboardType="number-pad"
@@ -90,15 +92,19 @@ export default function AmericanoTool() {
       {s.rounds.map((round, r) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: lignes positionnelles, sans identifiant propre
         <View key={`round-${r + 1}`} style={site.card}>
-          <Text style={site.h2}>Round {r + 1}</Text>
+          <Text style={site.h2}>{t('Round {n}', { n: r + 1 })}</Text>
           {round.matches.map((m, k) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: lignes positionnelles, sans identifiant propre
             <View key={`${r}-${m.court}`} style={site.row}>
               <Text style={site.p}>
-                Piste {m.court} · {m.a.join(' + ')} contre {m.b.join(' + ')}
+                {t('Piste {court} · {a} contre {b}', {
+                  court: m.court,
+                  a: m.a.join(' + '),
+                  b: m.b.join(' + '),
+                })}
               </Text>
               <TextInput
-                accessibilityLabel="Score équipe 1"
+                accessibilityLabel={t('Score équipe 1')}
                 value={m.scoreA === null ? '' : String(m.scoreA)}
                 onChangeText={(v) => setScore(r, k, 'scoreA', v)}
                 keyboardType="number-pad"
@@ -106,7 +112,7 @@ export default function AmericanoTool() {
                 placeholder="—"
               />
               <TextInput
-                accessibilityLabel="Score équipe 2"
+                accessibilityLabel={t('Score équipe 2')}
                 value={m.scoreB === null ? '' : String(m.scoreB)}
                 onChangeText={(v) => setScore(r, k, 'scoreB', v)}
                 keyboardType="number-pad"
@@ -115,17 +121,19 @@ export default function AmericanoTool() {
               />
             </View>
           ))}
-          {round.bye.length ? <Text style={site.p}>Au repos : {round.bye.join(', ')}</Text> : null}
+          {round.bye.length ? (
+            <Text style={site.p}>{t('Au repos : {names}', { names: round.bye.join(', ') })}</Text>
+          ) : null}
         </View>
       ))}
       <View style={site.actions}>
         <Button
-          label={s.rounds.length ? 'Round suivant' : 'Lancer le premier round'}
+          label={s.rounds.length ? t('Round suivant') : t('Lancer le premier round')}
           onPress={next}
         />
         {s.rounds.length ? (
           <Button
-            label="Recommencer"
+            label={t('Recommencer')}
             variant="discret"
             onPress={() => setS({ ...s, rounds: [] })}
           />
@@ -134,9 +142,14 @@ export default function AmericanoTool() {
       {table.length ? (
         <View style={site.card}>
           <Text style={site.h2}>Classement</Text>
-          {table.map((t, i) => (
-            <Text key={t.id} style={site.p}>
-              {i + 1}. {t.id} · {t.points} pts · {t.wins} victoire(s)
+          {table.map((row, i) => (
+            <Text key={row.id} style={site.p}>
+              {t('{rank}. {name} · {points} pts · {wins} victoire(s)', {
+                rank: i + 1,
+                name: row.id,
+                points: row.points,
+                wins: row.wins,
+              })}
             </Text>
           ))}
         </View>

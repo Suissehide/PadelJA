@@ -1,8 +1,9 @@
 'use client'
 
 import { colors, fonts } from '@padelja/design-system'
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { Hero, Section, SectionTitle, SitePage, site } from '@/components/Site'
+import { Text } from '@/i18n'
 
 const CATEGORIES = [
   ['P25', 'Découverte, ouvert à tous'],

@@ -3,7 +3,8 @@
 import { Check, colors, fonts, Icon } from '@padelja/design-system'
 import Head from 'expo-router/head'
 import { useState } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
+import { Text, useT } from '@/i18n'
 import { CodeForm } from './CodeForm'
 import { Float, Notif, Pulse, Rise } from './Motion'
 import {
@@ -69,6 +70,7 @@ const QUESTIONS = [
 
 /** Accueil du site vitrine (maquette S1), servi sur le web aux visiteurs non connectés. */
 export function Landing() {
+  const t = useT()
   const { narrow } = useSiteWidth()
   const [profile, setProfile] = useState<keyof typeof PROFILES>('jap')
   const p = PROFILES[profile]
@@ -111,10 +113,10 @@ export function Landing() {
           'Règles FFT 2026-2027',
           'iPhone · Android · Web',
           'Marche hors ligne',
-        ].map((t) => (
-          <View key={t} style={styles.trustRow}>
+        ].map((text) => (
+          <View key={text} style={styles.trustRow}>
             <Icon icon={Check} size={14} strokeWidth={2.75} />
-            <Text style={styles.trustText}>{t}</Text>
+            <Text style={styles.trustText}>{text}</Text>
           </View>
         ))}
       </View>
@@ -132,7 +134,7 @@ export function Landing() {
               {...hover('tab')}
             >
               <Text style={[styles.tabText, profile === k && { color: colors.blanc }]}>
-                {PROFILES[k].label.toUpperCase()}
+                {t(PROFILES[k].label).toUpperCase()}
               </Text>
             </Pressable>
           ))}

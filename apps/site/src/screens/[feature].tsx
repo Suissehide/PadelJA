@@ -3,7 +3,7 @@
 import { colors, fonts } from '@padelja/design-system'
 import type { Href } from 'expo-router'
 import { Link, Unmatched, useLocalSearchParams } from 'expo-router'
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { FEATURE_GROUPS, FEATURES, featureBySlug } from '@/components/features'
 import {
   Faq,
@@ -16,9 +16,11 @@ import {
   Steps,
   site,
 } from '@/components/Site'
+import { Text, useT } from '@/i18n'
 
 /** Page d'une fonctionnalité (maquettes F1 à F14), adresse = slug pour le référencement. */
 export default function FeaturePage() {
+  const t = useT()
   const { feature } = useLocalSearchParams<{ feature: string }>()
   const f = featureBySlug(feature ?? '')
   if (!f) return <Unmatched />
@@ -35,10 +37,10 @@ export default function FeaturePage() {
           <Link href="/fonctionnalites" {...hover('u')}>
             Fonctionnalités
           </Link>{' '}
-          › {group} › {f.title}
+          › {t(group)} › {t(f.title)}
         </Text>
       </View>
-      <Hero kicker={group.toUpperCase()} title={f.h1} lead={f.lead} points={f.points}>
+      <Hero kicker={t(group).toUpperCase()} title={f.h1} lead={f.lead} points={f.points}>
         <SiteButton
           label="Essayer gratuitement →"
           href="/connexion"
@@ -63,7 +65,7 @@ export default function FeaturePage() {
               style={styles.sibling}
               {...hover('chip')}
             >
-              {o.title} →
+              {t(o.title)} →
             </Link>
           ))}
         </View>

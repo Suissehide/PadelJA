@@ -11,8 +11,10 @@ import {
   type Side,
 } from '@padelja/fft-rules'
 import { useState } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 import { SitePage, site } from '@/components/Site'
+import { Text, useT } from '@/i18n'
+import { useLabel } from '@/i18n/label'
 import { local } from '@/lib/local'
 import { useRemoteButton } from '@/lib/remote'
 
@@ -24,13 +26,11 @@ const DEFAULT_SPEC: CustomFormatSpec = {
   superTieBreak: true,
   decidingPoint: true,
 }
-const yesNo = [
-  { value: 'oui', label: 'Oui' },
-  { value: 'non', label: 'Non' },
-] as const
 
 /** Compteur de score (PJA-95) : même moteur que la saisie point par point de l'app (point décisif, super jeu décisif). */
 export default function ScoreCounter() {
+  const t = useT()
+  const label = useLabel()
   const [code, setCode] = useState<MatchFormatCode | 'LIBRE'>('B2')
   const [spec, setSpecState] = useState<CustomFormatSpec>(DEFAULT_SPEC)
   const [presets, setPresets] = useState<Preset[]>(() => local.get('score-presets', []))
@@ -49,6 +49,10 @@ export default function ScoreCounter() {
     local.set('score-presets', next)
     setPresetName('')
   }
+  const yesNo = [
+    { value: 'oui', label: t('Oui') },
+    { value: 'non', label: t('Non') },
+  ]
   const add = (side: Side) => !s.winner && setPoints([...points, side])
   useRemoteButton(!s.winner, (a) => setPoints((p) => (a === 'undo' ? p.slice(0, -1) : [...p, a])))
   const sets = (side: Side) => s.sets.map((x) => x[side]).join('  ')
@@ -64,7 +68,7 @@ export default function ScoreCounter() {
       <Choices<MatchFormatCode | 'LIBRE'>
         options={[
           ...MATCH_FORMATS.map((c) => ({ value: c, label: c })),
-          { value: 'LIBRE' as const, label: 'Libre' },
+          { value: 'LIBRE' as const, label: t('Libre') },
         ]}
         value={code}
         onChange={(c) => {
@@ -78,8 +82,8 @@ export default function ScoreCounter() {
           <Choices
             options={[
               { value: '1', label: '1 set' },
-              { value: '3', label: 'Meilleur des 3' },
-              { value: '5', label: 'Meilleur des 5' },
+              { value: '3', label: t('Meilleur des 3') },
+              { value: '5', label: t('Meilleur des 5') },
             ]}
             value={String(spec.bestOf)}
             onChange={(v) => setSpec({ bestOf: Number(v) as 1 | 3 | 5 })}
@@ -92,7 +96,7 @@ export default function ScoreCounter() {
           />
           <Text style={styles.label}>JEU DÉCISIF À ÉGALITÉ (SINON SET À L'AVANTAGE)</Text>
           <Choices
-            options={[...yesNo]}
+            options={yesNo}
             value={spec.tieBreak ? 'oui' : 'non'}
             onChange={(v) => setSpec({ tieBreak: v === 'oui' })}
           />
@@ -100,7 +104,7 @@ export default function ScoreCounter() {
             <>
               <Text style={styles.label}>SUPER JEU DÉCISIF AU DERNIER SET</Text>
               <Choices
-                options={[...yesNo]}
+                options={yesNo}
                 value={spec.superTieBreak ? 'oui' : 'non'}
                 onChange={(v) => setSpec({ superTieBreak: v === 'oui' })}
               />
@@ -108,15 +112,19 @@ export default function ScoreCounter() {
           ) : null}
           <Text style={styles.label}>POINT DÉCISIF À 40-40 (SINON AVANTAGE)</Text>
           <Choices
-            options={[...yesNo]}
+            options={yesNo}
             value={spec.decidingPoint ? 'oui' : 'non'}
             onChange={(v) => setSpec({ decidingPoint: v === 'oui' })}
           />
           <View style={site.row}>
             <View style={styles.grow}>
-              <Field label="Nom du préréglage" value={presetName} onChangeText={setPresetName} />
+              <Field
+                label={t('Nom du préréglage')}
+                value={presetName}
+                onChangeText={setPresetName}
+              />
             </View>
-            <Button label="Enregistrer" variant="contour" onPress={savePreset} />
+            <Button label={t('Enregistrer')} variant="contour" onPress={savePreset} />
           </View>
           {presets.length ? (
             <Choices
@@ -131,19 +139,19 @@ export default function ScoreCounter() {
         </View>
       ) : null}
       <Text style={site.p}>
-        {code === 'LIBRE' ? customFormat(spec).label : getRules().formats[code].label}
-        {code === 'LIBRE' ? ' · hors FFT, non homologable' : ''}
+        {label(code === 'LIBRE' ? customFormat(spec).label : getRules().formats[code].label)}
+        {code === 'LIBRE' ? t(' · hors FFT, non homologable') : ''}
       </Text>
       <View style={site.row}>
         {(['a', 'b'] as const).map((side) => (
           <Pressable
             key={side}
             accessibilityRole="button"
-            accessibilityLabel={`Point équipe ${side === 'a' ? 1 : 2}`}
+            accessibilityLabel={t('Point équipe {n}', { n: side === 'a' ? 1 : 2 })}
             onPress={() => add(side)}
             style={[styles.side, s.winner === side && styles.won]}
           >
-            <Text style={styles.team}>ÉQUIPE {side === 'a' ? 1 : 2}</Text>
+            <Text style={styles.team}>{t('ÉQUIPE {n}', { n: side === 'a' ? 1 : 2 })}</Text>
             <Text style={styles.sets}>{sets(side) || '0'}</Text>
             <Text style={styles.game}>
               {s.winner ? (s.winner === side ? 'Gagné' : '') : s.game[side]}
@@ -160,12 +168,12 @@ export default function ScoreCounter() {
       </Text>
       <View style={site.actions}>
         <Button
-          label="Annuler le point"
+          label={t('Annuler le point')}
           variant="discret"
           onPress={() => setPoints(points.slice(0, -1))}
           disabled={!points.length}
         />
-        <Button label="Nouveau match" variant="discret" onPress={() => setPoints([])} />
+        <Button label={t('Nouveau match')} variant="discret" onPress={() => setPoints([])} />
       </View>
     </SitePage>
   )

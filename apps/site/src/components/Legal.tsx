@@ -3,7 +3,8 @@
 import { colors, fonts, rules } from '@padelja/design-system'
 import { type Href, Link } from 'expo-router'
 import type { ReactNode } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
+import { Text, useT } from '@/i18n'
 import { SitePage, site } from './Site'
 
 /** Version des textes légaux, affichée sous le titre de chaque page. */
@@ -23,13 +24,21 @@ export function LegalPage({
   intro?: ReactNode
   children: ReactNode
 }) {
+  const t = useT()
   return (
     <SitePage page={page} title={title} description={description}>
       <View style={styles.page}>
         <Text style={site.h1} role="heading" aria-level={1}>
           {title}
         </Text>
-        <Text style={site.kicker}>DERNIÈRE MISE À JOUR : {LEGAL_UPDATED.toUpperCase()}</Text>
+        <Text style={site.kicker}>
+          {t('DERNIÈRE MISE À JOUR : {date}', { date: t(LEGAL_UPDATED).toUpperCase() })}
+        </Text>
+        {t.locale === 'fr' ? null : (
+          <Text style={site.p}>
+            Ce texte est une traduction : en cas d'écart, la version française fait foi.
+          </Text>
+        )}
         {intro ? <Text style={[site.p, styles.intro]}>{intro}</Text> : null}
         {children}
         <View style={styles.others}>
@@ -87,8 +96,9 @@ export function LegalLink({ href, children }: { href: string; children: ReactNod
 }
 
 /** Information à fournir avant la mise en ligne publique, surlignée pour ne pas passer inaperçue. */
-export function ToFill({ children }: { children: ReactNode }) {
-  return <Text style={styles.toFill}>[{children} : à compléter]</Text>
+export function ToFill({ children }: { children: string }) {
+  const t = useT()
+  return <Text style={styles.toFill}>{t('[{what} : à compléter]', { what: t(children) })}</Text>
 }
 
 const styles = StyleSheet.create({

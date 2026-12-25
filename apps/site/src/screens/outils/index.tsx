@@ -1,8 +1,9 @@
 'use client'
 
 import { Link } from 'expo-router'
-import { Text, View } from 'react-native'
+import { View } from 'react-native'
 import { hover, SitePage, site } from '@/components/Site'
+import { Text } from '@/i18n'
 
 export default function ToolsPage() {
   return (

@@ -2,19 +2,23 @@
 
 import { colors, fonts } from '@padelja/design-system'
 import type { Circuit } from '@padelja/shared'
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
+import { RawText, Text, useT } from '@/i18n'
+import { useLabel } from '@/i18n/label'
 
 /** Étapes et classement d'un circuit (PJA-98), partagés par l'écran du JAP et la page publique. */
 export function CircuitStandings({ c }: { c: Circuit }) {
+  const t = useT()
+  const label = useLabel()
   return (
     <View style={styles.box}>
       <Text style={styles.h2}>ÉTAPES</Text>
       {c.stages.length ? (
         c.stages.map((s, i) => (
-          <Text key={s.tournamentId} style={styles.row}>
+          <RawText key={s.tournamentId} style={styles.row}>
             {i + 1}. {s.startsOn} · {s.name} · {s.clubName}
-            {s.city ? ` (${s.city})` : ''} {s.done ? '· comptée' : '· à venir'}
-          </Text>
+            {s.city ? ` (${s.city})` : ''} {s.done ? t('· comptée') : t('· à venir')}
+          </RawText>
         ))
       ) : (
         <Text style={styles.muted}>Aucune étape pour l'instant.</Text>
@@ -24,12 +28,22 @@ export function CircuitStandings({ c }: { c: Circuit }) {
       )}
       {c.standings.map((g) => (
         <View key={g.label} style={styles.box}>
-          <Text style={styles.h2}>CLASSEMENT {g.label.toUpperCase()}</Text>
+          <Text style={styles.h2}>
+            {t('CLASSEMENT {label}', { label: label(g.label).toUpperCase() })}
+          </Text>
           {g.rows.map((r) => (
-            <Text key={`${r.rank}-${r.name}`} style={[styles.row, r.qualified && styles.qualified]}>
-              {r.rank}. {r.name} · {r.points} pts · {r.stages} étape(s)
-              {r.qualified ? ' · qualifié(e) pour le master' : ''}
-            </Text>
+            <RawText
+              key={`${r.rank}-${r.name}`}
+              style={[styles.row, r.qualified && styles.qualified]}
+            >
+              {t('{rank}. {name} · {points} pts · {stages} étape(s)', {
+                rank: r.rank,
+                name: r.name,
+                points: r.points,
+                stages: r.stages,
+              })}
+              {r.qualified ? t(' · qualifié(e) pour le master') : ''}
+            </RawText>
           ))}
         </View>
       ))}

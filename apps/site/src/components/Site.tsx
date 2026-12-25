@@ -13,7 +13,9 @@ import {
 import { type Href, Link, router, usePathname } from 'expo-router'
 import Head from 'expo-router/head'
 import { useEffect, useRef, useState } from 'react'
-import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
+import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native'
+import { RawText, Text, useT } from '@/i18n'
+import { LOCALE_NAMES, LOCALES, localePath } from '@/i18n/locales'
 import { track } from '@/lib/analytics'
 import { FEATURE_GROUPS, FEATURES } from './features'
 import { Rise } from './Motion'
@@ -123,6 +125,7 @@ export function SitePage({
 }
 
 function Header({ menu, onMenu }: { menu: boolean; onMenu: () => void }) {
+  const t = useT()
   const { narrow, compact } = useSiteWidth()
   const [open, setOpen] = useState<'features' | 'who' | null>(null)
   const toggle = (key: 'features' | 'who') => setOpen(open === key ? null : key)
@@ -165,7 +168,7 @@ function Header({ menu, onMenu }: { menu: boolean; onMenu: () => void }) {
         <Link
           href="/"
           style={[styles.logo, narrow && { fontSize: 28 }]}
-          accessibilityLabel="Padel JA, accueil"
+          accessibilityLabel={t('Padel JA, accueil')}
         >
           PADEL JA
         </Link>
@@ -183,7 +186,7 @@ function Header({ menu, onMenu }: { menu: boolean; onMenu: () => void }) {
         <Pressable
           onPress={onMenu}
           accessibilityRole="button"
-          accessibilityLabel={menu ? 'Fermer le menu' : 'Ouvrir le menu'}
+          accessibilityLabel={menu ? t('Fermer le menu') : t('Ouvrir le menu')}
           style={styles.burger}
           {...hover('tab')}
         >
@@ -191,6 +194,7 @@ function Header({ menu, onMenu }: { menu: boolean; onMenu: () => void }) {
         </Pressable>
       ) : (
         <View style={styles.headerRight}>
+          <LanguageLinks short />
           {navLink('/connexion', 'Connexion')}
           <SiteButton label="Créer un tournoi" href="/connexion" event="entete" tone="encre" />
         </View>
@@ -299,6 +303,30 @@ function MobileMenu() {
         <SiteButton label="Créer un tournoi" href="/connexion" event="menu" tone="blanc" full />
         <SiteButton label="Connexion" href="/connexion" tone="contourBlanc" full />
       </View>
+      <LanguageLinks dark />
+    </View>
+  )
+}
+
+/** La même page dans les autres langues (« FR EN ES » dans l'en-tête, noms complets ailleurs). */
+function LanguageLinks({ short, dark }: { short?: boolean; dark?: boolean }) {
+  const { locale } = useT()
+  const path = usePathname()
+  return (
+    <View style={styles.langs}>
+      {LOCALES.map((l) => (
+        <RawText
+          key={l}
+          // @ts-expect-error href, hrefAttrs : propriétés web de react-native-web (rend une balise <a>)
+          href={localePath(l, path)}
+          accessibilityLabel={LOCALE_NAMES[l]}
+          aria-current={l === locale ? 'true' : undefined}
+          style={[styles.lang, dark && styles.langDark, l === locale && styles.langOn]}
+          {...hover('u')}
+        >
+          {short ? l.toUpperCase() : LOCALE_NAMES[l]}
+        </RawText>
+      ))}
     </View>
   )
 }
@@ -328,6 +356,7 @@ function Footer() {
           Gestion de tournois de padel pour les juges-arbitres et les clubs.
         </Text>
         <Text style={styles.footerSmall}>© {new Date().getFullYear()} Padel JA</Text>
+        <LanguageLinks dark />
       </View>
       {FOOTER.map((col) => (
         <View key={col.title} style={[styles.footerCol, narrow && { flexBasis: '45%' }]}>
@@ -607,6 +636,7 @@ const OFFERS = [
 
 /** Les trois offres, en colonnes (empilées sur mobile). */
 export function Pricing() {
+  const t = useT()
   return (
     <View>
       <View style={site.row}>
@@ -617,7 +647,7 @@ export function Pricing() {
               key={o.name}
               style={[styles.offer, 'highlight' in o && { backgroundColor: colors.piste }]}
             >
-              <Text style={[styles.kicker, { color: ink }]}>{o.name.toUpperCase()}</Text>
+              <Text style={[styles.kicker, { color: ink }]}>{t(o.name).toUpperCase()}</Text>
               <Text style={[styles.price, { color: ink }]}>{o.price}</Text>
               <Text style={[styles.offerUnit, { color: ink }]}>{o.unit}</Text>
               <Bullets items={o.points} color={ink} />
@@ -703,6 +733,10 @@ const styles = StyleSheet.create({
   logo: { fontFamily: fonts.display, fontSize: 34, color: colors.encre },
   nav: { flexDirection: 'row', gap: 28 },
   navLink: { fontFamily: fonts.monoBold, fontSize: 15, color: colors.encre },
+  langs: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  lang: { fontFamily: fonts.monoMedium, fontSize: 14, color: colors.encre, paddingVertical: 4 },
+  langDark: { color: colors.blanc },
+  langOn: { fontFamily: fonts.monoBold, textDecorationLine: 'underline' },
   navRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   navActive: { textDecorationLine: 'underline', color: colors.pisteHover },
   whoItem: { paddingHorizontal: 8 },

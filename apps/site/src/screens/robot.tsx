@@ -1,7 +1,7 @@
 'use client'
 
-import { Text } from 'react-native'
 import { SitePage, site } from '@/components/Site'
+import { Text } from '@/i18n'
 
 /** Page du robot PadelJA-Bot (PJA-84), citée dans son user-agent : ce qu'il lit et comment l'arrêter. */
 export default function RobotPage() {

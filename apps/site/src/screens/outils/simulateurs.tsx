@@ -3,8 +3,10 @@
 import { Choices, colors, Field, fonts } from '@padelja/design-system'
 import { accessibleCategories, placesForPoints } from '@padelja/fft-rules'
 import { Link, router, useLocalSearchParams } from 'expo-router'
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { SitePage, site } from '@/components/Site'
+import { Text, useT } from '@/i18n'
+import { ordinal } from '@/i18n/locales'
 
 type Gender = 'MEN' | 'WOMEN' | 'MIXED'
 const rank = (v?: string) => (v && Number(v) > 0 ? Number(v) : null)
@@ -14,6 +16,7 @@ const rank = (v?: string) => (v && Number(v) > 0 ? Number(v) : null)
  * (aucun classement récupéré). Les champs sont dans l'adresse : la page se partage telle quelle.
  */
 export default function Simulators() {
+  const t = useT()
   const q = useLocalSearchParams<{
     g?: Gender
     a?: string
@@ -55,9 +58,9 @@ export default function Simulators() {
       <Text style={site.h2}>Catégories accessibles</Text>
       <Choices<Gender>
         options={[
-          { value: 'MEN', label: 'Messieurs' },
-          { value: 'WOMEN', label: 'Dames' },
-          { value: 'MIXED', label: 'Mixte' },
+          { value: 'MEN', label: t('Messieurs') },
+          { value: 'WOMEN', label: t('Dames') },
+          { value: 'MIXED', label: t('Mixte') },
         ]}
         value={gender}
         onChange={(g) => set({ g })}
@@ -65,20 +68,20 @@ export default function Simulators() {
       <View style={site.row}>
         <View style={styles.field}>
           <Field
-            label={gender === 'MIXED' ? 'Classement de la joueuse' : 'Votre classement'}
+            label={gender === 'MIXED' ? t('Classement de la joueuse') : t('Votre classement')}
             value={q.a ?? ''}
             onChangeText={(a) => set({ a })}
             keyboardType="number-pad"
-            placeholder="vide = non classé"
+            placeholder={t('vide = non classé')}
           />
         </View>
         <View style={styles.field}>
           <Field
-            label={gender === 'MIXED' ? 'Classement du joueur' : 'Classement du partenaire'}
+            label={gender === 'MIXED' ? t('Classement du joueur') : t('Classement du partenaire')}
             value={q.b ?? ''}
             onChangeText={(b) => set({ b })}
             keyboardType="number-pad"
-            placeholder="vide = non classé"
+            placeholder={t('vide = non classé')}
           />
         </View>
       </View>
@@ -96,7 +99,7 @@ export default function Simulators() {
       <View style={site.row}>
         <View style={styles.field}>
           <Field
-            label="Points manquants"
+            label={t('Points manquants')}
             value={q.pts ?? ''}
             onChangeText={(pts) => set({ pts })}
             keyboardType="number-pad"
@@ -104,7 +107,7 @@ export default function Simulators() {
         </View>
         <View style={styles.field}>
           <Field
-            label="Paires dans le tableau"
+            label={t('Paires dans le tableau')}
             value={q.pairs ?? '16'}
             onChangeText={(p) => set({ pairs: p })}
             keyboardType="number-pad"
@@ -115,7 +118,14 @@ export default function Simulators() {
         .filter((o) => open.includes(o.category))
         .map((o) => (
           <Text key={o.category} style={styles.line}>
-            {o.category} : {o.place === 1 ? 'vainqueur' : `${o.place}e place`} ({o.points} pts)
+            {t('{category} : {place} ({points} pts)', {
+              category: o.category,
+              place:
+                o.place === 1
+                  ? t('vainqueur')
+                  : t('{rank} place', { rank: ordinal(t.locale, o.place) }),
+              points: o.points,
+            })}
           </Text>
         ))}
       {missing > 0 && !options.length ? (

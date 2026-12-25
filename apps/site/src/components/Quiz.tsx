@@ -3,7 +3,8 @@
 import { Button, colors, fonts, rules } from '@padelja/design-system'
 import type { AcademyQuestion } from '@padelja/fft-rules'
 import { useEffect, useState } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
+import { RawText, Text, useT } from '@/i18n'
 import { track } from '@/lib/analytics'
 import { cta, site } from './Site'
 
@@ -20,6 +21,7 @@ export function Quiz({
   seconds?: number
   name: string
 }) {
+  const t = useT()
   const exam = seconds !== undefined
   const [i, setI] = useState(0)
   const [picks, setPicks] = useState<number[]>([])
@@ -30,8 +32,8 @@ export function Quiz({
 
   useEffect(() => {
     if (!exam || done) return
-    const t = setInterval(() => setLeft((s) => s - 1), 1000)
-    return () => clearInterval(t)
+    const timer = setInterval(() => setLeft((s) => s - 1), 1000)
+    return () => clearInterval(timer)
   }, [exam, done])
   useEffect(() => {
     if (done) track(`academie-fin-${name}`)
@@ -51,23 +53,31 @@ export function Quiz({
     return (
       <View style={styles.wrap}>
         <Text style={site.h2}>
-          {score} / {questions.length} bonnes réponses
+          {t('{score} / {n} bonnes réponses', { score, n: questions.length })}
         </Text>
         {exam && left <= 0 ? <Text style={site.p}>Temps écoulé.</Text> : null}
         {wrong.map((x) => (
           <View key={x.id} style={styles.card}>
-            <Text style={styles.q}>{x.question}</Text>
-            <Text style={styles.ok}>Réponse : {x.choices[x.answer]}</Text>
-            <Text style={styles.meta}>
-              {x.explanation} Source : {x.source}.
-            </Text>
+            <RawText style={styles.q}>{x.question}</RawText>
+            <RawText style={styles.ok}>
+              {t('Réponse : {answer}', { answer: x.choices[x.answer] ?? '' })}
+            </RawText>
+            <RawText style={styles.meta}>
+              {t('{explanation} Source : {source}.', {
+                explanation: x.explanation,
+                source: x.source,
+              })}
+            </RawText>
           </View>
         ))}
         <Text style={site.p}>
           Le jour du tournoi, Padel JA applique ces règles pour vous : formats, repos, barèmes.
         </Text>
         <View style={site.actions}>
-          <Button label="Essayer Padel JA" onPress={() => cta(`academie-${name}`, '/connexion')} />
+          <Button
+            label={t('Essayer Padel JA')}
+            onPress={() => cta(`academie-${name}`, '/connexion')}
+          />
         </View>
       </View>
     )
@@ -75,11 +85,14 @@ export function Quiz({
   if (!q) return null
   return (
     <View style={styles.wrap}>
+      {t.locale === 'fr' ? null : (
+        <Text style={styles.meta}>Les questions restent en français, comme à l'examen.</Text>
+      )}
       <Text style={styles.meta}>
-        Question {i + 1} / {questions.length}
+        {t('Question {i} / {n}', { i: i + 1, n: questions.length })}
         {exam ? ` · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : ''}
       </Text>
-      <Text style={styles.q}>{q.question}</Text>
+      <RawText style={styles.q}>{q.question}</RawText>
       {q.choices.map((c, k) => {
         const state =
           exam || picked === undefined ? null : k === q.answer ? 'ok' : k === picked ? 'ko' : null
@@ -94,19 +107,24 @@ export function Quiz({
               state === 'ko' && styles.choiceKo,
             ]}
           >
-            <Text style={styles.choiceText}>{c}</Text>
+            <RawText style={styles.choiceText}>{c}</RawText>
           </Pressable>
         )
       })}
       {!exam && picked !== undefined ? (
         <>
           <Text style={picked === q.answer ? styles.ok : styles.ko}>
-            {picked === q.answer ? 'Bonne réponse.' : `Non : ${q.choices[q.answer]}.`}
+            {picked === q.answer
+              ? 'Bonne réponse.'
+              : t('Non : {answer}.', { answer: q.choices[q.answer] ?? '' })}
           </Text>
-          <Text style={styles.meta}>
-            {q.explanation} Source : {q.source}.
-          </Text>
-          <Button label="Question suivante" onPress={() => setI(i + 1)} />
+          <RawText style={styles.meta}>
+            {t('{explanation} Source : {source}.', {
+              explanation: q.explanation,
+              source: q.source,
+            })}
+          </RawText>
+          <Button label={t('Question suivante')} onPress={() => setI(i + 1)} />
         </>
       ) : null}
     </View>

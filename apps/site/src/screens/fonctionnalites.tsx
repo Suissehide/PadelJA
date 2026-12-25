@@ -3,12 +3,14 @@
 import { colors, fonts } from '@padelja/design-system'
 import type { Href } from 'expo-router'
 import { Link } from 'expo-router'
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { FEATURE_GROUPS, FEATURES } from '@/components/features'
 import { Hero, hover, Section, SitePage, site } from '@/components/Site'
+import { Text, useT } from '@/i18n'
 
 /** Toutes les fonctionnalités, par moment du tournoi (maquette F0). */
 export default function FeaturesHub() {
+  const t = useT()
   return (
     <SitePage
       page="fonctionnalites"
@@ -40,7 +42,7 @@ export default function FeaturesHub() {
                   style={styles.card}
                   {...hover('card')}
                 >
-                  <Text style={styles.title}>{f.title} →</Text>
+                  <Text style={styles.title}>{t(f.title)} →</Text>
                   {'\n'}
                   <Text style={site.p}>{f.summary}</Text>
                 </Link>

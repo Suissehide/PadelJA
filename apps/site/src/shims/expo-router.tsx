@@ -14,7 +14,9 @@ import {
   useEffect,
   useState,
 } from 'react'
-import { Text, type TextProps } from 'react-native'
+import type { TextProps } from 'react-native'
+import { Text, useT } from '@/i18n'
+import { barePath, isLocale, type Locale, localePath } from '@/i18n/locales'
 
 export type Href =
   | string
@@ -26,8 +28,8 @@ const PARAMS_EVENT = 'padelja-params'
 const APP_ROUTES =
   /^\/(?:(a|affiche|animation|animations|arbitres|auth|balles|bilan|c|caisse|circuits|classement|club-nouveau|club|compte|connexion|convocations|ecrans|espace-club|import|inscription|installer|invitation|jour-j|ligue|ligues|mes-tournois|podium|score|t|tournoi-nouveau|tournoi|tv|verification|widget)(?:\/|$|\?)|clubs\/|\?)/
 
-/** Adresse finale d'un lien : paramètres `[x]` remplacés, routes de l'app préfixées. */
-export function resolveHref(href: Href): string {
+/** Adresse finale d'un lien : paramètres `[x]` remplacés, routes de l'app et langue préfixées. */
+export function resolveHref(href: Href, locale: Locale): string {
   let path: string
   if (typeof href === 'string') path = href
   else {
@@ -40,7 +42,8 @@ export function resolveHref(href: Href): string {
     const rest = Object.entries(params).filter(([, v]) => v !== undefined && v !== '')
     if (rest.length) path += `?${new URLSearchParams(rest.map(([k, v]) => [k, String(v)]))}`
   }
-  return path === '/' || !APP_ROUTES.test(path) ? path : `${APP_URL}${path}`
+  if (path !== '/' && APP_ROUTES.test(path)) return `${APP_URL}${path}`
+  return path.startsWith('/') ? localePath(locale, path) : path
 }
 
 export function Link({
@@ -50,7 +53,7 @@ export function Link({
   onPress,
   ...rest
 }: Omit<TextProps, 'children'> & { href: Href; asChild?: boolean; children?: ReactNode }) {
-  const url = resolveHref(href)
+  const url = resolveHref(href, useT().locale)
   if (asChild && isValidElement(children)) {
     const child = Children.only(children) as ReactElement<Record<string, unknown>>
     const own = child.props.onPress as ((e: unknown) => void) | undefined
@@ -70,9 +73,15 @@ export function Link({
   )
 }
 
+/** Langue de la page affichée, posée par le layout. */
+const pageLocale = () => {
+  const { lang } = document.documentElement
+  return isLocale(lang) ? lang : 'fr'
+}
+
 export const router = {
-  push: (href: Href) => window.location.assign(resolveHref(href)),
-  replace: (href: Href) => window.location.replace(resolveHref(href)),
+  push: (href: Href) => window.location.assign(resolveHref(href, pageLocale())),
+  replace: (href: Href) => window.location.replace(resolveHref(href, pageLocale())),
   back: () => window.history.back(),
   /** Paramètres d'URL mis à jour sans recharger. */
   setParams: (p: Record<string, string | number | undefined>) => {
@@ -100,7 +109,8 @@ export function useLocalSearchParams<T extends Record<string, string | undefined
   return { ...search, ...params } as T
 }
 
-export const usePathname = () => useNextPathname() ?? '/'
+/** Adresse sans la langue : la même au rendu serveur (/fr/tarifs) et dans le navigateur (/tarifs). */
+export const usePathname = () => barePath(useNextPathname() ?? '/')
 
 export function Unmatched(): never {
   notFound()
