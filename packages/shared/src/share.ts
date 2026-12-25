@@ -1,4 +1,15 @@
 import { z } from 'zod'
+import {
+  formatDateTime,
+  formatOrdinal,
+  type Locale,
+  type MessageKey,
+  translate,
+  translateLabel,
+  translatePlural,
+  type Vars,
+} from './i18n'
+import { translateHidden } from './print'
 import type { PublicLive } from './schemas/schedule'
 
 /** Partage en un geste (PJA-91) : ordre de jeu, poules, tableau ou un match, depuis la vue publique (mineurs masqués). */
@@ -22,30 +33,51 @@ export function scoreText(score: Score, winnerIsA: boolean) {
   return (score ?? []).map((s) => (winnerIsA ? `${s.a}-${s.b}` : `${s.b}-${s.a}`)).join(' ')
 }
 
-function resultLine(m: {
-  teamA: string | null
-  teamB: string | null
-  teamAId: string | null
-  winnerId: string | null
-  score: Score
-  walkover: string | null
-}) {
+function resultLine(
+  locale: Locale,
+  m: {
+    teamA: string | null
+    teamB: string | null
+    teamAId: string | null
+    winnerId: string | null
+    score: Score
+    walkover: string | null
+  },
+) {
   const aWon = m.winnerId === m.teamAId
   const [w, l] = aWon ? [m.teamA, m.teamB] : [m.teamB, m.teamA]
-  return `${w ?? '?'} bat ${l ?? '?'} ${m.walkover ? `(${m.walkover})` : scoreText(m.score, aWon)}`.trim()
+  return translate(locale, 'partage.bat', {
+    winner: w ?? '?',
+    loser: l ?? '?',
+    score: m.walkover ? `(${translateLabel(locale, m.walkover)})` : scoreText(m.score, aWon),
+  }).trim()
 }
 
-const hour = (iso: string | null) =>
-  iso
-    ? new Intl.DateTimeFormat('fr-FR', {
-        hour: '2-digit',
-        minute: '2-digit',
-        timeZone: 'Europe/Paris',
-      }).format(new Date(iso))
-    : '--:--'
+const hour = (locale: Locale, iso: string | null) =>
+  iso ? formatDateTime(locale, iso, { hour: '2-digit', minute: '2-digit' }) : '--:--'
+
+/** Titre et lignes à partager, dans la langue de celui qui partage. */
+export function shareLines(
+  live: PublicLive,
+  kind: ShareKind,
+  eventId?: string,
+  matchId?: string,
+  locale: Locale = 'fr',
+) {
+  const { title, lines } = linesOf(live, kind, eventId, matchId, locale)
+  return { title, lines: lines.map((l) => translateHidden(locale, l)) }
+}
 
 /** Lignes à partager ; `eventId` pour poules et tableau, `matchId` pour un match. */
-export function shareLines(live: PublicLive, kind: ShareKind, eventId?: string, matchId?: string) {
+function linesOf(
+  live: PublicLive,
+  kind: ShareKind,
+  eventId: string | undefined,
+  matchId: string | undefined,
+  locale: Locale,
+) {
+  const tr = (key: MessageKey, vars?: Vars) => translate(locale, key, vars)
+  const label = (text: string) => translateLabel(locale, text)
   const event = live.events.find((e) => e.id === eventId) ?? live.events[0]
   const t = live.tournament.name
   if (kind === 'schedule') {
@@ -59,27 +91,27 @@ export function shareLines(live: PublicLive, kind: ShareKind, eventId?: string, 
       )
       .slice(0, 20)
     return {
-      title: `${t} · ordre de jeu`,
+      title: `${t} · ${tr('partage.ordreDeJeu')}`,
       lines: next.length
         ? next.map(
             (m) =>
-              `${hour(m.scheduledAt)}${m.court ? ` ${m.court}` : ''} · ${m.teamA ?? '?'} — ${m.teamB ?? '?'}`,
+              `${hour(locale, m.scheduledAt)}${m.court ? ` ${label(m.court)}` : ''} · ${m.teamA ?? '?'} — ${m.teamB ?? '?'}`,
           )
-        : ['Pas de match à venir'],
+        : [tr('partage.pasDeMatch')],
     }
   }
   if (kind === 'pools') {
     const pools = event?.pools?.pools ?? []
     const name = new Map(pools.flatMap((p) => p.teams.map((tm) => [tm.teamId, tm.label])))
     return {
-      title: `${t} · ${event?.label ?? ''} · poules`,
+      title: `${t} · ${label(event?.label ?? '')} · ${tr('partage.poules')}`,
       lines: !pools.length
-        ? ['Poules pas encore publiées']
+        ? [tr('partage.poulesPasPubliees')]
         : pools.flatMap((p) => [
-            `*Poule ${p.name}*`,
+            `*${tr('label.pool', { name: p.name })}*`,
             ...p.standings.map(
               (s) =>
-                `${s.rank}. ${name.get(s.teamId) ?? '?'} · ${s.points} pt${s.points > 1 ? 's' : ''}`,
+                `${s.rank}. ${name.get(s.teamId) ?? '?'} · ${translatePlural(locale, 'partage.points', s.points)}`,
             ),
           ]),
     }
@@ -99,24 +131,24 @@ export function shareLines(live: PublicLive, kind: ShareKind, eventId?: string, 
   ])
   if (kind === 'match') {
     const m = all.find((x) => x.id === matchId)
-    if (!m) return { title: t, lines: ['Match introuvable'] }
+    if (!m) return { title: t, lines: [tr('partage.introuvable')] }
     return {
-      title: `${t} · ${m.event} · ${m.round}`,
-      lines: [m.winnerId ? resultLine(m) : `${m.teamA ?? '?'} — ${m.teamB ?? '?'}`],
+      title: `${t} · ${label(m.event)} · ${label(m.round)}`,
+      lines: [m.winnerId ? resultLine(locale, m) : `${m.teamA ?? '?'} — ${m.teamB ?? '?'}`],
     }
   }
   const done = (event?.draw?.matches ?? []).filter((m) => m.winnerId && m.teamA && m.teamB)
   const places = event?.draw?.places ?? []
   return {
-    title: `${t} · ${event?.label ?? ''} · tableau`,
+    title: `${t} · ${label(event?.label ?? '')} · ${tr('partage.tableau')}`,
     lines: [
       ...places
         .filter((p) => p.place <= 3)
-        .map((p) => `${p.place === 1 ? '🏆' : `${p.place}e`} ${p.label}`),
-      ...done.map((m) => `${m.label} · ${resultLine(m)}`),
+        .map((p) => `${p.place === 1 ? '🏆' : formatOrdinal(locale, p.place)} ${p.label}`),
+      ...done.map((m) => `${label(m.label)} · ${resultLine(locale, m)}`),
     ]
       .slice(0, 30)
-      .concat(done.length || places.length ? [] : ['Pas encore de résultat']),
+      .concat(done.length || places.length ? [] : [tr('partage.pasDeResultat')]),
   }
 }
 

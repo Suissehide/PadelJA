@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common'
 import {
+  type Locale,
   mapItemSchema,
   type PublicLive,
   type ShareKind,
@@ -191,15 +192,22 @@ export class PublicService {
   }
 
   /** Partage en un geste (PJA-91) : texte WhatsApp, lien public et image, noms de la vue publique (PJA-52). */
-  async share(code: string, kind: ShareKind, eventId?: string, matchId?: string) {
+  async share(
+    code: string,
+    kind: ShareKind,
+    eventId?: string,
+    matchId?: string,
+    locale: Locale = 'fr',
+  ) {
     const live = await this.view(code)
-    const { title, lines } = shareLines(live, kind, eventId, matchId)
+    const { title, lines } = shareLines(live, kind, eventId, matchId, locale)
     const env = loadEnv()
     const url = `${env.APP_URL}/t/${live.tournament.code}`
     const q = new URLSearchParams({
       kind,
       ...(eventId ? { event: eventId } : {}),
       ...(matchId ? { match: matchId } : {}),
+      ...(locale === 'fr' ? {} : { lang: locale }),
     })
     return {
       title,
@@ -210,8 +218,14 @@ export class PublicService {
     }
   }
 
-  async sharePng(code: string, kind: ShareKind, eventId?: string, matchId?: string) {
-    const { title, lines } = await this.share(code, kind, eventId, matchId)
+  async sharePng(
+    code: string,
+    kind: ShareKind,
+    eventId?: string,
+    matchId?: string,
+    locale: Locale = 'fr',
+  ) {
+    const { title, lines } = await this.share(code, kind, eventId, matchId, locale)
     const club = await this.prisma.tournament.findUniqueOrThrow({
       where: { code: code.toUpperCase() },
       select: { club: { select: { name: true, color: true } } },
@@ -223,6 +237,7 @@ export class PublicService {
       club: club.club.name,
       color: club.club.color,
       lines,
+      locale,
     })
   }
 }

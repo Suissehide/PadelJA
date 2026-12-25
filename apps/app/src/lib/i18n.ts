@@ -37,6 +37,9 @@ export function setLocale(l: Locale) {
 
 /** Langue en cours hors d'un composant (appels à l'API, messages d'erreur). */
 export const getLocale = () => current
+/** Adresse d'une image ou d'un agenda ouvert par le navigateur, qui ne connaît pas la langue de l'app. */
+export const withLang = (url: string) =>
+  current === 'fr' ? url : `${url}${url.includes('?') ? '&' : '?'}lang=${current}`
 /** Message d'une erreur de l'API par son code, si la langue en cours n'est pas le français. */
 export function errorText(code: unknown): string | null {
   const key = `error.${code}`

@@ -1,4 +1,5 @@
 import { join } from 'node:path'
+import { formatOrdinal, type Locale, translate } from '@padelja/shared'
 import { Resvg } from '@resvg/resvg-js'
 
 /** Visuel podium (PJA-76) : SVG aux couleurs du club, rendu en PNG par resvg (polices embarquées, sans navigateur). */
@@ -18,12 +19,11 @@ const esc = (s: string) =>
   s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? c)
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
 
-export function podiumSvg(p: PodiumInput, format: PodiumFormat) {
+export function podiumSvg(p: PodiumInput, format: PodiumFormat, locale: Locale = 'fr') {
   const W = 1080
   const H = format === 'story' ? 1920 : 1080
   const accent = p.color && /^#[0-9a-f]{6}$/i.test(p.color) ? p.color : '#111111'
   const top = format === 'story' ? 260 : 90
-  const medal = ['', '1er', '2e', '3e']
   const rowsY = top + (format === 'story' ? 440 : 310)
   const gap = format === 'story' ? 230 : 140
   const h = gap - 26
@@ -34,7 +34,7 @@ export function podiumSvg(p: PodiumInput, format: PodiumFormat) {
       const ink = i === 0 ? '#ffffff' : '#111111'
       return `<g>
   <rect x="80" y="${y}" width="920" height="${h}" fill="${i === 0 ? accent : '#ffffff'}" stroke="#111111" stroke-width="4"/>
-  <text x="120" y="${y + h / 2 + 26}" font-family="Anton" font-size="72" fill="${ink}">${medal[r.place] ?? `${r.place}e`}</text>
+  <text x="120" y="${y + h / 2 + 26}" font-family="Anton" font-size="72" fill="${ink}">${formatOrdinal(locale, r.place)}</text>
   <text x="300" y="${y + h / 2 + 12}" font-family="IBM Plex Mono" font-size="34" fill="${ink}">${esc(clip(r.names, 34))}</text>
 </g>`
     })
@@ -43,16 +43,16 @@ export function podiumSvg(p: PodiumInput, format: PodiumFormat) {
 <rect width="${W}" height="${H}" fill="#f3f0e8"/>
 <rect x="0" y="0" width="${W}" height="24" fill="${accent}"/>
 <text x="80" y="${top}" font-family="IBM Plex Mono" font-size="32" fill="#555555">${esc(clip(p.club.toUpperCase(), 44))}</text>
-<text x="80" y="${top + 120}" font-family="Anton" font-size="110" fill="#111111">PODIUM</text>
+<text x="80" y="${top + 120}" font-family="Anton" font-size="110" fill="#111111">${translate(locale, 'visuel.podium')}</text>
 <text x="80" y="${top + 200}" font-family="Anton" font-size="56" fill="${accent}">${esc(clip(p.event, 28))}</text>
 <text x="80" y="${top + 260}" font-family="IBM Plex Mono" font-size="30" fill="#111111">${esc(clip(`${p.tournament} · ${p.date}`, 50))}</text>
 ${rows}
-<text x="80" y="${H - 60}" font-family="IBM Plex Mono" font-size="26" fill="#555555">Résultats sur padelja.qwetle.fr</text>
+<text x="80" y="${H - 60}" font-family="IBM Plex Mono" font-size="26" fill="#555555">${translate(locale, 'visuel.resultats')}</text>
 </svg>`
 }
 
-export function podiumPng(p: PodiumInput, format: PodiumFormat) {
-  return new Resvg(podiumSvg(p, format), {
+export function podiumPng(p: PodiumInput, format: PodiumFormat, locale: Locale = 'fr') {
+  return new Resvg(podiumSvg(p, format, locale), {
     font: {
       fontFiles: [join(FONTS, 'Anton-Regular.ttf'), join(FONTS, 'IBMPlexMono-Medium.ttf')],
       loadSystemFonts: false,
@@ -70,6 +70,7 @@ export function listPng(p: {
   club: string
   color: string | null
   lines: string[]
+  locale?: Locale
 }) {
   const W = 1080
   const lines = p.lines.slice(0, 22)
@@ -89,7 +90,7 @@ export function listPng(p: {
 <text x="80" y="200" font-family="Anton" font-size="64" fill="#111111">${esc(clip(p.title, 30))}</text>
 <text x="80" y="260" font-family="Anton" font-size="44" fill="${accent}">${esc(clip(p.subtitle.toUpperCase(), 40))}</text>
 ${body}
-<text x="80" y="${H - 60}" font-family="IBM Plex Mono" font-size="26" fill="#555555">Résultats en direct sur padelja.qwetle.fr</text>
+<text x="80" y="${H - 60}" font-family="IBM Plex Mono" font-size="26" fill="#555555">${translate(p.locale ?? 'fr', 'visuel.resultatsDirect')}</text>
 </svg>`
   return new Resvg(svg, {
     font: {
@@ -126,7 +127,12 @@ const SIZES: Record<PosterFormat, [number, number]> = {
   a4: [1240, 1754],
 }
 
-export function posterSvg(p: PosterInput, format: PosterFormat, template: PosterTemplate) {
+export function posterSvg(
+  p: PosterInput,
+  format: PosterFormat,
+  template: PosterTemplate,
+  locale: Locale = 'fr',
+) {
   const [W, H] = SIZES[format]
   const accent = p.color && /^#[0-9a-f]{6}$/i.test(p.color) ? p.color : '#111111'
   const dark = template === 'encre'
@@ -174,7 +180,7 @@ export function posterSvg(p: PosterInput, format: PosterFormat, template: Poster
   }
   if (p.events.length > rows.length)
     out.push(
-      `<text x="${m}" y="${y + 56}" font-family="IBM Plex Mono" font-size="30" fill="${soft}">+ ${p.events.length - rows.length} autres épreuves</text>`,
+      `<text x="${m}" y="${y + 56}" font-family="IBM Plex Mono" font-size="30" fill="${soft}">${translate(locale, 'visuel.autresEpreuves', { n: p.events.length - rows.length })}</text>`,
     )
   // QR et appel à l'inscription en bas
   const qrSize = tall ? 340 : 250
@@ -191,7 +197,7 @@ export function posterSvg(p: PosterInput, format: PosterFormat, template: Poster
     .join('')
   out.push(
     `<g transform="translate(${W - m - qrSize} ${qy})"><rect width="${qrSize}" height="${qrSize}" fill="#ffffff"/><g fill="#111111" shape-rendering="crispEdges">${modules}</g></g>`,
-    `<text x="${m}" y="${qy + 70}" font-family="Anton" font-size="${tall ? 72 : 56}" fill="${ink}">INSCRIPTIONS</text>`,
+    `<text x="${m}" y="${qy + 70}" font-family="Anton" font-size="${tall ? 72 : 56}" fill="${ink}">${translate(locale, 'visuel.inscriptions')}</text>`,
     // Adresse sur deux lignes (site, puis chemin) : elle tient à gauche du QR
     ...p.url
       .replace(/^https?:\/\//, '')
@@ -208,13 +214,18 @@ export function posterSvg(p: PosterInput, format: PosterFormat, template: Poster
     )
   if (p.sponsors.length)
     out.push(
-      `<text x="${m}" y="${H - m + 20}" font-family="IBM Plex Mono" font-size="26" fill="${soft}">${esc(clip(`Partenaires : ${p.sponsors.join(' · ')}`, Math.floor((W - 2 * m) / 16)))}</text>`,
+      `<text x="${m}" y="${H - m + 20}" font-family="IBM Plex Mono" font-size="26" fill="${soft}">${esc(clip(translate(locale, 'visuel.partenaires', { names: p.sponsors.join(' · ') }), Math.floor((W - 2 * m) / 16)))}</text>`,
     )
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">\n${out.join('\n')}\n</svg>`
 }
 
-export const posterPng = (p: PosterInput, format: PosterFormat, template: PosterTemplate) =>
-  new Resvg(posterSvg(p, format, template), {
+export const posterPng = (
+  p: PosterInput,
+  format: PosterFormat,
+  template: PosterTemplate,
+  locale: Locale = 'fr',
+) =>
+  new Resvg(posterSvg(p, format, template, locale), {
     font: {
       fontFiles: [join(FONTS, 'Anton-Regular.ttf'), join(FONTS, 'IBMPlexMono-Medium.ttf')],
       loadSystemFonts: false,

@@ -11,7 +11,15 @@ import {
   Title,
   useToastError,
 } from '@padelja/design-system'
-import { type JaReport, jaExpensesHtml, jaReportHtml } from '@padelja/shared'
+import {
+  expenseLabel,
+  type JaReport,
+  jaExpensesHtml,
+  jaReportHtml,
+  LOCALE_NAMES,
+  type Locale,
+  translateDates,
+} from '@padelja/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -21,7 +29,7 @@ import { DeskButton, desk } from '@/components/Desk'
 import { Stat } from '@/components/LiveBoard'
 import { DeskBody, deskScreen, PageHeader, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
-import { localeTag, tr } from '@/lib/i18n'
+import { getLocale, localeTag, tr } from '@/lib/i18n'
 import { printHtml } from '@/lib/print'
 
 type Line = { label: string; quantity: string; unit: string }
@@ -41,6 +49,9 @@ export default function ReportScreen() {
   const [kind, setKind] = useState<'INCIDENT' | 'DISPUTE'>('INCIDENT')
   const [text, setText] = useState('')
   const [lines, setLines] = useState<Line[]>([])
+  const locale = getLocale()
+  // Le français reste proposé, pour un document destiné à la FFT.
+  const [docLocale, setDocLocale] = useState<Locale>(locale)
   const [, setError] = useToastError()
   const path = { tournamentId: id }
 
@@ -97,6 +108,18 @@ export default function ReportScreen() {
     setLines(lines.map((l, j) => (j === i ? { ...l, ...patch } : l)))
   const total = lines.reduce((s, l) => s + num(l.quantity) * num(l.unit), 0)
 
+  const docLanguage =
+    locale === 'fr' ? null : (
+      <View style={styles.docLanguage}>
+        <Text style={desk.label}>{tr('docLangue.label')}</Text>
+        <Choices<Locale>
+          options={[locale, 'fr' as const].map((value) => ({ value, label: LOCALE_NAMES[value] }))}
+          value={docLocale}
+          onChange={setDocLocale}
+        />
+      </View>
+    )
+
   if (desktop) {
     const euros = (n: number) => tr.money(Math.round(n * 100), { cents: true })
     const unjustified = r?.forfeits.filter((f) => !f.justified).length ?? 0
@@ -105,7 +128,7 @@ export default function ReportScreen() {
     return (
       <View style={styles.page}>
         <PageHeader
-          kicker={r ? `${r.referee} · ${r.tournament} · ${r.dates}` : ''}
+          kicker={r ? `${r.referee} · ${r.tournament} · ${translateDates(locale, r.dates)}` : ''}
           title={tr('ja.rapport')}
         />
         <View style={desk.columns}>
@@ -117,7 +140,7 @@ export default function ReportScreen() {
                 <View style={styles.flex}>
                   <Text style={styles.incidentTitle}>
                     {i.kind === 'DISPUTE' ? tr('rapport.litige') : tr('rapport.incident')}
-                    {i.context ? ` · ${i.context}` : ''}
+                    {i.context ? ` · ${tr.label(i.context)}` : ''}
                   </Text>
                   <Text style={desk.body}>{i.text}</Text>
                 </View>
@@ -172,7 +195,7 @@ export default function ReportScreen() {
                   <View style={styles.flex}>
                     <Field
                       label={tr('rapport.poste')}
-                      value={l.label}
+                      value={expenseLabel(locale, l.label)}
                       onChangeText={(v) => set(i, { label: v })}
                     />
                   </View>
@@ -207,16 +230,17 @@ export default function ReportScreen() {
               <Text style={desk.body}>{tr('rapport.verseeParClubOrganisateur')}</Text>
             </ScrollView>
             <View style={styles.sideFoot}>
+              {docLanguage}
               <DeskButton
                 label={tr('rapport.rapportJaPdf')}
-                onPress={() => r && printHtml(jaReportHtml(r))}
+                onPress={() => r && printHtml(jaReportHtml(r, docLocale))}
               />
               <DeskButton
                 label={tr('rapport.noteFraisPdf')}
                 tone="contour"
                 onPress={async () => {
                   const next = await saveExpenses()
-                  if (next) printHtml(jaExpensesHtml(next))
+                  if (next) printHtml(jaExpensesHtml(next, docLocale))
                 }}
               />
               <Text style={[desk.label, styles.link]} onPress={saveExpenses}>
@@ -234,7 +258,9 @@ export default function ReportScreen() {
       <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
         <Header style={desktop && deskScreen.header}>
           <Kicker style={desktop && deskScreen.kicker}>
-            {r ? `${r.club.toUpperCase()} · ${r.dates} · JA ${r.referee}` : ''}
+            {r
+              ? `${r.club.toUpperCase()} · ${translateDates(locale, r.dates)} · ${tr('rapportPdf.ja', { name: r.referee })}`
+              : ''}
           </Kicker>
           <Title style={desktop && deskScreen.title}>{tr('rapport.rapportJa')}</Title>
         </Header>
@@ -258,7 +284,7 @@ export default function ReportScreen() {
                   minute: '2-digit',
                 })}{' '}
                 · {i.kind === 'DISPUTE' ? tr('rapport.litige') : tr('rapport.incident')}
-                {i.context ? ` · ${i.context}` : ''} · {i.text}
+                {i.context ? ` · ${tr.label(i.context)}` : ''} · {i.text}
               </Text>
               <Button label={tr('ja.retirer')} variant="discret" onPress={() => remove(i.id)} />
             </View>
@@ -280,7 +306,7 @@ export default function ReportScreen() {
               <View style={styles.wide}>
                 <Field
                   label={tr('rapport.poste')}
-                  value={l.label}
+                  value={expenseLabel(locale, l.label)}
                   onChangeText={(v) => set(i, { label: v })}
                 />
               </View>
@@ -308,7 +334,12 @@ export default function ReportScreen() {
             onPress={() => setLines([...lines, { label: '', quantity: '0', unit: '0' }])}
           />
           <Text style={styles.big}>
-            {tr('rapport.total', { replace: total.toFixed(2).replace('.', ',') })}
+            {tr('rapport.total', {
+              replace: total.toLocaleString(localeTag(), {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              }),
+            })}
           </Text>
           <Button
             label={tr('rapport.enregistrerNoteFrais')}
@@ -317,15 +348,16 @@ export default function ReportScreen() {
           />
 
           <H2>{tr('ja.pdf')}</H2>
+          {docLanguage}
           <Button
             label={tr('rapport.rapportJaPdf')}
-            onPress={() => r && printHtml(jaReportHtml(r))}
+            onPress={() => r && printHtml(jaReportHtml(r, docLocale))}
           />
           <Button
             label={tr('rapport.noteFraisPdf')}
             onPress={async () => {
               const next = await saveExpenses()
-              if (next) printHtml(jaExpensesHtml(next))
+              if (next) printHtml(jaExpensesHtml(next, docLocale))
             }}
           />
           <BackButton
@@ -342,6 +374,7 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.papier },
   content: { padding: 20, gap: 12, maxWidth: 820, width: '100%', alignSelf: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  docLanguage: { gap: 6 },
   inline: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   grow: { flex: 1, fontFamily: fonts.mono, fontSize: 13, color: colors.encre },
   wide: { flex: 2 },

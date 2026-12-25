@@ -16,6 +16,7 @@ import {
   type FavoritePartnerInput,
   favoritePartnerInputSchema,
   favoritePartnerSchema,
+  type Locale,
   licenceSchema,
   meSchema,
   myPaymentsSchema,
@@ -31,6 +32,7 @@ import {
 import { z } from 'zod'
 import { ClubRoles, CurrentUser, Public } from '../auth/auth.decorators'
 import type { AuthUser } from '../auth/auth.types'
+import { UrlLocale } from '../common/ui-locale'
 import { ZodBody, ZodResponse, ZodValidationPipe } from '../common/zod'
 import { MeService } from './me.service'
 import { PlayerService } from './player.service'
@@ -170,7 +172,7 @@ export class CalendarController {
   @Get(':token')
   @Header('Content-Type', 'text/calendar; charset=utf-8')
   @Header('Content-Disposition', 'inline; filename="padelja.ics"')
-  calendar(@Param('token') token: string) {
-    return this.player.calendar(token)
+  calendar(@Param('token') token: string, @UrlLocale() locale: Locale) {
+    return this.player.calendar(token, locale)
   }
 }

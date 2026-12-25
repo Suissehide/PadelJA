@@ -35,7 +35,7 @@ import { PlayerStats } from '@/components/PlayerStats'
 import { PlayerWelcome } from '@/components/PlayerWelcome'
 import { DeskBody, deskScreen, PageHeader, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
-import { hourMinute, type T, useT } from '@/lib/i18n'
+import { hourMinute, type T, useT, withLang } from '@/lib/i18n'
 import { useAccount } from '@/lib/space'
 
 /** Mon partenaire (pas moi) : l'autre part de la paire, sinon l'autre nom de « A / B ». */
@@ -199,7 +199,8 @@ export default function MyTournamentsScreen() {
         tr.n('mine.wins', d.stats.won),
       ].join(' · ')
     : ''
-  const webcal = d?.calendarUrl.replace(/^https?:/, 'webcal:')
+  const calendarUrl = d ? withLang(d.calendarUrl) : ''
+  const webcal = calendarUrl.replace(/^https?:/, 'webcal:')
   const open = (t: MyTournaments['tournaments'][number]) =>
     t.upcoming && t.convocationId
       ? router.push({ pathname: '/c/[id]', params: { id: t.convocationId } })
@@ -374,8 +375,8 @@ export default function MyTournamentsScreen() {
                 variant="contour"
                 onPress={async () => {
                   // Google Agenda : « Autres agendas › À partir de l'URL »
-                  if (Platform.OS === 'web') await navigator.clipboard.writeText(d.calendarUrl)
-                  else await Share.share({ message: d.calendarUrl })
+                  if (Platform.OS === 'web') await navigator.clipboard.writeText(calendarUrl)
+                  else await Share.share({ message: calendarUrl })
                   setCopied(true)
                 }}
               />

@@ -5,7 +5,9 @@ import type { AcademyQuestion } from '@padelja/fft-rules'
 import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { RawText, Text, useT } from '@/i18n'
+import { useAcademy } from '@/i18n/label'
 import { track } from '@/lib/analytics'
+import { ExamText } from './ExamText'
 import { cta, site } from './Site'
 
 /**
@@ -22,6 +24,7 @@ export function Quiz({
   name: string
 }) {
   const t = useT()
+  const translated = useAcademy()
   const exam = seconds !== undefined
   const [i, setI] = useState(0)
   const [picks, setPicks] = useState<number[]>([])
@@ -58,16 +61,12 @@ export function Quiz({
         {exam && left <= 0 ? <Text style={site.p}>Temps écoulé.</Text> : null}
         {wrong.map((x) => (
           <View key={x.id} style={styles.card}>
-            <RawText style={styles.q}>{x.question}</RawText>
+            <ExamText style={styles.q} text={x.question} />
             <RawText style={styles.ok}>
-              {t('Réponse : {answer}', { answer: x.choices[x.answer] ?? '' })}
+              {t('Réponse : {answer}', { answer: translated(x.choices[x.answer] ?? '') })}
             </RawText>
-            <RawText style={styles.meta}>
-              {t('{explanation} Source : {source}.', {
-                explanation: x.explanation,
-                source: x.source,
-              })}
-            </RawText>
+            <ExamText style={styles.meta} text={x.explanation} />
+            <RawText style={styles.meta}>{t('Source : {source}.', { source: x.source })}</RawText>
           </View>
         ))}
         <Text style={site.p}>
@@ -86,13 +85,15 @@ export function Quiz({
   return (
     <View style={styles.wrap}>
       {t.locale === 'fr' ? null : (
-        <Text style={styles.meta}>Les questions restent en français, comme à l'examen.</Text>
+        <Text style={styles.meta}>
+          L'examen se passe en français : le texte d'origine reste sous chaque traduction.
+        </Text>
       )}
       <Text style={styles.meta}>
         {t('Question {i} / {n}', { i: i + 1, n: questions.length })}
         {exam ? ` · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : ''}
       </Text>
-      <RawText style={styles.q}>{q.question}</RawText>
+      <ExamText style={styles.q} text={q.question} />
       {q.choices.map((c, k) => {
         const state =
           exam || picked === undefined ? null : k === q.answer ? 'ok' : k === picked ? 'ko' : null
@@ -107,7 +108,7 @@ export function Quiz({
               state === 'ko' && styles.choiceKo,
             ]}
           >
-            <RawText style={styles.choiceText}>{c}</RawText>
+            <ExamText style={styles.choiceText} text={c} />
           </Pressable>
         )
       })}
@@ -116,14 +117,10 @@ export function Quiz({
           <Text style={picked === q.answer ? styles.ok : styles.ko}>
             {picked === q.answer
               ? 'Bonne réponse.'
-              : t('Non : {answer}.', { answer: q.choices[q.answer] ?? '' })}
+              : t('Non : {answer}.', { answer: translated(q.choices[q.answer] ?? '') })}
           </Text>
-          <RawText style={styles.meta}>
-            {t('{explanation} Source : {source}.', {
-              explanation: q.explanation,
-              source: q.source,
-            })}
-          </RawText>
+          <ExamText style={styles.meta} text={q.explanation} />
+          <RawText style={styles.meta}>{t('Source : {source}.', { source: q.source })}</RawText>
           <Button label={t('Question suivante')} onPress={() => setI(i + 1)} />
         </>
       ) : null}
