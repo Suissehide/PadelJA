@@ -42,25 +42,54 @@ import { ColorPicker, type Tag, TagChips, type TagColor } from '@/components/Reg
 import { SoloPairing } from '@/components/SoloPairing'
 import { EventSwitch, PageHeader, SwitchBar, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
+import { localeTag, tr } from '@/lib/i18n'
 
-const GENDER = { MEN: 'MESSIEURS', WOMEN: 'DAMES', MIXED: 'MIXTE' } as const
 const GENDER_SHORT = { MEN: 'M', WOMEN: 'D', MIXED: 'X' } as const
 
 const WAITLIST_ORDERS: { value: 'DATE' | 'WEIGHT'; label: string }[] = [
-  { value: 'DATE', label: 'Date d’inscription' },
-  { value: 'WEIGHT', label: 'Poids de paire' },
+  {
+    value: 'DATE',
+    get label() {
+      return tr('epreuve.dateInscription')
+    },
+  },
+  {
+    value: 'WEIGHT',
+    get label() {
+      return tr('epreuve.poidsPaire')
+    },
+  },
 ]
 /** Ce que le choix change, dit en clair sous les cases. */
 const WAITLIST_HINT = {
-  DATE: 'Une place libérée revient à la paire inscrite le plus tôt.',
-  WEIGHT: 'Une place libérée revient à la paire la plus forte (poids le plus faible).',
+  get DATE() {
+    return tr('epreuve.placeLibereeRevientPaire')
+  },
+  get WEIGHT() {
+    return tr('epreuve.placeLibereeRevientPaire2')
+  },
 } as const
 
 type ListFilter = 'all' | 'in' | 'wait'
 const FILTERS: { value: ListFilter; label: string }[] = [
-  { value: 'all', label: 'Toutes' },
-  { value: 'in', label: 'Titulaires' },
-  { value: 'wait', label: 'Attente' },
+  {
+    value: 'all',
+    get label() {
+      return tr('ja.toutes')
+    },
+  },
+  {
+    value: 'in',
+    get label() {
+      return tr('epreuve.titulaires')
+    },
+  },
+  {
+    value: 'wait',
+    get label() {
+      return tr('ja.attente')
+    },
+  },
 ]
 
 const fold = (x: string) =>
@@ -175,7 +204,10 @@ export default function EventScreen() {
       setTimeout(() => setFresh((f) => (f === added.id ? null : f)), 6000)
     }
     toast.success(
-      `${added ? pairNames(added) : 'Paire'} ajoutée${added?.seed ? ` en n° ${added.seed}` : ''} · ${res.data.freeSpots} place${res.data.freeSpots > 1 ? 's' : ''} libre${res.data.freeSpots > 1 ? 's' : ''}`,
+      tr.n('epreuve.ajouteePlaceLibre', res.data.freeSpots, {
+        pair: added ? pairNames(added) : tr('ja.paire'),
+        seed: added?.seed ? tr('epreuve.texte', { seed: added.seed }) : '',
+      }),
     )
     return true
   }
@@ -213,7 +245,7 @@ export default function EventScreen() {
         body: { registrationIds },
       }),
     )
-    if (ok) toast.success('Paire formée, les deux joueurs sont prévenus')
+    if (ok) toast.success(tr('epreuve.paireFormeeDeuxJoueurs'))
     return ok
   }
 
@@ -244,7 +276,9 @@ export default function EventScreen() {
       setError(errorMessage(failure))
       return false
     }
-    toast.success(cents ? `${euros(cents)} remboursés` : 'Paiement remboursé')
+    toast.success(
+      cents ? tr('epreuve.rembourses', { cents: euros(cents) }) : tr('epreuve.paiementRembourse'),
+    )
     load()
     return true
   }
@@ -259,7 +293,10 @@ export default function EventScreen() {
     if (failure) setError(errorMessage(failure))
     if (data)
       toast.success(
-        `Épreuve annulée : ${data.withdrawn} paires retirées, ${data.refunded} remboursées`,
+        tr('epreuve.epreuveAnnuleePairesRetirees', {
+          withdrawn: data.withdrawn,
+          refunded: data.refunded,
+        }),
       )
     load()
   }
@@ -272,7 +309,7 @@ export default function EventScreen() {
       ),
     )
     if (ok) {
-      toast.success(`${pairNames(r)} désistée`)
+      toast.success(tr('epreuve.desistee', { r: pairNames(r) }))
       setOpen(null)
     }
     return ok
@@ -289,7 +326,9 @@ export default function EventScreen() {
       return false
     }
     setPresence((m) => new Map(m).set(r.teamId, present))
-    toast.success(`${pairNames(r)} ${present ? 'présente' : 'remise absente'}`)
+    toast.success(
+      `${pairNames(r)} ${present ? tr('epreuve.presente') : tr('epreuve.remiseAbsente')}`,
+    )
     return true
   }
 
@@ -340,7 +379,14 @@ export default function EventScreen() {
         },
       ),
     )
-    if (ok) toast.success(`Joueur ${position} remplacé par ${player.firstName} ${player.lastName}`)
+    if (ok)
+      toast.success(
+        tr('epreuve.joueurRemplacePar', {
+          position,
+          firstName: player.firstName,
+          lastName: player.lastName,
+        }),
+      )
     return ok
   }
 
@@ -353,7 +399,12 @@ export default function EventScreen() {
       setError(errorMessage(res.error))
       return false
     }
-    toast.success(`Forfait ${justified ? 'justifié' : 'non justifié'} déclaré pour ${pairNames(r)}`)
+    toast.success(
+      tr('epreuve.forfaitDeclarePour', {
+        kind: justified ? tr('ja.justifie') : tr('ja.nonJustifie'),
+        r: pairNames(r),
+      }),
+    )
     load()
     return true
   }
@@ -370,7 +421,7 @@ export default function EventScreen() {
   async function swapWith(r: RegistrationDetail, seed: number, reason: string) {
     const other = list?.registrations.find((x) => x.seed === seed)
     if (!other) {
-      setError(`Aucune paire au n° ${seed}`)
+      setError(tr('epreuve.aucunePaire', { seed }))
       return false
     }
     const ok = apply(
@@ -379,7 +430,7 @@ export default function EventScreen() {
         body: { a: r.id, b: other.id, reason },
       }),
     )
-    if (ok) toast.success(`N° échangés : ${pairNames(r)} ↔ ${pairNames(other)}`)
+    if (ok) toast.success(tr('epreuve.echanges', { r: pairNames(r), other: pairNames(other) }))
     return ok
   }
 
@@ -387,8 +438,7 @@ export default function EventScreen() {
   async function saveDeadline() {
     const value = deadline.trim()
     const date = value ? new Date(value.replace(' ', 'T')) : null
-    if (date && Number.isNaN(date.getTime()))
-      return setError('Date limite : format AAAA-MM-JJ HH:MM')
+    if (date && Number.isNaN(date.getTime())) return setError(tr('epreuve.dateLimiteFormatAaaa'))
     const { error: failure } = await api.PATCH('/tournaments/{tournamentId}/events/{eventId}', {
       params: { path },
       body: {
@@ -414,7 +464,7 @@ export default function EventScreen() {
   if (!list || !event)
     return (
       <SafeAreaView style={styles.page}>
-        <Meta style={styles.content}>{error ?? 'Chargement…'}</Meta>
+        <Meta style={styles.content}>{error ?? tr('common.loading')}</Meta>
       </SafeAreaView>
     )
 
@@ -437,7 +487,7 @@ export default function EventScreen() {
     .filter((r) => r.status === 'WAITLIST')
     .sort((a, b) => (a.waitlistRank ?? 0) - (b.waitlistRank ?? 0))
 
-  const short = `${event.category} ${GENDER_SHORT[event.gender]}`
+  const short = tr.label(`${event.category} ${GENDER_SHORT[event.gender]}`)
   const sexes: [Sex, Sex] =
     event.gender === 'WOMEN' ? ['F', 'F'] : event.gender === 'MIXED' ? ['M', 'F'] : ['M', 'M']
   const openReg = registered.find((r) => r.id === open) ?? null
@@ -488,7 +538,7 @@ export default function EventScreen() {
     <AddPairDialog
       open={adding}
       onClose={() => setAdding(false)}
-      title={`Ajouter une paire · ${short}`}
+      title={tr('epreuve.ajouterPaire', { short })}
       sexes={sexes}
       men={event.gender === 'MEN'}
       freeSpots={list.freeSpots}
@@ -500,9 +550,9 @@ export default function EventScreen() {
   const cancelDialog = (
     <ConfirmDialog
       open={cancelling}
-      title={`Annuler l’épreuve ${short} ?`}
-      message={`Les ${registered.length} paires sont retirées, remboursées si elles ont payé en ligne, et prévenues. On ne peut pas revenir en arrière.`}
-      confirmLabel="Annuler l’épreuve"
+      title={tr('epreuve.annulerEpreuve', { short })}
+      message={tr('epreuve.pairesSontRetireesRemboursees', { n: registered.length })}
+      confirmLabel={tr('epreuve.annulerEpreuve2')}
       onConfirm={cancelEvent}
       onClose={() => setCancelling(false)}
     />
@@ -511,7 +561,9 @@ export default function EventScreen() {
   const settings = (
     <>
       <View style={styles.inline}>
-        <SectionTitle style={styles.grow}>PLACES BLOQUÉES : {list.blockedSpots}</SectionTitle>
+        <SectionTitle style={styles.grow}>
+          {tr('epreuve.placesBloquees', { blockedSpots: list.blockedSpots })}
+        </SectionTitle>
         <Button
           label="−"
           variant="contour"
@@ -521,7 +573,7 @@ export default function EventScreen() {
         <Button label="+" variant="contour" onPress={() => block(1)} />
       </View>
 
-      <SectionTitle>TARIFS PAR JOUEUR</SectionTitle>
+      <SectionTitle>{tr('epreuve.tarifsParJoueur')}</SectionTitle>
       <EventRates
         tournamentId={tournamentId}
         eventId={id}
@@ -529,11 +581,11 @@ export default function EventScreen() {
         onSaved={load}
       />
 
-      <SectionTitle>INSCRIPTION EN LIGNE</SectionTitle>
+      <SectionTitle>{tr('epreuve.inscriptionLigne')}</SectionTitle>
       <View style={styles.inline}>
         <View style={styles.grow}>
           <Field
-            label="Date limite (vide = jusqu’à la clôture)"
+            label={tr('epreuve.dateLimiteVideJusqu')}
             value={deadline}
             onChangeText={setDeadline}
             placeholder="2027-03-01 23:59"
@@ -543,18 +595,18 @@ export default function EventScreen() {
       <View style={styles.inline}>
         <View style={styles.grow}>
           <Field
-            label="Poids minimum de paire (plus forte = à valider)"
+            label={tr('epreuve.poidsMinimumPairePlus')}
             value={minWeight}
             onChangeText={setMinWeight}
             keyboardType="number-pad"
-            placeholder="Aucun"
+            placeholder={tr('ja.aucun')}
           />
         </View>
       </View>
       <View style={styles.inline}>
         <View style={styles.grow}>
           <Field
-            label="Délai pour confirmer une place libérée, en heures (0 = directe)"
+            label={tr('epreuve.delaiPourConfirmerPlace')}
             value={offerHours}
             onChangeText={setOfferHours}
             keyboardType="number-pad"
@@ -563,7 +615,7 @@ export default function EventScreen() {
       </View>
 
       <View style={styles.field}>
-        <FieldLabel>Ordre de la liste d’attente</FieldLabel>
+        <FieldLabel>{tr('epreuve.ordreListeAttente')}</FieldLabel>
         <Choices
           size="petit"
           options={WAITLIST_ORDERS}
@@ -579,9 +631,9 @@ export default function EventScreen() {
         />
         <Meta>{WAITLIST_HINT[event?.waitlistOrder ?? 'DATE']}</Meta>
       </View>
-      <Button label="Enregistrer" variant="contour" onPress={saveDeadline} />
+      <Button label={tr('common.save')} variant="contour" onPress={saveDeadline} />
 
-      <SectionTitle>CUT · SÉLECTION AU POIDS</SectionTitle>
+      <SectionTitle>{tr('epreuve.cutSelectionPoids')}</SectionTitle>
       <CutSettings
         tournamentId={tournamentId}
         eventId={id}
@@ -591,20 +643,20 @@ export default function EventScreen() {
         onChange={load}
       />
 
-      <SectionTitle>ORDRE D’ENTRÉE ET TÊTES DE SÉRIE</SectionTitle>
-      <Meta>
-        Classe les paires au poids pour fixer l’ordre d’entrée et les têtes de série du tirage. Les
-        non-classés prennent le rang NC indiqué par MOJA.
-      </Meta>
+      <SectionTitle>{tr('epreuve.ordreEntreeTetesSerie')}</SectionTitle>
+      <Meta>{tr('epreuve.classePairesPoidsPour')}</Meta>
       <Meta>
         {list.drawSeed
-          ? `Dernier calcul le ${new Date(list.seededAt ?? '').toLocaleString('fr-FR')} · graine ${list.drawSeed} (rejouable)`
-          : 'Pas encore calculé.'}
+          ? tr('epreuve.dernierCalculGraineRejouable', {
+              value: new Date(list.seededAt ?? '').toLocaleString(localeTag()),
+              drawSeed: list.drawSeed,
+            })
+          : tr('epreuve.pasEncoreCalcule')}
       </Meta>
       <View style={styles.inline}>
         <View style={styles.grow}>
           <Field
-            label="Rang NC Messieurs"
+            label={tr('epreuve.rangNcMessieurs')}
             value={nc.men}
             onChangeText={(v) => setNc({ ...nc, men: v })}
             keyboardType="number-pad"
@@ -613,36 +665,45 @@ export default function EventScreen() {
         </View>
         <View style={styles.grow}>
           <Field
-            label="Rang NC Dames"
+            label={tr('epreuve.rangNcDames')}
             value={nc.women}
             onChangeText={(v) => setNc({ ...nc, women: v })}
             keyboardType="number-pad"
             placeholder="4501"
           />
         </View>
-        <Button label="Calculer" variant="contour" onPress={seed} disabled={!nc.men} />
+        <Button
+          label={tr('epreuve.calculer')}
+          variant="contour"
+          onPress={seed}
+          disabled={!nc.men}
+        />
       </View>
 
       {/* Tableau et poules sont dans le menu ; restent la formule et l'impression */}
       <View style={styles.field}>
-        <FieldLabel>Formule du tableau</FieldLabel>
+        <FieldLabel>{tr('epreuve.formuleTableau')}</FieldLabel>
         <Link href={{ pathname: '/formule/[id]', params: { id, tournamentId } }} asChild>
           <Button
-            label={event.drawFormat ? `${event.drawFormat} · changer` : 'Choisir la formule'}
+            label={
+              event.drawFormat
+                ? tr('epreuve.changer', { format: event.drawFormat })
+                : tr('epreuve.choisirFormule')
+            }
             variant="contour"
             arrow
           />
         </Link>
       </View>
       <Link href={{ pathname: '/impression/[id]', params: { id, tournamentId } }} asChild>
-        <Button label="Imprimer" variant="contour" />
+        <Button label={tr('ja.imprimer')} variant="contour" />
       </Link>
     </>
   )
   const pendingBlock = (
     <>
       <SoloPairing solos={solos} onPair={pairSolos} />
-      {pending.length ? <SectionTitle>À VALIDER</SectionTitle> : null}
+      {pending.length ? <SectionTitle>{tr('epreuve.valider')}</SectionTitle> : null}
       {pending.map((r) => (
         <View key={`${r.id}-pending`} style={styles.panel}>
           {r.players.map((p) => (
@@ -651,16 +712,20 @@ export default function EventScreen() {
             </Text>
           ))}
           {r.validationReasons.map((reason) => (
-            <Meta key={reason}>▲ {reason}</Meta>
+            <Meta key={reason}>▲ {tr.label(reason)}</Meta>
           ))}
           <Field
-            label="Message au capitaine si refus (facultatif)"
+            label={tr('epreuve.messageCapitaineSiRefus')}
             value={refusal}
             onChangeText={setRefusal}
           />
           <View style={styles.inline}>
-            <Button label="Valider" onPress={() => decide(r.id, true)} />
-            <Button label="Refuser" variant="contour" onPress={() => decide(r.id, false)} />
+            <Button label={tr('ja.valider')} onPress={() => decide(r.id, true)} />
+            <Button
+              label={tr('epreuve.refuser')}
+              variant="contour"
+              onPress={() => decide(r.id, false)}
+            />
           </View>
         </View>
       ))}
@@ -685,14 +750,21 @@ export default function EventScreen() {
     return (
       <View style={styles.page}>
         <PageHeader
-          kicker={`${short} · ${confirmed}/${list.maxTeams} places · ${pending.length} à valider · ${waitlist.length} en attente${solos.length ? ` · ${solos.length} seuls` : ''}`}
-          title="Inscriptions"
+          kicker={tr('epreuve.placesValiderAttente', {
+            short,
+            confirmed,
+            maxTeams: list.maxTeams,
+            n: pending.length,
+            n2: waitlist.length,
+            solos: solos.length ? ` · ${tr.n('epreuve.seuls', solos.length)}` : '',
+          })}
+          title={tr('public.step.registration')}
         >
           {switcher('inscriptions')}
         </PageHeader>
         <View style={desk.columns}>
           <ScrollView style={desk.main}>
-            <Text style={styles.bar}>À VALIDER · {pending.length}</Text>
+            <Text style={styles.bar}>{tr('epreuve.valider2', { n: pending.length })}</Text>
             {pending.map((r) => {
               const paid = r.payments.reduce((n, p) => n + p.amountCents - p.refundedCents, 0)
               return (
@@ -701,13 +773,18 @@ export default function EventScreen() {
                     <View style={styles.grow}>
                       <Text style={desk.pair}>{names(r)}</Text>
                       <Text style={desk.body}>
-                        {r.contactEmail ? 'Inscrits en ligne' : 'Inscrits par le club'} ·{' '}
-                        {paid ? `payé ${euros(paid)}` : 'paiement sur place'}
+                        {r.contactEmail
+                          ? tr('epreuve.inscritsLigne')
+                          : tr('epreuve.inscritsParClub')}{' '}
+                        ·{' '}
+                        {paid
+                          ? tr('epreuve.paye', { paid: euros(paid) })
+                          : tr('epreuve.paiementSurPlace')}
                       </Text>
                     </View>
-                    <DeskButton label="Accepter" onPress={() => decide(r.id, true)} />
+                    <DeskButton label={tr('epreuve.accepter')} onPress={() => decide(r.id, true)} />
                     <DeskButton
-                      label="Refuser"
+                      label={tr('epreuve.refuser')}
                       tone="contour"
                       onPress={() => setRefusing(refusing === r.id ? null : r.id)}
                     />
@@ -721,13 +798,13 @@ export default function EventScreen() {
                     <View style={styles.inline}>
                       <View style={styles.grow}>
                         <Field
-                          label="Message au capitaine (facultatif)"
+                          label={tr('epreuve.messageCapitaineFacultatif')}
                           value={refusal}
                           onChangeText={setRefusal}
                         />
                       </View>
                       <DeskButton
-                        label="Confirmer le refus"
+                        label={tr('epreuve.confirmerRefus')}
                         onPress={() => {
                           decide(r.id, false)
                           setRefusing(null)
@@ -739,7 +816,9 @@ export default function EventScreen() {
               )
             })}
             {pending.length === 0 ? (
-              <Text style={[desk.body, styles.deskNote]}>Aucune inscription à valider.</Text>
+              <Text style={[desk.body, styles.deskNote]}>
+                {tr('epreuve.aucuneInscriptionValider')}
+              </Text>
             ) : null}
             {solos.length ? (
               <View style={styles.deskNote}>
@@ -747,8 +826,12 @@ export default function EventScreen() {
               </View>
             ) : null}
             <Text style={[styles.bar, styles.barGap]}>
-              LISTE D’ATTENTE · PROMOTION{' '}
-              {event.waitlistOrder === 'WEIGHT' ? 'AU POIDS' : 'PAR DATE D’INSCRIPTION'}
+              {tr('epreuve.listeAttentePromotion', {
+                mode:
+                  event.waitlistOrder === 'WEIGHT'
+                    ? tr('epreuve.poids')
+                    : tr('epreuve.parDateInscription'),
+              })}
             </Text>
             {waitlist.map((r) => (
               <View key={r.id} style={styles.waitRow}>
@@ -758,46 +841,58 @@ export default function EventScreen() {
                 </Text>
                 <Text style={[desk.body, styles.waitNote]}>
                   {r.offerExpiresAt
-                    ? `Place proposée, réponse avant le ${new Date(r.offerExpiresAt).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`
-                    : 'Prévenus si une place se libère'}
+                    ? tr('epreuve.placeProposeeReponseAvant', {
+                        date: new Date(r.offerExpiresAt).toLocaleString(localeTag(), {
+                          day: '2-digit',
+                          month: '2-digit',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        }),
+                      })
+                    : tr('epreuve.prevenusSiPlaceSe')}
                 </Text>
               </View>
             ))}
             {waitlist.length === 0 ? (
-              <Text style={[desk.body, styles.deskNote]}>Personne en liste d’attente.</Text>
+              <Text style={[desk.body, styles.deskNote]}>{tr('epreuve.personneListeAttente')}</Text>
             ) : null}
             {withdrawn.length ? (
-              <Meta style={styles.deskNote}>Désistées : {withdrawn.map(names).join(', ')}</Meta>
+              <Meta style={styles.deskNote}>
+                {tr('epreuve.desistees', { names: withdrawn.map(names).join(', ') })}
+              </Meta>
             ) : null}
             <View style={styles.deskSettings}>{settings}</View>
           </ScrollView>
           <View style={[desk.side, styles.deskSide]}>
             <ScrollView contentContainerStyle={styles.deskSideContent}>
-              <Text style={desk.h2}>Règles de l’épreuve</Text>
+              <Text style={desk.h2}>{tr('epreuve.reglesEpreuve')}</Text>
               <View style={styles.rules}>
                 {[
-                  ['Catégorie', `${event.category} ${GENDER_LONG[event.gender]}`],
-                  ['Âge', AGE_LABEL[event.ageGroup]],
-                  ['Plafond', `${list.maxTeams} paires`],
+                  [tr('ja.categorie'), `${event.category} ${GENDER_LONG[event.gender]}`],
+                  [tr('epreuve.age'), AGE_LABEL[event.ageGroup]],
+                  [tr('epreuve.plafond'), tr.n('ja.paires', list.maxTeams)],
                   [
-                    'Clôture',
+                    tr('ja.cloture'),
                     event.registrationClosesAt
-                      ? new Date(event.registrationClosesAt).toLocaleString('fr-FR', {
+                      ? new Date(event.registrationClosesAt).toLocaleString(localeTag(), {
                           weekday: 'long',
                           day: '2-digit',
                           month: '2-digit',
                           hour: '2-digit',
                           minute: '2-digit',
                         })
-                      : 'À la clôture du tournoi',
+                      : tr('epreuve.clotureTournoi'),
                   ],
                   [
-                    'Prix',
+                    tr('epreuve.prix'),
                     event.priceCents
-                      ? `${euros(event.priceCents)} / joueur${rates.length ? ` · ${rates.map((x) => `${x.label} ${euros(x.priceCents)}`).join(' · ')}` : ''}`
-                      : 'Gratuit',
+                      ? `${tr('ja.parJoueur', { price: euros(event.priceCents) })}${rates.length ? ` · ${rates.map((x) => `${x.label} ${euros(x.priceCents)}`).join(' · ')}` : ''}`
+                      : tr('common.free'),
                   ],
-                  ['Poids min.', event.minPairWeight ? String(event.minPairWeight) : 'Aucun'],
+                  [
+                    tr('epreuve.poidsMin'),
+                    event.minPairWeight ? String(event.minPairWeight) : tr('ja.aucun'),
+                  ],
                 ].map(([k, v]) => (
                   <View key={k} style={styles.ruleRow}>
                     <Text style={styles.ruleKey}>{k}</Text>
@@ -805,15 +900,12 @@ export default function EventScreen() {
                   </View>
                 ))}
               </View>
-              <Text style={desk.body}>
-                Une inscription qui ne passe pas un contrôle attend votre validation. Les autres
-                sont acceptées dès le paiement.
-              </Text>
+              <Text style={desk.body}>{tr('epreuve.inscriptionQuiNePasse')}</Text>
             </ScrollView>
             <View style={styles.sideFoot}>
               {Platform.OS === 'web' ? (
                 <DeskButton
-                  label={copied ? 'Lien copié' : 'Partager le lien d’inscription'}
+                  label={copied ? tr('share.linkCopied') : tr('epreuve.partagerLienInscription')}
                   tone="piste"
                   onPress={() => {
                     navigator.clipboard?.writeText(link)
@@ -832,10 +924,10 @@ export default function EventScreen() {
     <View style={styles.toolbar}>
       <View style={styles.search}>
         <Field
-          label="Rechercher"
+          label={tr('epreuve.rechercher')}
           value={query}
           onChangeText={setQuery}
-          placeholder="Nom ou licence"
+          placeholder={tr('epreuve.nomOuLicence')}
           autoCorrect={false}
         />
       </View>
@@ -848,17 +940,21 @@ export default function EventScreen() {
       ) : null}
       <View style={styles.grow} />
       {Platform.OS === 'web' ? (
-        <DeskButton label="Imprimer" tone="contour" onPress={() => window.print()} />
+        <DeskButton label={tr('ja.imprimer')} tone="contour" onPress={() => window.print()} />
       ) : null}
-      <DeskButton label="+ Ajouter une paire" onPress={() => setAdding(true)} />
+      <DeskButton label={tr('epreuve.ajouterPaire2')} onPress={() => setAdding(true)} />
     </View>
   )
-  const summary = `${registered.length - count('WAITLIST')} paires · ${list.freeSpots} place${list.freeSpots > 1 ? 's' : ''} libre${list.freeSpots > 1 ? 's' : ''} · ${count('WAITLIST')} en attente${list.blockedSpots ? ` · ${list.blockedSpots} bloquée${list.blockedSpots > 1 ? 's' : ''}` : ''}`
+  const summary = tr.n('epreuve.pairesPlaceLibreAttente', list.freeSpots, {
+    pairs: registered.length - count('WAITLIST'),
+    waiting: count('WAITLIST'),
+    text: list.blockedSpots ? tr.n('epreuve.bloquee', list.blockedSpots) : '',
+  })
   const empty = (
     <Text style={[desk.body, styles.deskNote]}>
       {registered.length
-        ? 'Aucune paire ne correspond à la recherche.'
-        : 'Aucune paire inscrite pour l’instant.'}
+        ? tr('epreuve.aucunePaireNeCorrespond')
+        : tr('epreuve.aucunePaireInscritePour')}
     </Text>
   )
 
@@ -866,8 +962,13 @@ export default function EventScreen() {
     return (
       <View style={styles.page}>
         <PageHeader
-          kicker={`${short} · ${registered.length} inscrites · ${list.freeSpots} places libres sur ${list.maxTeams}`}
-          title="Paires"
+          kicker={tr('epreuve.inscritesPlacesLibresSur', {
+            short,
+            n: registered.length,
+            freeSpots: list.freeSpots,
+            maxTeams: list.maxTeams,
+          })}
+          title={tr('ja.paires')}
         >
           {switcher()}
         </PageHeader>
@@ -894,7 +995,7 @@ export default function EventScreen() {
                   {statusLabel(r)}
                 </Text>
                 <Text style={[desk.data, on && desk.onLive]}>
-                  {r.weight?.toLocaleString('fr-FR') ?? '—'}
+                  {r.weight?.toLocaleString(localeTag()) ?? '—'}
                 </Text>
                 <Text
                   style={[
@@ -904,16 +1005,16 @@ export default function EventScreen() {
                     waitlisted && styles.muted,
                   ]}
                 >
-                  {waitlisted ? '—' : here ? '● PRÉSENTE' : '○ ABSENTE'}
+                  {waitlisted ? '—' : here ? tr('ja.presente') : tr('ja.absente')}
                 </Text>
                 <Text style={[styles.payState, on && desk.onLive]}>
                   {waitlisted || left === undefined
                     ? '—'
                     : left > 0
-                      ? 'SUR PLACE'
+                      ? tr('epreuve.surPlace')
                       : r.payments.length
-                        ? 'PAYÉ'
-                        : 'OFFERT'}
+                        ? tr('ui.payment.paye')
+                        : tr('epreuve.offert')}
                 </Text>
                 <Text style={[styles.chevron, on && desk.onLive]}>›</Text>
               </TableRow>
@@ -922,7 +1023,11 @@ export default function EventScreen() {
           {active.length ? null : empty}
           <View style={[desk.footer, styles.footer]}>
             <Text style={[desk.small, styles.grow]}>{summary}</Text>
-            <TextLink label="Annuler l’épreuve" tone="alerte" onPress={() => setCancelling(true)} />
+            <TextLink
+              label={tr('epreuve.annulerEpreuve2')}
+              tone="alerte"
+              onPress={() => setCancelling(true)}
+            />
           </View>
         </ScrollView>
         {sidePanel}
@@ -937,30 +1042,36 @@ export default function EventScreen() {
         <Header>
           <Kicker>{tournament?.name.toUpperCase()}</Kicker>
           <Title>
-            {event.category} {GENDER[event.gender]}
+            {event.category} {GENDER_LONG[event.gender].toUpperCase()}
           </Title>
           <Meta>
-            {count('CONFIRMED')} TITULAIRES · {count('WILDCARD')} WC · {count('QUALIFYING')} QUALIF.
-            · {count('WAITLIST')} EN ATTENTE · {list.freeSpots} PLACES LIBRES SUR {list.maxTeams}
+            {tr('epreuve.titulairesWcQualifAttente', {
+              main: count('CONFIRMED'),
+              wild: count('WILDCARD'),
+              qualif: count('QUALIFYING'),
+              pairs: count('WAITLIST'),
+              freeSpots: list.freeSpots,
+              maxTeams: list.maxTeams,
+            })}
           </Meta>
         </Header>
         {settings}
 
         {pendingBlock}
 
-        <SectionTitle>INSCRITS</SectionTitle>
-        <Button label="+ Ajouter une paire" onPress={() => setAdding(true)} />
+        <SectionTitle>{tr('epreuve.inscrits')}</SectionTitle>
+        <Button label={tr('epreuve.ajouterPaire2')} onPress={() => setAdding(true)} />
         <Field
-          label="Rechercher"
+          label={tr('epreuve.rechercher')}
           value={query}
           onChangeText={setQuery}
-          placeholder="Nom ou licence"
+          placeholder={tr('epreuve.nomOuLicence')}
           autoCorrect={false}
         />
         <Choices size="petit" options={FILTERS} value={filter} onChange={setFilter} />
         {list.registrations.some((r) => r.tags.length) ? (
           <View style={styles.inline}>
-            <Meta>Filtrer par étiquette</Meta>
+            <Meta>{tr('epreuve.filtrerParEtiquette')}</Meta>
             <ColorPicker
               selected={tagFilter}
               onPick={(c) => setTagFilter(tagFilter === c ? null : c)}
@@ -978,7 +1089,10 @@ export default function EventScreen() {
             <View style={styles.grow}>
               <Text style={styles.name}>{names(r)}</Text>
               <Meta>
-                {statusLabel(r)} · poids {r.weight?.toLocaleString('fr-FR') ?? '—'}
+                {tr('epreuve.poids2', {
+                  r: statusLabel(r),
+                  value: r.weight?.toLocaleString(localeTag()) ?? '—',
+                })}
               </Meta>
               {r.tags.length ? <TagChips tags={r.tags} /> : null}
             </View>
@@ -988,27 +1102,34 @@ export default function EventScreen() {
         {active.length ? null : (
           <Meta>
             {registered.length
-              ? 'Aucune paire ne correspond à la recherche.'
-              : 'Aucune paire inscrite pour l’instant.'}
+              ? tr('epreuve.aucunePaireNeCorrespond')
+              : tr('epreuve.aucunePaireInscritePour')}
           </Meta>
         )}
         {list.blockedSpots ? (
           <ListRow>
-            <Text style={styles.tag}>BLOQ.</Text>
-            <Meta style={styles.grow}>
-              {list.blockedSpots} place{list.blockedSpots > 1 ? 's' : ''} bloquée
-              {list.blockedSpots > 1 ? 's' : ''}
-            </Meta>
+            <Text style={styles.tag}>{tr('epreuve.bloq')}</Text>
+            <Meta style={styles.grow}>{tr.n('epreuve.placeBloquee', list.blockedSpots)}</Meta>
           </ListRow>
         ) : null}
-        {withdrawn.length ? <Meta>Désistées : {withdrawn.map(names).join(', ')}</Meta> : null}
+        {withdrawn.length ? (
+          <Meta>{tr('epreuve.desistees', { names: withdrawn.map(names).join(', ') })}</Meta>
+        ) : null}
         <Meta>{summary}</Meta>
         {Platform.OS === 'web' ? (
-          <Button label="Imprimer la liste" variant="contour" onPress={() => window.print()} />
+          <Button
+            label={tr('epreuve.imprimerListe')}
+            variant="contour"
+            onPress={() => window.print()}
+          />
         ) : null}
-        <Button label="Annuler l’épreuve" variant="discret" onPress={() => setCancelling(true)} />
+        <Button
+          label={tr('epreuve.annulerEpreuve2')}
+          variant="discret"
+          onPress={() => setCancelling(true)}
+        />
         <BackButton
-          label="Retour au tournoi"
+          label={tr('ja.retourTournoi')}
           onPress={() =>
             router.replace({ pathname: '/tournoi/[id]', params: { id: tournamentId } })
           }
@@ -1022,24 +1143,80 @@ export default function EventScreen() {
 }
 
 const PAIR_COLUMNS: Column[] = [
-  { label: 'N°', width: 64 },
-  { label: 'Paire', flex: 1 },
-  { label: 'Statut', width: 110 },
-  { label: 'Poids', width: 80 },
-  { label: 'Présence', width: 120 },
-  { label: 'Paiement', width: 100 },
+  {
+    get label() {
+      return tr('epreuve.numero')
+    },
+    width: 64,
+  },
+  {
+    get label() {
+      return tr('ja.paire')
+    },
+    flex: 1,
+  },
+  {
+    get label() {
+      return tr('ja.statut')
+    },
+    width: 110,
+  },
+  {
+    get label() {
+      return tr('epreuve.poids3')
+    },
+    width: 80,
+  },
+  {
+    get label() {
+      return tr('epreuve.presence')
+    },
+    width: 120,
+  },
+  {
+    get label() {
+      return tr('ja.paiement')
+    },
+    width: 100,
+  },
   { label: '', width: 24 },
 ]
-const GENDER_LONG = { MEN: 'Messieurs', WOMEN: 'Dames', MIXED: 'Mixte' } as const
+const GENDER_LONG = {
+  get MEN() {
+    return tr('gender.MEN')
+  },
+  get WOMEN() {
+    return tr('gender.WOMEN')
+  },
+  get MIXED() {
+    return tr('gender.MIXED')
+  },
+} as const
 const AGE_LABEL: Record<AgeGroup, string> = {
-  U10: 'Moins de 10 ans',
-  U12: 'Moins de 12 ans',
-  U14: 'Moins de 14 ans',
-  U16: 'Moins de 16 ans',
-  U18: 'Moins de 18 ans',
-  SENIOR: 'Seniors',
-  PLUS_45: '45 ans et plus',
-  PLUS_55: '55 ans et plus',
+  get U10() {
+    return tr('epreuve.moins10Ans')
+  },
+  get U12() {
+    return tr('epreuve.moins12Ans')
+  },
+  get U14() {
+    return tr('epreuve.moins14Ans')
+  },
+  get U16() {
+    return tr('epreuve.moins16Ans')
+  },
+  get U18() {
+    return tr('epreuve.moins18Ans')
+  },
+  get SENIOR() {
+    return tr('epreuve.seniors')
+  },
+  get PLUS_45() {
+    return tr('epreuve.45AnsPlus')
+  },
+  get PLUS_55() {
+    return tr('epreuve.55AnsPlus')
+  },
 }
 
 const styles = StyleSheet.create({

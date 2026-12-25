@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { ClubMapEditor } from '@/components/ClubMapEditor'
 import { BackLink, useDesktop } from '@/components/WebShell'
 import { api } from '@/lib/api'
+import { tr } from '@/lib/i18n'
 import { CURRENT_CLUB, storage } from '@/lib/storage'
 
 /** Plan du club (maquette Web - Plan du club) : pistes et éléments du club sur une grille 12 × 8. */
@@ -24,17 +25,17 @@ export default function PlanScreen() {
     <SafeAreaView style={styles.page}>
       {desktop ? (
         <View style={styles.crumbs}>
-          <BackLink label="Club" onPress={toClub} />
-          <Text style={styles.crumbHere}>PLAN DU CLUB</Text>
+          <BackLink label={tr('profile.club')} onPress={toClub} />
+          <Text style={styles.crumbHere}>{tr('plan.planClub')}</Text>
           {club ? <Text style={styles.crumbClub}>· {club.name}</Text> : null}
         </View>
       ) : (
         <Header style={styles.mHead}>
           <View style={styles.mBack}>
-            <BackLink label="Club" onPress={toClub} />
+            <BackLink label={tr('profile.club')} onPress={toClub} />
           </View>
           <Kicker>{club?.name.toUpperCase() ?? 'CLUB'}</Kicker>
-          <Title>PLAN DU CLUB</Title>
+          <Title>{tr('plan.planClub')}</Title>
         </Header>
       )}
       {club ? <ClubMapEditor clubId={club.id} clubName={club.name} desktop={desktop} /> : null}

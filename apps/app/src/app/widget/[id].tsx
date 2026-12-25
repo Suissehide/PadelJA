@@ -3,9 +3,10 @@ import { useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { api } from '@/lib/api'
+import { localeTag, tr } from '@/lib/i18n'
 
 const date = (d: string) =>
-  new Date(d).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })
+  new Date(d).toLocaleDateString(localeTag(), { weekday: 'short', day: 'numeric', month: 'short' })
 
 /**
  * Widget pour le site du club (PJA-73, Club Pro), à intégrer en iframe :
@@ -27,7 +28,7 @@ export default function ClubWidget() {
   }, [id])
 
   if (!c) return null
-  if (!c.pro) return <Text style={styles.meta}>Widget réservé à l’abonnement Club Pro.</Text>
+  if (!c.pro) return <Text style={styles.meta}>{tr('widget.widgetReserveAbonnementClub')}</Text>
   const origin = typeof window === 'undefined' ? '' : window.location.origin
   const open = (path: string) => Linking.openURL(`${origin}${path}`)
   const list = c.tournaments
@@ -40,8 +41,10 @@ export default function ClubWidget() {
     .slice(0, Math.min(Number(n) || 5, 20))
   return (
     <ScrollView contentContainerStyle={styles.page}>
-      <Text style={[styles.title, { color: accent }]}>Tournois · {c.name}</Text>
-      {list.length ? null : <Text style={styles.meta}>Pas de tournoi annoncé pour le moment.</Text>}
+      <Text style={[styles.title, { color: accent }]}>
+        {tr('widget.tournois', { name: c.name })}
+      </Text>
+      {list.length ? null : <Text style={styles.meta}>{tr('widget.pasTournoiAnnoncePour')}</Text>}
       {list.map((t) => (
         <View key={t.code} style={[styles.row, { borderColor: accent }]}>
           <Text style={styles.meta}>
@@ -51,7 +54,7 @@ export default function ClubWidget() {
           <View style={styles.inline}>
             {t.status === 'IN_PROGRESS' ? (
               <Text style={[styles.link, { color: accent }]} onPress={() => open(`/t/${t.code}`)}>
-                ● En direct : tableaux et scores →
+                {tr('widget.directTableauxScores')}
               </Text>
             ) : null}
             {t.registrationOpen ? (
@@ -59,18 +62,18 @@ export default function ClubWidget() {
                 style={[styles.link, { color: accent }]}
                 onPress={() => open(`/inscription/${t.code}`)}
               >
-                S’inscrire →
+                {tr('widget.inscrire')}
               </Text>
             ) : (
               <Text style={styles.link} onPress={() => open(`/t/${t.code}`)}>
-                Voir →
+                {tr('widget.voir')}
               </Text>
             )}
           </View>
         </View>
       ))}
       <Text style={styles.meta} onPress={() => open(`/clubs/${id}`)}>
-        Tous les tournois du club · Padel JA
+        {tr('widget.tousTournoisClubPadel')}
       </Text>
     </ScrollView>
   )

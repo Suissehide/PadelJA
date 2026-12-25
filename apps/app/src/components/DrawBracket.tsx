@@ -18,7 +18,7 @@ function info(t: T, m: DrawMatch) {
       : (slot ?? t('public.matchN', { n: m.order + 1 })),
     slot || m.status === 'IN_PROGRESS' ? m.court && t.label(m.court) : null,
     m.status === 'WALKOVER'
-      ? (m.walkover ?? 'W.O.')
+      ? t.label(m.walkover) || 'W.O.'
       : m.status === 'READY' && !slot
         ? t('public.toPlay')
         : '',

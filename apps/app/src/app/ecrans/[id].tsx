@@ -24,6 +24,7 @@ import { SponsorAudience } from '@/components/SponsorAudience'
 import { ToolPage } from '@/components/ToolPage'
 import { PageHeader, useDesktop, useTournamentDetail } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
+import { tr } from '@/lib/i18n'
 
 type View_ = (typeof TV_VIEWS)[number]
 type Channel = TvConfig['channels'][number]
@@ -72,7 +73,7 @@ export default function ScreensScreen() {
     })
     if (!res.data) return setError(errorMessage(res.error))
     setError(null)
-    setMessage('Écrans enregistrés : chaque TV se met à jour toute seule.')
+    setMessage(tr('ecrans.ecransEnregistresChaqueTv'))
   }
 
   const setChannel = (i: number, patch: Partial<Channel>) =>
@@ -90,12 +91,14 @@ export default function ScreensScreen() {
     return (
       <View style={styles.page}>
         <PageHeader
-          kicker={`Logo, couleur, écrans TV et sponsors${tournament ? ` · ${tournament.name}` : ''}`}
-          title="Personnaliser"
+          kicker={tr('ecrans.logoCouleurEcransTv', {
+            name: tournament ? ` · ${tournament.name}` : '',
+          })}
+          title={tr('ecrans.personnaliser')}
         />
         <View style={desk.columns}>
           <ScrollView style={styles.col} contentContainerStyle={styles.colContent}>
-            <Text style={desk.h2}>Identité</Text>
+            <Text style={desk.h2}>{tr('ja.identite')}</Text>
             {club ? (
               <View style={styles.identity}>
                 <ClubLogo
@@ -109,51 +112,46 @@ export default function ScreensScreen() {
                   <Text style={desk.pair}>{club.name}</Text>
                   <View style={styles.colorRow}>
                     <View style={[styles.dot, { backgroundColor: club.color ?? colors.piste }]} />
-                    <Text style={desk.body}>{club.color ?? 'Bleu Padel JA'}</Text>
+                    <Text style={desk.body}>{club.color ?? tr('ecrans.bleuPadelJa')}</Text>
                   </View>
                 </View>
               </View>
             ) : null}
-            <Text style={desk.body}>
-              Le logo et la couleur du club s’affichent en haut de chaque écran, sur la page
-              publique et dans les convocations.
-            </Text>
+            <Text style={desk.body}>{tr('ecrans.logoCouleurClubAffichent')}</Text>
             <View style={styles.start}>
               <DeskButton
-                label="Modifier l’identité"
+                label={tr('ecrans.modifierIdentite')}
                 tone="contour"
                 onPress={() => router.push('/club?vue=identite')}
               />
             </View>
           </ScrollView>
           <ScrollView style={styles.col} contentContainerStyle={styles.colContent}>
-            <Text style={desk.h2}>Écran TV</Text>
+            <Text style={desk.h2}>{tr('ja.ecranTv')}</Text>
             {pro === false ? (
               <Text style={desk.body}>
-                En offre de base, le tournoi a son écran {tv ?? '/tv/CODE'} : pistes, matchs à
-                suivre et classements, en rotation. Plusieurs écrans, rotation au choix et sponsors
-                viennent avec l’abonnement Club Pro.
+                {tr('ecrans.offreBaseTournoiSon', { code: tv ?? '/tv/CODE' })}
               </Text>
             ) : null}
             {pro && first ? (
               <>
-                <Text style={desk.label}>Vues en rotation · {first.name}</Text>
+                <Text style={desk.label}>{tr('ecrans.vuesRotation', { name: first.name })}</Text>
                 {TV_VIEWS.map((v) => (
                   <View key={v} style={styles.viewRow}>
                     <Checkbox
                       checked={first.views.includes(v)}
                       onChange={() => toggle(0, v)}
-                      label={TV_VIEW_LABELS[v]}
+                      label={tr.label(TV_VIEW_LABELS[v])}
                     />
                   </View>
                 ))}
                 <Field
-                  label="Durée de chaque vue (s)"
+                  label={tr('ecrans.dureeChaqueVue')}
                   value={String(first.rotateSec)}
                   keyboardType="number-pad"
                   onChangeText={(v) => setChannel(0, { rotateSec: Number(v) || 0 })}
                 />
-                <Text style={[desk.label, styles.gapTop]}>Sponsors</Text>
+                <Text style={[desk.label, styles.gapTop]}>{tr('ecrans.sponsors')}</Text>
                 {sponsors.map((x, i) => (
                   // biome-ignore lint/suspicious/noArrayIndexKey: lignes éditées sur place
                   <View key={i} style={styles.sponsor}>
@@ -168,31 +166,28 @@ export default function ScreensScreen() {
                       </Text>
                     </View>
                     <Text style={[desk.pair, styles.grow]} numberOfLines={2}>
-                      {x.name || 'Sans nom'}
+                      {x.name || tr('ecrans.sansNom')}
                     </Text>
                     <Text
                       style={[desk.label, styles.link]}
                       onPress={() => setSponsors(sponsors.filter((_, j) => j !== i))}
                     >
-                      Retirer
+                      {tr('ja.retirer')}
                     </Text>
                   </View>
                 ))}
-                <Text style={desk.body}>
-                  Pour ajouter un sponsor ou un autre écran, ouvrez la page complète des écrans du
-                  club.
-                </Text>
+                <Text style={desk.body}>{tr('ecrans.pourAjouterSponsorOu')}</Text>
               </>
             ) : null}
           </ScrollView>
           <View style={[desk.side, styles.preview]}>
-            <Text style={desk.h2}>Aperçu en direct</Text>
+            <Text style={desk.h2}>{tr('ecrans.apercuDirect')}</Text>
             {tv && Platform.OS === 'web' ? (
               <View style={styles.frame} onLayout={(e) => setFrame(e.nativeEvent.layout.width)}>
                 {/* L'écran TV s'adapte à la taille de sa fenêtre : rendu en 1280 × 720 puis réduit */}
                 {createElement('iframe', {
                   src: tv,
-                  title: 'Aperçu de l’écran TV',
+                  title: tr('ecrans.apercuEcranTv'),
                   style: {
                     width: 1280,
                     height: 720,
@@ -204,15 +199,15 @@ export default function ScreensScreen() {
                 })}
               </View>
             ) : (
-              <Text style={desk.body}>Ouvrez un tournoi pour voir son écran.</Text>
+              <Text style={desk.body}>{tr('ecrans.ouvrezTournoiPourVoir')}</Text>
             )}
-            <Text style={desk.body}>L’écran se met à jour tout seul après l’enregistrement.</Text>
+            <Text style={desk.body}>{tr('ecrans.ecranSeMetJour')}</Text>
             <View style={styles.grow} />
             <View style={styles.actions}>
               {tv && Platform.OS === 'web' ? (
                 <View style={styles.grow}>
                   <DeskButton
-                    label="Ouvrir sur la TV"
+                    label={tr('ecrans.ouvrirSurTv')}
                     tone="contour"
                     onPress={() => window.open(tv, '_blank')}
                   />
@@ -220,7 +215,7 @@ export default function ScreensScreen() {
               ) : null}
               {pro ? (
                 <View style={styles.grow}>
-                  <DeskButton label="Enregistrer" onPress={save} />
+                  <DeskButton label={tr('common.save')} onPress={save} />
                 </View>
               ) : null}
             </View>
@@ -242,7 +237,7 @@ export default function ScreensScreen() {
   const channelsBlock = (
     <View style={styles.block}>
       <View style={styles.between}>
-        <Text style={styles.h2}>Canaux</Text>
+        <Text style={styles.h2}>{tr('ecrans.canaux')}</Text>
         {channels.length < 8 ? (
           <Text
             style={styles.action}
@@ -252,31 +247,32 @@ export default function ScreensScreen() {
                 ...channels,
                 {
                   id: `ecran-${channels.length + 1}`,
-                  name: `Écran ${channels.length + 1}`,
+                  name: tr('ecrans.ecran', { n: channels.length + 1 }),
                   views: ['COURTS', 'NEXT'],
                   rotateSec: 15,
                 },
               ])
             }
           >
-            + Ajouter un canal ({channels.length} sur 8)
+            {tr('ecrans.ajouterCanalSur8', { n: channels.length })}
           </Text>
         ) : null}
       </View>
-      <Meta>
-        Sur chaque TV, ouvre /tv/CODE?canal=identifiant (CODE = code du tournoi du jour). Le logo et
-        la couleur du club s’affichent en haut de l’écran.
-      </Meta>
+      <Meta>{tr('ecrans.surChaqueTvOuvre')}</Meta>
       {channels.map((c, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: identifiant modifiable sur place
         <View key={i} style={styles.card}>
           <View style={styles.inline}>
             <View style={styles.grow}>
-              <Field label="Nom" value={c.name} onChangeText={(v) => setChannel(i, { name: v })} />
+              <Field
+                label={tr('player.lastName')}
+                value={c.name}
+                onChangeText={(v) => setChannel(i, { name: v })}
+              />
             </View>
             <View style={styles.grow}>
               <Field
-                label="Identifiant (dans l’adresse)"
+                label={tr('ecrans.identifiantDansAdresse')}
                 value={c.id}
                 autoCapitalize="none"
                 onChangeText={(v) => setChannel(i, { id: v.toLowerCase() })}
@@ -284,7 +280,7 @@ export default function ScreensScreen() {
             </View>
             <View style={styles.small}>
               <Field
-                label="Chaque vue (s)"
+                label={tr('ecrans.chaqueVue')}
                 value={String(c.rotateSec)}
                 keyboardType="number-pad"
                 onChangeText={(v) => setChannel(i, { rotateSec: Number(v) || 0 })}
@@ -304,7 +300,7 @@ export default function ScreensScreen() {
                   <Icon icon={Check} size={14} color={colors.blanc} strokeWidth={2.75} />
                 ) : null}
                 <Text style={[styles.chipText, c.views.includes(v) && styles.chipTextOn]}>
-                  {TV_VIEW_LABELS[v]}
+                  {tr.label(TV_VIEW_LABELS[v])}
                 </Text>
               </Pressable>
             ))}
@@ -314,7 +310,7 @@ export default function ScreensScreen() {
             accessibilityRole="button"
             onPress={() => setChannels(channels.filter((_, j) => j !== i))}
           >
-            Retirer ce canal
+            {tr('ecrans.retirerCeCanal')}
           </Text>
         </View>
       ))}
@@ -324,7 +320,7 @@ export default function ScreensScreen() {
   const sponsorsBlock = (
     <View style={styles.block}>
       <View style={styles.between}>
-        <Text style={styles.h2}>Sponsors</Text>
+        <Text style={styles.h2}>{tr('ecrans.sponsors')}</Text>
         <Text
           style={styles.action}
           accessibilityRole="button"
@@ -332,10 +328,10 @@ export default function ScreensScreen() {
             setSponsors([...sponsors, { name: '', logoUrl: 'https://', seconds: '8' }])
           }
         >
-          + Ajouter
+          {tr('ecrans.ajouter')}
         </Text>
       </View>
-      <Meta>Affichés dans cet ordre, sur les canaux qui ont la vue « Sponsors ».</Meta>
+      <Meta>{tr('ecrans.affichesDansCetOrdre')}</Meta>
       {sponsors.map((x, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: lignes éditées sur place
         <View key={i} style={styles.sponsorCard}>
@@ -351,11 +347,15 @@ export default function ScreensScreen() {
               </Text>
             </View>
             <View style={styles.grow}>
-              <Field label="Nom" value={x.name} onChangeText={(v) => setSponsor(i, { name: v })} />
+              <Field
+                label={tr('player.lastName')}
+                value={x.name}
+                onChangeText={(v) => setSponsor(i, { name: v })}
+              />
             </View>
             <View style={styles.tiny}>
               <Field
-                label="Durée (s)"
+                label={tr('ecrans.duree')}
                 value={x.seconds}
                 keyboardType="number-pad"
                 onChangeText={(v) => setSponsor(i, { seconds: v })}
@@ -363,13 +363,13 @@ export default function ScreensScreen() {
             </View>
           </View>
           <Field
-            label="Logo (adresse https)"
+            label={tr('ecrans.logoAdresseHttps')}
             value={x.logoUrl}
             autoCapitalize="none"
             onChangeText={(v) => setSponsor(i, { logoUrl: v })}
           />
           <Field
-            label="Site (https, clics comptés)"
+            label={tr('ecrans.siteHttpsClicsComptes')}
             value={x.url ?? ''}
             autoCapitalize="none"
             onChangeText={(v) => setSponsor(i, { url: v })}
@@ -377,18 +377,18 @@ export default function ScreensScreen() {
           <View style={styles.inline}>
             <IconButton
               icon={ChevronUp}
-              label="Monter"
+              label={tr('ecrans.monter')}
               onPress={() => moveSponsor(i, i - 1)}
               disabled={i === 0}
             />
             <IconButton
               icon={ChevronDown}
-              label="Descendre"
+              label={tr('ecrans.descendre')}
               onPress={() => moveSponsor(i, i + 1)}
               disabled={i === sponsors.length - 1}
             />
             <Button
-              label="Retirer"
+              label={tr('ja.retirer')}
               variant="discret"
               onPress={() => setSponsors(sponsors.filter((_, j) => j !== i))}
             />
@@ -401,25 +401,28 @@ export default function ScreensScreen() {
 
   return (
     <ToolPage
-      back={{ label: 'Club', onPress: () => router.push('/club') }}
+      back={{ label: tr('profile.club'), onPress: () => router.push('/club') }}
       kicker={
         pro
-          ? `Club Pro · ${channels.length} canal${channels.length > 1 ? 'x' : ''}, ${sponsors.length} sponsor${sponsors.length > 1 ? 's' : ''}`
-          : 'Club Pro'
+          ? tr('ecrans.clubPro', {
+              channels: tr.n('ecrans.canal', channels.length),
+              text: tr.n('ecrans.sponsor', sponsors.length),
+            })
+          : tr('ja.clubPro')
       }
-      title="Écrans TV"
-      actions={pro ? <Button label="Enregistrer" onPress={save} /> : undefined}
+      title={tr('ja.ecransTv')}
+      actions={pro ? <Button label={tr('common.save')} onPress={save} /> : undefined}
     >
       {pro === false ? (
         <View style={[styles.locked, desktop && styles.lockedDesk]}>
-          <Text style={styles.h2}>Réservé à Club Pro</Text>
-          <Text style={styles.text}>
-            Plusieurs écrans, rotation au choix, sponsors et couleurs du club viennent avec
-            l’abonnement Club Pro. En offre de base, chaque tournoi garde son écran /tv/CODE
-            (pistes, à suivre, classements).
-          </Text>
+          <Text style={styles.h2}>{tr('ecrans.reserveClubPro')}</Text>
+          <Text style={styles.text}>{tr('ecrans.plusieursEcransRotationChoix')}</Text>
           <View style={styles.start}>
-            <Button label="Voir Club Pro" arrow onPress={() => router.push('/abonnement')} />
+            <Button
+              label={tr('ecrans.voirClubPro')}
+              arrow
+              onPress={() => router.push('/abonnement')}
+            />
           </View>
         </View>
       ) : null}
@@ -433,7 +436,7 @@ export default function ScreensScreen() {
           <>
             {channelsBlock}
             {sponsorsBlock}
-            <Button label="Enregistrer" onPress={save} />
+            <Button label={tr('common.save')} onPress={save} />
           </>
         )
       ) : null}

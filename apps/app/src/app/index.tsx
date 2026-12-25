@@ -34,6 +34,7 @@ import {
 import { api, errorMessage } from '@/lib/api'
 import { authClient } from '@/lib/auth'
 import { devUserId } from '@/lib/devUser'
+import { localeTag, tr } from '@/lib/i18n'
 import { takePendingReturn } from '@/lib/loginRedirect'
 import { AFTER_LOGIN, spaceHome } from '@/lib/space'
 import { PENDING_INVITATION, storage } from '@/lib/storage'
@@ -105,14 +106,14 @@ export default function Home() {
       api
         .GET('/tournaments')
         .then(({ data, error }) => (data ? setMine(data) : setMineError(errorMessage(error))))
-        .catch(() => setMineError('Serveur injoignable'))
+        .catch(() => setMineError(tr('error.offline')))
     })
   }, [session, isPending])
 
   async function search() {
     setFound(null)
     const parsed = tournamentCodeSchema.safeParse(code)
-    if (!parsed.success) return setCodeError('Le code fait 6 caractères (ex. K7M2QP)')
+    if (!parsed.success) return setCodeError(tr('i.codeFait6Caracteres'))
     setCodeError(null)
     const { data, error } = await api.GET('/public/tournaments/{code}', {
       params: { path: { code: parsed.data } },
@@ -129,7 +130,7 @@ export default function Home() {
   const codeForm = (
     <>
       <Field
-        label="Code du tournoi"
+        label={tr('ja.codeTournoi')}
         value={code}
         onChangeText={setCode}
         onSubmitEditing={search}
@@ -139,7 +140,7 @@ export default function Home() {
         style={styles.input}
       />
       {codeError && <ErrorText>{codeError}</ErrorText>}
-      <Button label="Voir le tournoi" arrow onPress={search} />
+      <Button label={tr('i.voirTournoi')} arrow onPress={search} />
     </>
   )
 
@@ -151,9 +152,11 @@ export default function Home() {
       <ScrollView style={styles.page}>
         <PageHeader
           kicker={
-            current.club ? `${current.club.name} · JUGE-ARBITRE` : 'JUGE-ARBITRE · COMPTE CRÉÉ'
+            current.club
+              ? tr('i.jugeArbitreMaj', { club: current.club.name })
+              : tr('i.jugeArbitreCompteCree')
           }
-          title={current.club ? 'Accueil' : 'Bienvenue'}
+          title={current.club ? tr('ja.accueil') : tr('i.bienvenue')}
         />
         <View style={styles.deskBody}>
           <View style={styles.deskMain}>
@@ -164,7 +167,7 @@ export default function Home() {
             <PlayerToo />
             {platformAdmin ? (
               <Button
-                label="Back-office plateforme"
+                label={tr('i.backOfficePlateforme')}
                 variant="discret"
                 onPress={() => router.push('/plateforme')}
               />
@@ -177,9 +180,9 @@ export default function Home() {
   if (desktop)
     return (
       <ScrollView style={styles.page}>
-        <PageHeader kicker="JUGE-ARBITRE · PADEL" title="Accueil">
+        <PageHeader kicker={tr('i.jugeArbitrePadel')} title={tr('ja.accueil')}>
           {session ? null : (
-            <DeskButton label="Se connecter" onPress={() => router.push('/connexion')} />
+            <DeskButton label={tr('ja.seConnecter')} onPress={() => router.push('/connexion')} />
           )}
         </PageHeader>
         <View style={styles.deskBody}>
@@ -193,7 +196,7 @@ export default function Home() {
                 onPress={() => openTournament(t.id)}
               >
                 <Tag
-                  label={STATUS_LABEL[t.status]}
+                  label={tr.label(STATUS_LABEL[t.status])}
                   tone={
                     t.status === 'IN_PROGRESS' ? 'live' : t.status === 'FINISHED' ? 'done' : 'plain'
                   }
@@ -205,7 +208,7 @@ export default function Home() {
                   {t.name}
                 </Text>
                 <Text style={[desk.data, t.status === 'IN_PROGRESS' && desk.onLive]}>
-                  {new Date(`${t.startsOn}T12:00:00`).toLocaleDateString('fr-FR', {
+                  {new Date(`${t.startsOn}T12:00:00`).toLocaleDateString(localeTag(), {
                     weekday: 'short',
                     day: 'numeric',
                     month: 'short',
@@ -216,15 +219,15 @@ export default function Home() {
               </TableRow>
             ))}
             {mine && mine.length === 0 ? (
-              <Text style={styles.text}>Aucun tournoi pour l'instant.</Text>
+              <Text style={styles.text}>{tr('i.aucunTournoiPourInstant')}</Text>
             ) : null}
-            {mine ? null : <Text style={styles.text}>{mineError ?? 'Chargement…'}</Text>}
+            {mine ? null : <Text style={styles.text}>{mineError ?? tr('common.loading')}</Text>}
           </View>
           <View style={styles.deskSide}>
             {codeForm}
             {session ? (
               <>
-                <Text style={[styles.label, styles.section]}>MON COMPTE</Text>
+                <Text style={[styles.label, styles.section]}>{tr('ja.monCompte')}</Text>
                 <Button
                   label={session.user.name || session.user.email}
                   variant="contour"
@@ -232,7 +235,7 @@ export default function Home() {
                 />
                 {platformAdmin ? (
                   <Button
-                    label="Back-office plateforme"
+                    label={tr('i.backOfficePlateforme')}
                     variant="discret"
                     onPress={() => router.push('/plateforme')}
                   />
@@ -252,8 +255,8 @@ export default function Home() {
       <SafeAreaView style={styles.page}>
         <ScrollView contentContainerStyle={styles.content}>
           <View style={styles.header}>
-            <Kicker>{current.club ? current.club.name.toUpperCase() : 'COMPTE CRÉÉ'}</Kicker>
-            <Title>{current.club ? 'ACCUEIL' : 'BIENVENUE'}</Title>
+            <Kicker>{current.club ? current.club.name.toUpperCase() : tr('ja.compteCree')}</Kicker>
+            <Title>{current.club ? tr('i.accueilMaj') : tr('i.bienvenueMaj')}</Title>
           </View>
           <FirstSteps club={current.club} courts={current.courts} desktop={false} />
           {codeForm}
@@ -266,8 +269,8 @@ export default function Home() {
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.header}>
-          <Kicker>JUGE-ARBITRE · PADEL</Kicker>
-          <Title>PADEL JA</Title>
+          <Kicker>{tr('i.jugeArbitrePadel')}</Kicker>
+          <Title>{tr('ja.padelJa')}</Title>
         </View>
 
         {codeForm}
@@ -275,32 +278,36 @@ export default function Home() {
           <View style={styles.card}>
             <Text style={styles.cardTitle}>{found.name}</Text>
             <Text style={styles.text}>
-              {found.clubName} · du {found.startsOn} au {found.endsOn}
+              {tr('i.texte', {
+                clubName: found.clubName,
+                startsOn: found.startsOn,
+                endsOn: found.endsOn,
+              })}
             </Text>
           </View>
         )}
 
-        <Text style={[styles.label, styles.section]}>ESPACE ARBITRE</Text>
+        <Text style={[styles.label, styles.section]}>{tr('i.espaceArbitre')}</Text>
         {session ? (
           <>
-            <Button label="Mon club" onPress={() => router.push('/club')} />
+            <Button label={tr('i.monClub')} onPress={() => router.push('/club')} />
             <Button
-              label={`Mon compte · ${session.user.name || session.user.email}`}
+              label={tr('i.monCompte', { email: session.user.name || session.user.email })}
               variant="contour"
               onPress={() => router.push('/compte')}
             />
             {platformAdmin ? (
               <Button
-                label="Back-office plateforme"
+                label={tr('i.backOfficePlateforme')}
                 variant="discret"
                 onPress={() => router.push('/plateforme')}
               />
             ) : null}
           </>
         ) : (
-          <Button label="Se connecter" onPress={() => router.push('/connexion')} />
+          <Button label={tr('ja.seConnecter')} onPress={() => router.push('/connexion')} />
         )}
-        <Text style={[styles.label, styles.section]}>MES TOURNOIS</Text>
+        <Text style={[styles.label, styles.section]}>{tr('i.mesTournois')}</Text>
         {mine ? (
           <>
             {mine.map((t) => (
@@ -312,26 +319,30 @@ export default function Home() {
               >
                 <Status
                   status={t.status === 'IN_PROGRESS' ? 'direct' : 'attente'}
-                  label={STATUS_LABEL[t.status].toUpperCase()}
+                  label={tr.label(STATUS_LABEL[t.status]).toUpperCase()}
                 />
                 <Text style={styles.cardTitle}>{t.name}</Text>
                 <Text style={styles.text}>
-                  {t.startsOn} · code {t.code}
+                  {tr('i.code', { startsOn: t.startsOn, code: t.code })}
                 </Text>
               </Pressable>
             ))}
             {mine.length === 0 ? (
-              <Text style={styles.text}>Aucun tournoi pour l'instant.</Text>
+              <Text style={styles.text}>{tr('i.aucunTournoiPourInstant')}</Text>
             ) : null}
-            <Button label="Nouveau tournoi" arrow onPress={() => router.push('/tournoi-nouveau')} />
             <Button
-              label="Importer un export MOJA"
+              label={tr('ja.nouveauTournoi')}
+              arrow
+              onPress={() => router.push('/tournoi-nouveau')}
+            />
+            <Button
+              label={tr('ja.importerExportMoja')}
               variant="contour"
               onPress={() => router.push('/import')}
             />
           </>
         ) : (
-          <Text style={styles.text}>{mineError ?? 'Chargement…'}</Text>
+          <Text style={styles.text}>{mineError ?? tr('common.loading')}</Text>
         )}
       </ScrollView>
     </SafeAreaView>
@@ -339,10 +350,30 @@ export default function Home() {
 }
 
 const COLUMNS = [
-  { label: 'Statut', width: 190 },
-  { label: 'Tournoi', flex: 1 },
-  { label: 'Date', width: 170 },
-  { label: 'Code', width: 90 },
+  {
+    get label() {
+      return tr('ja.statut')
+    },
+    width: 190,
+  },
+  {
+    get label() {
+      return tr('ja.tournoi')
+    },
+    flex: 1,
+  },
+  {
+    get label() {
+      return tr('ja.date')
+    },
+    width: 170,
+  },
+  {
+    get label() {
+      return tr('ja.code')
+    },
+    width: 90,
+  },
 ]
 
 const styles = StyleSheet.create({
@@ -467,11 +498,21 @@ const styles = StyleSheet.create({
 const DONE = new Set(['FINISHED', 'EXPORTED'])
 const dayOf = (iso: string) => new Date(`${iso}T12:00:00`)
 const TODO: Partial<Record<Tournament['status'], string>> = {
-  DRAFT: 'Ouvrir les inscriptions',
-  REGISTRATION_OPEN: 'Suivre les inscriptions',
-  REGISTRATION_CLOSED: 'Lancer le tirage et le planning',
-  IN_PROGRESS: 'Suivre le Jour J',
-  FINISHED: 'Exporter les résultats vers MOJA',
+  get DRAFT() {
+    return tr('ja.ouvrirInscriptions')
+  },
+  get REGISTRATION_OPEN() {
+    return tr('i.suivreInscriptions')
+  },
+  get REGISTRATION_CLOSED() {
+    return tr('i.lancerTiragePlanning')
+  },
+  get IN_PROGRESS() {
+    return tr('i.suivreJour')
+  },
+  get FINISHED() {
+    return tr('i.exporterResultatsVersMoja')
+  },
 }
 
 /** Accueil bureau du JA connecté (maquette Web 00 Accueil) : tournoi en cours, à venir, passés, à faire. */
@@ -498,7 +539,7 @@ function Dashboard({
     api.GET('/me').then(({ data }) => setMe(data?.name ?? ''))
   }, [])
   const who = name || me
-  const today = new Date().toLocaleDateString('fr-FR', {
+  const today = new Date().toLocaleDateString(localeTag(), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -506,14 +547,14 @@ function Dashboard({
   return (
     <View style={styles.page}>
       <PageHeader
-        kicker={`${who ? `BONJOUR ${who.split(' ')[0]?.toUpperCase()} · ` : ''}${today.toUpperCase()}`}
-        title="Accueil"
+        kicker={`${who ? `${tr('i.bonjour', { name: who.split(' ')[0]?.toUpperCase() })} · ` : ''}${today.toUpperCase()}`}
+        title={tr('ja.accueil')}
       >
         <KeyFigures
           items={[
-            { label: 'Saison', value: mine.length },
-            { label: 'À venir', value: upcoming.length },
-            { label: 'Passés', value: past.length },
+            { label: tr('i.saison'), value: mine.length },
+            { label: tr('mine.upcoming'), value: upcoming.length },
+            { label: tr('mine.past'), value: past.length },
           ]}
         />
       </PageHeader>
@@ -521,12 +562,13 @@ function Dashboard({
         <ScrollView style={desk.main} contentContainerStyle={styles.dashMain}>
           {live ? (
             <View style={styles.hero}>
-              <Text style={styles.heroKicker}>● EN COURS · AUJOURD'HUI</Text>
+              <Text style={styles.heroKicker}>{tr('i.coursAujourdHui')}</Text>
               <Text style={styles.heroTitle}>{live.name}</Text>
               <Text style={styles.heroMeta}>
-                {[...(liveDetail?.events.map(eventShortLabel) ?? []), `code ${live.code}`].join(
-                  ' · ',
-                )}
+                {[
+                  ...(liveDetail?.events.map(eventShortLabel) ?? []),
+                  tr('i.code2', { code: live.code }),
+                ].join(' · ')}
               </Text>
               <View style={styles.heroRow}>
                 <View style={styles.heroProgress}>
@@ -541,17 +583,28 @@ function Dashboard({
                         />
                       </View>
                       <Text style={styles.heroMeta}>
-                        {progress.done} matchs joués sur {progress.total}
-                        {progress.estimatedEnd
-                          ? ` · fin estimée ${new Date(progress.estimatedEnd).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`
-                          : ''}
+                        {tr('i.matchsJouesSur', {
+                          done: progress.done,
+                          total: progress.total,
+                          date: progress.estimatedEnd
+                            ? tr('i.finEstimee', {
+                                date: new Date(progress.estimatedEnd).toLocaleTimeString(
+                                  localeTag(),
+                                  { hour: '2-digit', minute: '2-digit' },
+                                ),
+                              })
+                            : '',
+                        })}
                       </Text>
                     </>
                   ) : (
                     <Text style={styles.heroMeta}>
                       {live.startsOn === live.endsOn
-                        ? dayOf(live.startsOn).toLocaleDateString('fr-FR')
-                        : `Du ${dayOf(live.startsOn).toLocaleDateString('fr-FR')} au ${dayOf(live.endsOn).toLocaleDateString('fr-FR')}`}
+                        ? dayOf(live.startsOn).toLocaleDateString(localeTag())
+                        : tr('i.texte2', {
+                            value: dayOf(live.startsOn).toLocaleDateString(localeTag()),
+                            value2: dayOf(live.endsOn).toLocaleDateString(localeTag()),
+                          })}
                     </Text>
                   )}
                 </View>
@@ -560,46 +613,48 @@ function Dashboard({
                   onPress={() => open(live.id)}
                   style={styles.heroButton}
                 >
-                  <Text style={styles.heroButtonLabel}>Ouvrir le tournoi →</Text>
+                  <Text style={styles.heroButtonLabel}>{tr('i.ouvrirTournoi')}</Text>
                 </Pressable>
               </View>
             </View>
           ) : null}
           <View style={styles.dashHead}>
-            <Text style={desk.h2}>À venir</Text>
+            <Text style={desk.h2}>{tr('mine.upcoming')}</Text>
             <Pressable accessibilityRole="link" onPress={() => router.push('/tournois')}>
-              <Text style={styles.link}>Voir tous les tournois →</Text>
+              <Text style={styles.link}>{tr('i.voirTousTournois')}</Text>
             </Pressable>
           </View>
-          {upcoming.length ? null : <Meta>Aucun tournoi à venir.</Meta>}
+          {upcoming.length ? null : <Meta>{tr('ja.aucunTournoiVenir')}</Meta>}
           {upcoming.map((t) => (
             <TournamentCard
               key={t.id}
               day={String(dayOf(t.startsOn).getDate())}
-              month={dayOf(t.startsOn).toLocaleDateString('fr-FR', { month: 'short' })}
+              month={dayOf(t.startsOn).toLocaleDateString(localeTag(), { month: 'short' })}
               title={t.name}
-              events={`Code ${t.code}`}
-              places={STATUS_LABEL[t.status]}
+              events={tr('i.code3', { code: t.code })}
+              places={tr.label(STATUS_LABEL[t.status])}
               onPress={() => open(t.id)}
             />
           ))}
-          {past.length ? <Text style={desk.h2}>Passés</Text> : null}
+          {past.length ? <Text style={desk.h2}>{tr('mine.past')}</Text> : null}
           {past.map((t) => (
             <Pressable key={t.id} onPress={() => open(t.id)}>
               <ResultRow
-                mark={dayOf(t.startsOn).toLocaleDateString('fr-FR', {
+                mark={dayOf(t.startsOn).toLocaleDateString(localeTag(), {
                   day: '2-digit',
                   month: '2-digit',
                 })}
                 title={t.name}
-                value={t.status === 'EXPORTED' ? 'Exporté MOJA ✓' : STATUS_LABEL[t.status]}
+                value={
+                  t.status === 'EXPORTED' ? tr('i.exporteMoja') : tr.label(STATUS_LABEL[t.status])
+                }
               />
             </Pressable>
           ))}
         </ScrollView>
         <View style={desk.side}>
-          <Text style={desk.h2}>À faire</Text>
-          {todo.length ? null : <Meta>Rien à faire pour l'instant.</Meta>}
+          <Text style={desk.h2}>{tr('ja.faire')}</Text>
+          {todo.length ? null : <Meta>{tr('ja.rienFairePourInstant')}</Meta>}
           {todo.map((t) => (
             <LinkRow
               key={t.id}
@@ -609,9 +664,13 @@ function Dashboard({
             />
           ))}
           <View style={styles.grow} />
-          <Button label="Nouveau tournoi" arrow onPress={() => router.push('/tournoi-nouveau')} />
           <Button
-            label="Importer un export MOJA"
+            label={tr('ja.nouveauTournoi')}
+            arrow
+            onPress={() => router.push('/tournoi-nouveau')}
+          />
+          <Button
+            label={tr('ja.importerExportMoja')}
             variant="contour"
             onPress={() => router.push('/import')}
           />
@@ -663,25 +722,25 @@ function MobileHome({
             <Text style={styles.mAvatarText}>{initials || '→'}</Text>
           </Pressable>
         </View>
-        <Title>Accueil</Title>
+        <Title>{tr('ja.accueil')}</Title>
         {live ? (
           <View style={styles.mHero}>
-            <Text style={styles.heroKicker}>● EN COURS · AUJOURD'HUI</Text>
+            <Text style={styles.heroKicker}>{tr('i.coursAujourdHui')}</Text>
             <Text style={styles.mHeroTitle}>{live.name}</Text>
-            <Text style={styles.heroMeta}>Code {live.code}</Text>
+            <Text style={styles.heroMeta}>{tr('i.code3', { code: live.code })}</Text>
             <Pressable
               accessibilityRole="link"
               onPress={() => open(live.id)}
               style={[styles.heroButton, styles.mHeroButton]}
             >
-              <Text style={styles.heroButtonLabel}>Ouvrir →</Text>
+              <Text style={styles.heroButtonLabel}>{tr('i.ouvrir')}</Text>
             </Pressable>
           </View>
         ) : null}
         <View style={styles.dashHead}>
-          <Text style={styles.mH2}>À venir</Text>
+          <Text style={styles.mH2}>{tr('mine.upcoming')}</Text>
           <Pressable accessibilityRole="link" onPress={() => router.push('/tournoi-nouveau')}>
-            <Text style={styles.link}>+ Nouveau</Text>
+            <Text style={styles.link}>{tr('i.nouveau')}</Text>
           </Pressable>
         </View>
         <View style={styles.mList}>
@@ -697,21 +756,21 @@ function MobileHome({
                 <Text style={styles.mRowTitle} numberOfLines={1}>
                   {t.name}
                 </Text>
-                <Meta>{STATUS_LABEL[t.status]}</Meta>
+                <Meta>{tr.label(STATUS_LABEL[t.status])}</Meta>
               </View>
               <Text style={styles.mArrow}>→</Text>
             </Pressable>
           ))}
-          {upcoming.length ? null : <Meta>Aucun tournoi à venir.</Meta>}
+          {upcoming.length ? null : <Meta>{tr('ja.aucunTournoiVenir')}</Meta>}
         </View>
       </ScrollView>
       <BottomNav
-        items={['Accueil', 'Tournois', 'Compte']}
-        active="Accueil"
+        items={[tr('ja.accueil'), tr('ja.tournois'), tr('ja.compte')]}
+        active={tr('ja.accueil')}
         onSelect={(label) =>
-          label === 'Tournois'
+          label === tr('ja.tournois')
             ? router.push('/tournois')
-            : label === 'Compte'
+            : label === tr('ja.compte')
               ? router.push('/compte')
               : null
         }

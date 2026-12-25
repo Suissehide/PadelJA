@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { Tag } from '@/components/Desk'
 import { PaymentDialog, paymentsTag } from '@/components/PaymentSettings'
 import { api } from '@/lib/api'
+import { tr } from '@/lib/i18n'
 
 type Tone = 'live' | 'late' | 'plain' | 'called'
 type Card = {
@@ -53,111 +54,140 @@ export function ClubTools({
   const leagues = tools?.leagues
   const groups: { title: string; cards: Card[] }[] = [
     {
-      title: 'Compétitions et animations',
+      title: tr('clubTools.competitionsAnimations'),
       cards: [
         {
           key: 'ligues',
-          title: 'Ligues',
-          description:
-            'Championnat interne sur plusieurs semaines, classement à jour après chaque match.',
+          title: tr('ja.ligues'),
+          description: tr('clubTools.championnatInterneSurPlusieurs'),
           ...(leagues?.running
-            ? { status: `${leagues.running} en cours`, tone: 'live' as const, action: 'Ouvrir' }
+            ? {
+                status: tr('clubTools.cours', { running: leagues.running }),
+                tone: 'live' as const,
+                action: tr('clubTools.ouvrir'),
+              }
             : leagues?.total
               ? {
-                  status: plural(leagues.total, 'terminée', 'terminées'),
+                  status: plural(
+                    leagues.total,
+                    tr('clubTools.terminee'),
+                    tr('clubTools.terminees'),
+                  ),
                   tone: 'plain' as const,
-                  action: 'Ouvrir',
+                  action: tr('clubTools.ouvrir'),
                 }
-              : { status: 'Aucune ligue', tone: 'plain' as const, action: 'Créer' }),
+              : {
+                  status: tr('clubTools.aucuneLigue'),
+                  tone: 'plain' as const,
+                  action: tr('clubTools.creer'),
+                }),
           onPress: go({ pathname: '/ligues/[club]', params: { club: club.id } }),
         },
         {
           key: 'circuits',
-          title: 'Circuits',
-          description: 'Étapes dans plusieurs clubs, un classement commun.',
+          title: tr('ja.circuits'),
+          description: tr('clubTools.etapesDansPlusieursClubs'),
           ...(tools?.circuits
             ? {
-                status: plural(tools.circuits, 'circuit', 'circuits'),
+                status: tr.n('ja.circuitsN', tools.circuits),
                 tone: 'plain' as const,
-                action: 'Ouvrir',
+                action: tr('clubTools.ouvrir'),
               }
-            : { status: 'Aucun circuit', tone: 'plain' as const, action: 'Créer' }),
+            : {
+                status: tr('clubTools.aucunCircuit'),
+                tone: 'plain' as const,
+                action: tr('clubTools.creer'),
+              }),
           onPress: go({ pathname: '/circuits/[club]', params: { club: club.id } }),
         },
         {
           key: 'animations',
-          title: 'Animations',
-          description: 'Americano, mexicano, montante : lancées en deux clics.',
+          title: tr('ja.animations'),
+          description: tr('clubTools.americanoMexicanoMontanteLancees'),
           ...(tools?.animations.lastOn
             ? {
-                status: `Dernière le ${dayMonth(tools.animations.lastOn)}`,
+                status: tr('clubTools.derniere', { lastOn: dayMonth(tools.animations.lastOn) }),
                 tone: 'plain' as const,
-                action: 'Ouvrir',
+                action: tr('clubTools.ouvrir'),
               }
-            : { status: 'Jamais lancée', tone: 'plain' as const, action: 'Lancer' }),
+            : {
+                status: tr('clubTools.jamaisLancee'),
+                tone: 'plain' as const,
+                action: tr('ja.lancer'),
+              }),
           onPress: go({ pathname: '/animations/[club]', params: { club: club.id } }),
         },
       ],
     },
     {
-      title: 'Visibilité',
+      title: tr('clubTools.visibilite'),
       cards: [
         {
           key: 'statistiques',
-          title: 'Statistiques',
-          description: 'Remplissage, joueurs fidèles, encaissements et bilan mensuel.',
-          status: tools ? plural(tools.players, 'joueur au carnet', 'joueurs au carnet') : '…',
+          title: tr('ja.statistiques'),
+          description: tr('clubTools.remplissageJoueursFidelesEncaissements'),
+          status: tools
+            ? plural(tools.players, tr('clubTools.joueurCarnet'), tr('clubTools.joueursCarnet'))
+            : '…',
           tone: 'plain',
-          action: 'Ouvrir',
+          action: tr('clubTools.ouvrir'),
           onPress: go({ pathname: '/statistiques/[id]', params: { id: club.id } }),
         },
         {
           key: 'tv',
-          title: 'Écrans TV',
-          description: 'Planning, scores et sponsors sur les écrans du club.',
+          title: tr('ja.ecransTv'),
+          description: tr('clubTools.planningScoresSponsorsSur'),
           ...(!tools?.tv.pro
-            ? { status: 'Club Pro', tone: 'called' as const, action: 'Découvrir', locked: true }
+            ? {
+                status: tr('ja.clubPro'),
+                tone: 'called' as const,
+                action: tr('clubTools.decouvrir'),
+                locked: true,
+              }
             : tools.tv.channels
               ? {
-                  status: plural(tools.tv.channels, 'canal', 'canaux'),
+                  status: tr.n('ecrans.canal', tools.tv.channels),
                   tone: 'live' as const,
-                  action: 'Gérer',
+                  action: tr('clubTools.gerer'),
                 }
-              : { status: 'À configurer', tone: 'late' as const, action: 'Configurer' }),
+              : {
+                  status: tr('clubTools.configurer'),
+                  tone: 'late' as const,
+                  action: tr('clubTools.configurer2'),
+                }),
           onPress: go({ pathname: '/ecrans/[id]', params: { id: club.id } }),
         },
       ],
     },
     {
-      title: 'Organisation',
+      title: tr('clubTools.organisation'),
       cards: [
         ...(payments
           ? [
               {
                 key: 'paiement',
-                title: 'Paiement en ligne',
-                description:
-                  'Les inscriptions se règlent en ligne et arrivent sur le compte du club.',
+                title: tr('ja.paiementLigne'),
+                description: tr('clubTools.inscriptionsSeReglentLigne'),
                 status: paymentsTag(payments).label,
                 tone: paymentsTag(payments).tone,
                 action: !payments.available
-                  ? 'Voir'
+                  ? tr('ja.voir')
                   : payments.chargesEnabled
-                    ? 'Réglages'
+                    ? tr('ja.reglages')
                     : payments.connected
-                      ? 'Compléter'
-                      : 'Connecter Stripe',
+                      ? tr('ja.completer')
+                      : tr('ja.connecterStripe'),
                 onPress: () => setPaymentsOpen(true),
               },
             ]
           : []),
         {
           key: 'reseau',
-          title: 'Réseau de clubs',
-          description: 'Plusieurs sites sous un même compte, joueurs et circuits partagés.',
-          status: tools ? plural(tools.sites, 'club', 'clubs') : '…',
+          title: tr('ja.reseauClubs'),
+          description: tr('clubTools.plusieursSitesSousMeme'),
+          status: tools ? tr.n('ja.clubs', tools.sites) : '…',
           tone: 'plain',
-          action: tools && tools.sites > 1 ? 'Gérer' : 'Ajouter un site',
+          action: tools && tools.sites > 1 ? tr('clubTools.gerer') : tr('ja.ajouterSite'),
           onPress: go({ pathname: '/reseau/[club]', params: { club: club.id } }),
         },
       ],

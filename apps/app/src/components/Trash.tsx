@@ -4,24 +4,33 @@ import { router } from 'expo-router'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { api, errorMessage } from '@/lib/api'
 import { confirm } from '@/lib/confirm'
+import { localeTag, tr } from '@/lib/i18n'
 
 const short = (iso: string) =>
-  new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })
+  new Date(iso).toLocaleDateString(localeTag(), { day: '2-digit', month: '2-digit' })
 
 export const daysLeft = (t: TrashItem) =>
   Math.max(0, Math.ceil((new Date(t.purgeAt).getTime() - Date.now()) / 86_400_000))
 
 /** « Supprimé le 20.11 par Claire Vidal · 9 paires remboursées » */
 export function deletedLine(t: TrashItem) {
-  const who = t.deletedBy ? ` par ${t.deletedBy}` : ''
-  const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`
+  const who = t.deletedBy ? tr('trash.par', { deletedBy: t.deletedBy }) : ''
   const what =
     t.status === 'DRAFT'
-      ? 'brouillon'
+      ? tr('trash.brouillon')
       : t.pairs
-        ? `${plural(t.pairs, 'paire')} désistée${t.pairs > 1 ? 's' : ''}${t.refunded ? `, ${plural(t.refunded, 'paiement')} remboursé${t.refunded > 1 ? 's' : ''}` : ''}`
-        : 'aucun inscrit'
-  return { when: `Supprimé le ${short(t.deletedAt)}${who}`, what, until: short(t.purgeAt) }
+        ? tr.n('trash.desistee', t.pairs, {
+            paire: tr.n('ja.paires', t.pairs),
+            text: t.refunded
+              ? tr.n('trash.rembourse', t.refunded, { payments: tr.n('ja.paiements', t.refunded) })
+              : '',
+          })
+        : tr('trash.aucunInscrit')
+  return {
+    when: tr('trash.supprime', { deletedAt: short(t.deletedAt), who }),
+    what,
+    until: short(t.purgeAt),
+  }
 }
 
 /** Restaurer : même lien, même code ; on rouvre le tournoi. */
@@ -35,8 +44,8 @@ export async function restore(t: TrashItem, onError: (m: string) => void) {
 
 export async function erase(t: TrashItem, onError: (m: string) => void, done: () => void) {
   const ok = await confirm(
-    `Supprimer définitivement ${t.name} ?`,
-    'Le tournoi, ses paires et son journal sont effacés. Impossible de revenir en arrière.',
+    tr('trash.supprimerDefinitivement', { name: t.name }),
+    tr('trash.tournoiSesPairesSon'),
   )
   if (!ok) return
   const { error } = await api.DELETE('/tournaments/{tournamentId}/erase', {
@@ -69,7 +78,7 @@ export function TrashBanner({
       </View>
       {onRestore ? (
         <Pressable accessibilityRole="button" onPress={onRestore} style={styles.restore}>
-          <Text style={styles.restoreText}>RESTAURER</Text>
+          <Text style={styles.restoreText}>{tr('trash.restaurer')}</Text>
         </Pressable>
       ) : null}
       {link ? (

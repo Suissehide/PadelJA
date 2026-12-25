@@ -23,6 +23,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { NeedClub } from '@/components/Onboarding'
 import { PageHeader, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
+import { localeTag, tr } from '@/lib/i18n'
 import { CURRENT_CLUB, storage } from '@/lib/storage'
 
 /**
@@ -33,15 +34,40 @@ import { CURRENT_CLUB, storage } from '@/lib/storage'
 
 type Mode = 'tenup' | 'copy' | 'new'
 type Gender = 'MEN' | 'WOMEN' | 'MIXED'
-type RecapEvent = EventInput & { key: string; tag: 'SUGGÉRÉ' | 'REPRIS' | null }
+type RecapEvent = EventInput & { key: string; tag: 'suggested' | 'copied' | null }
 
 const LEVELS = ['P25', 'P100', 'P250', 'P500', 'P1000', 'P1500', 'P2000'] as const
 const GENDERS: { value: Gender; label: string }[] = [
-  { value: 'MEN', label: 'Messieurs' },
-  { value: 'WOMEN', label: 'Dames' },
-  { value: 'MIXED', label: 'Mixte' },
+  {
+    value: 'MEN',
+    get label() {
+      return tr('gender.MEN')
+    },
+  },
+  {
+    value: 'WOMEN',
+    get label() {
+      return tr('gender.WOMEN')
+    },
+  },
+  {
+    value: 'MIXED',
+    get label() {
+      return tr('gender.MIXED')
+    },
+  },
 ]
-const GENDER_LABEL: Record<Gender, string> = { MEN: 'Messieurs', WOMEN: 'Dames', MIXED: 'Mixte' }
+const GENDER_LABEL: Record<Gender, string> = {
+  get MEN() {
+    return tr('gender.MEN')
+  },
+  get WOMEN() {
+    return tr('gender.WOMEN')
+  },
+  get MIXED() {
+    return tr('gender.MIXED')
+  },
+}
 const TEAMS = [8, 12, 16, 20, 24, 32, 48] as const
 const DAY_START = '09:00'
 const DAY_END = '20:00'
@@ -60,7 +86,7 @@ const addDays = (iso: string, days: number) => {
 const daysBetween = (a: string, b: string) =>
   Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86_400_000)
 const longDate = (iso: string) => {
-  const s = new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', {
+  const s = new Date(`${iso}T12:00:00`).toLocaleDateString(localeTag(), {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
@@ -69,7 +95,7 @@ const longDate = (iso: string) => {
   return s.charAt(0).toUpperCase() + s.slice(1)
 }
 const dayMonth = (iso: string) =>
-  new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
+  new Date(`${iso}T12:00:00`).toLocaleDateString(localeTag(), { day: 'numeric', month: 'long' })
 const minutes = (hhmm: string) => {
   const [h, m] = hhmm.split(':').map(Number)
   return (h ?? 0) * 60 + (m ?? 0)
@@ -121,7 +147,7 @@ function DateInput({
         label={label}
         value={value}
         onChangeText={(t) => /^\d{4}-\d{2}-\d{2}$/.test(t) && onChange(t)}
-        placeholder="AAAA-MM-JJ"
+        placeholder={tr('ja.aaaaMmJj')}
       />
     )
   return (
@@ -250,7 +276,7 @@ export default function NewTournament() {
   const withSuggestion = (e: Omit<RecapEvent, 'drawFormat' | 'tag'>): RecapEvent => ({
     ...e,
     drawFormat: suggested(e),
-    tag: 'SUGGÉRÉ',
+    tag: 'suggested',
   })
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: chargement unique à l'ouverture
@@ -262,7 +288,7 @@ export default function NewTournament() {
       const mine = (data ?? []).filter((c) => c.roles.some((r) => r !== 'ASSISTANT'))
       const chosen = mine.find((c) => c.id === saved) ?? mine[0] ?? null
       setClub(chosen)
-      if (!chosen) return setError('Il faut être admin ou JAP d’un club pour créer un tournoi')
+      if (!chosen) return setError(tr('tournoiNouveau.ilFautEtreAdmin'))
       const [list, status, tournaments] = await Promise.all([
         api.GET('/clubs/{clubId}/courts', { params: { path: { clubId: chosen.id } } }),
         api.GET('/tenup/status').catch(() => ({ data: undefined })),
@@ -309,7 +335,7 @@ export default function NewTournament() {
     setDayEndsAt(data.dayEndsAt)
     const stillActive = new Set(courts.map((c) => c.id))
     setCourtIds(stillActive.size ? data.courtIds.filter((c) => stillActive.has(c)) : data.courtIds)
-    setBadge(`COPIE DE ${data.name.toUpperCase()}`)
+    setBadge(tr('tournoiNouveau.copie', { name: data.name.toUpperCase() }))
     setEvents(
       data.events.map((e) => {
         // « Qualif + final » n'est plus proposée : une copie qui la porte repart sans formule
@@ -324,7 +350,7 @@ export default function NewTournament() {
           blockedSpots: e.blockedSpots,
           priceCents: e.priceCents,
           drawFormat,
-          tag: drawFormat ? 'REPRIS' : null,
+          tag: drawFormat ? 'copied' : null,
         }
       }),
     )
@@ -357,7 +383,7 @@ export default function NewTournament() {
     setStartsOn(data.startsOn)
     setEndsOn(data.endsOn)
     setOrigin({ source: 'TENUP', sourceUrl: data.sourceUrl })
-    setBadge('DEPUIS TEN’UP')
+    setBadge(tr('tournoiNouveau.depuisTenUp'))
     const seen = new Set<string>()
     setEvents(
       data.events
@@ -387,7 +413,9 @@ export default function NewTournament() {
     setEvents((list) => list.map((e) => (e.key === key ? { ...e, ...patch } : e)))
 
   // Nom proposé (départ « Nouveau ») : « P100 du 7 février »
-  const autoName = events[0] ? `${events[0].category} du ${dayMonth(startsOn)}` : 'Nouveau tournoi'
+  const autoName = events[0]
+    ? tr('tournoiNouveau.texte', { category: events[0].category, startsOn: dayMonth(startsOn) })
+    : tr('ja.nouveauTournoi')
   const finalName = name.trim() || autoName
 
   async function create() {
@@ -419,14 +447,14 @@ export default function NewTournament() {
         <Start
           n={1}
           icon={Link2}
-          title="Coller le lien Ten’Up"
+          title={tr('tournoiNouveau.collerLienTenUp')}
           on={mode === 'tenup'}
           onPress={chooseTenup}
         >
           <View style={styles.row}>
             <View style={styles.grow}>
               <Field
-                label="Lien de la fiche Ten’Up"
+                label={tr('tournoiNouveau.lienFicheTenUp')}
                 value={link}
                 onChangeText={(t) => {
                   setLink(t)
@@ -444,28 +472,30 @@ export default function NewTournament() {
               disabled={!link.trim() || reading}
               style={[styles.smallBtn, (!link.trim() || reading) && styles.dim]}
             >
-              <Text style={styles.smallBtnText}>{reading ? 'Lecture…' : 'Lire'}</Text>
+              <Text style={styles.smallBtnText}>
+                {reading ? tr('tournoiNouveau.lecture') : tr('tournoiNouveau.lire')}
+              </Text>
             </Pressable>
           </View>
           {fiche ? (
             <View style={styles.okRow}>
               <Icon icon={Check} size={16} color={colors.pisteHover} />
               <Text style={styles.okText}>
-                Fiche lue : {fiche.name} · {fiche.events.length} épreuve
-                {fiche.events.length > 1 ? 's' : ''}
+                {tr.n('tournoiNouveau.ficheLueEpreuve', fiche.events.length, { name: fiche.name })}
               </Text>
             </View>
           ) : null}
-          <Text style={styles.help}>
-            Le lien est sur la fiche Ten’Up du tournoi, une fois homologué par la ligue. Copie
-            l’adresse de la page et colle-la ici.
-          </Text>
+          <Text style={styles.help}>{tr('tournoiNouveau.lienEstSurFiche')}</Text>
         </Start>
       ) : null}
       <Start
         n={tenupOn ? 2 : 1}
         icon={Copy}
-        title={past.length ? 'Refaire le dernier tournoi' : 'Refaire un tournoi'}
+        title={
+          past.length
+            ? tr('tournoiNouveau.refaireDernierTournoi')
+            : tr('tournoiNouveau.refaireTournoi')
+        }
         on={mode === 'copy'}
         onPress={() => (past[0] ? chooseCopy(past[0].id, past[0]) : reset('copy'))}
       >
@@ -493,14 +523,16 @@ export default function NewTournament() {
                   style={styles.link}
                   onPress={() => setAllPast(!allPast)}
                 >
-                  {allPast ? 'Voir moins' : `Voir tous les tournois passés (${past.length})`}
+                  {allPast
+                    ? tr('tournoiNouveau.voirMoins')
+                    : tr('tournoiNouveau.voirTousTournoisPasses', { n: past.length })}
                 </Text>
               ) : null}
             </View>
             <View style={styles.row}>
               <View style={styles.dateBox}>
                 <DateInput
-                  label="Nouvelle date"
+                  label={tr('tournoiNouveau.nouvelleDate')}
                   value={startsOn}
                   onChange={(d) => {
                     setEndsOn(addDays(d, daysBetween(startsOn, endsOn)))
@@ -510,26 +542,26 @@ export default function NewTournament() {
               </View>
               <Text style={[styles.help, styles.alignEnd]}>
                 {startsOn === endsOn
-                  ? 'Sur un jour, comme l’original.'
-                  : `Jusqu’au ${longDate(endsOn)}.`}
+                  ? tr('tournoiNouveau.surJourCommeOriginal')
+                  : tr('tournoiNouveau.jusqu', { endsOn: longDate(endsOn) })}
               </Text>
             </View>
           </>
         ) : (
-          <Text style={styles.help}>Aucun tournoi passé dans ce club pour l’instant.</Text>
+          <Text style={styles.help}>{tr('tournoiNouveau.aucunTournoiPasseDans')}</Text>
         )}
       </Start>
       <Start
         n={tenupOn ? 3 : 2}
         icon={Plus}
-        title="Nouveau"
+        title={tr('tournoiNouveau.nouveau')}
         on={mode === 'new'}
         onPress={chooseNew}
       >
         <View style={[styles.row, !desktop && styles.column]}>
           <View style={styles.dateBox}>
             <DateInput
-              label="Date"
+              label={tr('ja.date')}
               value={startsOn}
               onChange={(d) => {
                 setStartsOn(d)
@@ -539,14 +571,14 @@ export default function NewTournament() {
           </View>
           <View style={styles.grow}>
             <Field
-              label="Nom · facultatif"
+              label={tr('tournoiNouveau.nomFacultatif')}
               value={name}
               onChangeText={setName}
               placeholder={autoName}
             />
           </View>
         </View>
-        <Text style={styles.label}>ÉPREUVES · COCHE CE QUE TU ORGANISES</Text>
+        <Text style={styles.label}>{tr('tournoiNouveau.epreuvesCocheCeQue')}</Text>
         {GENDERS.map((g) => (
           <View key={g.value} style={[styles.chipRow, !desktop && styles.column]}>
             <Text style={styles.chipGender}>{g.label}</Text>
@@ -570,30 +602,30 @@ export default function NewTournament() {
             </View>
           </View>
         ))}
-        <Text style={styles.help}>
-          Une pastille = une épreuve, 16 paires max par défaut. Jeunes, vétérans : ajoutés ensuite.
-        </Text>
+        <Text style={styles.help}>{tr('tournoiNouveau.pastilleEpreuve16Paires')}</Text>
       </Start>
     </View>
   )
 
   const recap = (
     <View style={[styles.recap, desktop && styles.recapDesk]}>
-      <Text style={styles.label}>RÉCAP</Text>
+      <Text style={styles.label}>{tr('tournoiNouveau.recap')}</Text>
       {badge ? <Text style={styles.badge}>{badge}</Text> : null}
       <Text style={styles.recapTitle}>{finalName}</Text>
       <Text style={styles.recapMeta}>
         {startsOn === endsOn ? longDate(startsOn) : `${longDate(startsOn)} → ${longDate(endsOn)}`}
       </Text>
       <Field
-        label="N° d’homologation · optionnel"
+        label={tr('tournoiNouveau.homologationOptionnel')}
         value={homologation}
         onChangeText={setHomologation}
-        placeholder="Quand la ligue l’a validé"
+        placeholder={tr('tournoiNouveau.quandLigueValide')}
       />
       <View style={styles.events}>
         {events.length === 0 ? (
-          <Text style={[styles.help, styles.pad]}>Aucune épreuve pour l’instant.</Text>
+          <Text style={[styles.help, styles.pad]}>
+            {tr('tournoiNouveau.aucuneEpreuvePourInstant')}
+          </Text>
         ) : null}
         {events.map((e) => {
           const options = formatsFor(e, courtIds.length, window)
@@ -604,11 +636,19 @@ export default function NewTournament() {
                 <Text style={styles.eventCat}>{e.category}</Text>
                 <Text style={styles.eventName}>{GENDER_LABEL[e.gender as Gender]}</Text>
                 {e.tag ? (
-                  <Text style={[styles.tag, e.tag === 'SUGGÉRÉ' && styles.tagBlue]}>{e.tag}</Text>
+                  <Text style={[styles.tag, e.tag === 'suggested' && styles.tagBlue]}>
+                    {e.tag &&
+                      tr(
+                        e.tag === 'suggested' ? 'tournoiNouveau.suggere' : 'tournoiNouveau.repris',
+                      )}
+                  </Text>
                 ) : null}
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`Retirer ${e.category} ${GENDER_LABEL[e.gender as Gender]}`}
+                  accessibilityLabel={tr('tournoiNouveau.retirer', {
+                    category: e.category,
+                    gender: GENDER_LABEL[e.gender as Gender],
+                  })}
                   onPress={() => setEvents(events.filter((x) => x.key !== e.key))}
                   style={styles.remove}
                 >
@@ -617,25 +657,38 @@ export default function NewTournament() {
               </View>
               <View style={styles.selects}>
                 <Select
-                  value={chosen?.label ?? (e.drawFormat ? e.drawFormat : 'Format à choisir')}
+                  value={
+                    chosen?.label ??
+                    (e.drawFormat ? e.drawFormat : tr('tournoiNouveau.formatChoisir'))
+                  }
                   items={options.slice(0, 6).map((f, i) => ({
-                    label: i === 0 ? `${f.label} · suggéré` : f.label,
-                    detail: `${f.matches} matchs, ${f.minMatches} garantis par paire${f.fits ? '' : ' · dépasse l’horaire'}`,
+                    label:
+                      i === 0
+                        ? tr('tournoiNouveau.suggere2', { label: tr.label(f.label) })
+                        : tr.label(f.label),
+                    detail: tr('tournoiNouveau.matchsGarantisParPaire', {
+                      matches: f.matches,
+                      guaranteed: f.minMatches,
+                      hours: f.fits ? '' : tr('tournoiNouveau.depasseHoraire'),
+                    }),
                     selected: f.id === e.drawFormat,
                     onPress: () =>
-                      update(e.key, { drawFormat: f.id, tag: i === 0 ? 'SUGGÉRÉ' : null }),
+                      update(e.key, {
+                        drawFormat: f.id,
+                        tag: i === 0 ? 'suggested' : null,
+                      }),
                   }))}
                 />
                 <Select
-                  value={`${e.maxTeams} paires`}
+                  value={tr.n('ja.paires', e.maxTeams)}
                   items={TEAMS.map((n) => ({
-                    label: `${n} paires`,
+                    label: tr.n('ja.paires', n),
                     selected: n === e.maxTeams,
                     onPress: () => {
                       const next = { ...e, maxTeams: n }
                       update(e.key, {
                         maxTeams: n,
-                        ...(e.tag === 'SUGGÉRÉ' && { drawFormat: suggested(next) }),
+                        ...(e.tag === 'suggested' && { drawFormat: suggested(next) }),
                       })
                     },
                   }))}
@@ -669,10 +722,10 @@ export default function NewTournament() {
               }}
               style={styles.smallBtn}
             >
-              <Text style={styles.smallBtnText}>Ajouter</Text>
+              <Text style={styles.smallBtnText}>{tr('common.add')}</Text>
             </Pressable>
             <Text accessibilityRole="button" style={styles.link} onPress={() => setAdding(null)}>
-              Annuler
+              {tr('common.cancel')}
             </Text>
           </View>
         </View>
@@ -682,20 +735,24 @@ export default function NewTournament() {
           style={styles.link}
           onPress={() => setAdding({ category: 'P100', gender: 'MEN' })}
         >
-          + Ajouter une épreuve
+          {tr('tournoiNouveau.ajouterEpreuve')}
         </Text>
       )}
-      <Text style={styles.label}>RÉGLÉ PAR DÉFAUT · MODIFIABLE ENSUITE</Text>
+      <Text style={styles.label}>{tr('tournoiNouveau.regleParDefautModifiable')}</Text>
       <Text style={styles.line}>
-        Pistes :{' '}
-        {courtIds.length
-          ? `${courtIds.length} piste${courtIds.length > 1 ? 's' : ''}`
-          : 'aucune, à ajouter dans le club'}
+        {tr('tournoiNouveau.pistes', {
+          club: courtIds.length
+            ? tr.n('ja.piste', courtIds.length)
+            : tr('tournoiNouveau.aucuneAjouterDansClub'),
+        })}
       </Text>
       <Text style={styles.line}>
-        Journée {dayStartsAt.replace(':', 'h')}–{dayEndsAt.replace(':', 'h')}
+        {tr('tournoiNouveau.journee', {
+          from: dayStartsAt.replace(':', 'h'),
+          to: dayEndsAt.replace(':', 'h'),
+        })}
       </Text>
-      <Text style={styles.line}>Inscriptions en ligne, ouvertes quand tu le décides</Text>
+      <Text style={styles.line}>{tr('tournoiNouveau.inscriptionsLigneOuvertesQuand')}</Text>
       <View style={styles.grow} />
       <Pressable
         accessibilityRole="button"
@@ -703,10 +760,12 @@ export default function NewTournament() {
         disabled={!events.length || busy}
         style={[styles.cta, (!events.length || busy) && styles.ctaOff]}
       >
-        <Text style={styles.ctaText}>{busy ? 'Création…' : 'Créer le tournoi →'}</Text>
+        <Text style={styles.ctaText}>
+          {busy ? tr('ja.creation') : tr('tournoiNouveau.creerTournoi')}
+        </Text>
       </Pressable>
       <Text style={[styles.help, styles.center]}>
-        Brouillon : rien n’est publié avant l’ouverture des inscriptions.
+        {tr('tournoiNouveau.brouillonRienEstPublie')}
       </Text>
     </View>
   )
@@ -717,11 +776,11 @@ export default function NewTournament() {
     return (
       <View style={styles.page}>
         <PageHeader
-          kicker={club ? `${club.name} · 3 façons de commencer` : ' '}
-          title="Nouveau tournoi"
+          kicker={club ? tr('tournoiNouveau.3FaconsCommencer', { name: club.name }) : ' '}
+          title={tr('ja.nouveauTournoi')}
         >
           <Text accessibilityRole="link" style={styles.link} onPress={() => router.back()}>
-            Annuler
+            {tr('common.cancel')}
           </Text>
         </PageHeader>
         {noClub ? <NeedClub desktop /> : null}
@@ -739,7 +798,7 @@ export default function NewTournament() {
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.mobile}>
-        <Title>NOUVEAU TOURNOI</Title>
+        <Title>{tr('tournoiNouveau.nouveauTournoi')}</Title>
         {noClub ? <NeedClub desktop={false} /> : null}
         <View
           style={[styles.mobileBody, locked?.style]}

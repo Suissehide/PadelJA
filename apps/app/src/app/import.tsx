@@ -35,26 +35,40 @@ import { Stat } from '@/components/LiveBoard'
 import { MojaHelpButton } from '@/components/MojaGuide'
 import { DeskBody, deskScreen, PageHeader, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
+import { localeTag, tr } from '@/lib/i18n'
 import { CURRENT_CLUB, MOJA_TEMPLATES, storage } from '@/lib/storage'
 
-const FIELDS = [
-  ['lastName1', 'Nom J1'],
-  ['firstName1', 'Prénom J1'],
-  ['licence1', 'Licence J1'],
-  ['ranking1', 'Classement J1'],
-  ['lastName2', 'Nom J2'],
-  ['firstName2', 'Prénom J2'],
-  ['licence2', 'Licence J2'],
-  ['ranking2', 'Classement J2'],
-  ['status', 'Statut'],
-] as const
+const fields = () =>
+  [
+    ['lastName1', tr('import.nomJ1')],
+    ['firstName1', tr('import.prenomJ1')],
+    ['licence1', tr('import.licenceJ1')],
+    ['ranking1', tr('import.classementJ1')],
+    ['lastName2', tr('import.nomJ2')],
+    ['firstName2', tr('import.prenomJ2')],
+    ['licence2', tr('import.licenceJ2')],
+    ['ranking2', tr('import.classementJ2')],
+    ['status', tr('ja.statut')],
+  ] as const
 const STATUS_LABEL = {
   MAIN: 'titulaires',
   QUALIFYING: 'qualifs',
-  WAITLIST: 'en attente',
+  get WAITLIST() {
+    return tr('import.attente')
+  },
   WILDCARD: 'WC',
 } as const
-const GENDER = { MEN: 'Messieurs', WOMEN: 'Dames', MIXED: 'Mixte' } as const
+const GENDER = {
+  get MEN() {
+    return tr('gender.MEN')
+  },
+  get WOMEN() {
+    return tr('gender.WOMEN')
+  },
+  get MIXED() {
+    return tr('gender.MIXED')
+  },
+} as const
 
 /** Gabarits du club (serveur, PJA-112), de l'appareil, puis du back-office (PJA-78), essayés avant ceux du code. */
 async function savedTemplates(clubId: string | undefined): Promise<Template[]> {
@@ -142,7 +156,7 @@ export default function ImportScreen() {
       setHeader(null)
     } catch (e) {
       if (e instanceof UnknownTemplateError) return setHeader(e.header.filter(Boolean))
-      setError(e instanceof Error ? e.message : 'Fichier illisible')
+      setError(e instanceof Error ? e.message : tr('import.fichierIllisible'))
     }
   }
 
@@ -297,39 +311,45 @@ export default function ImportScreen() {
     const rows = [
       ...diff.added.map((l) => ({
         ...l,
-        kind: 'Ajout',
+        kind: tr('import.ajout'),
         tone: 'piste' as const,
-        detail: `Nouvelle paire · ${REGISTRATION_STATUS_LABEL[l.status]}`,
+        detail: tr('import.nouvellePaire', { status: REGISTRATION_STATUS_LABEL[l.status] }),
       })),
       ...diff.changed.map((l) => ({
         ...l,
-        kind: 'Modifiée',
+        kind: tr('import.modifiee'),
         tone: 'done' as const,
         detail: l.changes.join(' · '),
       })),
       ...diff.removed.map((l) => ({
         ...l,
-        kind: 'Retrait',
+        kind: tr('import.retrait'),
         tone: 'late' as const,
-        detail: 'Absente du fichier : sera désistée',
+        detail: tr('import.absenteFichierSeraDesistee'),
       })),
     ]
     return (
       <View style={styles.page}>
         <PageHeader
-          kicker={`${file?.name ?? 'Export'} · lu à ${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`}
-          title="Import MOJA"
+          kicker={tr('import.lu', {
+            file: file?.name ?? tr('import.export'),
+            date: new Date().toLocaleTimeString(localeTag(), {
+              hour: '2-digit',
+              minute: '2-digit',
+            }),
+          })}
+          title={tr('ja.importMoja')}
         >
           <MojaHelpButton tournamentId={tournament.id} header />
           <View style={styles.stats}>
-            <Stat label="Ajouts" value={String(diff.added.length)} filled="piste" />
-            <Stat label="Modifiées" value={String(diff.changed.length)} />
+            <Stat label={tr('import.ajouts')} value={String(diff.added.length)} filled="piste" />
+            <Stat label={tr('import.modifiees')} value={String(diff.changed.length)} />
             <Stat
-              label="Retraits"
+              label={tr('import.retraits')}
               value={String(diff.removed.length)}
               filled={!!diff.removed.length}
             />
-            <Stat label="Inchangées" value={String(diff.unchanged)} />
+            <Stat label={tr('import.inchangees')} value={String(diff.unchanged)} />
           </View>
         </PageHeader>
         <View style={desk.columns}>
@@ -350,46 +370,41 @@ export default function ImportScreen() {
             {diff.conflicts.map((c) => (
               <TableRow key={c.key} columns={DIFF_COLUMNS}>
                 <View style={styles.start}>
-                  <Tag label="Conflit" tone="late" />
+                  <Tag label={tr('import.conflit')} tone="late" />
                 </View>
                 <Text style={desk.pair} numberOfLines={2}>
-                  {c.label}
+                  {tr.label(c.label)}
                 </Text>
-                <Text style={desk.body}>{c.reason} : votre saisie est gardée</Text>
+                <Text style={desk.body}>
+                  {tr('import.votreSaisieEstGardee', { reason: c.reason })}
+                </Text>
                 <Text style={desk.small}>—</Text>
               </TableRow>
             ))}
             {!rows.length && !diff.conflicts.length ? (
               <Text style={[desk.body, styles.empty]}>
-                Le fichier correspond déjà aux inscriptions : rien à changer.
+                {tr('import.fichierCorrespondDejaInscriptions')}
               </Text>
             ) : null}
           </ScrollView>
           <View style={desk.side}>
-            <Text style={desk.h2}>Avant d’appliquer</Text>
-            <Text style={desk.body}>
-              Décochez une ligne pour la laisser telle quelle. Une paire retirée libère sa place :
-              la liste d’attente est promue et prévenue.
-            </Text>
-            <Text style={desk.body}>
-              Les saisies faites à la main (wild cards, statut, partenaire) ne sont jamais écrasées.
-            </Text>
+            <Text style={desk.h2}>{tr('import.avantAppliquer')}</Text>
+            <Text style={desk.body}>{tr('import.decochezLignePourLaisser')}</Text>
+            <Text style={desk.body}>{tr('import.saisiesFaitesMainWild')}</Text>
             {parsed?.warnings.map((w) => (
               <View key={`${w.code}-${w.row}-${w.message}`} style={styles.warningRow}>
                 <Icon icon={TriangleAlert} size={15} color={colors.alerte} />
-                <Text style={styles.warning}>{w.message}</Text>
+                <Text style={styles.warning}>{tr.label(w.message)}</Text>
               </View>
             ))}
             <View style={styles.grow} />
             <DeskButton
-              label={
-                total ? `Appliquer ${total} changement${total > 1 ? 's' : ''}` : 'Rien à changer'
-              }
+              label={total ? tr.n('import.appliquerChangement', total) : tr('import.rienChanger')}
               tone="piste"
               onPress={apply}
               disabled={!total}
             />
-            <DeskButton label="Réimporter un fichier" tone="contour" onPress={pick} />
+            <DeskButton label={tr('import.reimporterFichier')} tone="contour" onPress={pick} />
           </View>
         </View>
       </View>
@@ -400,28 +415,32 @@ export default function ImportScreen() {
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
         {desktop ? (
-          <PageHeader kicker={tournament?.name ?? club?.name ?? ' '} title="Import MOJA">
+          <PageHeader kicker={tournament?.name ?? club?.name ?? ' '} title={tr('ja.importMoja')}>
             <MojaHelpButton tournamentId={params.tournamentId} header />
           </PageHeader>
         ) : (
           <Header>
             <Kicker>{tournament?.name.toUpperCase() ?? club?.name.toUpperCase() ?? ' '}</Kicker>
-            <Title>IMPORT MOJA</Title>
+            <Title>{tr('import.importMoja')}</Title>
           </Header>
         )}
         <DeskBody desktop={desktop}>
           {desktop ? null : <MojaHelpButton tournamentId={params.tournamentId} />}
-          <Meta>Le fichier est lu sur ton appareil ; seules les paires sont envoyées.</Meta>
+          <Meta>{tr('import.fichierEstLuSur')}</Meta>
           {desktop ? (
             <FileDrop
-              label="Export MOJA (Excel ou CSV)"
-              help="Lu sur votre ordinateur"
+              label={tr('import.exportMojaExcelOu')}
+              help={tr('import.luSurVotreOrdinateur')}
               fileName={file?.name}
               onPick={pick}
             />
           ) : (
             <Button
-              label={file ? `Changer de fichier (${file.name})` : 'Choisir l’export MOJA'}
+              label={
+                file
+                  ? tr('import.changerFichier', { name: file.name })
+                  : tr('import.choisirExportMoja')
+              }
               arrow={!file}
               variant={file ? 'contour' : 'noir'}
               onPress={pick}
@@ -430,8 +449,8 @@ export default function ImportScreen() {
 
           {header ? (
             <>
-              <SectionTitle>FORMAT INCONNU : À QUOI CORRESPOND CHAQUE COLONNE ?</SectionTitle>
-              {FIELDS.map(([field, label]) => (
+              <SectionTitle>{tr('import.formatInconnuQuoiCorrespond')}</SectionTitle>
+              {fields().map(([field, label]) => (
                 <View key={field} style={styles.mapRow}>
                   <Meta>{label.toUpperCase()}</Meta>
                   <Choices
@@ -441,13 +460,13 @@ export default function ImportScreen() {
                   />
                 </View>
               ))}
-              <Button label="Enregistrer ce format et relire" arrow onPress={saveMapping} />
+              <Button label={tr('import.enregistrerCeFormatRelire')} arrow onPress={saveMapping} />
             </>
           ) : null}
 
           {parsed ? (
             <>
-              <SectionTitle>FICHIER</SectionTitle>
+              <SectionTitle>{tr('import.fichier')}</SectionTitle>
               <Text style={styles.text}>
                 {parsed.metadata.name ?? file?.name}
                 {parsed.metadata.category ? ` · ${parsed.metadata.category}` : ''}
@@ -455,19 +474,21 @@ export default function ImportScreen() {
                 {parsed.metadata.startsOn ? ` · ${parsed.metadata.startsOn}` : ''}
               </Text>
               <Meta>
-                {parsed.pairs.length} paires ·{' '}
-                {(Object.keys(STATUS_LABEL) as (keyof typeof STATUS_LABEL)[])
-                  .map(
-                    (s) =>
-                      `${parsed.pairs.filter((p) => p.status === s).length} ${STATUS_LABEL[s]}`,
-                  )
-                  .join(' · ')}{' '}
-                · format {parsed.template}
+                {tr('import.pairesFormat', {
+                  n: parsed.pairs.length,
+                  names: (Object.keys(STATUS_LABEL) as (keyof typeof STATUS_LABEL)[])
+                    .map(
+                      (s) =>
+                        `${parsed.pairs.filter((p) => p.status === s).length} ${tr.label(STATUS_LABEL[s])}`,
+                    )
+                    .join(' · '),
+                  template: parsed.template,
+                })}
               </Meta>
               {parsed.warnings.map((w) => (
                 <View key={`${w.code}-${w.row}-${w.message}`} style={styles.warningRow}>
                   <Icon icon={TriangleAlert} size={15} color={colors.alerte} />
-                  <Text style={styles.warning}>{w.message}</Text>
+                  <Text style={styles.warning}>{tr.label(w.message)}</Text>
                 </View>
               ))}
             </>
@@ -475,17 +496,17 @@ export default function ImportScreen() {
 
           {parsed && !tournament ? (
             <>
-              <SectionTitle>TOURNOI</SectionTitle>
+              <SectionTitle>{tr('import.tournoi')}</SectionTitle>
               {candidates.map((t) => (
                 <Button
                   key={t.id}
-                  label={`Lier à « ${t.name} » (${t.startsOn})`}
+                  label={tr('import.lier', { name: t.name, startsOn: t.startsOn })}
                   variant="contour"
                   onPress={() => loadTournament(t.id)}
                 />
               ))}
               <Button
-                label="Créer le tournoi depuis le fichier"
+                label={tr('import.creerTournoiDepuisFichier')}
                 arrow
                 onPress={createTournament}
                 disabled={!club}
@@ -495,12 +516,12 @@ export default function ImportScreen() {
 
           {parsed && tournament ? (
             <>
-              <SectionTitle>ÉPREUVE</SectionTitle>
+              <SectionTitle>{tr('import.epreuve')}</SectionTitle>
               {tournament.events.length ? (
                 <Choices
                   options={tournament.events.map((e) => ({
                     value: e.id,
-                    label: `${e.category} ${GENDER[e.gender]}`,
+                    label: tr.label(`${e.category} ${GENDER[e.gender]}`),
                   }))}
                   value={eventId ?? ''}
                   onChange={(id) => {
@@ -510,12 +531,20 @@ export default function ImportScreen() {
                 />
               ) : null}
               <Button
-                label={`Ajouter l’épreuve ${event().category} ${GENDER[event().gender]}`}
+                label={tr('import.ajouterEpreuve', {
+                  category: event().category,
+                  gender: GENDER[event().gender],
+                })}
                 variant="discret"
                 onPress={addEvent}
               />
               {!diff ? (
-                <Button label="Voir les différences" arrow onPress={preview} disabled={!eventId} />
+                <Button
+                  label={tr('import.voirDifferences')}
+                  arrow
+                  onPress={preview}
+                  disabled={!eventId}
+                />
               ) : null}
             </>
           ) : null}
@@ -523,25 +552,32 @@ export default function ImportScreen() {
           {diff ? (
             <>
               <SectionTitle>
-                {diff.added.length} AJOUTS · {diff.removed.length} RETRAITS · {diff.changed.length}{' '}
-                MODIFICATIONS · {diff.conflicts.length} CONFLITS · {diff.unchanged} INCHANGÉES
+                {tr('import.ajoutsRetraitsModificationsConflits', {
+                  n: diff.added.length,
+                  n2: diff.removed.length,
+                  n3: diff.changed.length,
+                  n4: diff.conflicts.length,
+                  unchanged: diff.unchanged,
+                })}
               </SectionTitle>
-              {diff.added.map((l) => line(l, `Ajout · ${REGISTRATION_STATUS_LABEL[l.status]}`))}
+              {diff.added.map((l) =>
+                line(l, tr('import.ajout2', { status: REGISTRATION_STATUS_LABEL[l.status] })),
+              )}
               {diff.changed.map((l) => line(l, l.changes.join(' · ')))}
-              {diff.removed.map((l) => line(l, 'Absente du fichier : sera désistée'))}
+              {diff.removed.map((l) => line(l, tr('import.absenteFichierSeraDesistee')))}
               {diff.conflicts.map((c) => (
                 <ListRow key={c.key}>
                   <Text style={styles.conflict}>!</Text>
                   <View style={styles.grow}>
-                    <Text style={styles.name}>{c.label}</Text>
-                    <Text style={styles.warning}>{c.reason} : rien n’est écrasé</Text>
+                    <Text style={styles.name}>{tr.label(c.label)}</Text>
+                    <Text style={styles.warning}>
+                      {tr('import.rienEstEcrase', { reason: c.reason })}
+                    </Text>
                   </View>
                 </ListRow>
               ))}
               <Button
-                label={
-                  total ? `Valider ${total} changement${total > 1 ? 's' : ''}` : 'Rien à changer'
-                }
+                label={total ? tr.n('import.validerChangement', total) : tr('import.rienChanger')}
                 arrow
                 onPress={apply}
                 disabled={!total}
@@ -556,10 +592,30 @@ export default function ImportScreen() {
 }
 
 const DIFF_COLUMNS: Column[] = [
-  { label: 'Changement', width: 150 },
-  { label: 'Paire', width: 220 },
-  { label: 'Détail', flex: 1 },
-  { label: 'Appliquer', width: 90 },
+  {
+    get label() {
+      return tr('import.changement')
+    },
+    width: 150,
+  },
+  {
+    get label() {
+      return tr('ja.paire')
+    },
+    width: 220,
+  },
+  {
+    get label() {
+      return tr('import.detail')
+    },
+    flex: 1,
+  },
+  {
+    get label() {
+      return tr('import.appliquer')
+    },
+    width: 90,
+  },
 ]
 
 const styles = StyleSheet.create({

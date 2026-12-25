@@ -2,6 +2,7 @@ import { colors, Field, fonts } from '@padelja/design-system'
 import { REGISTRATION_TAGS } from '@padelja/shared'
 import { useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { tr } from '@/lib/i18n'
 
 export type TagColor = (typeof REGISTRATION_TAGS)[number]
 export type Tag = { color: TagColor; label: string }
@@ -25,7 +26,9 @@ export function TagChips({ tags, onRemove }: { tags: Tag[]; onRemove?: (i: numbe
           key={i}
           accessibilityRole={onRemove ? 'button' : 'text'}
           accessibilityLabel={
-            onRemove ? `Retirer l'étiquette ${t.label || t.color}` : t.label || t.color
+            onRemove
+              ? tr('registrationTags.retirerEtiquette', { color: t.label || t.color })
+              : t.label || t.color
           }
           disabled={!onRemove}
           onPress={() => onRemove?.(i)}
@@ -48,10 +51,10 @@ export function TagEditor({ tags, onChange }: { tags: Tag[]; onChange: (tags: Ta
     <View style={styles.editor}>
       <TagChips tags={tags} onRemove={(i) => onChange(tags.filter((_, k) => k !== i))} />
       <Field
-        label="Étiquette (visible du JA seulement)"
+        label={tr('registrationTags.etiquetteVisibleJaSeulement')}
         value={label}
         onChangeText={setLabel}
-        placeholder="arrive tard, à payer…"
+        placeholder={tr('registrationTags.arriveTardPayer')}
       />
       <ColorPicker
         onPick={(color) => {

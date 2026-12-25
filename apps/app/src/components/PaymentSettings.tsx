@@ -16,25 +16,28 @@ import { useEffect, useState } from 'react'
 import { Linking, StyleSheet, Text, View } from 'react-native'
 import { Tag } from '@/components/Desk'
 import { api, errorMessage } from '@/lib/api'
+import { tr } from '@/lib/i18n'
 import { openStripe } from '@/lib/payments'
 
 /** État du paiement en ligne en une phrase (carte « Paiement en ligne » et réglages). */
 export function paymentsSummary(p: ClubPayments) {
-  if (!p.available) return 'Paiement en ligne pas encore ouvert sur Padel JA.'
-  if (p.chargesEnabled)
-    return 'Compte Stripe actif : les inscriptions payantes se règlent en ligne et arrivent sur le compte du club.'
-  if (p.connected) return 'Compte Stripe à compléter avant de recevoir des paiements.'
-  return 'Connecte le compte Stripe du club pour encaisser les inscriptions en ligne.'
+  if (!p.available) return tr('paymentSettings.paiementLignePasEncore')
+  if (p.chargesEnabled) return tr('paymentSettings.compteStripeActifInscriptions')
+  if (p.connected) return tr('paymentSettings.compteStripeCompleterAvant')
+  return tr('paymentSettings.connecteCompteStripeClub')
 }
 
 /** Étiquette d'état du compte Stripe Connect, la même que sur la carte des outils. */
 export function paymentsTag(p: ClubPayments): { label: string; tone: 'live' | 'late' | 'plain' } {
-  if (!p.available) return { label: 'Pas encore ouvert', tone: 'plain' }
-  if (p.chargesEnabled) return { label: 'Stripe actif', tone: 'live' }
-  return { label: p.connected ? 'À compléter' : 'À connecter', tone: 'late' }
+  if (!p.available) return { label: tr('paymentSettings.pasEncoreOuvert'), tone: 'plain' }
+  if (p.chargesEnabled) return { label: tr('paymentSettings.stripeActif'), tone: 'live' }
+  return {
+    label: p.connected ? tr('paymentSettings.completer') : tr('paymentSettings.connecter'),
+    tone: 'late',
+  }
 }
 
-const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} €`
+const euros = (cents: number) => tr.money(cents, { cents: true })
 const parseCents = (v: string) => Math.round(Number(v.replace(',', '.') || 0) * 100)
 
 /**
@@ -110,24 +113,24 @@ export function PaymentDialog({
   return (
     <Dialog
       open={open}
-      title="Paiement en ligne"
+      title={tr('ja.paiementLigne')}
       onClose={onClose}
       width={760}
       footnote={
         !isAdmin
-          ? 'Réglages réservés aux admins du club.'
-          : 'Rembourser une paire : depuis sa fiche, dans le tournoi.'
+          ? tr('paymentSettings.reglagesReservesAdminsClub')
+          : tr('paymentSettings.rembourserPaireDepuisSa')
       }
       actions={
         <>
-          <Button label="Fermer" variant="contour" onPress={onClose} />
+          <Button label={tr('common.close')} variant="contour" onPress={onClose} />
           {editable ? (
             <Button
-              label="Enregistrer"
+              label={tr('common.save')}
               disabled={!dirty || invalid || busy}
               onPress={async () => {
                 if (await policy({ refundDeadlineDays: days, refundRetainedCents: retainedCents }))
-                  toast.success('Règle de remboursement enregistrée')
+                  toast.success(tr('paymentSettings.regleRemboursementEnregistree'))
               }}
             />
           ) : null}
@@ -136,23 +139,27 @@ export function PaymentDialog({
     >
       <View style={styles.status}>
         <Tag {...tag} />
-        <Text style={styles.via}>VIA STRIPE CONNECT</Text>
+        <Text style={styles.via}>{tr('paymentSettings.viaStripeConnect')}</Text>
       </View>
       <Meta>{paymentsSummary(payments)}</Meta>
       {editable && !payments.chargesEnabled ? (
         <View style={styles.start}>
           <Button
-            label={payments.connected ? 'Compléter le compte Stripe' : 'Connecter Stripe'}
+            label={
+              payments.connected
+                ? tr('paymentSettings.completerCompteStripe')
+                : tr('ja.connecterStripe')
+            }
             arrow
             disabled={busy}
             onPress={connect}
           />
-          <Meta>Compte Stripe au nom du club : l’argent des inscriptions arrive chez lui.</Meta>
+          <Meta>{tr('paymentSettings.compteStripeNomClub')}</Meta>
         </View>
       ) : null}
       {payments.chargesEnabled ? (
         <TextLink
-          label="Virements et opérations : tableau de bord Stripe"
+          label={tr('paymentSettings.virementsOperationsTableauBord')}
           tone="piste"
           onPress={() => Linking.openURL('https://dashboard.stripe.com')}
         />
@@ -160,34 +167,38 @@ export function PaymentDialog({
 
       {payments.available ? (
         <>
-          <SectionTitle>FRAIS DE SERVICE</SectionTitle>
-          <Text style={styles.big}>{euros(payments.feeCents)} PAR JOUEUR INSCRIT EN LIGNE</Text>
+          <SectionTitle>{tr('paymentSettings.fraisService')}</SectionTitle>
+          <Text style={styles.big}>
+            {tr('paymentSettings.parJoueurInscritLigne', { feeCents: euros(payments.feeCents) })}
+          </Text>
           <Switch
             value={payments.feePaidByPlayer}
             onChange={(v) => {
               policy({ feePaidByPlayer: v }).then(
                 (ok) =>
                   ok &&
-                  toast.success(v ? 'Frais payés par les joueurs' : 'Frais absorbés par le club'),
+                  toast.success(
+                    v
+                      ? tr('paymentSettings.fraisPayesParJoueurs')
+                      : tr('paymentSettings.fraisAbsorbesParClub'),
+                  ),
               )
             }}
             disabled={!editable || busy}
-            label="Les joueurs paient les frais"
+            label={tr('paymentSettings.joueursPaientFrais')}
             detail={
               payments.feePaidByPlayer
-                ? `Ajoutés à la part de chaque joueur (${euros(payments.feeCents)} par joueur).`
-                : 'Le club les absorbe : ils sont retenus sur le paiement reçu.'
+                ? tr('paymentSettings.ajoutesPartChaqueJoueur', {
+                    feeCents: euros(payments.feeCents),
+                  })
+                : tr('paymentSettings.clubAbsorbeIlsSont')
             }
           />
-          <Meta>
-            Chaque joueur paie sa part : une paire, c’est en général deux paiements. Stripe facture
-            en plus une part fixe par paiement (en plus de son pourcentage), prélevée sur le compte
-            du club : c’est au club de décider s’il la répercute sur le prix.
-          </Meta>
+          <Meta>{tr('paymentSettings.chaqueJoueurPaieSa')}</Meta>
           <View style={styles.inline}>
-            <Meta>Les mêmes frais en Découverte et en Club Pro.</Meta>
+            <Meta>{tr('paymentSettings.memesFraisDecouverteClub')}</Meta>
             <TextLink
-              label="Voir l’abonnement →"
+              label={tr('paymentSettings.voirAbonnement')}
               tone="piste"
               onPress={() => {
                 onClose()
@@ -196,43 +207,43 @@ export function PaymentDialog({
             />
           </View>
 
-          <SectionTitle>REMBOURSEMENTS</SectionTitle>
+          <SectionTitle>{tr('paymentSettings.remboursements')}</SectionTitle>
           <View style={styles.inline}>
             <View style={styles.grow}>
               <Field
-                label="Remboursé jusqu’à J- (vide = non)"
+                label={tr('paymentSettings.rembourseJusquVideNon')}
                 value={refundDays}
                 onChangeText={setRefundDays}
                 keyboardType="number-pad"
                 editable={editable}
-                hint="Jours avant le tournoi, 60 au plus."
+                hint={tr('paymentSettings.joursAvantTournoi60')}
               />
             </View>
             <View style={styles.grow}>
               <Field
-                label="Retenue par paire (€)"
+                label={tr('paymentSettings.retenueParPaire')}
                 value={retained}
                 onChangeText={setRetained}
                 keyboardType="decimal-pad"
                 editable={editable}
-                hint="Gardée par le club, 100 € au plus."
+                hint={tr('paymentSettings.gardeeParClub100')}
               />
             </View>
           </View>
           <View style={styles.preview}>
-            <Text style={styles.previewKicker}>AFFICHÉ AUX JOUEURS</Text>
+            <Text style={styles.previewKicker}>{tr('paymentSettings.afficheJoueurs')}</Text>
             <Text style={styles.previewText}>
               {invalid
-                ? 'Valeurs invalides.'
+                ? tr('paymentSettings.valeursInvalides')
                 : refundPolicyText(days, Number.isNaN(retainedCents) ? 0 : retainedCents)}
             </Text>
-            <Meta>Remboursé sur la carte d’origine sous 5 à 10 jours.</Meta>
+            <Meta>{tr('paymentSettings.rembourseSurCarteOrigine')}</Meta>
           </View>
 
           <View style={styles.disputesHead}>
-            <SectionTitle style={styles.grow}>LITIGES STRIPE</SectionTitle>
+            <SectionTitle style={styles.grow}>{tr('paymentSettings.litigesStripe')}</SectionTitle>
             <Text style={[styles.count, payments.disputes.length > 0 && styles.alert]}>
-              {payments.disputes.length} EN COURS
+              {tr('paymentSettings.cours', { n: payments.disputes.length })}
             </Text>
           </View>
           {payments.disputes.map((d) => (
@@ -242,7 +253,7 @@ export function PaymentDialog({
             </View>
           ))}
           {payments.disputes.length ? (
-            <Meta>À traiter dans le tableau de bord Stripe, avec les preuves d’inscription.</Meta>
+            <Meta>{tr('paymentSettings.traiterDansTableauBord')}</Meta>
           ) : null}
         </>
       ) : null}

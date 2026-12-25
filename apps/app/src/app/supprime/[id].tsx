@@ -18,12 +18,13 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { deletedLine, restore, TrashBanner } from '@/components/Trash'
 import { PageHeader, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
+import { localeTag, tr } from '@/lib/i18n'
 import { logLine } from '@/lib/tournamentLog'
 
 const euros = (cents: number) =>
-  (cents / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })
+  (cents / 100).toLocaleString(localeTag(), { style: 'currency', currency: 'EUR' })
 const when = (iso: string) =>
-  new Date(iso).toLocaleString('fr-FR', {
+  new Date(iso).toLocaleString(localeTag(), {
     day: '2-digit',
     month: '2-digit',
     hour: '2-digit',
@@ -50,7 +51,7 @@ export default function DeletedTournamentScreen() {
     return (
       <SafeAreaView style={styles.page}>
         <View style={styles.body}>
-          <Meta>{error ?? 'Chargement…'}</Meta>
+          <Meta>{error ?? tr('common.loading')}</Meta>
         </View>
       </SafeAreaView>
     )
@@ -71,7 +72,7 @@ function ReadOnly({
   setError: (m: string) => void
 }) {
   const line = deletedLine(t)
-  const date = new Date(`${t.startsOn}T12:00:00`).toLocaleDateString('fr-FR', {
+  const date = new Date(`${t.startsOn}T12:00:00`).toLocaleDateString(localeTag(), {
     weekday: 'short',
     day: 'numeric',
     month: 'long',
@@ -80,39 +81,46 @@ function ReadOnly({
     <SafeAreaView style={styles.page}>
       <ScrollView>
         <TrashBanner
-          text={`LECTURE SEULE · ${line.when}. Rien ne peut être modifié tant que le tournoi n'est pas restauré.`}
+          text={tr('supprime.lectureSeuleRienNe', { when: line.when })}
           onRestore={() => restore(t, setError)}
           link={{
-            label: 'Retour à la corbeille',
+            label: tr('supprime.retourCorbeille'),
             onPress: () => router.push({ pathname: '/tournois', params: { vue: 'corbeille' } }),
           }}
         />
         {desktop ? (
-          <PageHeader kicker={`${t.name} · ${date} · supprimé`} title="Vue d'ensemble" />
+          <PageHeader
+            kicker={tr('supprime.supprime', { name: t.name, date })}
+            title={tr('ja.vueEnsemble')}
+          />
         ) : (
           <Header style={styles.mHead}>
             <Kicker>{`${t.name} · ${date}`.toUpperCase()}</Kicker>
-            <Title>SUPPRIMÉ</Title>
+            <Title>{tr('supprime.supprime2')}</Title>
           </Header>
         )}
         <View style={[styles.columns, !desktop && styles.stack, styles.faded]}>
           <View style={styles.col}>
-            <Text style={styles.h2}>Paires · {t.teams.length}</Text>
+            <Text style={styles.h2}>{tr('supprime.paires', { n: t.teams.length })}</Text>
             <View style={styles.list}>
               {t.teams.map((p) => (
                 <View key={p.id} style={styles.row}>
                   <Text style={[styles.name, styles.grow]}>{p.names}</Text>
-                  <Text style={styles.meta}>{p.event}</Text>
+                  <Text style={styles.meta}>{tr.label(p.event)}</Text>
                   <Text style={styles.meta}>
-                    {p.refundedCents ? `Remboursé ${euros(p.refundedCents)}` : 'Désistée'}
+                    {p.refundedCents
+                      ? tr('supprime.rembourse', { refundedCents: euros(p.refundedCents) })
+                      : tr('ja.desistee')}
                   </Text>
                 </View>
               ))}
-              {t.teams.length ? null : <Text style={styles.meta}>Aucune paire inscrite.</Text>}
+              {t.teams.length ? null : (
+                <Text style={styles.meta}>{tr('supprime.aucunePaireInscrite')}</Text>
+              )}
             </View>
           </View>
           <View style={styles.col}>
-            <Text style={styles.h2}>Journal</Text>
+            <Text style={styles.h2}>{tr('supprime.journal')}</Text>
             <View style={styles.list}>
               {t.log.map((l) => (
                 <View key={l.id} style={styles.row}>
@@ -133,7 +141,7 @@ function AskRestore({ t, desktop }: { t: DeletedTournament; desktop: boolean }) 
   const [sent, setSent] = useState(false)
   const [, setError] = useToastError()
   const line = deletedLine(t)
-  const admin = t.deletedBy ?? 'l’admin du club'
+  const admin = t.deletedBy ?? tr('supprime.adminClub')
 
   async function send() {
     const { error: failure } = await api.POST('/tournaments/{tournamentId}/restore-request', {
@@ -148,11 +156,14 @@ function AskRestore({ t, desktop }: { t: DeletedTournament; desktop: boolean }) 
     <SafeAreaView style={styles.page}>
       <ScrollView>
         {desktop ? (
-          <PageHeader kicker={`Lien ouvert · ${t.code}`} title="Tournoi supprimé" />
+          <PageHeader
+            kicker={tr('supprime.lienOuvert', { code: t.code })}
+            title={tr('supprime.tournoiSupprime')}
+          />
         ) : (
           <Header style={styles.mHead}>
-            <Kicker>{`LIEN OUVERT · ${t.code}`}</Kicker>
-            <Title>TOURNOI SUPPRIMÉ</Title>
+            <Kicker>{tr('supprime.lienOuvert2', { code: t.code })}</Kicker>
+            <Title>{tr('supprime.tournoiSupprime2')}</Title>
           </Header>
         )}
         <View style={[styles.body, desktop && styles.bodyDesk]}>
@@ -160,27 +171,24 @@ function AskRestore({ t, desktop }: { t: DeletedTournament; desktop: boolean }) 
             <ClubLogo name={t.clubName} size={64} />
             <Text style={styles.big}>{t.name}</Text>
           </View>
-          <Text style={styles.lead}>
-            {line.when}. Ton rôle (adjoint) ne permet pas de le restaurer : seuls le juge-arbitre
-            principal et les admins du club peuvent le faire.
-          </Text>
+          <Text style={styles.lead}>{tr('supprime.tonRoleAdjointNe', { when: line.when })}</Text>
           <View style={styles.box}>
-            <Text style={styles.boxTitle}>Demander la restauration</Text>
+            <Text style={styles.boxTitle}>{tr('supprime.demanderRestauration')}</Text>
             {sent ? (
-              <Meta>Demande envoyée à {admin}.</Meta>
+              <Meta>{tr('supprime.demandeEnvoyee', { admin })}</Meta>
             ) : (
               <>
                 <Field
-                  label="Message pour l'admin (facultatif)"
+                  label={tr('supprime.messagePourAdminFacultatif')}
                   value={message}
                   onChangeText={setMessage}
-                  placeholder="Les travaux sont décalés, on peut maintenir la date ?"
+                  placeholder={tr('supprime.travauxSontDecalesOn')}
                   multiline
                 />
                 <View style={[styles.buttons, !desktop && styles.stack]}>
-                  <Button label={`Envoyer à ${admin}`} arrow onPress={send} />
+                  <Button label={tr('supprime.envoyer', { admin })} arrow onPress={send} />
                   <Button
-                    label="Retour aux tournois"
+                    label={tr('ja.retourTournois')}
                     variant="contour"
                     onPress={() => router.push('/tournois')}
                   />

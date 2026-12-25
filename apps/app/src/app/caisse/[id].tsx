@@ -22,43 +22,59 @@ import { type Column, DeskButton, desk, TableHead } from '@/components/Desk'
 import { Stat } from '@/components/LiveBoard'
 import { PageHeader, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
+import { localeTag, tr } from '@/lib/i18n'
 import { useLive } from '@/lib/live'
 import { saveCsv } from '@/lib/print'
 
 const euros = (c: number) =>
-  (c / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })
+  (c / 100).toLocaleString(localeTag(), { style: 'currency', currency: 'EUR' })
 /** Chiffres de l'en-tête : à l'euro près. */
-const whole = (c: number) => `${Math.round(c / 100).toLocaleString('fr-FR')} €`
+const whole = (c: number) => tr.money(Math.round(c / 100) * 100)
 const MODES = ['ONLINE', 'CASH', 'CARD_ON_SITE', 'CHECK', 'TRANSFER', 'WAIVED']
 
 /** CSV pour le trésorier : une ligne par encaissement, puis les totaux (séparateur ; pour Excel FR). */
 function toCsv(s: CashSummary) {
   const num = (c: number) => (c / 100).toFixed(2).replace('.', ',')
   const rows = [
-    ['Paire', 'Épreuve', 'Mode', 'État', 'Montant', 'Rendu', 'Date', 'Note', 'Reste dû'],
+    [
+      tr('ja.paire'),
+      tr('ja.epreuve'),
+      tr('caisse.mode'),
+      tr('ja.etat'),
+      tr('caisse.montant'),
+      tr('caisse.rendu'),
+      tr('ja.date'),
+      tr('ja.note'),
+      tr('caisse.reste'),
+    ],
   ]
   for (const p of s.pairs) {
     if (!p.payments.length)
-      rows.push([p.team, p.event, '', '', '', '', '', '', num(p.remainingCents)])
+      rows.push([p.team, tr.label(p.event), '', '', '', '', '', '', num(p.remainingCents)])
     for (const [i, x] of p.payments.entries())
       rows.push([
         p.team,
-        p.event,
-        PAYMENT_METHOD_LABELS[x.method] ?? x.method,
-        PAYMENT_STATUS_LABELS[x.status] ?? x.status,
+        tr.label(p.event),
+        tr.label(PAYMENT_METHOD_LABELS[x.method] ?? x.method),
+        tr.label(PAYMENT_STATUS_LABELS[x.status] ?? x.status),
         num(x.grossCents),
         x.refundedCents ? num(x.refundedCents) : '',
-        new Date(x.at).toLocaleString('fr-FR'),
+        new Date(x.at).toLocaleString(localeTag()),
         x.note ?? '',
         i === p.payments.length - 1 ? num(p.remainingCents) : '',
       ])
   }
   rows.push([])
   for (const m of MODES)
-    rows.push([`Total ${PAYMENT_METHOD_LABELS[m]}`, '', '', num(s.totals[m] ?? 0)])
-  rows.push(['Total sur place', '', '', num(s.totals.onSite ?? 0)])
-  rows.push(['Remboursé', '', '', num(s.totals.refunded ?? 0)])
-  rows.push(['Reste dû', '', '', num(s.totals.remaining ?? 0)])
+    rows.push([
+      tr('caisse.total', { label: tr.label(PAYMENT_METHOD_LABELS[m]) }),
+      '',
+      '',
+      num(s.totals[m] ?? 0),
+    ])
+  rows.push([tr('caisse.totalSurPlace'), '', '', num(s.totals.onSite ?? 0)])
+  rows.push([tr('caisse.rembourse'), '', '', num(s.totals.refunded ?? 0)])
+  rows.push([tr('caisse.reste'), '', '', num(s.totals.remaining ?? 0)])
   return rows.map((r) => r.map((c) => `"${String(c).replaceAll('"', '""')}"`).join(';')).join('\n')
 }
 
@@ -68,7 +84,7 @@ const modesOf = (p: CashSummary['pairs'][number]) =>
     ...new Set(
       p.payments
         .filter((x) => x.amountCents > 0)
-        .map((x) => PAYMENT_METHOD_LABELS[x.method] ?? x.method),
+        .map((x) => tr.label(PAYMENT_METHOD_LABELS[x.method] ?? x.method)),
     ),
   ].join(' · ')
 
@@ -102,14 +118,21 @@ export default function CashScreen() {
     return (
       <View style={styles.page}>
         <PageHeader
-          kicker={`${data?.pairs.length ?? 0} paires · ${euros(t.remaining ?? 0)} restant dû`}
-          title="Paiements"
+          kicker={tr('caisse.pairesRestant', {
+            n: data?.pairs.length ?? 0,
+            remaining: euros(t.remaining ?? 0),
+          })}
+          title={tr('ja.paiements')}
         >
           <View style={styles.stats}>
-            <Stat label="En ligne" value={whole(t.ONLINE ?? 0)} />
-            <Stat label="Sur place" value={whole(t.onSite ?? 0)} />
-            <Stat label="À régler" value={whole(t.remaining ?? 0)} alert={(t.remaining ?? 0) > 0} />
-            <Stat label="Remboursé" value={whole(t.refunded ?? 0)} />
+            <Stat label={tr('mine.method.ONLINE')} value={whole(t.ONLINE ?? 0)} />
+            <Stat label={tr('ja.surPlace')} value={whole(t.onSite ?? 0)} />
+            <Stat
+              label={tr('caisse.regler')}
+              value={whole(t.remaining ?? 0)}
+              alert={(t.remaining ?? 0) > 0}
+            />
+            <Stat label={tr('caisse.rembourse')} value={whole(t.refunded ?? 0)} />
           </View>
         </PageHeader>
         <View style={desk.columns}>
@@ -123,20 +146,22 @@ export default function CashScreen() {
               >
                 <PaymentRow
                   team={p.team}
-                  event={p.event}
+                  event={tr.label(p.event)}
                   amount={euros(p.dueCents || p.refundedCents)}
                   mode={modesOf(p) || '—'}
                   state={p.state}
                   action={
                     p.remainingCents > 0 && p.state !== 'du' ? (
-                      <Text style={desk.small}>Reste {euros(p.remainingCents)}</Text>
+                      <Text style={desk.small}>
+                        {tr('caisse.reste2', { remainingCents: euros(p.remainingCents) })}
+                      </Text>
                     ) : null
                   }
                 />
               </Pressable>
             ))}
             {data && !data.pairs.length ? (
-              <Meta style={styles.deskPayment}>Aucune épreuve payante dans ce tournoi.</Meta>
+              <Meta style={styles.deskPayment}>{tr('caisse.aucuneEpreuvePayanteDans')}</Meta>
             ) : null}
           </ScrollView>
           <View style={desk.side}>
@@ -146,34 +171,40 @@ export default function CashScreen() {
               </ScrollView>
             ) : (
               <>
-                <Text style={desk.h2}>Par mode</Text>
+                <Text style={desk.h2}>{tr('caisse.parMode')}</Text>
                 {MODES.map((m) => (
                   <View key={m} style={styles.modeRow}>
-                    <Text style={[desk.label, styles.grow]}>{PAYMENT_METHOD_LABELS[m]}</Text>
+                    <Text style={[desk.label, styles.grow]}>
+                      {tr.label(PAYMENT_METHOD_LABELS[m])}
+                    </Text>
                     <Text style={desk.data}>{euros(t[m] ?? 0)}</Text>
                   </View>
                 ))}
                 {(t.overpaid ?? 0) > 0 ? (
                   <View style={styles.modeRow}>
-                    <Text style={[desk.label, styles.grow, styles.alert]}>Trop-perçu à rendre</Text>
+                    <Text style={[desk.label, styles.grow, styles.alert]}>
+                      {tr('caisse.tropPercuRendre')}
+                    </Text>
                     <Text style={[desk.data, styles.alert]}>{euros(t.overpaid ?? 0)}</Text>
                   </View>
                 ) : null}
-                <Text style={desk.body}>
-                  Choisissez une paire pour encaisser, offrir, corriger ou rembourser.
-                </Text>
+                <Text style={desk.body}>{tr('caisse.choisissezPairePourEncaisser')}</Text>
                 <View style={styles.grow} />
               </>
             )}
             <View style={[styles.modeRow, styles.disputes]}>
-              <Text style={[desk.label, styles.grow]}>Litiges Stripe</Text>
+              <Text style={[desk.label, styles.grow]}>{tr('caisse.litigesStripe')}</Text>
               <Text style={[desk.h2, (t.disputes ?? 0) > 0 && styles.alert]}>
-                {t.disputes ?? 0} en cours
+                {tr('caisse.cours', { disputes: t.disputes ?? 0 })}
               </Text>
             </View>
-            <DeskButton label="Exporter en CSV" tone="encre" onPress={exportCsv} />
+            <DeskButton label={tr('ja.exporterCsv')} tone="encre" onPress={exportCsv} />
             {Platform.OS === 'web' ? (
-              <DeskButton label="Imprimer (PDF)" tone="contour" onPress={() => window.print()} />
+              <DeskButton
+                label={tr('caisse.imprimerPdf')}
+                tone="contour"
+                onPress={() => window.print()}
+              />
             ) : null}
           </View>
         </View>
@@ -186,15 +217,17 @@ export default function CashScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         <Header>
           <Kicker>
-            RESTE DÛ {euros(data?.totals.remaining ?? 0)} · SUR PLACE{' '}
-            {euros(data?.totals.onSite ?? 0)}
+            {tr('caisse.resteSurPlace', {
+              remaining: euros(data?.totals.remaining ?? 0),
+              onSite: euros(data?.totals.onSite ?? 0),
+            })}
           </Kicker>
-          <Title>Caisse</Title>
+          <Title>{tr('caisse.caisse')}</Title>
         </Header>
         <View style={styles.totals}>
           {MODES.map((m) => (
             <View key={m} style={styles.total}>
-              <Meta>{PAYMENT_METHOD_LABELS[m]?.toUpperCase()}</Meta>
+              <Meta>{tr.label(PAYMENT_METHOD_LABELS[m])?.toUpperCase()}</Meta>
               <Text style={styles.amount}>{euros(data?.totals[m] ?? 0)}</Text>
             </View>
           ))}
@@ -208,8 +241,11 @@ export default function CashScreen() {
               <View style={styles.grow}>
                 <Text style={styles.label}>{p.team}</Text>
                 <Meta>
-                  {p.event} · dû {euros(p.dueCents)}
-                  {modesOf(p) ? ` · ${modesOf(p)}` : ''}
+                  {tr('caisse.texte', {
+                    event: tr.label(p.event),
+                    dueCents: euros(p.dueCents),
+                    detail: modesOf(p) ? ` · ${modesOf(p)}` : '',
+                  })}
                 </Meta>
               </View>
               <PaymentTag state={p.state} />
@@ -219,13 +255,17 @@ export default function CashScreen() {
             ) : null}
           </View>
         ))}
-        {data && !data.pairs.length ? <Meta>Aucune épreuve payante dans ce tournoi.</Meta> : null}
-        <Button label="Exporter en CSV" variant="contour" onPress={exportCsv} />
+        {data && !data.pairs.length ? <Meta>{tr('caisse.aucuneEpreuvePayanteDans')}</Meta> : null}
+        <Button label={tr('ja.exporterCsv')} variant="contour" onPress={exportCsv} />
         {Platform.OS === 'web' ? (
-          <Button label="Imprimer (PDF)" variant="contour" onPress={() => window.print()} />
+          <Button
+            label={tr('caisse.imprimerPdf')}
+            variant="contour"
+            onPress={() => window.print()}
+          />
         ) : null}
         <BackButton
-          label="Retour au tournoi"
+          label={tr('ja.retourTournoi')}
           onPress={() => router.replace({ pathname: '/tournoi/[id]', params: { id } })}
         />
       </ScrollView>
@@ -234,10 +274,30 @@ export default function CashScreen() {
 }
 
 const CASH_COLUMNS: Column[] = [
-  { label: 'Paire', flex: 1 },
-  { label: 'Montant', width: 120 },
-  { label: 'Mode', width: 140 },
-  { label: 'Statut', width: 220 },
+  {
+    get label() {
+      return tr('ja.paire')
+    },
+    flex: 1,
+  },
+  {
+    get label() {
+      return tr('caisse.montant')
+    },
+    width: 120,
+  },
+  {
+    get label() {
+      return tr('caisse.mode')
+    },
+    width: 140,
+  },
+  {
+    get label() {
+      return tr('ja.statut')
+    },
+    width: 220,
+  },
 ]
 
 const styles = StyleSheet.create({

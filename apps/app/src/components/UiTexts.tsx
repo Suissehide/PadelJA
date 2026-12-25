@@ -18,6 +18,7 @@ export function LocalizedUi({ children }: { children: ReactNode }) {
       error: t('ui.error'),
       info: t('ui.info'),
       full: t('ui.full'),
+      you: t('clubTeam.vous').toUpperCase(),
       openTournament: t('ui.openTournament'),
       tvFree: t('ui.tv.free'),
       tvRecall: t('ui.tv.recall'),

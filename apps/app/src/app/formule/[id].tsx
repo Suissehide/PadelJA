@@ -19,6 +19,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { BackButton } from '@/components/BackButton'
 import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
+import { tr } from '@/lib/i18n'
 
 const minutes = (hhmm: string) => {
   const [h, m] = hhmm.split(':').map(Number)
@@ -88,19 +89,23 @@ export default function FormatScreen() {
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
         <Header style={desktop && deskScreen.header}>
-          <Kicker style={desktop && deskScreen.kicker}>ÉPREUVE · FORMULE</Kicker>
-          <Title style={desktop && deskScreen.title}>FORMULE</Title>
+          <Kicker style={desktop && deskScreen.kicker}>{tr('formule.epreuveFormule')}</Kicker>
+          <Title style={desktop && deskScreen.title}>{tr('formule.formule')}</Title>
           <Meta>
             {tournament
-              ? `Journée ${tournament.dayStartsAt} → ${tournament.dayEndsAt} · format ${event?.matchFormat ?? ''} · durées et repos FFT`
-              : (error ?? 'Chargement…')}
+              ? tr('formule.journeeFormatDureesRepos', {
+                  dayStartsAt: tournament.dayStartsAt,
+                  dayEndsAt: tournament.dayEndsAt,
+                  matchFormat: event?.matchFormat ?? '',
+                })
+              : (error ?? tr('common.loading'))}
           </Meta>
         </Header>
         <DeskBody desktop={desktop}>
           <View style={styles.inline}>
             <View style={styles.grow}>
               <Field
-                label="Paires"
+                label={tr('ja.paires')}
                 value={teams}
                 onChangeText={setTeams}
                 keyboardType="number-pad"
@@ -108,7 +113,7 @@ export default function FormatScreen() {
             </View>
             <View style={styles.grow}>
               <Field
-                label="Pistes"
+                label={tr('ja.pistes')}
                 value={courts}
                 onChangeText={setCourts}
                 keyboardType="number-pad"
@@ -117,8 +122,8 @@ export default function FormatScreen() {
           </View>
           <Choices
             options={[
-              { value: 'end', label: 'Fin la plus tôt' },
-              { value: 'matches', label: 'Plus de matchs' },
+              { value: 'end', label: tr('formule.finPlusTot') },
+              { value: 'matches', label: tr('formule.plusMatchs') },
             ]}
             value={sort}
             onChange={setSort}
@@ -133,12 +138,15 @@ export default function FormatScreen() {
                 style={[styles.row, !ok && styles.dim, event?.drawFormat === f.id && styles.chosen]}
               >
                 <View style={styles.grow}>
-                  <Text style={styles.name}>{f.label}</Text>
+                  <Text style={styles.name}>{tr.label(f.label)}</Text>
                   <Meta>
-                    {f.matches} matchs · {f.minMatches} garantis par paire
-                    {f.meetsMinimum ? '' : ' · sous le minimum FFT'}
-                    {f.fits ? '' : ' · dépasse les horaires'}
-                    {event?.drawFormat === f.id ? ' · choisie' : ''}
+                    {tr('formule.matchsGarantisParPaire', {
+                      matches: f.matches,
+                      guaranteed: f.minMatches,
+                      warning: f.meetsMinimum ? '' : tr('formule.sousMinimumFft'),
+                      hours: f.fits ? '' : tr('formule.depasseHoraires'),
+                      chosen: event?.drawFormat === f.id ? ` · ${tr('formule.choisie')}` : '',
+                    })}
                   </Meta>
                 </View>
                 <View style={styles.right}>
@@ -151,7 +159,7 @@ export default function FormatScreen() {
             )
           })}
           <BackButton
-            label="Retour à l’épreuve"
+            label={tr('ja.retourEpreuve')}
             onPress={() =>
               router.replace({ pathname: '/epreuve/[id]', params: { id, tournamentId } })
             }

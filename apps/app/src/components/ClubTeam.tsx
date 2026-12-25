@@ -22,18 +22,28 @@ import { useCallback, useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { DeskButton, desk } from '@/components/Desk'
 import { api, errorMessage } from '@/lib/api'
+import { localeTag, tr } from '@/lib/i18n'
 
 export const ROLE_LABEL: Record<ClubRole, string> = {
-  ADMIN: 'ADMIN CLUB',
+  get ADMIN() {
+    return tr('clubTeam.adminClub')
+  },
   JAP: 'JAP',
-  ASSISTANT: 'ADJOINT',
+  get ASSISTANT() {
+    return tr('clubTeam.adjoint')
+  },
 }
 
 const ROLE_HELP: Record<ClubRole, string> = {
-  ADMIN: 'Admin club : identité, pistes, équipe, paiement en ligne.',
-  JAP: 'JAP : crée et dirige les tournois, invite ses adjoints.',
-  ASSISTANT:
-    'Adjoint : saisit les scores et appelle les matchs. Il ne modifie ni les pistes, ni les tableaux, ni les inscriptions.',
+  get ADMIN() {
+    return tr('clubTeam.adminClubIdentitePistes')
+  },
+  get JAP() {
+    return tr('clubTeam.japCreeDirigeTournois')
+  },
+  get ASSISTANT() {
+    return tr('clubTeam.adjointSaisitScoresAppelle')
+  },
 }
 
 type Person = { userId: string; name: string; email: string; roles: ClubRole[] }
@@ -117,18 +127,24 @@ export function useClubTeam({
     setMembers(res.data)
     const who = p.name || p.email
     if (!roles.length)
-      toast.success(self ? `Vous avez quitté ${club.name}` : `${who} retiré du club`)
+      toast.success(
+        self
+          ? tr('clubTeam.vousAvezQuitte', { name: club.name })
+          : tr('clubTeam.retireClub', { who }),
+      )
     else
       toast.success(
-        `Rôles de ${self ? 'vous' : who} : ${roles.map((r) => ROLE_LABEL[r]).join(', ')}`,
+        tr('clubTeam.roles', {
+          who: self ? tr('clubTeam.vous') : who,
+          names: roles.map((r) => ROLE_LABEL[r]).join(', '),
+        }),
       )
     if (self) onMineChanged()
   }
 
   function toggle(p: Person, r: ClubRole) {
     const roles = p.roles.includes(r) ? p.roles.filter((x) => x !== r) : [...p.roles, r]
-    if (!roles.length)
-      return toast.info('Un membre garde au moins un rôle. Pour le retirer, utilisez « Retirer ».')
+    if (!roles.length) return toast.info(tr('clubTeam.membreGardeMoinsRole'))
     setRoles(
       p,
       CLUB_ROLE_ORDER.filter((x) => roles.includes(x)),
@@ -143,7 +159,7 @@ export function useClubTeam({
     })
     if (!data) return toast.error(errorMessage(error))
     setEmail('')
-    toast.success(`Invitation envoyée à ${data.email}`)
+    toast.success(tr('clubTeam.invitationEnvoyee', { email: data.email }))
     load()
   }
 
@@ -153,7 +169,7 @@ export function useClubTeam({
       params: { path: { clubId, invitationId: i.id } },
     })
     if (error) return toast.error(errorMessage(error))
-    toast.success(`Invitation de ${i.email} révoquée`)
+    toast.success(tr('clubTeam.invitationRevoquee', { email: i.email }))
     load()
   }
 
@@ -166,7 +182,7 @@ export function useClubTeam({
   const list = (
     <>
       <View style={desktop ? styles.deskNote : styles.note}>
-        <Meta>{teamPowers(mine)}</Meta>
+        <Meta>{tr.label(teamPowers(mine))}</Meta>
       </View>
       {people.map((p) => {
         const self = p.userId === meId
@@ -196,11 +212,11 @@ export function useClubTeam({
             you={self}
             roles={shown}
             onToggleRole={(v) => toggle(p, v as ClubRole)}
-            action={removable ? (self ? 'Quitter le club' : 'Retirer') : undefined}
+            action={removable ? (self ? tr('clubTeam.quitterClub') : tr('ja.retirer')) : undefined}
             confirm={
               self
-                ? `Quitter ${club?.name} ? Vous perdrez l’accès au club.`
-                : `Retirer ${p.name || p.email} du club ?`
+                ? tr('clubTeam.quitterVousPerdrezAcces', { name: club?.name })
+                : tr('clubTeam.retirerClub', { email: p.name || p.email })
             }
             onAction={() => setRoles(p, [])}
             busy={busy === p.userId}
@@ -212,10 +228,12 @@ export function useClubTeam({
         <MemberRow
           key={i.id}
           name={i.email}
-          detail={`Expire le ${new Date(i.expiresAt).toLocaleDateString('fr-FR')}`}
+          detail={tr('clubTeam.expire', {
+            value: new Date(i.expiresAt).toLocaleDateString(localeTag()),
+          })}
           roles={[{ value: i.role, label: ROLE_LABEL[i.role], on: false }]}
-          badge="INVITATION ENVOYÉE"
-          action={allowed.includes(i.role) ? 'Révoquer' : undefined}
+          badge={tr('clubTeam.invitationEnvoyee2')}
+          action={allowed.includes(i.role) ? tr('clubTeam.revoquer') : undefined}
           onAction={() => revoke(i)}
           style={rowStyle}
         />
@@ -225,11 +243,15 @@ export function useClubTeam({
 
   const form = canInvite ? (
     <View style={desktop ? styles.deskInvite : styles.invite}>
-      {desktop ? <Text style={desk.h2}>Inviter</Text> : <Text style={styles.section}>INVITER</Text>}
+      {desktop ? (
+        <Text style={desk.h2}>{tr('clubTeam.inviter')}</Text>
+      ) : (
+        <Text style={styles.section}>{tr('clubTeam.inviter2')}</Text>
+      )}
       <View style={styles.inline}>
         <View style={styles.grow}>
           <Field
-            label="E-mail"
+            label={tr('player.email')}
             value={email}
             onChangeText={setEmail}
             placeholder="adjoint@club.fr"
@@ -237,7 +259,10 @@ export function useClubTeam({
             autoCapitalize="none"
           />
         </View>
-        <DeskButton label={`Inviter ${ROLE_LABEL[role].toLowerCase()}`} onPress={invite} />
+        <DeskButton
+          label={tr('clubTeam.inviter3', { text: ROLE_LABEL[role].toLowerCase() })}
+          onPress={invite}
+        />
       </View>
       {roleOptions.length > 1 ? (
         <Choices options={roleOptions} value={role} onChange={setRole} />

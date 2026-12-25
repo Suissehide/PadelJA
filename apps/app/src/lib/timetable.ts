@@ -1,4 +1,5 @@
 import type { ScheduleView } from '@padelja/shared'
+import { tr } from './i18n'
 
 const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -27,7 +28,7 @@ export function timetableHtml(
     .flatMap(([start, list]) => {
       const cells = list.map(({ matchId, courtId }) => {
         const m = match.get(matchId)
-        return `<td><b>${esc(court.get(courtId) ?? '')}</b> · ${esc(m?.eventLabel ?? '')} ${esc(m?.label ?? '')}<br>${team(m?.teamA ?? null)}<br>${team(m?.teamB ?? null)}</td>`
+        return `<td><b>${esc(tr.label(court.get(courtId)))}</b> · ${esc(tr.label(m?.eventLabel))} ${esc(tr.label(m?.label))}<br>${team(m?.teamA ?? null)}<br>${team(m?.teamB ?? null)}</td>`
       })
       const lines: string[] = []
       for (let i = 0; i < cells.length; i += 6)
@@ -36,7 +37,7 @@ export function timetableHtml(
         )
       return lines
     })
-  return `<!doctype html><html><head><meta charset="utf-8"><title>Programmation horaire ${date}</title><style>
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(tr('timetable.titre', { date }))}</title><style>
 body{font-family:Helvetica,Arial,sans-serif;font-size:11px;margin:16px}
 h1{font-size:18px;margin:0 0 8px}
 table{border-collapse:collapse;width:100%;table-layout:fixed}
@@ -45,5 +46,5 @@ td{border:1px solid #111;padding:4px;vertical-align:top;height:52px}
 td.none{border:none}
 .empty{display:inline-block;width:90%;border-bottom:1px solid #999}
 @page{size:landscape}
-</style></head><body><h1>Programmation horaire · ${esc(date)}</h1><table>${rows.join('')}</table></body></html>`
+</style></head><body><h1>${esc(tr('timetable.titre', { date }))}</h1><table>${rows.join('')}</table></body></html>`
 }

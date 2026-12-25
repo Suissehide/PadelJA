@@ -1,6 +1,7 @@
 import { en } from './en'
 import { es } from './es'
 import { fr, type MessageKey, type Messages } from './fr'
+import { PHRASES } from './phrases'
 
 export type { MessageKey } from './fr'
 
@@ -21,18 +22,19 @@ export function pickLocale(...prefs: (string | null | undefined)[]): Locale {
   return DEFAULT_LOCALE
 }
 
+/** Valeurs des `{nom}` d'un texte ; absente (null, undefined) = rien d'affiché. */
+export type Vars = Record<string, string | number | null | undefined>
+
 /** Texte traduit, `{nom}` remplacé par `vars.nom` ; repli sur le français. */
-export function translate(
-  locale: Locale,
-  key: MessageKey,
-  vars: Record<string, string | number> = {},
-) {
+export function translate(locale: Locale, key: MessageKey, vars: Vars = {}) {
   const text: string = MESSAGES[locale]?.[key] ?? fr[key]
-  return text.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? `{${k}}`))
+  return text.replace(/\{(\w+)\}/g, (_, k: string) =>
+    k in vars ? String(vars[k] ?? '') : `{${k}}`,
+  )
 }
 
 /** Dates et nombres : anglais britannique (24 h, jour avant mois), pas américain. */
-const INTL: Record<Locale, string> = { fr: 'fr-FR', en: 'en-GB', es: 'es-ES' }
+export const INTL: Record<Locale, string> = { fr: 'fr-FR', en: 'en-GB', es: 'es-ES' }
 
 /** Date et heure au format de la langue, à l'heure du tournoi (Paris). */
 export const formatDateTime = (
@@ -51,12 +53,7 @@ export type PluralKey = {
 }[MessageKey]
 
 /** Singulier ou pluriel (`{n}` rempli) : zéro est singulier en français, pluriel ailleurs. Pas d'Intl.PluralRules sur Hermes. */
-export function translatePlural(
-  locale: Locale,
-  key: PluralKey,
-  n: number,
-  vars: Record<string, string | number> = {},
-) {
+export function translatePlural(locale: Locale, key: PluralKey, n: number, vars: Vars = {}) {
   const one = locale === 'fr' ? n < 2 : n === 1
   return translate(locale, `${key}.${one ? 'one' : 'other'}` as MessageKey, { n, ...vars })
 }
@@ -97,6 +94,37 @@ const ROUND_KEYS = {
   'Quarts de finale': 'label.quarters',
 } as const
 
+const straight = (text: string) => text.replace(/’/g, "'")
+const escaped = (text: string) => text.replace(/[.*+?^$()|[\]\\]/g, '\\$&')
+/** Phrases fixes par leur texte, phrases à variables par motif (les plus précises d'abord). */
+const FIXED = new Map(PHRASES.filter(([f]) => !f.includes('{')).map((p) => [straight(p[0]), p]))
+const PATTERNS = PHRASES.filter(([f]) => f.includes('{'))
+  .map((p) => ({
+    p,
+    names: [...p[0].matchAll(/\{(\w+)\}/g)].map((m) => m[1] ?? ''),
+    weight: p[0].replace(/\{\w+\}/g, '').length,
+    re: new RegExp(`^${escaped(straight(p[0])).replace(/\{\w+\}/g, '(.+?)')}$`),
+  }))
+  .sort((a, b) => b.weight - a.weight)
+
+/** Phrase de l'API (erreur, alerte, motif, libellé fixe) dans la langue voulue ; null si elle n'est pas connue. */
+export function translatePhrase(locale: Locale, text: string): string | null {
+  if (locale === 'fr') return text
+  const col = locale === 'en' ? 1 : 2
+  const plain = straight(text)
+  const fixed = FIXED.get(plain)
+  if (fixed) return fixed[col]
+  for (const { p, names, re } of PATTERNS) {
+    const m = plain.match(re)
+    if (!m) continue
+    const vars = Object.fromEntries(
+      names.map((n, i) => [n, translatePhrase(locale, m[i + 1] ?? '') ?? m[i + 1]]),
+    )
+    return p[col].replace(/\{(\w+)\}/g, (_, k: string) => vars[k] ?? '')
+  }
+  return null
+}
+
 /**
  * Libellé composé en français par l'API (« P100 Messieurs », « Poule B · T2 », « Demi-finales »,
  * « Piste 3 ») dans la langue voulue. Tout ce qui n'est pas reconnu, un nom choisi par le club par
@@ -104,6 +132,11 @@ const ROUND_KEYS = {
  */
 export function translateLabel(locale: Locale, label: string): string {
   if (locale === 'fr') return label
+  // Format de match : chaque morceau doit être connu, sinon le texte entier reste tel quel
+  const pieces = label.split(', ').map((p) => translatePhrase(locale, p))
+  if (pieces.length > 1 && pieces.every(Boolean)) return pieces.join(', ')
+  const phrase = translatePhrase(locale, label)
+  if (phrase) return phrase
   return label
     .split(' · ')
     .map((part) => {
@@ -128,7 +161,7 @@ export function translateLabel(locale: Locale, label: string): string {
       if (places?.[1]) return translate(locale, 'label.places', { range: places[1] })
       const court = part.match(/^Piste (\d+)$/i)
       if (court?.[1]) return translate(locale, 'label.court', { n: court[1] })
-      return part
+      return translatePhrase(locale, part) ?? part
     })
     .join(' · ')
 }

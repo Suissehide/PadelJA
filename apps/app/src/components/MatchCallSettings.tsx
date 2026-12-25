@@ -3,6 +3,7 @@ import type { MatchCallSettings as Settings } from '@padelja/shared'
 import { useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { api, errorMessage } from '@/lib/api'
+import { tr } from '@/lib/i18n'
 
 /**
  * Appel des matchs (lancement sur une piste, « Rappeler ») : notification aux joueurs qui suivent
@@ -35,26 +36,22 @@ export function MatchCallSettings({ tournamentId }: { tournamentId: string }) {
       <Switch
         value={s.push}
         onChange={(push) => update({ push })}
-        label="Notification"
-        detail="Gratuit. Aux joueurs qui suivent leur paire (QR ou lien du tournoi)."
+        label={tr('matchCallSettings.notification')}
+        detail={tr('matchCallSettings.gratuitJoueursQuiSuivent')}
       />
       <Switch
         value={s.sms}
         onChange={(sms) => update({ sms })}
-        label="SMS"
-        detail={`1 crédit par paire appelée · ${s.credits} crédit${s.credits > 1 ? 's' : ''} restant${s.credits > 1 ? 's' : ''}`}
+        label={tr('matchCallSettings.sms')}
+        detail={tr.n('matchCallSettings.1CreditParPaire', s.credits)}
       />
       {s.sms && s.credits < 10 ? (
-        <Text style={styles.warn}>
-          Crédits presque épuisés : sans crédit, l’appel part seulement en notification.
-        </Text>
+        <Text style={styles.warn}>{tr('matchCallSettings.creditsPresqueEpuisesSans')}</Text>
       ) : null}
       {!s.push && !s.sms ? (
-        <Text style={styles.warn}>
-          Personne ne sera prévenu : l’appel ne s’affichera que sur l’écran TV et la page publique.
-        </Text>
+        <Text style={styles.warn}>{tr('matchCallSettings.personneNeSeraPrevenu')}</Text>
       ) : null}
-      <Meta>S’applique quand un match est lancé sur une piste et quand tu le rappelles.</Meta>
+      <Meta>{tr('matchCallSettings.appliqueQuandMatchEst')}</Meta>
     </View>
   )
 }

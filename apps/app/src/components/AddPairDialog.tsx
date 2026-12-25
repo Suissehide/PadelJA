@@ -11,6 +11,7 @@ import {
   PlayerSlot,
   type Sex,
 } from '@/components/PlayerPicker'
+import { localeTag, tr } from '@/lib/i18n'
 
 /**
  * Fenêtre « Ajouter une paire » : statut, puis les deux joueurs cherchés dans le carnet du club
@@ -67,14 +68,16 @@ export function AddPairDialog({
       title={title}
       onClose={onClose}
       width={760}
-      footnote={`${freeSpots} place${freeSpots > 1 ? 's' : ''} libre${freeSpots > 1 ? 's' : ''}${
-        weight ? ` · poids estimé ${weight.toLocaleString('fr-FR')}` : ''
-      }`}
+      footnote={tr.n('addPairDialog.placeLibre', freeSpots, {
+        value: weight
+          ? tr('addPairDialog.poidsEstime', { value: weight.toLocaleString(localeTag()) })
+          : '',
+      })}
       actions={
         <>
-          <Button label="Annuler" variant="contour" onPress={onClose} />
+          <Button label={tr('common.cancel')} variant="contour" onPress={onClose} />
           <Button
-            label="Ajouter la paire"
+            label={tr('addPairDialog.ajouterPaire')}
             arrow
             disabled={!ready || busy}
             onPress={async () => {
@@ -88,14 +91,14 @@ export function AddPairDialog({
       }
     >
       <View style={styles.status}>
-        <FieldLabel>Statut</FieldLabel>
+        <FieldLabel>{tr('ja.statut')}</FieldLabel>
         <Choices size="petit" options={STATUSES} value={status} onChange={setStatus} />
       </View>
       <View style={styles.players}>
         {pair.map((p, i) => (
           <View key={i === 0 ? 'a' : 'b'} style={styles.player}>
             <PlayerSlot
-              title={`JOUEUR ${i + 1}`}
+              title={tr('ja.joueurMaj', { n: i + 1 })}
               value={p}
               book={book}
               clubId={clubId}
@@ -106,10 +109,7 @@ export function AddPairDialog({
           </View>
         ))}
       </View>
-      <Meta>
-        E-mail et mobile servent aux convocations. Ils se remplissent tout seuls depuis le carnet du
-        club.
-      </Meta>
+      <Meta>{tr('addPairDialog.eMailMobileServent')}</Meta>
     </Dialog>
   )
 }

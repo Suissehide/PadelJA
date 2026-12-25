@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { api, errorMessage } from '@/lib/api'
 import { authClient } from '@/lib/auth'
 import { useDevUser } from '@/lib/devUser'
+import { tr } from '@/lib/i18n'
 import { CURRENT_CLUB, PENDING_INVITATION, storage } from '@/lib/storage'
 
 /** Lien d'invitation reçu par e-mail (/invitation?token=…) : connexion si besoin, puis on rejoint le club ou le tournoi. */
@@ -29,28 +30,27 @@ export default function InvitationScreen() {
 
   return (
     <View style={styles.page}>
-      <Title>INVITATION</Title>
+      <Title>{tr('invitation.invitation')}</Title>
       {!token ? (
-        <Text style={styles.text}>Lien incomplet : rouvre le lien reçu par e-mail.</Text>
+        <Text style={styles.text}>{tr('invitation.lienIncompletRouvreLien')}</Text>
       ) : isPending ? (
-        <Text style={styles.text}>Chargement…</Text>
+        <Text style={styles.text}>{tr('common.loading')}</Text>
       ) : session || devUser ? (
         <>
           <Text style={styles.text}>
-            Tu es invité sur Padel JA (club ou arbitrage d’un tournoi)
-            {session ? ` (connecté : ${session.user.email})` : ''}.
+            {tr('invitation.tuEsInviteSur', {
+              email: session ? tr('invitation.connecte', { email: session.user.email }) : '',
+            })}
           </Text>
-          <Button label="Accepter l’invitation" arrow onPress={accept} />
+          <Button label={tr('invitation.accepterInvitation')} arrow onPress={accept} />
         </>
       ) : (
         <>
-          <Text style={styles.text}>
-            Connecte-toi avec l'adresse e-mail qui a reçu l'invitation, puis reviens ici.
-          </Text>
-          <Button label="Se connecter" arrow onPress={connect} />
+          <Text style={styles.text}>{tr('invitation.connecteToiAvecAdresse')}</Text>
+          <Button label={tr('ja.seConnecter')} arrow onPress={connect} />
         </>
       )}
-      <Button label="Accueil" variant="discret" onPress={() => router.replace('/')} />
+      <Button label={tr('ja.accueil')} variant="discret" onPress={() => router.replace('/')} />
     </View>
   )
 }

@@ -34,39 +34,92 @@ import {
   rankLabel,
 } from '@/components/PlayerPicker'
 import { type Tag, TagEditor } from '@/components/RegistrationTags'
+import { localeTag, tr } from '@/lib/i18n'
 
 export const STATUSES: { value: ManualStatus; label: string }[] = [
-  { value: 'CONFIRMED', label: 'Titulaire' },
-  { value: 'QUALIFYING', label: 'Qualif.' },
+  {
+    value: 'CONFIRMED',
+    get label() {
+      return tr('pairPanel.titulaire')
+    },
+  },
+  {
+    value: 'QUALIFYING',
+    get label() {
+      return tr('pairPanel.qualif')
+    },
+  },
   { value: 'WILDCARD', label: 'WC' },
-  { value: 'WAITLIST', label: 'Attente' },
+  {
+    value: 'WAITLIST',
+    get label() {
+      return tr('ja.attente')
+    },
+  },
 ]
 const STATUS_LABEL: Record<RegistrationDetail['status'], string> = {
-  CONFIRMED: 'Titulaire',
-  QUALIFYING: 'Qualif.',
+  get CONFIRMED() {
+    return tr('pairPanel.titulaire')
+  },
+  get QUALIFYING() {
+    return tr('pairPanel.qualif')
+  },
   WILDCARD: 'WC',
-  WAITLIST: 'Attente',
-  WITHDRAWN: 'Désistée',
-  PENDING_VALIDATION: 'À valider',
-  SOLO: 'Seul',
+  get WAITLIST() {
+    return tr('ja.attente')
+  },
+  get WITHDRAWN() {
+    return tr('ja.desistee')
+  },
+  get PENDING_VALIDATION() {
+    return tr('ja.valider2')
+  },
+  get SOLO() {
+    return tr('pairPanel.seul')
+  },
 }
 const NAME_SHOWN: { value: 'show' | 'hide'; label: string }[] = [
-  { value: 'show', label: 'Affiché' },
-  { value: 'hide', label: 'Masqué' },
+  {
+    value: 'show',
+    get label() {
+      return tr('pairPanel.affiche')
+    },
+  },
+  {
+    value: 'hide',
+    get label() {
+      return tr('pairPanel.masque')
+    },
+  },
 ]
 type TabKey = 'joueurs' | 'dispos' | 'notes'
 const TABS: { key: TabKey; label: string }[] = [
-  { key: 'joueurs', label: 'Joueurs' },
-  { key: 'dispos', label: 'Disponibilités' },
-  { key: 'notes', label: 'Notes' },
+  {
+    key: 'joueurs',
+    get label() {
+      return tr('ja.joueurs')
+    },
+  },
+  {
+    key: 'dispos',
+    get label() {
+      return tr('pairPanel.disponibilites')
+    },
+  },
+  {
+    key: 'notes',
+    get label() {
+      return tr('pairPanel.notes')
+    },
+  },
 ]
 
 export const euros = (c: number) =>
-  (c / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })
+  (c / 100).toLocaleString(localeTag(), { style: 'currency', currency: 'EUR' })
 export const pairNames = (r: RegistrationDetail) => r.players.map((p) => p.lastName).join(' / ')
 export const statusLabel = (r: RegistrationDetail) =>
   r.forfeited
-    ? 'Forfait'
+    ? tr('ja.forfait')
     : r.status === 'WILDCARD' && r.wildcardNumber
       ? `WC${r.wildcardNumber}`
       : STATUS_LABEL[r.status]
@@ -100,9 +153,11 @@ const shareFacts = (s?: Share) =>
   s
     ? [
         {
-          label: 'Tarif',
+          label: tr('pairPanel.tarif'),
           value: `${euros(s.priceCents)}${s.rateLabel ? ` (${s.rateLabel})` : ''} · ${
-            s.paidCents >= s.priceCents ? 'réglé' : `reste ${euros(s.priceCents - s.paidCents)}`
+            s.paidCents >= s.priceCents
+              ? tr('pairPanel.regle')
+              : tr('pairPanel.reste', { paidCents: euros(s.priceCents - s.paidCents) })
           }`,
         },
       ]
@@ -192,15 +247,15 @@ export function PairPanel({
     ...(r.seed
       ? [
           {
-            label: 'Échanger le n° avec une autre paire',
-            detail: 'Motif obligatoire, noté au journal',
+            label: tr('pairPanel.echangerAvecAutrePaire'),
+            detail: tr('pairPanel.motifObligatoireNoteJournal'),
             onPress: () => setAsk({ kind: 'swap' }),
           },
         ]
       : []),
     {
-      label: 'Désister la paire',
-      detail: 'Libère la place, propose-la à la liste d’attente',
+      label: tr('pairPanel.desisterPaire'),
+      detail: tr('pairPanel.liberePlaceProposeListe'),
       danger: true,
       onPress: () => setAsk({ kind: 'withdraw' }),
     },
@@ -208,14 +263,14 @@ export function PairPanel({
       ? []
       : [
           {
-            label: 'Forfait justifié',
-            detail: 'Certificat ou motif accepté',
+            label: tr('pairPanel.forfaitJustifie'),
+            detail: tr('pairPanel.certificatOuMotifAccepte'),
             danger: true,
             onPress: () => setAsk({ kind: 'forfeit', justified: true }),
           },
           {
-            label: 'Forfait non justifié',
-            detail: 'Signalé dans le rapport du JA',
+            label: tr('pairPanel.forfaitNonJustifie'),
+            detail: tr('pairPanel.signaleDansRapportJa'),
             danger: true,
             onPress: () => setAsk({ kind: 'forfeit', justified: false }),
           },
@@ -223,8 +278,10 @@ export function PairPanel({
     ...r.payments
       .filter((p) => p.refundedCents < p.amountCents && p.status !== 'DISPUTED')
       .map((p) => ({
-        label: `Rembourser le paiement en ligne (${euros(p.amountCents - p.refundedCents)})`,
-        detail: 'Tout ou partie, sur la carte du joueur',
+        label: tr('pairPanel.rembourserPaiementLigne', {
+          refundedCents: euros(p.amountCents - p.refundedCents),
+        }),
+        detail: tr('pairPanel.toutOuPartieSur'),
         danger: true,
         onPress: () =>
           setAsk({ kind: 'refund', paymentId: p.id, left: p.amountCents - p.refundedCents }),
@@ -267,28 +324,31 @@ export function PairPanel({
               label={statusLabel(r).toUpperCase()}
             />
             <Meta>
-              Poids {r.weight?.toLocaleString('fr-FR') ?? '—'} · {eventLabel}
+              {tr('pairPanel.poids', {
+                value: r.weight?.toLocaleString(localeTag()) ?? '—',
+                eventLabel,
+              })}
             </Meta>
           </View>
         </View>
       </View>
       <View style={styles.tiles}>
         <StateTile
-          text={present ? '● PRÉSENTE' : '○ ABSENTE'}
+          text={present ? tr('ja.presente') : tr('ja.absente')}
           tone={present ? 'piste' : 'alerte'}
-          action={present ? 'Annuler la présence' : 'Marquer présente'}
+          action={present ? tr('pairPanel.annulerPresence') : tr('pairPanel.marquerPresente')}
           onAction={() => actions.checkIn(!present)}
         />
         <StateTile
           text={
             due === undefined
-              ? 'PAIEMENT —'
+              ? tr('pairPanel.paiement')
               : due > 0
-                ? `À PAYER SUR PLACE · ${euros(due)}`
-                : 'PAYÉ'
+                ? tr('pairPanel.payerSurPlace', { due: euros(due) })
+                : tr('ui.payment.paye')
           }
           tone={due === 0 ? 'piste' : 'encre'}
-          action={due && due > 0 ? 'Encaisser' : undefined}
+          action={due && due > 0 ? tr('ja.encaisser') : undefined}
           onAction={actions.cash}
         />
       </View>
@@ -300,7 +360,7 @@ export function PairPanel({
       <SidePanel
         open={open}
         onClose={onClose}
-        label="Détail de la paire"
+        label={tr('pairPanel.detailPaire')}
         position={position}
         actions={<Menu items={menu} />}
         head={head}
@@ -313,7 +373,11 @@ export function PairPanel({
                 return (
                   <View key={p.id} style={styles.replace}>
                     <PlayerSlot
-                      title={`REMPLACER LE JOUEUR ${pos} · ${p.firstName} ${p.lastName}`.toUpperCase()}
+                      title={tr('pairPanel.remplacerJoueur', {
+                        pos,
+                        firstName: p.firstName,
+                        lastName: p.lastName,
+                      }).toUpperCase()}
                       value={replacing.player}
                       onChange={(player) => setReplacing({ position: pos, player })}
                       book={book}
@@ -322,13 +386,16 @@ export function PairPanel({
                     />
                     {newWeight ? (
                       <Meta>
-                        Nouveau poids de la paire : {newWeight.toLocaleString('fr-FR')}
-                        {r.weight ? ` (était ${r.weight.toLocaleString('fr-FR')})` : ''}. Le n° sera
-                        recalculé au prochain classement.
+                        {tr('pairPanel.nouveauPoidsPaireSera', {
+                          value: newWeight.toLocaleString(localeTag()),
+                          value2: r.weight
+                            ? tr('pairPanel.etait', { value: r.weight.toLocaleString(localeTag()) })
+                            : '',
+                        })}
                       </Meta>
                     ) : null}
                     <Button
-                      label="Confirmer le changement de partenaire"
+                      label={tr('pairPanel.confirmerChangementPartenaire')}
                       disabled={!isFilled(replacing.player) || busy}
                       onPress={async () => {
                         setBusy(true)
@@ -342,29 +409,31 @@ export function PairPanel({
               return (
                 <PersonCard
                   key={p.id}
-                  kicker={`JOUEUR ${pos}`}
+                  kicker={tr('ja.joueurMaj', { n: pos })}
                   name={`${p.lastName} ${p.firstName}`}
                   aside={`${p.sex === 'F' ? 'F' : 'H'} · ${rankLabel(p.ranking)}${
                     men && p.sex === 'F'
-                      ? ` → ${rankLabel(womanInMenRanking(p.ranking))} Messieurs`
+                      ? tr('pairPanel.messieurs', {
+                          ranking: rankLabel(womanInMenRanking(p.ranking)),
+                        })
                       : ''
                   }`}
-                  action="Remplacer le joueur"
+                  action={tr('pairPanel.remplacerJoueur2')}
                   onAction={() => setReplacing({ position: pos, player: emptyPlayer(p.sex) })}
                   facts={[
-                    { label: 'Licence', value: p.licence },
+                    { label: tr('player.licenceShort'), value: p.licence },
                     { label: 'E-mail', value: p.email ?? '' },
-                    { label: 'Mobile', value: p.phone ?? '' },
+                    { label: tr('player.phone'), value: p.phone ?? '' },
                     ...shareFacts(r.shares.find((x) => x.playerId === p.id)),
                   ]}
                 >
                   {rates.length && r.shares.some((x) => x.playerId === p.id) ? (
-                    <CardSetting label="Tarif">
+                    <CardSetting label={tr('pairPanel.tarif')}>
                       <Choices
                         size="petit"
                         options={[
-                          { value: 'AUTO', label: 'D’office' },
-                          { value: 'BASE', label: 'Plein' },
+                          { value: 'AUTO', label: tr('pairPanel.office') },
+                          { value: 'BASE', label: tr('pairPanel.plein') },
                           ...rates.map((x) => ({ value: x.id, label: x.label })),
                         ]}
                         value={rateChoice(r.shares.find((x) => x.playerId === p.id))}
@@ -375,7 +444,7 @@ export function PairPanel({
                       />
                     </CardSetting>
                   ) : null}
-                  <CardSetting label="Nom affiché en public">
+                  <CardSetting label={tr('pairPanel.nomAffichePublic')}>
                     <Choices
                       size="petit"
                       options={NAME_SHOWN}
@@ -390,7 +459,9 @@ export function PairPanel({
 
         {tab === 'dispos' ? (
           <>
-            {r.availability ? <Meta>Saisi à l’inscription : « {r.availability} »</Meta> : null}
+            {r.availability ? (
+              <Meta>{tr('pairPanel.saisiInscription', { availability: r.availability })}</Meta>
+            ) : null}
             <AvailabilityEditor
               key={r.id}
               value={r.availabilitySlots}
@@ -402,34 +473,37 @@ export function PairPanel({
         {tab === 'notes' ? (
           <>
             <TagEditor tags={r.tags} onChange={actions.setTags} />
-            <FieldLabel>STATUT DANS L’ÉPREUVE</FieldLabel>
+            <FieldLabel>{tr('pairPanel.statutDansEpreuve')}</FieldLabel>
             <Choices
               size="petit"
               options={STATUSES}
               value={STATUSES.some((s) => s.value === r.status) ? (r.status as ManualStatus) : null}
               onChange={actions.setStatus}
             />
-            <Meta>
-              Passer en attente libère une place : la première paire en attente se la voit proposer.
-            </Meta>
+            <Meta>{tr('pairPanel.passerAttenteLiberePlace')}</Meta>
             {r.payments.length ? (
               <>
-                <FieldLabel>PAIEMENTS EN LIGNE</FieldLabel>
+                <FieldLabel>{tr('pairPanel.paiementsLigne')}</FieldLabel>
                 {r.payments.map((pay) => (
                   <Meta key={pay.id}>
-                    Payé {euros(pay.amountCents)}
-                    {pay.refundedCents ? ` · remboursé ${euros(pay.refundedCents)}` : ''}
-                    {pay.status === 'DISPUTED' ? ' · LITIGE en cours' : ''}
+                    {tr('pairPanel.paye', {
+                      amountCents: euros(pay.amountCents),
+                      refundedCents: pay.refundedCents
+                        ? tr('pairPanel.rembourse', { refundedCents: euros(pay.refundedCents) })
+                        : '',
+                      state: pay.status === 'DISPUTED' ? tr('pairPanel.litigeCours') : '',
+                    })}
                   </Meta>
                 ))}
               </>
             ) : null}
             {r.contactEmail || r.contactPhone ? (
               <>
-                <FieldLabel>INSCRIPTION</FieldLabel>
+                <FieldLabel>{tr('pairPanel.inscription')}</FieldLabel>
                 <Meta>
-                  Inscrite en ligne · capitaine{' '}
-                  {[r.contactEmail, r.contactPhone].filter(Boolean).join(' · ')}
+                  {tr('pairPanel.inscriteLigneCapitaine', {
+                    names: [r.contactEmail, r.contactPhone].filter(Boolean).join(' · '),
+                  })}
                 </Meta>
               </>
             ) : null}
@@ -439,48 +513,48 @@ export function PairPanel({
 
       <Dialog
         open={ask?.kind === 'swap'}
-        title={`Échanger le n° ${r.seed ?? ''}`}
+        title={tr('pairPanel.echanger', { seed: r.seed ?? '' })}
         onClose={close}
         width={520}
         actions={
           <>
-            <Button label="Annuler" variant="contour" onPress={close} />
+            <Button label={tr('common.cancel')} variant="contour" onPress={close} />
             <Button
-              label="Échanger"
+              label={tr('pairPanel.echanger2')}
               disabled={!Number(form.seed) || form.reason.trim().length < 3 || busy}
               onPress={() => run(() => actions.swap(Number(form.seed), form.reason.trim()))}
             />
           </>
         }
       >
-        <Meta>
-          {names} prend le n° choisi, l’autre paire prend le n° {r.seed}. Le motif est noté au
-          journal du tournoi.
-        </Meta>
+        <Meta>{tr('pairPanel.prendChoisiAutrePaire', { names, seed: r.seed })}</Meta>
         <Field
-          label="Échanger avec le n°"
+          label={tr('pairPanel.echangerAvec')}
           value={form.seed}
           onChangeText={(seed) => setForm({ ...form, seed })}
           keyboardType="number-pad"
           autoFocus
         />
         <Field
-          label="Motif"
+          label={tr('ja.motif')}
           value={form.reason}
           onChangeText={(reason) => setForm({ ...form, reason })}
-          placeholder="Erreur de saisie du classement"
+          placeholder={tr('pairPanel.erreurSaisieClassement')}
         />
       </Dialog>
 
       <ConfirmDialog
         open={ask?.kind === 'withdraw'}
-        title={`Désister ${names} ?`}
+        title={tr('pairPanel.desister', { names })}
         message={
           nextWaiting
-            ? `La place${r.seed ? ` n° ${String(r.seed).padStart(2, '0')}` : ''} est libérée et proposée à ${nextWaiting}, première paire en attente.`
-            : 'La place est libérée. Aucune paire n’attend : elle reste libre.'
+            ? tr('pairPanel.placeEstLibereeProposee', {
+                number: r.seed ? ` n° ${String(r.seed).padStart(2, '0')}` : '',
+                nextWaiting,
+              })
+            : tr('pairPanel.placeEstLibereeAucune')
         }
-        confirmLabel="Désister la paire"
+        confirmLabel={tr('pairPanel.desisterPaire')}
         onConfirm={() => run(actions.withdraw)}
         onClose={close}
         disabled={busy}
@@ -488,9 +562,14 @@ export function PairPanel({
 
       <ConfirmDialog
         open={!!forfeitAsk}
-        title={`Forfait ${forfeitAsk?.justified ? 'justifié' : 'non justifié'} ?`}
-        message={`${names} perd ses matchs restants par W.O.${forfeitAsk?.justified ? '' : ' Le forfait est signalé dans le rapport du JA.'}`}
-        confirmLabel="Déclarer forfait"
+        title={tr('pairPanel.forfait', {
+          kind: forfeitAsk?.justified ? tr('ja.justifie') : tr('ja.nonJustifie'),
+        })}
+        message={tr('pairPanel.perdSesMatchsRestants', {
+          names,
+          report: forfeitAsk?.justified ? '' : tr('pairPanel.forfaitEstSignaleDans'),
+        })}
+        confirmLabel={tr('pairPanel.declarerForfait')}
         onConfirm={() =>
           forfeitAsk && run(() => actions.forfeit(forfeitAsk.justified, form.reason.trim()))
         }
@@ -498,18 +577,22 @@ export function PairPanel({
         disabled={busy}
       >
         <Field
-          label="Motif"
+          label={tr('ja.motif')}
           value={form.reason}
           onChangeText={(reason) => setForm({ ...form, reason })}
-          placeholder={forfeitAsk?.justified ? 'Certificat médical' : 'Absente au pointage'}
+          placeholder={
+            forfeitAsk?.justified ? tr('pairPanel.certificatMedical') : tr('ja.absentePointage')
+          }
         />
       </ConfirmDialog>
 
       <ConfirmDialog
         open={!!refundAsk}
-        title="Rembourser ?"
-        message={`Reste ${refundAsk ? euros(refundAsk.left) : ''} remboursable sur ce paiement en ligne. Le remboursement part sur la carte du joueur.`}
-        confirmLabel="Rembourser"
+        title={tr('pairPanel.rembourser')}
+        message={tr('pairPanel.resteRemboursableSurCe', {
+          left: refundAsk ? euros(refundAsk.left) : '',
+        })}
+        confirmLabel={tr('ja.rembourser')}
         onConfirm={() => {
           if (!refundAsk) return
           const cents = Math.round(Number(form.amount.replace(',', '.')) * 100)
@@ -519,7 +602,7 @@ export function PairPanel({
         disabled={busy}
       >
         <Field
-          label="Montant en euros (vide = tout)"
+          label={tr('pairPanel.montantEurosVideTout')}
           value={form.amount}
           onChangeText={(amount) => setForm({ ...form, amount })}
           keyboardType="decimal-pad"

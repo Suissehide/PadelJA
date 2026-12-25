@@ -14,6 +14,7 @@ import {
 import { router } from 'expo-router'
 import type { ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
+import { tr } from '@/lib/i18n'
 
 /**
  * Illustrations maison du tuto MOJA : écrans schématiques (pas de capture de l'outil fédéral),
@@ -35,7 +36,7 @@ export function MojaHelpButton({
   return (
     <View style={header ? styles.helpHeader : styles.help}>
       <Button
-        label="Tuto MOJA"
+        label={tr('ja.tutoMoja')}
         icon={Info}
         variant="contour"
         onPress={() =>
@@ -69,7 +70,7 @@ export function MiniScreen({
       accessibilityLabel={`${app === 'moja' ? 'MOJA' : 'Padel JA'}, ${title} : ${action}`}
     >
       <View style={[styles.bar, { backgroundColor: bar }]}>
-        <Text style={styles.barText}>{app === 'moja' ? 'MOJA' : 'PADEL JA'}</Text>
+        <Text style={styles.barText}>{app === 'moja' ? 'MOJA' : tr('ja.padelJa')}</Text>
       </View>
       <View style={styles.screenBody}>
         <View style={[styles.rail, { backgroundColor: bar }]} />

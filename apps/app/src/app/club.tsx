@@ -25,6 +25,7 @@ import { desk } from '@/components/Desk'
 import { NoClub } from '@/components/Onboarding'
 import { DeskBody, deskScreen, PageHeader, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
+import { tr } from '@/lib/i18n'
 import { CURRENT_CLUB, storage } from '@/lib/storage'
 
 /** Club, pistes et équipe (maquette Web 13). Un JAP de plusieurs clubs change de club d'un geste. */
@@ -84,10 +85,10 @@ export default function ClubScreen() {
       <SafeAreaView style={styles.page}>
         <ScrollView>
           {desktop ? (
-            <PageHeader kicker="Pas encore de club" title="Club" />
+            <PageHeader kicker={tr('ja.pasEncoreClub')} title={tr('profile.club')} />
           ) : (
             <View style={styles.content}>
-              <Title>CLUB</Title>
+              <Title>{tr('nav.club')}</Title>
             </View>
           )}
           <NoClub desktop={desktop} />
@@ -98,12 +99,15 @@ export default function ClubScreen() {
   if (vue === 'identite' && club && desktop)
     return (
       <View style={styles.page}>
-        <PageHeader kicker={`${club.name} · nom, logo, couleur et adresse`} title="Identité" />
+        <PageHeader
+          kicker={tr('club.nomLogoCouleurAdresse', { name: club.name })}
+          title={tr('ja.identite')}
+        />
         {isAdmin ? (
           <BrandSettings key={club.id} club={club} desktop onSaved={loadClubs} />
         ) : (
           <View style={styles.pad}>
-            <Text style={desk.body}>Seul l’administrateur du club règle son identité.</Text>
+            <Text style={desk.body}>{tr('club.seulAdministrateurClubRegle')}</Text>
           </View>
         )}
       </View>
@@ -115,15 +119,15 @@ export default function ClubScreen() {
         <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
           <Header style={desktop && deskScreen.header}>
             <Kicker style={desktop && deskScreen.kicker}>
-              {club.name.toUpperCase()} · NOM, LOGO, COULEUR ET ADRESSE
+              {tr('club.nomLogoCouleurAdresse2', { name: club.name.toUpperCase() })}
             </Kicker>
-            <Title style={desktop && deskScreen.title}>IDENTITÉ</Title>
+            <Title style={desktop && deskScreen.title}>{tr('club.identite')}</Title>
           </Header>
           <DeskBody desktop={desktop}>
             {isAdmin ? (
               <BrandSettings key={club.id} club={club} onSaved={loadClubs} />
             ) : (
-              <Meta>Seul l'administrateur du club règle son identité.</Meta>
+              <Meta>{tr('club.seulAdministrateurClubRegle')}</Meta>
             )}
           </DeskBody>
         </ScrollView>
@@ -134,8 +138,8 @@ export default function ClubScreen() {
     return (
       <View style={styles.page}>
         <PageHeader
-          kicker={`${club.name} · ${courts.length} piste${courts.length > 1 ? 's' : ''} · ${team.count} membre${team.count > 1 ? 's' : ''}`}
-          title="Club"
+          kicker={`${club.name} · ${tr.n('ja.piste', courts.length)} · ${tr.n('club.membre', team.count)}`}
+          title={tr('profile.club')}
         >
           {clubs && clubs.length > 1 ? (
             <Choices
@@ -157,7 +161,7 @@ export default function ClubScreen() {
             />
             {canEdit ? (
               <>
-                <Text style={styles.deskSection}>OUTILS DU CLUB</Text>
+                <Text style={styles.deskSection}>{tr('club.outilsClub')}</Text>
                 <ClubTools
                   club={club}
                   payments={payments}
@@ -170,7 +174,7 @@ export default function ClubScreen() {
           </ScrollView>
           <View style={styles.team}>
             <ScrollView style={styles.grow}>
-              <Text style={styles.band}>Équipe et rôles</Text>
+              <Text style={styles.band}>{tr('club.equipeRoles')}</Text>
               {team.list}
             </ScrollView>
             {team.form}
@@ -186,10 +190,10 @@ export default function ClubScreen() {
         <Header style={desktop && deskScreen.header}>
           <Kicker style={desktop && deskScreen.kicker}>
             {club
-              ? `${club.name.toUpperCase()} · ${courts.length} PISTE${courts.length > 1 ? 'S' : ''} · ${team.count} MEMBRE${team.count > 1 ? 'S' : ''}`
+              ? `${club.name.toUpperCase()} · ${tr.n('ja.pisteMaj', courts.length)} · ${tr.n('ja.membreMaj', team.count)}`
               : ' '}
           </Kicker>
-          <Title style={desktop && deskScreen.title}>CLUB</Title>
+          <Title style={desktop && deskScreen.title}>{tr('nav.club')}</Title>
         </Header>
         <DeskBody desktop={desktop}>
           {clubs && clubs.length > 1 ? (
@@ -218,7 +222,7 @@ export default function ClubScreen() {
           ) : null}
           {canEdit && club ? (
             <>
-              <Text style={styles.section}>OUTILS DU CLUB</Text>
+              <Text style={styles.section}>{tr('club.outilsClub')}</Text>
               <ClubTools
                 club={club}
                 payments={payments}
@@ -230,12 +234,12 @@ export default function ClubScreen() {
             </>
           ) : null}
 
-          <Text style={styles.section}>ÉQUIPE ET RÔLES</Text>
+          <Text style={styles.section}>{tr('club.equipeRoles2')}</Text>
           {team.list}
           {team.form}
 
           <Button
-            label="Créer un autre club"
+            label={tr('club.creerAutreClub')}
             variant="discret"
             onPress={() => router.push('/club-nouveau')}
           />

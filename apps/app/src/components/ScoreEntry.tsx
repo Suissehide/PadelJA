@@ -21,6 +21,7 @@ import {
 import { useState } from 'react'
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 import { api, errorMessage } from '@/lib/api'
+import { tr } from '@/lib/i18n'
 import { useRemoteButton } from '@/lib/remote'
 
 // ponytail: identifiant d'opération pseudo-aléatoire, suffisant contre le rejeu ; expo-crypto si la synchro hors ligne arrive
@@ -41,12 +42,32 @@ type Props = {
 }
 
 const ENDINGS = [
-  { kind: 'WALKOVER', title: 'Forfait', text: 'La paire ne s’est pas présentée avant le match' },
-  { kind: 'RETIREMENT', title: 'Abandon', text: 'Match commencé, score conservé tel quel' },
+  {
+    kind: 'WALKOVER',
+    get title() {
+      return tr('ja.forfait')
+    },
+    get text() {
+      return tr('scoreEntry.paireNeEstPas')
+    },
+  },
+  {
+    kind: 'RETIREMENT',
+    get title() {
+      return tr('scoreEntry.abandon')
+    },
+    get text() {
+      return tr('scoreEntry.matchCommenceScoreConserve')
+    },
+  },
   {
     kind: 'DISQUALIFIED',
-    title: 'Disqualification',
-    text: 'Décision du juge-arbitre, motif au rapport',
+    get title() {
+      return tr('scoreEntry.disqualification')
+    },
+    get text() {
+      return tr('scoreEntry.decisionJugeArbitreMotif')
+    },
   },
 ] as const
 
@@ -153,9 +174,7 @@ export function ScoreEntry({ tournamentId, match, teamA, teamB, format, onSaved 
 
   return (
     <View style={styles.panel}>
-      <Meta>
-        {teamA} (gauche) contre {teamB} (droite)
-      </Meta>
+      <Meta>{tr('scoreEntry.gaucheContreDroite', { teamA, teamB })}</Meta>
       {live ? (
         <View style={styles.live}>
           <View style={styles.board}>
@@ -165,7 +184,9 @@ export function ScoreEntry({ tournamentId, match, teamA, teamB, format, onSaved 
                   <Text style={styles.boardName} numberOfLines={1}>
                     {side === 'a' ? teamA : teamB}
                   </Text>
-                  <Meta>SETS {live.sets.map((x) => x[side]).join(' · ')}</Meta>
+                  <Meta>
+                    {tr('scoreEntry.sets', { names: live.sets.map((x) => x[side]).join(' · ') })}
+                  </Meta>
                 </View>
                 <Text style={styles.boardGame}>{live.game[side]}</Text>
               </View>
@@ -175,7 +196,9 @@ export function ScoreEntry({ tournamentId, match, teamA, teamB, format, onSaved 
             {(['a', 'b'] as const).map((side) => (
               <Pressable
                 key={side}
-                accessibilityLabel={`Point pour ${side === 'a' ? teamA : teamB}`}
+                accessibilityLabel={tr('scoreEntry.pointPour', {
+                  teamB: side === 'a' ? teamA : teamB,
+                })}
                 disabled={!!live.winner}
                 onPress={() => setPoints([...(points ?? []), side])}
                 style={({ pressed }) => [
@@ -197,30 +220,27 @@ export function ScoreEntry({ tournamentId, match, teamA, teamB, format, onSaved 
           </View>
           <Meta>
             {live.winner
-              ? 'Match terminé : valide le score'
+              ? tr('scoreEntry.matchTermineValideScore')
               : live.mode === 'tieBreak'
-                ? 'Jeu décisif'
+                ? tr('scoreEntry.jeuDecisif')
                 : live.mode === 'superTieBreak'
-                  ? 'Super jeu décisif'
-                  : 'Touche le côté qui gagne le point'}
+                  ? tr('scoreEntry.superJeuDecisif')
+                  : tr('scoreEntry.toucheCoteQuiGagne')}
           </Meta>
           <View style={styles.bar}>
             <Pressable
               onPress={() => setPoints((points ?? []).slice(0, -1))}
               accessibilityRole="button"
             >
-              <Text style={styles.barUndo}>ANNULER LE POINT</Text>
+              <Text style={styles.barUndo}>{tr('scoreEntry.annulerPoint')}</Text>
             </Pressable>
             <Pressable onPress={save} disabled={!live.winner} accessibilityRole="button">
-              <Text style={[styles.barSave, !live.winner && styles.barOff]}>VALIDER →</Text>
+              <Text style={[styles.barSave, !live.winner && styles.barOff]}>
+                {tr('scoreEntry.valider')}
+              </Text>
             </Pressable>
           </View>
-          {Platform.OS === 'web' ? (
-            <Meta>
-              Bouton Bluetooth : clic = gauche, double-clic = droite, appui long = annuler (ou
-              flèches gauche, droite et retour).
-            </Meta>
-          ) : null}
+          {Platform.OS === 'web' ? <Meta>{tr('scoreEntry.boutonBluetoothClicGauche')}</Meta> : null}
         </View>
       ) : (
         <>
@@ -234,7 +254,10 @@ export function ScoreEntry({ tournamentId, match, teamA, teamB, format, onSaved 
                   <Pressable
                     // biome-ignore lint/suspicious/noArrayIndexKey: les sets n'ont pas d'autre identité
                     key={i}
-                    accessibilityLabel={`Set ${i + 1}, ${side === 'a' ? teamA : teamB}`}
+                    accessibilityLabel={tr('scoreEntry.set', {
+                      index: i + 1,
+                      teamB: side === 'a' ? teamA : teamB,
+                    })}
                     onPress={() => setCell({ set: i, side, fresh: true })}
                     style={[styles.box, cell.set === i && cell.side === side && styles.boxOn]}
                   >
@@ -252,7 +275,7 @@ export function ScoreEntry({ tournamentId, match, teamA, teamB, format, onSaved 
             {KEYS.map((k) => (
               <Pressable
                 key={k}
-                accessibilityLabel={k === 'del' ? 'Effacer' : k}
+                accessibilityLabel={k === 'del' ? tr('scoreEntry.effacer') : k}
                 onPress={() => press(k)}
                 style={styles.key}
               >
@@ -271,7 +294,7 @@ export function ScoreEntry({ tournamentId, match, teamA, teamB, format, onSaved 
         <View style={styles.grow}>
           {live ? null : (
             <Button
-              label={match.score ? 'Corriger' : 'Valider'}
+              label={match.score ? tr('ja.corriger') : tr('ja.valider')}
               onPress={save}
               disabled={!!check && !check.ok}
             />
@@ -279,7 +302,7 @@ export function ScoreEntry({ tournamentId, match, teamA, teamB, format, onSaved 
         </View>
         {code ? (
           <Button
-            label={points ? 'Clavier' : 'Point par point'}
+            label={points ? tr('scoreEntry.clavier') : tr('scoreEntry.pointParPoint')}
             variant="contour"
             onPress={() => setPoints(points ? null : [])}
           />
@@ -287,14 +310,14 @@ export function ScoreEntry({ tournamentId, match, teamA, teamB, format, onSaved 
       </View>
       {wo ? (
         <View style={styles.wo}>
-          <Text style={styles.woTitle}>Fin de match anormale</Text>
+          <Text style={styles.woTitle}>{tr('scoreEntry.finMatchAnormale')}</Text>
           <ChoiceList
             options={[
               ...ENDINGS.map((e) => ({ value: e.kind as string, title: e.title, detail: e.text })),
               {
                 value: 'not-played',
-                title: 'Match non disputé',
-                detail: 'Aucun résultat, aucun point attribué',
+                title: tr('scoreEntry.matchNonDispute'),
+                detail: tr('scoreEntry.aucunResultatAucunPoint'),
               },
             ]}
             value={wo.kind}
@@ -306,40 +329,48 @@ export function ScoreEntry({ tournamentId, match, teamA, teamB, format, onSaved 
           />
           <Choices
             options={[
-              { value: 'a', label: `Gagnant : ${teamA}` },
-              { value: 'b', label: `Gagnant : ${teamB}` },
+              { value: 'a', label: tr('scoreEntry.gagnant', { teamA }) },
+              { value: 'b', label: tr('scoreEntry.gagnant2', { teamB }) },
             ]}
             value={wo.winner}
             onChange={(winner) => setWo({ ...wo, winner })}
           />
           <Choices
             options={[
-              { value: 'oui', label: 'Justifié' },
-              { value: 'non', label: 'Non justifié' },
+              { value: 'oui', label: tr('scoreEntry.justifie') },
+              { value: 'non', label: tr('scoreEntry.nonJustifie') },
             ]}
             value={wo.justified}
             onChange={(justified) => setWo({ ...wo, justified })}
           />
           <Field
-            label="Motif (rapport du JA)"
+            label={tr('scoreEntry.motifRapportJa')}
             value={wo.reason}
             onChangeText={(reason) => setWo({ ...wo, reason })}
           />
-          <Meta>Abandon : le score partiel saisi au-dessus est conservé.</Meta>
-          <Button label="Enregistrer" onPress={walkover} />
+          <Meta>{tr('scoreEntry.abandonScorePartielSaisi')}</Meta>
+          <Button label={tr('common.save')} onPress={walkover} />
         </View>
       ) : null}
       <View style={styles.inline}>
         <Button
-          label={wo ? 'Fermer' : 'W.O. / abandon'}
+          label={wo ? tr('common.close') : tr('scoreEntry.woAbandon')}
           variant="discret"
           onPress={() =>
             setWo(wo ? null : { kind: 'WALKOVER', winner: 'a', justified: 'oui', reason: '' })
           }
         />
-        <Button label="Non disputé" variant="discret" onPress={() => simple('not-played')} />
+        <Button
+          label={tr('scoreEntry.nonDispute')}
+          variant="discret"
+          onPress={() => simple('not-played')}
+        />
         {match.status !== 'READY' && match.status !== 'PENDING' ? (
-          <Button label="Annuler le résultat" variant="discret" onPress={() => simple('reset')} />
+          <Button
+            label={tr('scoreEntry.annulerResultat')}
+            variant="discret"
+            onPress={() => simple('reset')}
+          />
         ) : null}
       </View>
     </View>

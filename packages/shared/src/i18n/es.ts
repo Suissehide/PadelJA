@@ -1,6 +1,8 @@
 import type { Messages } from './fr'
+import { jaEs } from './ja/es'
 
 export const es: Messages = {
+  ...jaEs,
   'common.poweredBy': 'Con la tecnología de Padel JA',
   'common.language': 'Idioma',
   'common.share': 'Compartir',
@@ -112,6 +114,7 @@ export const es: Messages = {
   'gone.allNear': 'Todos los torneos cerca de ti →',
   'gone.places': '{n} plazas',
   'notFound.kicker': 'Dirección solicitada · {path}',
+  'notFound.image': 'Una bola que sale de la pista por encima del cristal del fondo',
   'notFound.title': 'Página no encontrada',
   'notFound.text':
     'Esta dirección no lleva a ninguna página de Padel JA. Puede que el enlace se haya copiado mal o que la página haya cambiado de sitio.',

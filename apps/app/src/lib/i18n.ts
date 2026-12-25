@@ -3,6 +3,7 @@ import {
   formatMoney,
   formatNumber,
   formatOrdinal,
+  INTL,
   type Locale,
   MESSAGES,
   type MessageKey,
@@ -11,8 +12,9 @@ import {
   translate,
   translateLabel,
   translatePlural,
+  type Vars,
 } from '@padelja/shared'
-import { createElement, Fragment, type ReactNode, useCallback, useSyncExternalStore } from 'react'
+import { createElement, Fragment, type ReactNode, useMemo, useSyncExternalStore } from 'react'
 import { Platform } from 'react-native'
 import { storage } from './storage'
 
@@ -35,9 +37,6 @@ export function setLocale(l: Locale) {
 
 /** Langue en cours hors d'un composant (appels à l'API, messages d'erreur). */
 export const getLocale = () => current
-/** Texte traduit hors d'un composant : à appeler au moment de l'affichage, pas au chargement du module. */
-export const tr = (key: MessageKey, vars?: Record<string, string | number>) =>
-  translate(current, key, vars)
 /** Message d'une erreur de l'API par son code, si la langue en cours n'est pas le français. */
 export function errorText(code: unknown): string | null {
   const key = `error.${code}`
@@ -54,32 +53,49 @@ export function useLocale() {
   )
 }
 
-type Vars = Record<string, string | number>
-/**
- * `t('public.notFound')`, `t('public.pool', { event, name })`, et selon la langue : `t.n` (pluriel),
- * `t.date`, `t.num`, `t.money`, `t.ord` (rang), `t.label` (libellé composé par l'API), `t.rich`
- * (un élément React à la place d'une variable, un lien par exemple).
- */
-export function useT() {
-  const locale = useLocale()
-  const t = useCallback((key: MessageKey, vars?: Vars) => translate(locale, key, vars), [locale])
-  return Object.assign(t, {
-    locale,
-    n: (key: PluralKey, n: number, vars?: Vars) => translatePlural(locale, key, n, vars),
+/** Les fonctions de traduction, pour une langue lue à chaque appel. */
+const translator = (locale: () => Locale) =>
+  Object.assign((key: MessageKey, vars?: Vars) => translate(locale(), key, vars), {
+    n: (key: PluralKey, n: number, vars?: Vars) => translatePlural(locale(), key, n, vars),
     date: (iso: string | Date, opts: Intl.DateTimeFormatOptions) =>
-      formatDateTime(locale, iso, opts),
-    num: (n: number) => formatNumber(locale, n),
-    money: (cents: number, opts?: { cents?: boolean }) => formatMoney(locale, cents, opts),
-    ord: (n: number) => formatOrdinal(locale, n),
-    label: (label: string) => translateLabel(locale, label),
+      formatDateTime(locale(), iso, opts),
+    num: (n: number) => formatNumber(locale(), n),
+    money: (cents: number, opts?: { cents?: boolean }) => formatMoney(locale(), cents, opts),
+    ord: (n: number) => formatOrdinal(locale(), n),
+    label: (label: string | null | undefined) => (label ? translateLabel(locale(), label) : ''),
     rich: (key: MessageKey, nodes: Record<string, ReactNode>) =>
-      translate(locale, key)
+      translate(locale(), key)
         .split(/\{(\w+)\}/)
         .map((part, i) =>
           // Un morceau sur deux est un nom de variable
           createElement(Fragment, { key: `${i}-${part}` }, i % 2 ? nodes[part] : part),
         ),
   })
+
+/**
+ * Textes dans la langue en cours, dans un composant ou en dehors. Les écrans sont remontés quand la
+ * langue change (`screenLayout` de `_layout.tsx`). Dans une constante de module, passer par un
+ * accesseur (`get label() { return tr('…') }`) : sinon la langue du chargement resterait figée.
+ */
+export const tr = translator(() => current)
+/** Étiquette de langue pour `Intl` et `toLocaleString`. */
+export const localeTag = () => INTL[current]
+
+/**
+ * `t('public.notFound')`, `t('public.pool', { event, name })`, et selon la langue : `t.n` (pluriel),
+ * `t.date`, `t.num`, `t.money`, `t.ord` (rang), `t.label` (libellé ou phrase de l'API), `t.rich`
+ * (un élément React à la place d'une variable, un lien par exemple).
+ */
+export function useT() {
+  const locale = useLocale()
+  return useMemo(
+    () =>
+      Object.assign(
+        translator(() => locale),
+        { locale },
+      ),
+    [locale],
+  )
 }
 export type T = ReturnType<typeof useT>
 

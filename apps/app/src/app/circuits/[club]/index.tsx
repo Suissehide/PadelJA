@@ -5,6 +5,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { Tag } from '@/components/Desk'
 import { cell, ToolPage, ToolTable } from '@/components/ToolPage'
 import { api, errorMessage } from '@/lib/api'
+import { tr } from '@/lib/i18n'
 
 export const parseScale = (v: string) =>
   v
@@ -33,23 +34,25 @@ export default function CircuitsScreen() {
 
   return (
     <ToolPage
-      back={{ label: 'Club', onPress: () => router.push('/club') }}
-      kicker="Étapes dans plusieurs clubs, classement commun"
-      title="Circuits"
-      actions={<Button label="+ Nouveau circuit" variant="bleu" onPress={() => setOpen(true)} />}
+      back={{ label: tr('profile.club'), onPress: () => router.push('/club') }}
+      kicker={tr('circuits.etapesDansPlusieursClubs')}
+      title={tr('ja.circuits')}
+      actions={
+        <Button
+          label={tr('circuits.nouveauCircuit')}
+          variant="bleu"
+          onPress={() => setOpen(true)}
+        />
+      }
     >
       <ToolTable
         columns={[
-          { label: 'Circuit' },
-          { label: 'Étapes', width: 200 },
-          { label: 'Master', width: 140 },
-          { label: 'État', width: 180 },
+          { label: tr('ja.circuit') },
+          { label: tr('ja.etapes'), width: 200 },
+          { label: tr('circuits.master'), width: 140 },
+          { label: tr('ja.etat'), width: 180 },
         ]}
-        empty={
-          list
-            ? 'Aucun circuit pour l’instant : crée le premier avec « Nouveau circuit ».'
-            : undefined
-        }
+        empty={list ? tr('circuits.aucunCircuitPourInstant') : undefined}
         rows={(list ?? []).map((c) => ({
           key: c.id,
           onPress: () => openCircuit(c.id),
@@ -58,18 +61,21 @@ export default function CircuitsScreen() {
               {c.name}
             </Text>,
             <Text key="s" style={cell.data}>
-              {c.stages} étape{c.stages > 1 ? 's' : ''} · {c.played} jouée{c.played > 1 ? 's' : ''}
+              {`${tr.n('circuits.etape', c.stages)} · ${tr.n('circuits.jouee2', c.played)}`}
             </Text>,
             <Text key="q" style={cell.data}>
-              {c.qualifiers} qualifiés
+              {tr('circuits.qualifies', { qualifiers: c.qualifiers })}
             </Text>,
             <View key="e" style={styles.start}>
               {!c.stages ? (
-                <Tag label="Sans étape" tone="plain" />
+                <Tag label={tr('circuits.sansEtape')} tone="plain" />
               ) : c.played === c.stages ? (
-                <Tag label="Terminé" tone="done" />
+                <Tag label={tr('ja.termine')} tone="done" />
               ) : (
-                <Tag label={`Étape ${c.played + 1} sur ${c.stages}`} tone="live" />
+                <Tag
+                  label={tr('circuits.etapeSur', { played: c.played + 1, stages: c.stages })}
+                  tone="live"
+                />
               )}
             </View>,
           ],
@@ -98,7 +104,7 @@ function NewCircuit({
   onClose: () => void
   onCreated: (id: string) => void
 }) {
-  const [name, setName] = useState('Circuit du printemps')
+  const [name, setName] = useState(tr('circuits.circuitPrintemps'))
   const [scale, setScale] = useState('100, 70, 50, 50, 30, 30, 30, 30')
   const [participation, setParticipation] = useState('5')
   const [qualifiers, setQualifiers] = useState('8')
@@ -121,27 +127,32 @@ function NewCircuit({
   return (
     <Dialog
       open
-      title="Nouveau circuit"
+      title={tr('circuits.nouveauCircuit2')}
       onClose={onClose}
       width={560}
       actions={
         <>
-          <Button label="Annuler" variant="contour" onPress={onClose} />
-          <Button label="Créer le circuit" arrow onPress={create} disabled={!name.trim()} />
+          <Button label={tr('common.cancel')} variant="contour" onPress={onClose} />
+          <Button
+            label={tr('circuits.creerCircuit')}
+            arrow
+            onPress={create}
+            disabled={!name.trim()}
+          />
         </>
       }
     >
-      <Field label="Nom" value={name} onChangeText={setName} />
+      <Field label={tr('player.lastName')} value={name} onChangeText={setName} />
       <Field
-        label="Points par place (1re, 2e, 3e…)"
+        label={tr('circuits.pointsParPlace1re')}
         value={scale}
         onChangeText={setScale}
-        hint="Au-delà, chaque joueur prend les points de participation."
+        hint={tr('circuits.delaChaqueJoueurPrend')}
       />
       <View style={styles.inline}>
         <View style={styles.grow}>
           <Field
-            label="Points de participation"
+            label={tr('circuits.pointsParticipation')}
             value={participation}
             keyboardType="number-pad"
             onChangeText={setParticipation}
@@ -149,16 +160,14 @@ function NewCircuit({
         </View>
         <View style={styles.grow}>
           <Field
-            label="Qualifiés pour le master"
+            label={tr('circuits.qualifiesPourMaster')}
             value={qualifiers}
             keyboardType="number-pad"
             onChangeText={setQualifiers}
           />
         </View>
       </View>
-      <Meta>
-        Les étapes s’ajoutent ensuite avec le code de chaque tournoi, même dans un autre club.
-      </Meta>
+      <Meta>{tr('circuits.etapesAjoutentEnsuiteAvec')}</Meta>
     </Dialog>
   )
 }

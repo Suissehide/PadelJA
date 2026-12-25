@@ -30,6 +30,7 @@ import {
   useTournamentDetail,
 } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
+import { localeTag, tr } from '@/lib/i18n'
 import { useLive } from '@/lib/live'
 import { crossScore } from '@/lib/pools'
 
@@ -96,22 +97,19 @@ export default function PoolsScreen() {
 
   const controls = (
     <>
-      <SectionTitle>{view ? 'RÉGÉNÉRER' : 'GÉNÉRER'}</SectionTitle>
+      <SectionTitle>{view ? tr('ja.regenerer') : tr('ja.generer')}</SectionTitle>
       <Choices
         options={[
-          { value: 'serpentine', label: 'Serpentin' },
-          { value: 'byRank', label: 'Tirage par rang' },
-          { value: 'draw', label: 'Tirage au sort' },
+          { value: 'serpentine', label: tr('poules.serpentin') },
+          { value: 'byRank', label: tr('poules.tirageParRang') },
+          { value: 'draw', label: tr('public.step.draw') },
         ]}
         value={method}
         onChange={setMethod}
       />
-      <Meta>
-        Poules de 4 et de 3, une tête de série par poule. Placement manuel : touche une paire puis
-        une autre pour les échanger. Impossible dès qu’un match de poule est joué.
-      </Meta>
+      <Meta>{tr('poules.poules43Tete')}</Meta>
       <Button
-        label={view ? 'Régénérer les poules' : 'Générer les poules'}
+        label={view ? tr('poules.regenererPoules') : tr('poules.genererPoules')}
         arrow
         onPress={() => generate()}
       />
@@ -120,7 +118,7 @@ export default function PoolsScreen() {
           tournamentId={tournamentId}
           kind="pools"
           eventId={id}
-          label="Partager les poules"
+          label={tr('poules.partagerPoules')}
         />
       ) : null}
     </>
@@ -152,14 +150,16 @@ export default function PoolsScreen() {
       <View style={styles.page}>
         <PageHeader
           kicker={[
-            event ? eventShortLabel(event) : 'Épreuve',
-            view ? `${view.pools.length} poules de ${size}` : 'poules à générer',
-            view ? '2 qualifiés par poule' : '',
+            event ? eventShortLabel(event) : tr('ja.epreuve'),
+            view
+              ? tr('poules.poules', { n: view.pools.length, n2: size })
+              : tr('poules.poulesGenerer'),
+            view ? tr('poules.2QualifiesParPoule') : '',
             view ? (METHODS[view.method] ?? view.method) : '',
           ]
             .filter(Boolean)
             .join(' · ')}
-          title={pool ? `Poule ${pool.name}` : 'Poules'}
+          title={pool ? tr('label.pool', { name: pool.name }) : tr('public.tab.pools')}
         >
           {tournament ? (
             <EventSwitch
@@ -187,7 +187,7 @@ export default function PoolsScreen() {
                     <Pressable key={st.teamId} onPress={() => pick(t)} accessibilityRole="button">
                       <StandingRow
                         rank={st.rank}
-                        team={`${picked === t ? '↔ ' : ''}${name.get(st.teamId) ?? ''}${st.drawn ? ' · tiré au sort' : ''}`}
+                        team={`${picked === t ? '↔ ' : ''}${name.get(st.teamId) ?? ''}${st.drawn ? tr('poules.tireSort') : ''}`}
                         won={st.won}
                         lost={st.played - st.won}
                         sets={`${tally.get(st.teamId)?.sw ?? 0}-${tally.get(st.teamId)?.sl ?? 0}`}
@@ -199,8 +199,8 @@ export default function PoolsScreen() {
                 })}
                 <View style={styles.gridWrap}>
                   <PoolGrid
-                    title={`Poule ${pool.name}`}
-                    info="Résultats croisés"
+                    title={tr('label.pool', { name: pool.name })}
+                    info={tr('poules.resultatsCroises')}
                     teams={pool.standings.map((st) => ({
                       id: st.teamId,
                       label: name.get(st.teamId) ?? '',
@@ -209,9 +209,7 @@ export default function PoolsScreen() {
                   />
                 </View>
                 <Text style={[desk.body, styles.note]}>
-                  Départage : victoires, puis différence de sets, puis différence de jeux. Le
-                  classement se met à jour à chaque score validé. Touche une paire puis une autre
-                  pour les échanger.
+                  {tr('poules.departageVictoiresPuisDifference')}
                 </Text>
               </>
             ) : null}
@@ -219,7 +217,7 @@ export default function PoolsScreen() {
           </ScrollView>
           <View style={styles.side}>
             <Text style={styles.sideBar}>
-              RENCONTRES · {played}/{pool?.matches.length ?? 0}
+              {tr('poules.rencontres', { played, n: pool?.matches.length ?? 0 })}
             </Text>
             <ScrollView>
               {pool?.matches.map((m) => (
@@ -232,13 +230,13 @@ export default function PoolsScreen() {
                       <Text style={[desk.small, m.status === 'IN_PROGRESS' && styles.liveText]}>
                         {[
                           m.status === 'IN_PROGRESS'
-                            ? '● En jeu'
+                            ? tr('poules.jeu')
                             : m.scheduledAt
-                              ? new Date(m.scheduledAt).toLocaleTimeString('fr-FR', {
+                              ? new Date(m.scheduledAt).toLocaleTimeString(localeTag(), {
                                   hour: '2-digit',
                                   minute: '2-digit',
                                 })
-                              : `Tour ${m.round}`,
+                              : tr('poules.tour', { round: m.round }),
                           m.court,
                         ]
                           .filter(Boolean)
@@ -270,7 +268,7 @@ export default function PoolsScreen() {
             </ScrollView>
             <View style={desk.footer}>
               <DeskButton
-                label="Imprimer la feuille"
+                label={tr('poules.imprimerFeuille')}
                 tone="contour"
                 onPress={() =>
                   router.push({ pathname: '/impression/[id]', params: { id, tournamentId } })
@@ -287,12 +285,16 @@ export default function PoolsScreen() {
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
         <Header>
-          <Kicker>ÉPREUVE · POULES</Kicker>
-          <Title>POULES</Title>
+          <Kicker>{tr('poules.epreuvePoules')}</Kicker>
+          <Title>{tr('poules.poules2')}</Title>
           <Meta>
             {view
-              ? `${view.pools.length} poules · ${METHODS[view.method] ?? view.method} · graine ${view.seed}`
-              : 'Pas encore générées. Calcule d’abord l’ordre d’entrée dans l’épreuve.'}
+              ? tr('poules.poulesGraine', {
+                  n: view.pools.length,
+                  method: METHODS[view.method] ?? view.method,
+                  seed: view.seed,
+                })
+              : tr('poules.pasEncoreGenereesCalcule')}
           </Meta>
         </Header>
 
@@ -301,26 +303,26 @@ export default function PoolsScreen() {
           const reg = new Map(pool.teams.map((t) => [t.teamId, t.registrationId]))
           return (
             <View key={pool.name} style={styles.pool}>
-              <SectionTitle>POULE {pool.name}</SectionTitle>
+              <SectionTitle>{tr('poules.poule', { name: pool.name })}</SectionTitle>
               <View style={styles.headRow}>
                 <Text style={[styles.th, styles.rank]}>#</Text>
-                <Text style={[styles.th, styles.grow]}>PAIRE</Text>
-                <Text style={[styles.th, styles.num]}>PTS</Text>
-                <Text style={[styles.th, styles.num]}>SETS</Text>
-                <Text style={[styles.th, styles.num]}>JEUX</Text>
+                <Text style={[styles.th, styles.grow]}>{tr('poules.paire')}</Text>
+                <Text style={[styles.th, styles.num]}>{tr('poules.pts')}</Text>
+                <Text style={[styles.th, styles.num]}>{tr('poules.sets')}</Text>
+                <Text style={[styles.th, styles.num]}>{tr('poules.jeux')}</Text>
               </View>
               {pool.standings.map((s) => (
                 <Pressable
                   key={s.teamId}
                   accessibilityRole="button"
-                  accessibilityLabel={`Échanger ${name.get(s.teamId)}`}
+                  accessibilityLabel={tr('poules.echanger', { teamId: name.get(s.teamId) })}
                   onPress={() => pick(reg.get(s.teamId) ?? '')}
                   style={[styles.row, picked === reg.get(s.teamId) && styles.picked]}
                 >
                   <Text style={[styles.big, styles.rank]}>{s.rank}</Text>
                   <Text style={[styles.name, styles.grow]}>
                     {name.get(s.teamId)}
-                    {s.drawn ? ' · tirage au sort' : ''}
+                    {s.drawn ? tr('poules.tirageSort') : ''}
                   </Text>
                   <Text style={[styles.big, styles.num]}>{s.points}</Text>
                   <Text style={[styles.cell, styles.num]}>
@@ -331,7 +333,7 @@ export default function PoolsScreen() {
                   </Text>
                 </Pressable>
               ))}
-              <Text style={styles.sub}>ORDRE DES MATCHS</Text>
+              <Text style={styles.sub}>{tr('poules.ordreMatchs')}</Text>
               {pool.matches.map((m) => (
                 <View key={m.id}>
                   <Pressable
@@ -364,8 +366,8 @@ export default function PoolsScreen() {
                         : DONE.has(m.status)
                           ? score(m)
                           : m.status === 'NOT_PLAYED'
-                            ? 'non disputé'
-                            : 'à jouer'}
+                            ? tr('ja.nonDispute')
+                            : tr('public.toPlay')}
                     </Text>
                   </Pressable>
                   {open === m.id ? (
@@ -389,7 +391,7 @@ export default function PoolsScreen() {
 
         {controls}
         <BackButton
-          label="Retour à l’épreuve"
+          label={tr('ja.retourEpreuve')}
           onPress={() =>
             router.replace({ pathname: '/epreuve/[id]', params: { id, tournamentId } })
           }
@@ -400,19 +402,57 @@ export default function PoolsScreen() {
 }
 
 const STANDINGS: Column[] = [
-  { label: 'Rang', width: 80 },
-  { label: 'Paire', flex: 1 },
-  { label: 'V', width: 48 },
-  { label: 'D', width: 48 },
-  { label: 'Sets', width: 74 },
-  { label: 'Jeux', width: 84 },
+  {
+    get label() {
+      return tr('poules.rang')
+    },
+    width: 80,
+  },
+  {
+    get label() {
+      return tr('ja.paire')
+    },
+    flex: 1,
+  },
+  {
+    get label() {
+      return tr('poules.v')
+    },
+    width: 48,
+  },
+  {
+    get label() {
+      return tr('poules.d')
+    },
+    width: 48,
+  },
+  {
+    get label() {
+      return tr('ja.sets')
+    },
+    width: 74,
+  },
+  {
+    get label() {
+      return tr('poules.jeux2')
+    },
+    width: 84,
+  },
 ]
 
 const METHODS: Record<string, string> = {
-  serpentine: 'serpentin',
-  byRank: 'tirage par rang',
-  draw: 'tirage au sort',
-  manual: 'placement manuel',
+  get serpentine() {
+    return tr('poules.serpentinMin')
+  },
+  get byRank() {
+    return tr('poules.tirageParRang2')
+  },
+  get draw() {
+    return tr('poules.tirageSort2')
+  },
+  get manual() {
+    return tr('poules.placementManuel')
+  },
 }
 
 const styles = StyleSheet.create({

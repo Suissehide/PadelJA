@@ -17,6 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { BackButton } from '@/components/BackButton'
 import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
+import { localeTag, tr } from '@/lib/i18n'
 import { useLive } from '@/lib/live'
 import { isQueued } from '@/lib/offline'
 
@@ -65,7 +66,7 @@ export default function PlacementScreen() {
     setPick(null)
     if (isQueued(res.data)) {
       setError(null)
-      setWarnings(['Hors ligne : déplacement enregistré, envoyé au retour du réseau'])
+      setWarnings([tr('placement.horsLigneDeplacementEnregistre')])
       return
     }
     if (res.data) {
@@ -107,16 +108,16 @@ export default function PlacementScreen() {
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
         <Header style={desktop && deskScreen.header}>
-          <Kicker style={desktop && deskScreen.kicker}>TABLEAU · PLACEMENT MANUEL</Kicker>
-          <Title style={desktop && deskScreen.title}>Placer les paires</Title>
-          <Meta>
-            Touche une place puis une autre pour échanger, ou une paire à placer puis une place.
-          </Meta>
+          <Kicker style={desktop && deskScreen.kicker}>
+            {tr('placement.tableauPlacementManuel')}
+          </Kicker>
+          <Title style={desktop && deskScreen.title}>{tr('placement.placerPaires')}</Title>
+          <Meta>{tr('placement.touchePlacePuisAutre')}</Meta>
         </Header>
         <DeskBody desktop={desktop}>
           {pending ? (
             <Button
-              label="Confirmer le déplacement malgré le match lancé"
+              label={tr('placement.confirmerDeplacementMalgreMatch')}
               onPress={() => send(pending, true)}
             />
           ) : null}
@@ -128,7 +129,7 @@ export default function PlacementScreen() {
 
           {data?.unplaced.length ? (
             <>
-              <Text style={styles.section}>À PLACER</Text>
+              <Text style={styles.section}>{tr('placement.placer')}</Text>
               {data.unplaced.map((u) => (
                 <Pressable
                   key={u.teamId}
@@ -145,19 +146,24 @@ export default function PlacementScreen() {
                       pick && 'teamId' in pick && pick.teamId === u.teamId ? styles.onDark : null,
                     ]}
                   >
-                    {u.label}
+                    {tr.label(u.label)}
                   </Text>
                 </Pressable>
               ))}
             </>
           ) : null}
 
-          <Text style={styles.section}>TABLEAU DE {data?.slots.length ?? '…'} PLACES</Text>
+          <Text style={styles.section}>
+            {tr('placement.tableauPlaces', { n: data?.slots.length ?? '…' })}
+          </Text>
           {data?.slots.map((s) => (
             <Pressable
               key={s.slot}
               accessibilityRole="button"
-              accessibilityLabel={`Place ${s.slot + 1} : ${s.label ?? 'exempt'}`}
+              accessibilityLabel={tr('placement.place', {
+                slot: s.slot + 1,
+                content: tr.label(s.label) || tr('ja.exempt'),
+              })}
               onPress={() => tapSlot(s.slot)}
               style={[
                 styles.slot,
@@ -175,31 +181,31 @@ export default function PlacementScreen() {
                   selected(s.slot) ? styles.onDark : null,
                 ]}
               >
-                {s.label ?? 'exempt'}
+                {tr.label(s.label) || tr('ja.exempt')}
               </Text>
             </Pressable>
           ))}
 
           <View style={styles.inline}>
             <Button
-              label="Annuler le dernier déplacement"
+              label={tr('placement.annulerDernierDeplacement')}
               variant="contour"
               onPress={undo}
               disabled={!log.length}
             />
             <BackButton
-              label="Retour au tableau"
+              label={tr('ja.retourTableau')}
               onPress={() =>
                 router.replace({ pathname: '/tableau/[id]', params: { id, tournamentId } })
               }
             />
           </View>
 
-          <Text style={styles.section}>JOURNAL DES DÉPLACEMENTS</Text>
-          {log.length ? null : <Meta>Aucun déplacement.</Meta>}
+          <Text style={styles.section}>{tr('placement.journalDeplacements')}</Text>
+          {log.length ? null : <Meta>{tr('placement.aucunDeplacement')}</Meta>}
           {log.map((l) => (
             <Meta key={l.id}>
-              {new Date(l.createdAt).toLocaleString('fr-FR', {
+              {new Date(l.createdAt).toLocaleString(localeTag(), {
                 dateStyle: 'short',
                 timeStyle: 'short',
               })}{' '}

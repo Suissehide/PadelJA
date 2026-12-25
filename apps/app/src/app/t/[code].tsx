@@ -72,7 +72,7 @@ export default function PublicTournamentScreen() {
     <SafeAreaView style={styles.page}>
       {t ? (
         <Head>
-          <title>{`${t.name} · ${t.clubName} · Padel JA`}</title>
+          <title>{tr('t.padelJa', { name: t.name, clubName: t.clubName })}</title>
           <meta property="og:title" content={t.name} />
           <meta
             property="og:description"
@@ -103,7 +103,7 @@ export default function PublicTournamentScreen() {
                     to: publicDay(tr, t.endsOn),
                     code: t.code,
                   }).toUpperCase()
-                : 'PADEL JA'}
+                : tr('ja.padelJa')}
             </Text>
             <Text style={styles.title}>{t?.name ?? (error ? tr('public.notFound') : '…')}</Text>
             {view ? (

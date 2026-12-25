@@ -18,8 +18,9 @@ import { Tag } from '@/components/Desk'
 import { cell, ToolPage, ToolTable } from '@/components/ToolPage'
 import { useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
+import { tr } from '@/lib/i18n'
 
-const euros = (c: number) => `${(c / 100).toFixed(2).replace('.', ',')} €`
+const euros = (c: number) => tr.money(c, { cents: true })
 
 /** Réseau de clubs (PJA-77) : club principal, sites rattachés, statistiques consolidées. */
 export default function NetworkScreen() {
@@ -97,21 +98,23 @@ export default function NetworkScreen() {
   const siteForm = (
     <Dialog
       open={adding}
-      title="Ajouter un site"
+      title={tr('ja.ajouterSite')}
       onClose={() => setAdding(false)}
       width={560}
-      actions={<Button label="Fermer" variant="contour" onPress={() => setAdding(false)} />}
+      actions={
+        <Button label={tr('common.close')} variant="contour" onPress={() => setAdding(false)} />
+      }
     >
       <View style={styles.inline}>
         <View style={styles.grow}>
-          <Field label="Nom du site" value={siteName} onChangeText={setSiteName} />
+          <Field label={tr('reseau.nomSite')} value={siteName} onChangeText={setSiteName} />
         </View>
         <View style={styles.grow}>
-          <Field label="Ville" value={siteCity} onChangeText={setSiteCity} />
+          <Field label={tr('ja.ville')} value={siteCity} onChangeText={setSiteCity} />
         </View>
       </View>
       <Button
-        label="Créer le site"
+        label={tr('reseau.creerSite')}
         onPress={async () => {
           await addNew()
           setAdding(false)
@@ -120,18 +123,18 @@ export default function NetworkScreen() {
       />
       <View style={styles.or}>
         <View style={styles.orLine} />
-        <Text style={styles.orText}>OU</Text>
+        <Text style={styles.orText}>{tr('reseau.ou')}</Text>
         <View style={styles.orLine} />
       </View>
       <Field
-        label="Rattacher un club existant (son identifiant)"
+        label={tr('reseau.rattacherClubExistantSon')}
         value={existing}
         autoCapitalize="none"
         onChangeText={setExisting}
-        hint="Tu dois en être admin."
+        hint={tr('reseau.tuDoisEtreAdmin')}
       />
       <Button
-        label="Rattacher"
+        label={tr('reseau.rattacher')}
         variant="contour"
         onPress={async () => {
           await attach()
@@ -145,39 +148,39 @@ export default function NetworkScreen() {
   const totals = org ? (
     <KeyFigures
       items={[
-        { label: 'Sites', value: org.sites.length },
-        { label: 'Tournois', value: org.totals.tournaments },
-        { label: 'Paires', value: org.totals.teams },
-        { label: 'Encaissé', value: euros(org.totals.onlineCents + org.totals.onSiteCents) },
+        { label: tr('reseau.sites'), value: org.sites.length },
+        { label: tr('ja.tournois'), value: org.totals.tournaments },
+        { label: tr('ja.paires'), value: org.totals.teams },
+        { label: tr('ja.encaisse'), value: euros(org.totals.onlineCents + org.totals.onSiteCents) },
       ]}
     />
   ) : null
 
   return (
     <ToolPage
-      back={{ label: 'Club', onPress: () => router.push('/club') }}
-      kicker={
-        org
-          ? 'Admins et JAP du club principal valent sur tous les sites'
-          : 'Plusieurs sites sous un même compte'
-      }
-      title={org?.name ?? network?.name ?? 'Réseau de clubs'}
+      back={{ label: tr('profile.club'), onPress: () => router.push('/club') }}
+      kicker={org ? tr('reseau.adminsJapClubPrincipal') : tr('reseau.plusieursSitesSousMeme')}
+      title={org?.name ?? network?.name ?? tr('ja.reseauClubs')}
       actions={
         org ? (
           <>
             {desktop ? totals : null}
-            <Button label="+ Ajouter un site" variant="bleu" onPress={() => setAdding(true)} />
+            <Button
+              label={tr('reseau.ajouterSite')}
+              variant="bleu"
+              onPress={() => setAdding(true)}
+            />
           </>
         ) : undefined
       }
     >
       {network && network.mainClubId !== club ? (
         <View style={styles.box}>
-          <Text style={styles.text}>Ce club est un site du réseau « {network.name} ».</Text>
+          <Text style={styles.text}>{tr('reseau.ceClubEstSite', { name: network.name })}</Text>
           {network.admin ? (
             <View style={styles.start}>
               <Button
-                label="Ouvrir le club principal"
+                label={tr('reseau.ouvrirClubPrincipal')}
                 variant="contour"
                 onPress={() =>
                   router.push({ pathname: '/reseau/[club]', params: { club: network.mainClubId } })
@@ -185,26 +188,27 @@ export default function NetworkScreen() {
               />
             </View>
           ) : (
-            <Meta>Les statistiques consolidées sont réservées aux admins du club principal.</Meta>
+            <Meta>{tr('reseau.statistiquesConsolideesSontReservees')}</Meta>
           )}
         </View>
       ) : null}
       {!network ? (
         <View style={[styles.box, desktop && styles.boxDesk]}>
-          <Text style={styles.h2}>Créer le réseau</Text>
-          <Text style={styles.text}>
-            Ce club devient le club principal : ses admins et JAP agissent sur tous les sites.
-            Chaque site garde ses pistes, son calendrier et sa page publique. Aucune donnée n’est
-            déplacée.
-          </Text>
+          <Text style={styles.h2}>{tr('reseau.creerReseau')}</Text>
+          <Text style={styles.text}>{tr('reseau.ceClubDevientClub')}</Text>
           <Field
-            label="Nom du réseau"
+            label={tr('reseau.nomReseau')}
             value={name}
             onChangeText={setName}
             placeholder="Padel Bordeaux Métropole"
           />
           <View style={styles.start}>
-            <Button label="Créer le réseau" arrow onPress={create} disabled={!name.trim()} />
+            <Button
+              label={tr('reseau.creerReseau')}
+              arrow
+              onPress={create}
+              disabled={!name.trim()}
+            />
           </View>
         </View>
       ) : null}
@@ -213,11 +217,11 @@ export default function NetworkScreen() {
           {desktop ? null : totals}
           <ToolTable
             columns={[
-              { label: 'Site' },
+              { label: tr('reseau.site') },
               { label: '', width: 150 },
-              { label: 'Ville', width: 120 },
-              { label: 'Activité', width: 220 },
-              { label: 'Encaissé', width: 110 },
+              { label: tr('ja.ville'), width: 120 },
+              { label: tr('reseau.activite'), width: 220 },
+              { label: tr('ja.encaisse'), width: 110 },
               { label: '', width: 120 },
             ]}
             rows={org.sites.map((s) => ({
@@ -228,20 +232,20 @@ export default function NetworkScreen() {
                   {s.name}
                 </Text>,
                 <View key="m" style={styles.start}>
-                  {s.main ? <Tag label="Club principal" tone="called" /> : null}
+                  {s.main ? <Tag label={tr('reseau.clubPrincipal')} tone="called" /> : null}
                 </View>,
                 <Text key="c" style={cell.data}>
                   {s.city ?? '—'}
                 </Text>,
                 <Text key="a" style={cell.data}>
-                  {s.tournaments} tournois · {s.teams} paires
+                  {tr('reseau.tournoisPaires', { tournaments: s.tournaments, teams: s.teams })}
                 </Text>,
                 <Text key="e" style={cell.data}>
                   {euros(s.onlineCents + s.onSiteCents)}
                 </Text>,
                 s.main ? (
                   <Text key="x" style={cell.data}>
-                    Statistiques →
+                    {tr('reseau.statistiques')}
                   </Text>
                 ) : (
                   <Text
@@ -250,25 +254,23 @@ export default function NetworkScreen() {
                     accessibilityRole="button"
                     onPress={() => setDetaching(s.id)}
                   >
-                    Détacher
+                    {tr('reseau.detacher')}
                   </Text>
                 ),
               ],
             }))}
           />
           <View style={styles.note}>
-            <Meta>
-              Un clic sur un site ouvre ses statistiques. Facturation unique sur le club principal.
-            </Meta>
+            <Meta>{tr('reseau.clicSurSiteOuvre')}</Meta>
           </View>
         </>
       ) : null}
       {siteForm}
       <ConfirmDialog
         open={detaching !== null}
-        title="Détacher ce site ?"
-        message="Le site redevient un club indépendant : il garde ses tournois, ses pistes et sa page publique, mais les admins du réseau n’y ont plus accès."
-        confirmLabel="Détacher le site"
+        title={tr('reseau.detacherCeSite')}
+        message={tr('reseau.siteRedevientClubIndependant')}
+        confirmLabel={tr('reseau.detacherSite')}
         onClose={() => setDetaching(null)}
         onConfirm={async () => {
           if (detaching) await detach(detaching)

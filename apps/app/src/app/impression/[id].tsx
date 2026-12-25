@@ -22,6 +22,7 @@ import { ScrollView, StyleSheet } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
+import { getLocale, localeTag, tr } from '@/lib/i18n'
 import { printHtml } from '@/lib/print'
 
 const esc = (v: string) =>
@@ -42,11 +43,11 @@ function scoreSheetsHtml(
   const cards = sheets
     .map(
       (s) => `<div class="card"><img src="${s.qr}" alt="QR"/><div>
-<p class="k">${esc(s.eventLabel)} · ${esc(s.label)}</p>
+<p class="k">${esc(tr.label(s.eventLabel))} · ${esc(tr.label(s.label))}</p>
 <p>A · ${esc(s.teamA)}</p><p>B · ${esc(s.teamB)}</p>
-<p class="k">${s.scheduledAt ? new Date(s.scheduledAt).toLocaleString('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : ''} ${esc(s.court ?? '')}</p>
-<p class="k">Fin du match : scannez, saisissez le score, l'adversaire confirme.</p>
-<p>Score : ______ ______ ______</p></div></div>`,
+<p class="k">${s.scheduledAt ? new Date(s.scheduledAt).toLocaleString(localeTag(), { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : ''} ${esc(tr.label(s.court))}</p>
+<p class="k">${tr('impression.finMatch')}</p>
+<p>${tr('impression.score')}</p></div></div>`,
     )
     .join('')
   return `<html><head><meta charset="utf-8"><style>
@@ -58,9 +59,24 @@ body{font-family:'IBM Plex Mono',monospace;margin:0}
 }
 
 const OPTIONS: { key: keyof PrintOptions; label: string }[] = [
-  { key: 'rankings', label: 'Classements des joueurs' },
-  { key: 'scores', label: 'Scores' },
-  { key: 'blank', label: 'Version vierge (affichage avant le tournoi)' },
+  {
+    key: 'rankings',
+    get label() {
+      return tr('impression.classementsJoueurs')
+    },
+  },
+  {
+    key: 'scores',
+    get label() {
+      return tr('impression.scores')
+    },
+  },
+  {
+    key: 'blank',
+    get label() {
+      return tr('impression.versionViergeAffichageAvant')
+    },
+  },
 ]
 
 /** Impression A4 d'une épreuve : inscrits, tableau, poules, classement final (id = épreuve). */
@@ -81,7 +97,7 @@ export default function PrintScreen() {
       params: { path },
     })
     if (!res.data) return setError(errorMessage(res.error))
-    if (!res.data.length) return setError('Aucun match à jouer avec ses deux paires connues.')
+    if (!res.data.length) return setError(tr('impression.aucunMatchJouerAvec'))
     setError(null)
     return printHtml(scoreSheetsHtml(res.data))
   }
@@ -97,30 +113,34 @@ export default function PrintScreen() {
     const title = `${t.data.name} · ${event?.category ?? ''}`
     const labels = teamLabels(regs.data.registrations, options)
     if (kind === 'registrations')
-      return printHtml(registrationsHtml(title, regs.data.registrations, options))
+      return printHtml(registrationsHtml(title, regs.data.registrations, options, getLocale()))
     if (kind === 'draw') {
       const res = await api.GET('/tournaments/{tournamentId}/events/{eventId}/draw', {
         params: { path },
       })
       if (!res.data) return setError(errorMessage(res.error))
-      return printHtml(drawHtml(title, res.data, labels, options))
+      return printHtml(drawHtml(title, res.data, labels, options, getLocale()))
     }
     if (kind === 'pools') {
       const res = await api.GET('/tournaments/{tournamentId}/events/{eventId}/pools', {
         params: { path },
       })
       if (!res.data) return setError(errorMessage(res.error))
-      return printHtml(poolsHtml(title, res.data, labels, options))
+      return printHtml(poolsHtml(title, res.data, labels, options, getLocale()))
     }
     const res = await api.GET('/tournaments/{tournamentId}/ranking', {
       params: { path: { tournamentId } },
     })
     if (!res.data) return setError(errorMessage(res.error))
     return printHtml(
-      rankingHtml(t.data.name, {
-        ...res.data,
-        events: res.data.events.filter((e) => e.eventId === id),
-      }),
+      rankingHtml(
+        t.data.name,
+        {
+          ...res.data,
+          events: res.data.events.filter((e) => e.eventId === id),
+        },
+        getLocale(),
+      ),
     )
   }
 
@@ -128,8 +148,8 @@ export default function PrintScreen() {
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
         <Header style={desktop && deskScreen.header}>
-          <Kicker style={desktop && deskScreen.kicker}>A4 · PDF</Kicker>
-          <Title style={desktop && deskScreen.title}>Imprimer</Title>
+          <Kicker style={desktop && deskScreen.kicker}>{tr('impression.a4Pdf')}</Kicker>
+          <Title style={desktop && deskScreen.title}>{tr('ja.imprimer')}</Title>
         </Header>
         <DeskBody desktop={desktop}>
           {OPTIONS.map((o) => (
@@ -141,15 +161,27 @@ export default function PrintScreen() {
             />
           ))}
           <Button
-            label="Liste des inscrits"
+            label={tr('ja.listeInscrits')}
             variant="contour"
             onPress={() => run('registrations')}
           />
-          <Button label="Tableau" variant="contour" onPress={() => run('draw')} />
-          <Button label="Feuilles de poule" variant="contour" onPress={() => run('pools')} />
-          <Button label="Classement final" variant="contour" onPress={() => run('ranking')} />
-          <Button label="Feuilles de match (QR score)" variant="contour" onPress={sheets} />
-          <Meta>Noms des moins de 15 ans réduits à « Prénom N. ».</Meta>
+          <Button label={tr('ja.tableau')} variant="contour" onPress={() => run('draw')} />
+          <Button
+            label={tr('impression.feuillesPoule')}
+            variant="contour"
+            onPress={() => run('pools')}
+          />
+          <Button
+            label={tr('impression.classementFinal')}
+            variant="contour"
+            onPress={() => run('ranking')}
+          />
+          <Button
+            label={tr('impression.feuillesMatchQrScore')}
+            variant="contour"
+            onPress={sheets}
+          />
+          <Meta>{tr('impression.nomsMoins15Ans')}</Meta>
         </DeskBody>
       </ScrollView>
     </SafeAreaView>

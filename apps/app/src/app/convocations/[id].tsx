@@ -29,24 +29,49 @@ import {
 } from '@/components/Desk'
 import { PageHeader, useDesktop, useTournamentDetail } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
+import { localeTag, tr } from '@/lib/i18n'
 import { useLive } from '@/lib/live'
 import { openWhatsApp } from '@/lib/whatsapp'
 
 const STATUS = {
-  NONE: 'Pas de match programmé',
-  TODO: 'À convoquer',
-  SENT: 'Envoyée',
-  READ: 'Lue',
-  STALE: 'Horaire changé : à re-convoquer',
-  CONFIRMED: 'Confirmée',
-  DECLINED: 'Refusée',
+  get NONE() {
+    return tr('convocations.pasMatchProgramme')
+  },
+  get TODO() {
+    return tr('convocations.convoquer')
+  },
+  get SENT() {
+    return tr('convocations.envoyee')
+  },
+  get READ() {
+    return tr('convocations.lue')
+  },
+  get STALE() {
+    return tr('convocations.horaireChangeReConvoquer')
+  },
+  get CONFIRMED() {
+    return tr('convocations.confirmee')
+  },
+  get DECLINED() {
+    return tr('convocations.refusee')
+  },
 } as const
 const CHANNELS = [
   { value: 'EMAIL', label: 'E-mail' },
   { value: 'SMS', label: 'SMS' },
   { value: 'WHATSAPP', label: 'WhatsApp' },
-  { value: 'ONSITE', label: 'En direct' },
-  { value: 'PHONE', label: 'Téléphone' },
+  {
+    value: 'ONSITE',
+    get label() {
+      return tr('ja.direct')
+    },
+  },
+  {
+    value: 'PHONE',
+    get label() {
+      return tr('convocations.telephone')
+    },
+  },
 ] as const
 type Edit = {
   status: 'PENDING' | 'CONFIRMED' | 'DECLINED'
@@ -62,22 +87,60 @@ const FILTERS = {
   TODO: (t: ConvocationTeam) => t.status === 'TODO' || t.status === 'STALE',
 }
 const TAG = {
-  NONE: 'Sans match',
-  TODO: 'À envoyer',
-  SENT: 'Envoyée',
-  READ: 'Lue',
-  STALE: 'À renvoyer',
-  CONFIRMED: 'Confirmée',
-  DECLINED: 'Refusée',
+  get NONE() {
+    return tr('convocations.sansMatch')
+  },
+  get TODO() {
+    return tr('ja.envoyer')
+  },
+  get SENT() {
+    return tr('convocations.envoyee')
+  },
+  get READ() {
+    return tr('convocations.lue')
+  },
+  get STALE() {
+    return tr('convocations.renvoyer')
+  },
+  get CONFIRMED() {
+    return tr('convocations.confirmee')
+  },
+  get DECLINED() {
+    return tr('convocations.refusee')
+  },
 } as const
 const CONVOCATION_COLUMNS: Column[] = [
-  { label: 'Paire', flex: 1 },
-  { label: 'Rdv', width: 100 },
-  { label: 'Piste', width: 90 },
-  { label: 'Message', width: 140 },
+  {
+    get label() {
+      return tr('ja.paire')
+    },
+    flex: 1,
+  },
+  {
+    get label() {
+      return tr('convocations.rdv')
+    },
+    width: 100,
+  },
+  {
+    get label() {
+      return tr('ja.piste2')
+    },
+    width: 90,
+  },
+  {
+    get label() {
+      return tr('convocations.message')
+    },
+    width: 140,
+  },
 ]
 const time = (iso: string) =>
-  new Date(iso).toLocaleString('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit' })
+  new Date(iso).toLocaleString(localeTag(), {
+    weekday: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
 
 /** Convocations des paires à leur prochain match : e-mail groupé, WhatsApp par paire, accusé de lecture (id = tournoi). */
 export default function ConvocationsScreen() {
@@ -127,9 +190,16 @@ export default function ConvocationsScreen() {
     if (channel === 'WHATSAPP' && first) await openWhatsApp(first.phone, first.text)
     else if (channel === 'SMS')
       setInfo(
-        `${res.data.sent.reduce((n, s) => n + s.sms, 0)} SMS envoyé(s)${res.data.smsIssue === 'NO_CREDITS' ? ' · crédits SMS épuisés, le reste n’est pas parti' : ''}`,
+        tr('convocations.smsEnvoye', {
+          sms: res.data.sent.reduce((n, s) => n + s.sms, 0),
+          suffix:
+            res.data.smsIssue === 'NO_CREDITS' ? tr('convocations.creditsSmsEpuisesReste') : '',
+        }),
       )
-    else setInfo(`${res.data.sent.reduce((n, s) => n + s.emails, 0)} e-mail(s) envoyé(s)`)
+    else
+      setInfo(
+        tr('convocations.eMailEnvoye', { emails: res.data.sent.reduce((n, s) => n + s.emails, 0) }),
+      )
     load()
   }
 
@@ -154,9 +224,9 @@ export default function ConvocationsScreen() {
     <View style={styles.edit}>
       <Choices
         options={[
-          { value: 'PENDING', label: 'Non confirmée' },
-          { value: 'CONFIRMED', label: 'Confirmée' },
-          { value: 'DECLINED', label: 'Refusée' },
+          { value: 'PENDING', label: tr('convocations.nonConfirmee') },
+          { value: 'CONFIRMED', label: tr('convocations.confirmee') },
+          { value: 'DECLINED', label: tr('convocations.refusee') },
         ]}
         value={edit.status}
         onChange={(status) => setEdit({ ...edit, status })}
@@ -167,11 +237,11 @@ export default function ConvocationsScreen() {
         onChange={(channel) => setEdit({ ...edit, channel })}
       />
       <Field
-        label="Commentaire"
+        label={tr('convocations.commentaire')}
         value={edit.comment}
         onChangeText={(comment) => setEdit({ ...edit, comment })}
       />
-      <Button label="Enregistrer" onPress={saveEdit} />
+      <Button label={tr('common.save')} onPress={saveEdit} />
     </View>
   ) : null
   const startEdit = (t: ConvocationTeam) =>
@@ -192,10 +262,15 @@ export default function ConvocationsScreen() {
     return (
       <View style={styles.page}>
         <PageHeader
-          kicker={`${teams.filter((t) => t.status === 'CONFIRMED').length} confirmées · ${
-            teams.filter(FILTERS.WAITING).length
-          } sans réponse · ${pending.length} à envoyer${next ? ` · prochain rdv ${time(next.scheduledAt)}` : ''}`}
-          title="Convocations"
+          kicker={tr('convocations.confirmeesSansReponseEnvoyer', {
+            n: teams.filter((t) => t.status === 'CONFIRMED').length,
+            n2: teams.filter(FILTERS.WAITING).length,
+            n3: pending.length,
+            scheduledAt: next
+              ? tr('convocations.prochainRdv', { scheduledAt: time(next.scheduledAt) })
+              : '',
+          })}
+          title={tr('public.step.convocations')}
         />
         <View style={desk.columns}>
           <ScrollView style={desk.main}>
@@ -213,14 +288,14 @@ export default function ConvocationsScreen() {
                       {t.team}
                     </Text>
                     <Text style={desk.small}>
-                      {t.eventLabel}
-                      {t.match ? ` · ${t.match.label}` : ''}
+                      {tr.label(t.eventLabel)}
+                      {t.match ? ` · ${tr.label(t.match.label)}` : ''}
                       {t.comment ? ` · ${t.comment}` : ''}
                     </Text>
                   </View>
                   <Text style={desk.score}>
                     {t.match
-                      ? new Date(t.match.scheduledAt).toLocaleTimeString('fr-FR', {
+                      ? new Date(t.match.scheduledAt).toLocaleTimeString(localeTag(), {
                           hour: '2-digit',
                           minute: '2-digit',
                         })
@@ -246,7 +321,7 @@ export default function ConvocationsScreen() {
                   <View style={styles.deskEdit}>
                     <View style={styles.start}>
                       <DeskButton
-                        label="Envoyer par WhatsApp"
+                        label={tr('convocations.envoyerParWhatsapp')}
                         tone="contour"
                         onPress={() => send([t.teamId], 'WHATSAPP')}
                       />
@@ -259,31 +334,32 @@ export default function ConvocationsScreen() {
           </ScrollView>
           <View style={[desk.side, styles.sideBox]}>
             <ScrollView contentContainerStyle={[styles.sideContent, { padding: 28 }]}>
-              <Text style={desk.h2}>Message</Text>
+              <Text style={desk.h2}>{tr('convocations.message')}</Text>
               {sample?.match ? (
                 <Text style={styles.message}>
                   {convocationText({
                     tournament: tournament?.name ?? '',
-                    eventLabel: sample.eventLabel,
+                    eventLabel: tr.label(sample.eventLabel),
                     ...sample.match,
-                    url: '{lien}',
+                    url: `{${tr('ja.lien')}}`,
                   })}
                 </Text>
               ) : (
-                <Text style={desk.body}>Aucun match planifié à convoquer.</Text>
+                <Text style={desk.body}>{tr('convocations.aucunMatchPlanifieConvoquer')}</Text>
               )}
               <Text style={desk.body}>
-                Exemple pour {sample?.team ?? 'une paire'}. Chaque paire reçoit son heure, sa piste
-                et son adversaire, avec un lien pour confirmer.
+                {tr('convocations.exemplePourChaquePaire', {
+                  paire: sample?.team ?? tr('convocations.paire'),
+                })}
               </Text>
-              <Text style={[desk.h2, styles.gapTop]}>Filtrer</Text>
+              <Text style={[desk.h2, styles.gapTop]}>{tr('convocations.filtrer')}</Text>
               <Choices
                 options={[
-                  { value: 'ALL', label: 'Toutes' },
-                  { value: 'WAITING', label: 'Sans réponse' },
-                  { value: 'CONFIRMED', label: 'Confirmées' },
-                  { value: 'DECLINED', label: 'Refusées' },
-                  { value: 'TODO', label: 'À convoquer' },
+                  { value: 'ALL', label: tr('ja.toutes') },
+                  { value: 'WAITING', label: tr('convocations.sansReponse') },
+                  { value: 'CONFIRMED', label: tr('convocations.confirmees') },
+                  { value: 'DECLINED', label: tr('convocations.refusees') },
+                  { value: 'TODO', label: tr('convocations.convoquer') },
                 ]}
                 value={filter}
                 onChange={setFilter}
@@ -291,11 +367,14 @@ export default function ConvocationsScreen() {
               {declined.map((t) => (
                 <View key={`refus-${t.teamId}`} style={styles.alert}>
                   <ErrorText style={styles.grow}>
-                    {t.team} ne peut pas jouer {t.match ? time(t.match.scheduledAt) : ''}
-                    {t.comment ? ` · ${t.comment}` : ''}
+                    {tr('convocations.nePeutPasJouer', {
+                      team: t.team,
+                      scheduledAt: t.match ? time(t.match.scheduledAt) : '',
+                      comment: t.comment ? ` · ${t.comment}` : '',
+                    })}
                   </ErrorText>
                   <DeskButton
-                    label="Reprogrammer"
+                    label={tr('convocations.reprogrammer')}
                     tone="contour"
                     onPress={() => router.push({ pathname: '/planning/[id]', params: { id } })}
                   />
@@ -303,19 +382,19 @@ export default function ConvocationsScreen() {
               ))}
               {sms ? (
                 <Text style={desk.body}>
-                  SMS : {sms.credits} crédit{sms.credits > 1 ? 's' : ''} · {sms.sent} envoyé
-                  {sms.sent > 1 ? 's' : ''} ({sms.delivered} reçu{sms.delivered > 1 ? 's' : ''}
-                  {sms.failed ? `, ${sms.failed} en échec` : ''})
+                  {`${tr.n('convocations.smsCredit', sms.credits)} · ${tr.n('convocations.envoye', sms.sent)} (${tr.n('convocations.recu', sms.delivered)}${sms.failed ? tr('convocations.echec', { failed: sms.failed }) : ''})`}
                 </Text>
               ) : null}
               {sms ? (
                 <Text style={[desk.label, styles.link]} onPress={toggleCalls}>
-                  Appel SMS au lancement : {sms.matchCalls ? 'oui' : 'non'}
+                  {tr('convocations.appelSmsLancement', {
+                    state: sms.matchCalls ? tr('ja.oui') : tr('ja.non'),
+                  })}
                 </Text>
               ) : null}
               <View style={styles.sideActions}>
                 <DeskButton
-                  label={`Envoyer par e-mail (${todo.length}) →`}
+                  label={tr('convocations.envoyerParEMail', { n: todo.length })}
                   tone="piste"
                   disabled={!todo.length}
                   onPress={() =>
@@ -326,7 +405,7 @@ export default function ConvocationsScreen() {
                   }
                 />
                 <DeskButton
-                  label={`Envoyer par SMS (${todoSms.length})`}
+                  label={tr('convocations.envoyerParSms', { n: todoSms.length })}
                   tone="contour"
                   disabled={!todoSms.length || !sms?.credits}
                   onPress={() =>
@@ -349,16 +428,19 @@ export default function ConvocationsScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         <Header>
           <Kicker>
-            {teams.filter((t) => t.status === 'CONFIRMED').length} CONFIRMÉES ·{' '}
-            {teams.filter(FILTERS.WAITING).length} SANS RÉPONSE · {declined.length} REFUSÉES ·{' '}
-            {teams.filter((t) => t.status === 'READ').length} LUES ·{' '}
-            {teams.filter((t) => t.status === 'SENT').length} ENVOYÉES ·{' '}
-            {teams.filter((t) => t.status === 'TODO' || t.status === 'STALE').length} À FAIRE
+            {tr('convocations.confirmeesSansReponseRefusees', {
+              n: teams.filter((t) => t.status === 'CONFIRMED').length,
+              n2: teams.filter(FILTERS.WAITING).length,
+              n3: declined.length,
+              n4: teams.filter((t) => t.status === 'READ').length,
+              n5: teams.filter((t) => t.status === 'SENT').length,
+              n6: teams.filter((t) => t.status === 'TODO' || t.status === 'STALE').length,
+            })}
           </Kicker>
-          <Title>Convocations</Title>
+          <Title>{tr('public.step.convocations')}</Title>
         </Header>
         <Button
-          label={`Convoquer par e-mail (${todo.length} paire${todo.length > 1 ? 's' : ''})`}
+          label={tr.n('convocations.convoquerParEMail', todo.length)}
           onPress={() =>
             send(
               todo.map((t) => t.teamId),
@@ -368,7 +450,7 @@ export default function ConvocationsScreen() {
           disabled={!todo.length}
         />
         <Button
-          label={`Convoquer par SMS (${todoSms.length} paire${todoSms.length > 1 ? 's' : ''})`}
+          label={tr.n('convocations.convoquerParSmsPaire', todoSms.length)}
           variant="contour"
           onPress={() =>
             send(
@@ -381,14 +463,13 @@ export default function ConvocationsScreen() {
         {sms ? (
           <View style={styles.smsRow}>
             <Meta style={styles.grow}>
-              SMS : {sms.credits} crédit{sms.credits > 1 ? 's' : ''} restant
-              {sms.credits > 1 ? 's' : ''} · {sms.sent} envoyé{sms.sent > 1 ? 's' : ''} pour ce
-              tournoi ({sms.delivered} reçu{sms.delivered > 1 ? 's' : ''}
-              {sms.failed ? `, ${sms.failed} en échec` : ''})
+              {`${tr.n('convocations.smsCreditRestant', sms.credits)} · ${tr.n('convocations.envoyePourCeTournoi', sms.sent)} (${tr.n('convocations.recu', sms.delivered)}${sms.failed ? tr('convocations.echec', { failed: sms.failed }) : ''})`}
             </Meta>
             <Button
               label={
-                sms.matchCalls ? 'Appel SMS au lancement : oui' : 'Appel SMS au lancement : non'
+                sms.matchCalls
+                  ? tr('convocations.appelSmsLancementOui')
+                  : tr('convocations.appelSmsLancementNon')
               }
               variant="discret"
               onPress={toggleCalls}
@@ -398,11 +479,14 @@ export default function ConvocationsScreen() {
         {declined.map((t) => (
           <View key={`refus-${t.teamId}`} style={styles.alert}>
             <ErrorText style={styles.grow}>
-              {t.team} ne peut pas jouer {t.match ? time(t.match.scheduledAt) : ''}
-              {t.comment ? ` · ${t.comment}` : ''}
+              {tr('convocations.nePeutPasJouer', {
+                team: t.team,
+                scheduledAt: t.match ? time(t.match.scheduledAt) : '',
+                comment: t.comment ? ` · ${t.comment}` : '',
+              })}
             </ErrorText>
             <Button
-              label="Reprogrammer"
+              label={tr('convocations.reprogrammer')}
               variant="contour"
               onPress={() => router.push({ pathname: '/planning/[id]', params: { id } })}
             />
@@ -410,11 +494,11 @@ export default function ConvocationsScreen() {
         ))}
         <Choices
           options={[
-            { value: 'ALL', label: 'Toutes' },
-            { value: 'WAITING', label: 'Sans réponse' },
-            { value: 'CONFIRMED', label: 'Confirmées' },
-            { value: 'DECLINED', label: 'Refusées' },
-            { value: 'TODO', label: 'À convoquer' },
+            { value: 'ALL', label: tr('ja.toutes') },
+            { value: 'WAITING', label: tr('convocations.sansReponse') },
+            { value: 'CONFIRMED', label: tr('convocations.confirmees') },
+            { value: 'DECLINED', label: tr('convocations.refusees') },
+            { value: 'TODO', label: tr('convocations.convoquer') },
           ]}
           value={filter}
           onChange={setFilter}
@@ -423,13 +507,15 @@ export default function ConvocationsScreen() {
           <View key={t.teamId} style={styles.row}>
             <View style={styles.grow}>
               <Text style={styles.label}>
-                {t.eventLabel} · {t.team}
+                {tr.label(t.eventLabel)} · {t.team}
               </Text>
               {t.match ? (
                 <Meta>
-                  {time(t.match.scheduledAt)} · {t.match.court ?? 'piste à définir'} ·{' '}
-                  {t.match.label}
-                  {t.match.opponent ? ` contre ${t.match.opponent}` : ''}
+                  {time(t.match.scheduledAt)} · {tr.label(t.match.court) || tr('public.courtTbd')} ·{' '}
+                  {tr.label(t.match.label)}
+                  {t.match.opponent
+                    ? tr('convocations.contre', { opponent: t.match.opponent })
+                    : ''}
                 </Meta>
               ) : null}
               <Text
@@ -440,13 +526,13 @@ export default function ConvocationsScreen() {
                   ? ` · ${CHANNELS.find((c) => c.value === t.channel)?.label ?? t.channel}`
                   : ''}
                 {t.comment ? ` · ${t.comment}` : ''}
-                {t.status === 'TODO' && !t.emails.length ? ' · pas d’e-mail' : ''}
+                {t.status === 'TODO' && !t.emails.length ? tr('convocations.pasEMail') : ''}
               </Text>
               {edit?.teamId === t.teamId ? editForm : null}
             </View>
             {t.match && edit?.teamId !== t.teamId ? (
               <Button
-                label="Statut"
+                label={tr('ja.statut')}
                 variant="discret"
                 onPress={() =>
                   setEdit({
@@ -461,7 +547,7 @@ export default function ConvocationsScreen() {
             ) : null}
             {t.match ? (
               <Button
-                label="WhatsApp"
+                label={tr('share.whatsapp')}
                 variant="contour"
                 onPress={() => send([t.teamId], 'WHATSAPP')}
               />

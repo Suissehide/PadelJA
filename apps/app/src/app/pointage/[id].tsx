@@ -20,12 +20,13 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
+import { localeTag, tr } from '@/lib/i18n'
 import { useLive } from '@/lib/live'
 import { isQueued } from '@/lib/offline'
 import { openWhatsApp } from '@/lib/whatsapp'
 
 const hhmm = (iso: string) =>
-  new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+  new Date(iso).toLocaleTimeString(localeTag(), { hour: '2-digit', minute: '2-digit' })
 const sameDay = (a: string, b: string) => new Date(a).toDateString() === new Date(b).toDateString()
 
 /** Pointage à l'accueil : qui est là pour le prochain tour, alerte de retard, relance et forfait (id = tournoi). */
@@ -113,12 +114,15 @@ export default function CheckInScreen() {
       <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
         <Header style={desktop && deskScreen.header}>
           <Kicker style={desktop && deskScreen.kicker}>
-            {next ? `PROCHAIN TOUR ${hhmm(next)} · ` : ''}
-            {round.filter(present).length} PRÉSENTES · {round.filter((t) => !present(t)).length}{' '}
-            ATTENDUES · {waiting.filter(late).length} EN RETARD
+            {tr('pointage.presentesAttenduesRetard', {
+              next: next ? tr('pointage.prochainTour', { next: hhmm(next) }) : '',
+              n: round.filter(present).length,
+              n2: round.filter((t) => !present(t)).length,
+              n3: waiting.filter(late).length,
+            })}
           </Kicker>
           <View style={styles.titleRow}>
-            <Title style={desktop && deskScreen.title}>Pointage</Title>
+            <Title style={desktop && deskScreen.title}>{tr('ja.pointage')}</Title>
             {round.length ? (
               <Text style={styles.count}>
                 {round.filter(present).length}/{round.length}
@@ -131,9 +135,13 @@ export default function CheckInScreen() {
             options={[
               {
                 value: 'round',
-                label: `Prochain tour${round.length ? ` · ${round.filter((t) => !present(t)).length} absente${round.filter((t) => !present(t)).length > 1 ? 's' : ''}` : ''}`,
+                label: tr('pointage.prochainTour2', {
+                  text: round.length
+                    ? tr.n('pointage.absente', round.filter((t) => !present(t)).length)
+                    : '',
+                }),
               },
-              { value: 'all', label: 'Toutes les paires' },
+              { value: 'all', label: tr('pointage.toutesPaires') },
             ]}
             value={scope}
             onChange={setScope}
@@ -141,7 +149,7 @@ export default function CheckInScreen() {
           <View style={styles.inline}>
             <View style={styles.grow}>
               <Field
-                label="Rechercher une paire"
+                label={tr('pointage.rechercherPaire')}
                 value={search}
                 onChangeText={setSearch}
                 autoCapitalize="characters"
@@ -149,7 +157,7 @@ export default function CheckInScreen() {
             </View>
             <View style={styles.small}>
               <Field
-                label="Alerte (min)"
+                label={tr('pointage.alerteMin')}
                 value={delay}
                 onChangeText={setDelay}
                 keyboardType="number-pad"
@@ -165,14 +173,14 @@ export default function CheckInScreen() {
                   <View style={styles.grow}>
                     <Meta>
                       {t.match ? `${t.match.court ?? '—'} · ${hhmm(t.match.scheduledAt)} · ` : ''}
-                      {t.eventLabel}
+                      {tr.label(t.eventLabel)}
                     </Meta>
                     <Text style={styles.label}>{t.team}</Text>
                   </View>
                   <Pressable
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked: ok }}
-                    accessibilityLabel={`Présente : ${t.team}`}
+                    accessibilityLabel={tr('pointage.presente', { team: t.team })}
                     testID={`pointage-${t.teamId}`}
                     onPress={() => toggle(t, !ok)}
                     style={styles.checks}
@@ -188,33 +196,38 @@ export default function CheckInScreen() {
                 </View>
                 {isLate && t.match ? (
                   <View style={styles.cash}>
-                    <ErrorText style={styles.grow}>Absente à l’heure de convocation</ErrorText>
+                    <ErrorText style={styles.grow}>
+                      {tr('pointage.absenteHeureConvocation')}
+                    </ErrorText>
                     <Button
-                      label="Relancer"
+                      label={tr('ja.relancer')}
                       variant="contour"
                       onPress={() =>
                         openWhatsApp(
                           t.phone,
-                          `Vous êtes attendus à l’accueil pour votre match de ${hhmm(t.match?.scheduledAt ?? '')}.`,
+                          tr('pointage.vousEtesAttendusAccueil', {
+                            scheduledAt: hhmm(t.match?.scheduledAt ?? ''),
+                          }),
                         )
                       }
                     />
-                    <Button label="Forfait" variant="discret" onPress={() => forfeit(t)} />
+                    <Button label={tr('ja.forfait')} variant="discret" onPress={() => forfeit(t)} />
                   </View>
                 ) : null}
                 {t.dueCents > 0 ? (
                   <View style={styles.cash}>
                     <ErrorText>
-                      Reste{' '}
-                      {(t.dueCents / 100).toLocaleString('fr-FR', {
-                        style: 'currency',
-                        currency: 'EUR',
+                      {tr('pointage.reste', {
+                        amount: (t.dueCents / 100).toLocaleString(localeTag(), {
+                          style: 'currency',
+                          currency: 'EUR',
+                        }),
                       })}
                     </ErrorText>
                     {ON_SITE_METHODS.map((m) => (
                       <Button
                         key={m}
-                        label={PAYMENT_METHOD_LABELS[m] ?? m}
+                        label={tr.label(PAYMENT_METHOD_LABELS[m] ?? m)}
                         variant="contour"
                         onPress={() => cash(t, m)}
                       />

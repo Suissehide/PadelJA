@@ -26,11 +26,12 @@ import { BackButton } from '@/components/BackButton'
 import { DeskButton, DeskSide, desk } from '@/components/Desk'
 import { PageHeader, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
+import { localeTag, tr } from '@/lib/i18n'
 
 type Tournament = ClubStats['tournaments'][number]
 
 const shortDate = (d: string) =>
-  new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
+  new Date(d).toLocaleDateString(localeTag(), { day: 'numeric', month: 'short', year: 'numeric' })
 
 /**
  * Page publique du club : aperçu de l'en-tête vu par les joueurs, tournois affichés, brouillons
@@ -86,7 +87,7 @@ export default function ClubPublicPage() {
     })
     setBusy(null)
     if (!res.data) return toast.error(errorMessage(res.error))
-    toast.success(`« ${t.name} » est sur la page publique`)
+    toast.success(tr('espaceClub.estSurPagePublique', { name: t.name }))
     load()
   }
 
@@ -109,13 +110,13 @@ export default function ClubPublicPage() {
       <View key={t.id} style={desktop ? styles.cardCell : undefined}>
         <TournamentCard
           day={String(d.getDate())}
-          month={d.toLocaleDateString('fr-FR', { month: 'short' })}
+          month={d.toLocaleDateString(localeTag(), { month: 'short' })}
           title={t.name}
-          club={STATUS_LABEL[t.status as keyof typeof STATUS_LABEL] ?? undefined}
+          club={tr.label(STATUS_LABEL[t.status as keyof typeof STATUS_LABEL]) ?? undefined}
           events={t.events
-            .map((e) => e.label.replace(/ Mixte$/, ' X').replace(/ (M|D)\w+$/, ' $1'))
+            .map((e) => tr.label(e.label.replace(/ Mixte$/, ' X').replace(/ (M|D)\w+$/, ' $1')))
             .join(' · ')}
-          places={left <= 0 ? 'Complet' : `${left} place${left > 1 ? 's' : ''}`}
+          places={left <= 0 ? tr('espaceClub.complet') : tr.n('espaceClub.place', left)}
           full={left <= 0}
           onPress={() => openTournament(t.id)}
         />
@@ -127,7 +128,7 @@ export default function ClubPublicPage() {
   const preview = club ? (
     <Pressable
       accessibilityRole="link"
-      accessibilityHint="Ouvrir la page publique"
+      accessibilityHint={tr('espaceClub.ouvrirPagePublique')}
       onPress={openPage}
       style={[styles.preview, { backgroundColor: brand }]}
     >
@@ -143,7 +144,7 @@ export default function ClubPublicPage() {
           {club.name}
         </Text>
         <Text style={styles.previewInfo}>
-          {[club.city, `${upcoming.length} tournoi${upcoming.length > 1 ? 's' : ''} à venir`]
+          {[club.city, tr.n('espaceClub.tournoiVenir', upcoming.length)]
             .filter(Boolean)
             .join(' · ')}
         </Text>
@@ -154,24 +155,23 @@ export default function ClubPublicPage() {
   const hiddenBlock = hidden.length ? (
     <>
       {desktop ? (
-        <Text style={[desk.h2, styles.gapTop]}>Pas encore sur la page ({hidden.length})</Text>
+        <Text style={[desk.h2, styles.gapTop]}>
+          {tr('espaceClub.pasEncoreSurPage', { n: hidden.length })}
+        </Text>
       ) : (
-        <H2>PAS ENCORE SUR LA PAGE ({hidden.length})</H2>
+        <H2>{tr('espaceClub.pasEncoreSurPage2', { n: hidden.length })}</H2>
       )}
-      <Text style={desk.body}>
-        Ces tournois sont en brouillon. Ils apparaissent sur la page dès que leurs inscriptions sont
-        ouvertes.
-      </Text>
+      <Text style={desk.body}>{tr('espaceClub.cesTournoisSontBrouillon')}</Text>
       {hidden.map((t) => (
         <View key={t.id} style={styles.line}>
           <Text style={[desk.data, styles.grow]} onPress={() => openTournament(t.id)}>
             {shortDate(t.startsOn)} · {t.name}
           </Text>
           <Text style={[desk.label, styles.link]} onPress={() => openTournament(t.id)}>
-            Compléter
+            {tr('ja.completer')}
           </Text>
           <Button
-            label={busy === t.id ? 'Ouverture…' : 'Ouvrir les inscriptions'}
+            label={busy === t.id ? tr('espaceClub.ouverture') : tr('ja.ouvrirInscriptions')}
             variant="contour"
             disabled={busy !== null}
             onPress={() => publish(t)}
@@ -184,18 +184,16 @@ export default function ClubPublicPage() {
   const pastBlock = past.length ? (
     <>
       {desktop ? (
-        <Text style={[desk.h2, styles.gapTop]}>Derniers résultats</Text>
+        <Text style={[desk.h2, styles.gapTop]}>{tr('espaceClub.derniersResultats')}</Text>
       ) : (
-        <H2>DERNIERS RÉSULTATS</H2>
+        <H2>{tr('espaceClub.derniersResultats2')}</H2>
       )}
       {past.map((t) => (
         <View key={t.id} style={styles.line}>
           <Text style={[desk.data, styles.grow]} onPress={() => openTournament(t.id)}>
             {shortDate(t.startsOn)} · {t.name}
           </Text>
-          <Text style={desk.data}>
-            {t.teams} paire{t.teams > 1 ? 's' : ''}
-          </Text>
+          <Text style={desk.data}>{tr.n('espaceClub.paire', t.teams)}</Text>
         </View>
       ))}
     </>
@@ -203,9 +201,13 @@ export default function ClubPublicPage() {
 
   const addButtons = (
     <View style={styles.inline}>
-      <Button label="Nouveau tournoi" arrow onPress={() => router.push('/tournoi-nouveau')} />
       <Button
-        label="Importer un export MOJA"
+        label={tr('ja.nouveauTournoi')}
+        arrow
+        onPress={() => router.push('/tournoi-nouveau')}
+      />
+      <Button
+        label={tr('ja.importerExportMoja')}
         variant="contour"
         onPress={() => router.push('/import')}
       />
@@ -214,17 +216,11 @@ export default function ClubPublicPage() {
 
   const embedBlock = (
     <>
-      <Text style={desk.body}>
-        Collez ce code dans une page de votre site (WordPress : bloc « HTML personnalisé »). Options
-        : n = nombre de tournois, couleur = code hexadécimal sans #.
-      </Text>
+      <Text style={desk.body}>{tr('espaceClub.collezCeCodeDans')}</Text>
       <Text selectable style={styles.code}>
         {snippet}
       </Text>
-      <Text style={desk.body}>
-        API en lecture : GET /api/v1/tournaments et /api/v1/tournaments/CODE, en-tête x-api-key. La
-        clé n’est montrée qu’une fois ; une nouvelle clé révoque l’ancienne.
-      </Text>
+      <Text style={desk.body}>{tr('espaceClub.apiLectureGetApi')}</Text>
       {apiKey ? (
         <Text selectable style={styles.code}>
           {apiKey}
@@ -236,59 +232,61 @@ export default function ClubPublicPage() {
   if (desktop)
     return (
       <View style={styles.page}>
-        <PageHeader kicker={clubName ?? ' '} title="Page publique" />
+        <PageHeader kicker={clubName ?? ' '} title={tr('ja.pagePublique')} />
         <View style={desk.columns}>
           <ScrollView style={desk.main} contentContainerStyle={styles.deskMain}>
             {preview}
-            <Text style={[desk.h2, styles.gapTop]}>Sur la page ({upcoming.length})</Text>
+            <Text style={[desk.h2, styles.gapTop]}>
+              {tr('espaceClub.surPage', { n: upcoming.length })}
+            </Text>
             {tournaments && !upcoming.length ? (
-              <Text style={desk.body}>
-                Aucun tournoi à venir : la page publique affiche les derniers résultats.
-              </Text>
+              <Text style={desk.body}>{tr('espaceClub.aucunTournoiVenirPage')}</Text>
             ) : null}
             <View style={styles.grid}>{upcoming.map(card)}</View>
             {hiddenBlock}
             {pastBlock}
-            <Text style={[desk.h2, styles.gapTop]}>Ajouter un tournoi</Text>
+            <Text style={[desk.h2, styles.gapTop]}>{tr('espaceClub.ajouterTournoi')}</Text>
             {addButtons}
           </ScrollView>
           <DeskSide>
-            <Text style={desk.h2}>Lien de la page</Text>
+            <Text style={desk.h2}>{tr('espaceClub.lienPage')}</Text>
             <View style={styles.urlBox}>
               <Text style={styles.url} selectable>
                 {publicUrl.replace(/^https?:\/\//, '')}
               </Text>
-              <Text style={desk.body}>
-                {upcoming.length} tournoi{upcoming.length > 1 ? 's' : ''} à venir
-              </Text>
+              <Text style={desk.body}>{tr.n('espaceClub.tournoiVenir', upcoming.length)}</Text>
             </View>
             <DeskButton
-              label={copied ? 'Lien copié' : 'Copier le lien'}
+              label={copied ? tr('share.linkCopied') : tr('share.copyLink')}
               tone="contour"
               onPress={async () => {
                 await navigator.clipboard?.writeText(publicUrl)
                 setCopied(true)
               }}
             />
-            <DeskButton label="Ouvrir la page" tone="contour" onPress={openPage} />
+            <DeskButton label={tr('espaceClub.ouvrirPage')} tone="contour" onPress={openPage} />
             <Text
               style={[desk.label, styles.link]}
               onPress={() => router.push('/club?vue=identite')}
             >
-              Modifier le nom, le logo et la couleur
+              {tr('espaceClub.modifierNomLogoCouleur')}
             </Text>
             <Text style={[desk.label, styles.link]} onPress={() => setEmbed(!embed)}>
-              Intégrer sur le site du club
+              {tr('espaceClub.integrerSurSiteClub')}
             </Text>
             {embed ? (
               <>
                 {embedBlock}
-                <DeskButton label="Générer une clé d’API" tone="contour" onPress={newKey} />
+                <DeskButton
+                  label={tr('espaceClub.genererCleApi')}
+                  tone="contour"
+                  onPress={newKey}
+                />
               </>
             ) : null}
             <View style={styles.grow} />
             <Text style={[desk.label, styles.link]} onPress={openStats}>
-              Statistiques du club →
+              {tr('espaceClub.statistiquesClub')}
             </Text>
           </DeskSide>
         </View>
@@ -300,27 +298,31 @@ export default function ClubPublicPage() {
       <ScrollView contentContainerStyle={styles.content}>
         <Header>
           <Kicker>{clubName?.toUpperCase() ?? ' '}</Kicker>
-          <Title>Page publique</Title>
+          <Title>{tr('ja.pagePublique')}</Title>
         </Header>
         {preview}
         <Text selectable style={styles.url}>
           {publicUrl.replace(/^https?:\/\//, '')}
         </Text>
         <View style={styles.inline}>
-          <Button label="Ouvrir la page" variant="contour" onPress={openPage} />
-          <Button label="Statistiques du club" variant="discret" onPress={openStats} />
+          <Button label={tr('espaceClub.ouvrirPage')} variant="contour" onPress={openPage} />
+          <Button
+            label={tr('espaceClub.statistiquesClub2')}
+            variant="discret"
+            onPress={openStats}
+          />
         </View>
-        <H2>SUR LA PAGE ({upcoming.length})</H2>
-        {tournaments && !upcoming.length ? <Meta>Aucun tournoi à venir.</Meta> : null}
+        <H2>{tr('espaceClub.surPage2', { n: upcoming.length })}</H2>
+        {tournaments && !upcoming.length ? <Meta>{tr('ja.aucunTournoiVenir')}</Meta> : null}
         {upcoming.map(card)}
         {hiddenBlock}
         {pastBlock}
-        <H2>AJOUTER UN TOURNOI</H2>
+        <H2>{tr('espaceClub.ajouterTournoi2')}</H2>
         {addButtons}
-        <H2>WIDGET ET API (CLUB PRO)</H2>
+        <H2>{tr('espaceClub.widgetApiClubPro')}</H2>
         {embedBlock}
         <View style={styles.inline}>
-          <Button label="Générer une clé d’API" variant="contour" onPress={newKey} />
+          <Button label={tr('espaceClub.genererCleApi')} variant="contour" onPress={newKey} />
         </View>
         <BackButton onPress={() => router.replace('/club')} />
       </ScrollView>

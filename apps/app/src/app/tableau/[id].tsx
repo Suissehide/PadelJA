@@ -31,20 +31,37 @@ import {
 } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { confirm } from '@/lib/confirm'
+import { tr } from '@/lib/i18n'
 import { useLive } from '@/lib/live'
 
 type Format = 'TMC' | 'TDL' | 'TEE'
 const FORMATS: { value: Format; label: string }[] = [
-  { value: 'TMC', label: 'Multi-chances' },
-  { value: 'TDL', label: 'Élimination' },
-  { value: 'TEE', label: 'Entrées échelonnées' },
+  {
+    value: 'TMC',
+    get label() {
+      return tr('tableau.multiChances')
+    },
+  },
+  {
+    value: 'TDL',
+    get label() {
+      return tr('tableau.elimination')
+    },
+  },
+  {
+    value: 'TEE',
+    get label() {
+      return tr('tableau.entreesEchelonnees')
+    },
+  },
 ]
 
 function resultLabel(m: DrawMatch) {
   if (m.status === 'FINISHED') return formatScore(m.score)
-  if (m.status === 'WALKOVER') return `${formatScore(m.score)} ${m.walkover ?? 'W.O.'}`.trim()
-  if (m.status === 'READY') return 'à jouer'
-  return m.status === 'NOT_PLAYED' && m.teamAId && m.teamBId ? 'non disputé' : ''
+  if (m.status === 'WALKOVER')
+    return `${formatScore(m.score)} ${tr.label(m.walkover) || 'W.O.'}`.trim()
+  if (m.status === 'READY') return tr('public.toPlay')
+  return m.status === 'NOT_PLAYED' && m.teamAId && m.teamBId ? tr('ja.nonDispute') : ''
 }
 
 /** Tableau d'une épreuve : génération, matchs par tour, saisie du score, rangs fixés. */
@@ -78,8 +95,9 @@ export default function DrawScreen() {
     const err = res.error as { code?: string; message?: string } | undefined
     // Format qui ne garantit pas le minimum de matchs du règlement : le JAP confirme explicitement
     if (err?.code === 'FORMAT_NOT_COMPLIANT') {
-      if (await confirm('Format non conforme', err.message ?? '')) return generate(true)
-      return setError(err.message ?? null)
+      if (await confirm(tr('tableau.formatNonConforme'), tr.label(err.message)))
+        return generate(true)
+      return setError(errorMessage(err))
     }
     if (res.data) {
       setView(res.data)
@@ -98,30 +116,27 @@ export default function DrawScreen() {
     <>
       {view?.places.length ? (
         <>
-          <SectionTitle>RANGS FIXÉS</SectionTitle>
+          <SectionTitle>{tr('tableau.rangsFixes')}</SectionTitle>
           {view.places.map((p) => (
             <ListRow key={p.teamId}>
               <Text style={styles.big}>{p.place}</Text>
-              <Text style={[styles.name, styles.grow]}>{p.label}</Text>
+              <Text style={[styles.name, styles.grow]}>{tr.label(p.label)}</Text>
             </ListRow>
           ))}
         </>
       ) : null}
 
-      <SectionTitle>{view ? 'RÉGÉNÉRER' : 'GÉNÉRER'}</SectionTitle>
+      <SectionTitle>{view ? tr('ja.regenerer') : tr('ja.generer')}</SectionTitle>
       <Choices options={FORMATS} value={format} onChange={setFormat} />
-      <Meta>
-        Têtes de série et exempts placés selon l’ordre d’entrée. Impossible dès qu’un match est
-        joué.
-      </Meta>
+      <Meta>{tr('tableau.tetesSerieExemptsPlaces')}</Meta>
       <Button
-        label={view ? 'Régénérer le tableau' : 'Générer le tableau'}
+        label={view ? tr('tableau.regenererTableau') : tr('tableau.genererTableau')}
         arrow
         onPress={() => generate()}
       />
       {view ? (
         <Button
-          label="Placement manuel des paires"
+          label={tr('tableau.placementManuelPaires')}
           variant="contour"
           onPress={() => router.push({ pathname: '/placement/[id]', params: { id, tournamentId } })}
         />
@@ -131,12 +146,12 @@ export default function DrawScreen() {
           tournamentId={tournamentId}
           kind="draw"
           eventId={id}
-          label="Partager le tableau"
+          label={tr('tableau.partagerTableau')}
         />
       ) : null}
       {view ? (
         <Button
-          label="Tirage au sort en direct"
+          label={tr('tableau.tirageSortDirect')}
           variant="contour"
           onPress={() => router.push({ pathname: '/tirage/[id]', params: { id, tournamentId } })}
         />
@@ -150,10 +165,12 @@ export default function DrawScreen() {
       <ScrollView style={styles.page}>
         <PageHeader
           kicker={[
-            event ? eventShortLabel(event) : 'Épreuve',
-            view ? `${view.format} de ${view.size}` : 'à générer',
+            event ? eventShortLabel(event) : tr('ja.epreuve'),
+            view
+              ? tr('tableau.texte', { format: view.format, n: view.size })
+              : tr('tableau.generer'),
           ].join(' · ')}
-          title="Tableau"
+          title={tr('ja.tableau')}
         >
           {tournament ? (
             <EventSwitch
@@ -164,7 +181,7 @@ export default function DrawScreen() {
           ) : null}
           {view ? (
             <DeskButton
-              label="Imprimer"
+              label={tr('ja.imprimer')}
               tone="contour"
               onPress={() =>
                 router.push({ pathname: '/impression/[id]', params: { id, tournamentId } })
@@ -200,19 +217,22 @@ export default function DrawScreen() {
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
         <Header>
-          <Kicker>ÉPREUVE · TABLEAU</Kicker>
-          <Title>TABLEAU</Title>
+          <Kicker>{tr('tableau.epreuveTableau')}</Kicker>
+          <Title>{tr('tableau.tableau')}</Title>
           <Meta>
             {view
-              ? `${view.format} de ${view.size} · graine ${view.seed}`
-              : 'Pas encore généré. Calcule d’abord l’ordre d’entrée dans l’épreuve.'}
+              ? tr('tableau.graine', { format: view.format, n: view.size, seed: view.seed })
+              : tr('tableau.pasEncoreGenereCalcule')}
           </Meta>
         </Header>
 
         {[...groups].map(([key, matches]) => (
           <View key={key}>
             <SectionTitle>
-              TOUR {key.split('|')[0]} · {key.split('|')[1]?.toUpperCase()}
+              {tr('tableau.tour', {
+                round: key.split('|')[0],
+                name: key.split('|')[1]?.toUpperCase(),
+              })}
             </SectionTitle>
             {matches.map((m) => {
               const playable = !!m.teamAId && !!m.teamBId
@@ -231,7 +251,7 @@ export default function DrawScreen() {
                           m.winnerId && m.winnerId === m.teamAId && styles.winner,
                         ]}
                       >
-                        {m.teamA ?? (m.status === 'NOT_PLAYED' ? 'Exempt' : '…')}
+                        {m.teamA ?? (m.status === 'NOT_PLAYED' ? tr('public.bye') : '…')}
                       </Text>
                       <Text
                         style={[
@@ -239,7 +259,7 @@ export default function DrawScreen() {
                           m.winnerId && m.winnerId === m.teamBId && styles.winner,
                         ]}
                       >
-                        {m.teamB ?? (m.status === 'NOT_PLAYED' ? 'Exempt' : '…')}
+                        {m.teamB ?? (m.status === 'NOT_PLAYED' ? tr('public.bye') : '…')}
                       </Text>
                     </View>
                     <Text style={styles.score}>{resultLabel(m)}</Text>
@@ -265,7 +285,7 @@ export default function DrawScreen() {
 
         {tools}
         <BackButton
-          label="Retour à l’épreuve"
+          label={tr('ja.retourEpreuve')}
           onPress={() =>
             router.replace({ pathname: '/epreuve/[id]', params: { id, tournamentId } })
           }

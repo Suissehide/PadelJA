@@ -19,6 +19,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { PageHeader, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
+import { tr } from '@/lib/i18n'
 import { CURRENT_CLUB, storage } from '@/lib/storage'
 
 const orNull = (s: string) => s.trim() || null
@@ -40,7 +41,7 @@ export default function NewClub() {
   const [, setError] = useToastError()
 
   async function create() {
-    if (!dpa) return setError('Accepte le contrat de sous-traitance pour créer le club')
+    if (!dpa) return setError(tr('clubNouveau.accepteContratSousTraitance'))
     setBusy(true)
     const { data, error: failure } = await api.POST('/clubs', {
       body: {
@@ -60,33 +61,33 @@ export default function NewClub() {
     router.replace('/club')
   }
 
-  const shown = name.trim() || 'Ton club'
+  const shown = name.trim() || tr('clubNouveau.tonClub')
   const tint = color && HEX_COLOR.test(color) ? color : colors.piste
   const logo = <ClubLogo name={shown} image={orNull(logoUrl)} color={tint} size={56} round />
 
   const form = (
     <View style={styles.form}>
-      <Field label="Nom du club" value={name} onChangeText={setName} />
+      <Field label={tr('ja.nomClub')} value={name} onChangeText={setName} />
       <View style={desktop ? styles.row : styles.form}>
         <View style={desktop ? styles.wide : undefined}>
-          <Field label="Adresse" value={address} onChangeText={setAddress} />
+          <Field label={tr('clubNouveau.adresse')} value={address} onChangeText={setAddress} />
         </View>
         <View style={desktop ? styles.narrow : undefined}>
-          <Field label="Ville" value={city} onChangeText={setCity} />
+          <Field label={tr('ja.ville')} value={city} onChangeText={setCity} />
         </View>
       </View>
       <Field
-        label="Horaires d'ouverture"
+        label={tr('clubNouveau.horairesOuverture')}
         value={openingHours}
         onChangeText={setOpeningHours}
-        placeholder="Lun–Ven 9h–23h, Sam–Dim 8h–22h"
+        placeholder={tr('clubNouveau.lunVen9h23h')}
       />
-      <ColorPicker label="Couleur du club" value={color} onChange={setColor} />
+      <ColorPicker label={tr('ja.couleurClub')} value={color} onChange={setColor} />
       <View style={styles.logoRow}>
         {logo}
         <View style={styles.grow}>
           <Field
-            label="Logo · facultatif (adresse de l'image)"
+            label={tr('clubNouveau.logoFacultatifAdresseImage')}
             value={logoUrl}
             onChangeText={setLogoUrl}
             placeholder="https://…"
@@ -94,30 +95,33 @@ export default function NewClub() {
           />
         </View>
       </View>
-      <Text style={styles.help}>Sans logo, les initiales du club sur sa couleur.</Text>
+      <Text style={styles.help}>{tr('clubNouveau.sansLogoInitialesClub')}</Text>
       <Checkbox checked={dpa} onChange={setDpa}>
         <Text style={styles.text}>
-          J'accepte, au nom du club, le contrat de sous-traitance des données personnelles (version{' '}
-          {DPA_VERSION}). Padel JA traite les données des joueurs pour le compte du club.
+          {tr('clubNouveau.accepteNomClubContrat', { version: DPA_VERSION })}
         </Text>
       </Checkbox>
       <View style={styles.buttons}>
         <Button
-          label={busy ? 'Création…' : 'Créer le club'}
+          label={busy ? tr('ja.creation') : tr('clubNouveau.creerClub')}
           arrow
           onPress={create}
           disabled={!name.trim() || busy}
         />
-        <Button label="Annuler" variant="discret" onPress={() => router.replace('/club')} />
+        <Button
+          label={tr('common.cancel')}
+          variant="discret"
+          onPress={() => router.replace('/club')}
+        />
       </View>
     </View>
   )
 
   const preview = (
     <View style={styles.preview}>
-      <Text style={styles.kicker}>APERÇU</Text>
+      <Text style={styles.kicker}>{tr('clubNouveau.apercu')}</Text>
       <View style={styles.menu}>
-        <Text style={styles.menuLogo}>PADEL JA</Text>
+        <Text style={styles.menuLogo}>{tr('ja.padelJa')}</Text>
         <View style={styles.menuClub}>
           <ClubLogo name={shown} image={orNull(logoUrl)} color={tint} size={40} round inverse />
           <View style={styles.grow}>
@@ -128,7 +132,7 @@ export default function NewClub() {
           </View>
         </View>
       </View>
-      <Text style={styles.help}>Dans ton menu.</Text>
+      <Text style={styles.help}>{tr('clubNouveau.dansTonMenu')}</Text>
       <View style={styles.public}>
         <View style={[styles.publicBand, { backgroundColor: tint }]}>
           <Text style={styles.publicKicker} numberOfLines={1}>
@@ -136,9 +140,9 @@ export default function NewClub() {
           </Text>
           <Text style={styles.publicName}>{shown}</Text>
         </View>
-        <Text style={styles.publicText}>Tournois à venir, inscriptions en ligne, résultats.</Text>
+        <Text style={styles.publicText}>{tr('clubNouveau.tournoisVenirInscriptionsLigne')}</Text>
       </View>
-      <Text style={styles.help}>Sur la page publique du club.</Text>
+      <Text style={styles.help}>{tr('clubNouveau.surPagePubliqueClub')}</Text>
     </View>
   )
 
@@ -146,9 +150,9 @@ export default function NewClub() {
     return (
       <ScrollView style={styles.page}>
         <PageHeader
-          back={{ label: 'Club', onPress: () => router.replace('/club') }}
-          kicker="Nouveau club"
-          title="Créer ton club"
+          back={{ label: tr('profile.club'), onPress: () => router.replace('/club') }}
+          kicker={tr('clubNouveau.nouveauClub')}
+          title={tr('clubNouveau.creerTonClub')}
         />
         <View style={styles.desk}>
           <View style={styles.deskForm}>{form}</View>
@@ -161,8 +165,8 @@ export default function NewClub() {
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
         <Header>
-          <Kicker>NOUVEAU CLUB</Kicker>
-          <Title>CRÉER TON CLUB</Title>
+          <Kicker>{tr('clubNouveau.nouveauClub2')}</Kicker>
+          <Title>{tr('clubNouveau.creerTonClub2')}</Title>
         </Header>
         {form}
       </ScrollView>

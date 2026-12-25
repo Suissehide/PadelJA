@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { daysLeft, deletedLine, erase, restore, TrashBanner } from '@/components/Trash'
 import { api } from '@/lib/api'
+import { tr } from '@/lib/i18n'
 
 /** Tournois supprimés des clubs où l'on est admin ou JAP (les autres répondent 403, ignorés). */
 export function useTrash() {
@@ -52,22 +53,28 @@ export function TrashList({
     <View style={styles.box}>
       {opened && line ? (
         <TrashBanner
-          kicker="LE LIEN QUE TU AS OUVERT"
-          title={`${opened.name} a été supprimé`}
-          text={`${line.when}. ${line.what[0]?.toUpperCase()}${line.what.slice(1)}.${opened.reason ? ` Motif : ${opened.reason}.` : ''} Tu peux le restaurer jusqu'au ${line.until}.`}
+          kicker={tr('trashList.lienQueTuAs')}
+          title={tr('trashList.eteSupprime', { name: opened.name })}
+          text={tr('trashList.tuPeuxRestaurerJusqu', {
+            when: line.when,
+            name: line.what[0]?.toUpperCase(),
+            date: line.what.slice(1),
+            reason: opened.reason ? tr('trashList.motif', { reason: opened.reason }) : '',
+            until: line.until,
+          })}
           onRestore={() => restore(opened, setError)}
           link={{
-            label: 'Voir le journal',
+            label: tr('trashList.voirJournal'),
             onPress: () => router.push({ pathname: '/supprime/[id]', params: { id: opened.id } }),
           }}
         />
       ) : null}
-      {items ? null : <Meta>Chargement…</Meta>}
-      {items && !items.length ? <Meta>La corbeille est vide.</Meta> : null}
+      {items ? null : <Meta>{tr('common.loading')}</Meta>}
+      {items && !items.length ? <Meta>{tr('trashList.corbeilleEstVide')}</Meta> : null}
       {others.length ? (
         <View>
           <Text style={styles.h2}>
-            {opened ? 'Aussi dans la corbeille' : 'Supprimés depuis moins de 30 jours'}
+            {opened ? tr('trashList.aussiDansCorbeille') : tr('trashList.supprimesDepuisMoins30')}
           </Text>
           <View style={styles.list}>
             {others.map((t) => {
@@ -86,12 +93,16 @@ export function TrashList({
                       {l.when} · {l.what}
                     </Text>
                   </Pressable>
-                  <Text style={styles.days}>Encore {daysLeft(t)} jours</Text>
+                  <Text style={styles.days}>
+                    {tr('trashList.encoreJours', { days: daysLeft(t) })}
+                  </Text>
                   <Pressable accessibilityRole="button" onPress={() => restore(t, setError)}>
-                    <Text style={styles.action}>Restaurer</Text>
+                    <Text style={styles.action}>{tr('trashList.restaurer')}</Text>
                   </Pressable>
                   <Pressable accessibilityRole="button" onPress={() => erase(t, setError, reload)}>
-                    <Text style={[styles.action, styles.danger]}>Supprimer définitivement</Text>
+                    <Text style={[styles.action, styles.danger]}>
+                      {tr('trashList.supprimerDefinitivement')}
+                    </Text>
                   </Pressable>
                 </View>
               )
@@ -99,11 +110,7 @@ export function TrashList({
           </View>
         </View>
       ) : null}
-      <Text style={styles.note}>
-        Un tournoi supprimé disparaît des pages publiques tout de suite. Les joueurs qui ouvrent son
-        lien voient la page « tournoi annulé ». Après 30 jours, il est effacé pour de bon ; le
-        classement déjà envoyé à MOJA y reste.
-      </Text>
+      <Text style={styles.note}>{tr('trashList.tournoiSupprimeDisparaitPages')}</Text>
     </View>
   )
 }

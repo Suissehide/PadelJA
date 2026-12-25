@@ -38,6 +38,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { api, errorMessage } from '@/lib/api'
+import { localeTag, tr } from '@/lib/i18n'
 import { PlanBoard, PlanCourt, PlanItem } from './ClubPlan'
 import { MAP_ICONS } from './mapIcons'
 
@@ -161,7 +162,7 @@ export function ClubMapEditor({
   const cell = Math.max(20, Math.floor(((width - 64) / plan.cols) * zoom))
   const number = (id: string) => courts.findIndex((c) => c.id === id) + 1
   const label = (p: { key: string; kind?: MapItemKind }) =>
-    p.kind ? MAP_ITEMS[p.kind].label : `P${number(p.key)}`
+    p.kind ? tr(`map.${p.kind}`) : `P${number(p.key)}`
 
   // Dernières valeurs pour les gestes et le clavier, créés une seule fois
   const live = useRef({ plan, cell, drag, selected })
@@ -285,7 +286,15 @@ export function ClubMapEditor({
     if (!inside) return
     const next = placed(plan, piece)
     if (!next) return
-    commit(next, d.fromGrid ? undefined : `${label(d)} ${d.kind ? 'posé' : 'placée'} sur le plan`)
+    commit(
+      next,
+      d.fromGrid
+        ? undefined
+        : tr('clubMapEditor.surPlan', {
+            kind: label(d),
+            state: d.kind ? tr('clubMapEditor.pose') : tr('clubMapEditor.placee'),
+          }),
+    )
     setSelected(d.kind ? { item: d.kind } : { court: d.key })
   }
 
@@ -295,24 +304,34 @@ export function ClubMapEditor({
       const spot = freeSpot({ key: c.id, vertical: false }, piecesOf(next), next)
       if (spot) next = placed(next, { key: c.id, ...spot }) ?? next
     }
-    commit(next, 'Pistes placées automatiquement')
+    commit(next, tr('clubMapEditor.pistesPlaceesAutomatiquement'))
   }
   const placeFree = (key: string, kind?: MapItemKind) => {
     const spot = freeSpot({ key, kind, vertical: false }, piecesOf(plan), plan)
-    if (!spot) return setError('Plus de place libre sur le plan')
+    if (!spot) return setError(tr('clubMapEditor.plusPlaceLibreSur'))
     const next = placed(plan, { key, kind, ...spot })
-    if (next) commit(next, `${label({ key, kind })} ${kind ? 'posé' : 'placée'} sur le plan`)
+    if (next)
+      commit(
+        next,
+        tr('clubMapEditor.surPlan2', {
+          kind: label({ key, kind }),
+          state: kind ? tr('clubMapEditor.pose') : tr('clubMapEditor.placee'),
+        }),
+      )
     setSelected(kind ? { item: kind } : { court: key })
   }
 
   const resize = (size: MapSize) => {
     const { plan: next, moved, dropped } = resized(plan, size)
-    const grid = `Grille ${size.cols} × ${size.rows}`
+    const grid = tr('clubMapEditor.grille', { cols: size.cols, rows: size.rows })
     const names = (l: Piece[]) => l.map(label).join(', ')
     const text = dropped.length
-      ? `${grid} : ${names(dropped)} ${dropped.length > 1 ? 'retirés' : 'retiré'} du plan, faute de place`
+      ? tr.n('clubMapEditor.retirePlanFautePlace', dropped.length, {
+          grid,
+          dropped: names(dropped),
+        })
       : moved.length
-        ? `${grid} : ${names(moved)} ${moved.length > 1 ? 'déplacés' : 'déplacé'} pour rester dans la grille`
+        ? tr.n('clubMapEditor.deplacePourResterDans', moved.length, { grid, moved: names(moved) })
         : undefined
     commit(next, text)
     const chosen = selected && ('court' in selected ? selected.court : selected.item)
@@ -333,7 +352,12 @@ export function ClubMapEditor({
       }
       const next = placed(plan, inGrid)
       if (next) commit(next)
-      else setError(`Pas la place de pivoter ${kind ? MAP_ITEMS[kind].label : 'la piste'} ici`)
+      else
+        setError(
+          tr('clubMapEditor.pasPlacePivoterIci', {
+            court: kind ? tr(`map.${kind}`) : tr('clubMapEditor.piste'),
+          }),
+        )
     },
     [commit],
   )
@@ -342,8 +366,8 @@ export function ClubMapEditor({
       commit(
         removed(live.current.plan, key, kind),
         kind
-          ? `${MAP_ITEMS[kind].label} retiré du plan`
-          : `P${number(key)} retirée du plan, elle revient dans la liste`,
+          ? tr('clubMapEditor.retirePlan', { label: tr(`map.${kind}`) })
+          : tr('clubMapEditor.pRetireePlanElle', { key: number(key) }),
       )
       setSelected(null)
     },
@@ -418,7 +442,13 @@ export function ClubMapEditor({
     if (from) {
       const spot = freeSpot({ key: data.id, vertical: false }, piecesOf(next), next)
       const withCopy = spot && placed(next, { key: data.id, ...spot })
-      commit(withCopy ?? next, `${data.name} créée${withCopy ? ' et placée' : ''}`)
+      commit(
+        withCopy ?? next,
+        tr('clubMapEditor.creee', {
+          name: data.name,
+          state: withCopy ? tr('clubMapEditor.placee2') : '',
+        }),
+      )
     } else setPlan(next)
     setSelected({ court: data.id })
   }
@@ -442,18 +472,24 @@ export function ClubMapEditor({
   }
 
   const statusText = {
-    saved: 'Enregistré ✓',
-    dirty: 'Modifications non enregistrées',
-    saving: 'Enregistrement…',
-    error: 'Non enregistré',
+    saved: tr('clubMapEditor.enregistre'),
+    dirty: tr('clubMapEditor.modificationsNonEnregistrees'),
+    saving: tr('clubMapEditor.enregistrement'),
+    error: tr('clubMapEditor.nonEnregistre'),
   }[status]
 
   const toolbar = (
     <View style={styles.toolbar}>
-      <IconButton icon={Undo2} label="Annuler" size={32} onPress={undo} disabled={!past.length} />
+      <IconButton
+        icon={Undo2}
+        label={tr('common.cancel')}
+        size={32}
+        onPress={undo}
+        disabled={!past.length}
+      />
       <IconButton
         icon={Redo2}
-        label="Rétablir"
+        label={tr('ja.retablir')}
         size={32}
         onPress={redo}
         disabled={!future.length}
@@ -461,14 +497,14 @@ export function ClubMapEditor({
       <View style={styles.gap} />
       <IconButton
         icon="−"
-        label="Dézoomer"
+        label={tr('clubMapEditor.dezoomer')}
         size={32}
         onPress={() => setZoom(ZOOMS[Math.max(0, ZOOMS.indexOf(zoom) - 1)] ?? 1)}
         disabled={zoom === ZOOMS[0]}
       />
       <IconButton
         icon="+"
-        label="Zoomer"
+        label={tr('clubMapEditor.zoomer')}
         size={32}
         onPress={() => setZoom(ZOOMS[Math.min(ZOOMS.length - 1, ZOOMS.indexOf(zoom) + 1)] ?? 1)}
         disabled={zoom === ZOOMS.at(-1)}
@@ -476,14 +512,14 @@ export function ClubMapEditor({
       <Text style={styles.meta}>{Math.round(zoom * 100)} %</Text>
       <View style={styles.gap} />
       <Stepper
-        label="COLONNES"
+        label={tr('clubMapEditor.colonnes')}
         value={plan.cols}
         min={MAP_LIMITS.cols.min}
         max={MAP_LIMITS.cols.max}
         onChange={(cols) => resize({ cols, rows: plan.rows })}
       />
       <Stepper
-        label="LIGNES"
+        label={tr('clubMapEditor.lignes')}
         value={plan.rows}
         min={MAP_LIMITS.rows.min}
         max={MAP_LIMITS.rows.max}
@@ -494,14 +530,14 @@ export function ClubMapEditor({
         {statusText}
       </Text>
       <Pressable accessibilityRole="button" onPress={() => setPreview(true)} style={styles.tvBtn}>
-        <Text style={styles.tvBtnText}>APERÇU TV →</Text>
+        <Text style={styles.tvBtnText}>{tr('clubMapEditor.apercuTv')}</Text>
       </Pressable>
     </View>
   )
 
   const list = (
     <View style={[styles.side, desktop && styles.sideLeft]}>
-      <Text style={styles.band}>PISTES À PLACER · {unplaced.length}</Text>
+      <Text style={styles.band}>{tr('clubMapEditor.pistesPlacer', { n: unplaced.length })}</Text>
       {courts.map((c) => {
         const on = !!plan.courts[c.id]
         const moving = drag && !drag.fromGrid && drag.key === c.id
@@ -522,7 +558,9 @@ export function ClubMapEditor({
             <View
               accessibilityRole="button"
               accessibilityLabel={
-                on ? `P${number(c.id)} ${c.name}, sur le plan` : `Placer P${number(c.id)} ${c.name}`
+                on
+                  ? tr('clubMapEditor.pSurPlan', { id: number(c.id), name: c.name })
+                  : tr('clubMapEditor.placerP', { id: number(c.id), name: c.name })
               }
               style={[
                 styles.card,
@@ -532,7 +570,9 @@ export function ClubMapEditor({
               ]}
             >
               {moving ? (
-                <Text style={styles.movingText}>P{number(c.id)} en cours de déplacement…</Text>
+                <Text style={styles.movingText}>
+                  {tr('clubMapEditor.pCoursDeplacement', { id: number(c.id) })}
+                </Text>
               ) : null}
               {moving ? null : on ? null : <Text style={styles.handle}>⠿</Text>}
               <Text style={[styles.cardNumber, on && styles.grey, moving && styles.hiddenText]}>
@@ -543,7 +583,11 @@ export function ClubMapEditor({
                   {c.name}
                 </Text>
                 <Text style={styles.cardMeta}>
-                  {on ? 'Sur le plan' : c.indoor ? 'Intérieur' : 'Extérieur'}
+                  {on
+                    ? tr('clubMapEditor.surPlan3')
+                    : c.indoor
+                      ? tr('clubMapEditor.interieur')
+                      : tr('ja.exterieur')}
                 </Text>
               </View>
               {on ? <Icon icon={Check} size={16} color={colors.piste} strokeWidth={2.75} /> : null}
@@ -552,9 +596,9 @@ export function ClubMapEditor({
         )
       })}
       <Pressable accessibilityRole="button" onPress={() => createCourt()}>
-        <Text style={styles.link}>+ Créer une piste</Text>
+        <Text style={styles.link}>{tr('clubMapEditor.creerPiste')}</Text>
       </Pressable>
-      <Text style={[styles.band, styles.bandGap]}>ÉLÉMENTS DU CLUB</Text>
+      <Text style={[styles.band, styles.bandGap]}>{tr('clubMapEditor.elementsClub')}</Text>
       <View style={styles.items}>
         {KINDS.map((kind) => {
           const on = plan.items.some((i) => i.kind === kind)
@@ -576,7 +620,9 @@ export function ClubMapEditor({
               <View
                 accessibilityRole="button"
                 accessibilityLabel={
-                  on ? `${MAP_ITEMS[kind].label}, sur le plan` : `Poser ${MAP_ITEMS[kind].label}`
+                  on
+                    ? tr('clubMapEditor.surPlan4', { label: tr(`map.${kind}`) })
+                    : tr('clubMapEditor.poser', { label: tr(`map.${kind}`) })
                 }
                 style={[styles.itemCard, on && styles.cardDone]}
               >
@@ -588,19 +634,14 @@ export function ClubMapEditor({
                   )}
                 </View>
                 <Text style={[styles.itemName, on && styles.grey]} numberOfLines={1}>
-                  {MAP_ITEMS[kind].label}
+                  {tr(`map.${kind}`)}
                 </Text>
               </View>
             </Draggable>
           )
         })}
       </View>
-      {desktop ? (
-        <Text style={styles.hint}>
-          Glisse une carte sur la grille, ou touche-la pour la placer à la première place libre.
-          Clavier : flèches pour déplacer, R pour pivoter, Suppr pour retirer, Ctrl+Z pour annuler.
-        </Text>
-      ) : null}
+      {desktop ? <Text style={styles.hint}>{tr('clubMapEditor.glisseCarteSurGrille')}</Text> : null}
     </View>
   )
 
@@ -614,7 +655,7 @@ export function ClubMapEditor({
             style={[styles.grid, { width: plan.cols * cell + 4, height: plan.rows * cell + 4 }]}
           >
             <Pressable
-              accessibilityLabel="Désélectionner"
+              accessibilityLabel={tr('clubMapEditor.deselectionner')}
               onPress={() => setSelected(null)}
               style={StyleSheet.absoluteFill}
             >
@@ -644,10 +685,17 @@ export function ClubMapEditor({
                   numberOfLines={1}
                 >
                   {dragged.ok
-                    ? `Dépose ici · colonnes ${dragged.piece.x + 1}-${dragged.piece.x + footprint(dragged.piece).w}, lignes ${dragged.piece.y + 1}-${dragged.piece.y + footprint(dragged.piece).h}`
+                    ? tr('clubMapEditor.deposeIciColonnesLignes', {
+                        value: dragged.piece.x + 1,
+                        w: dragged.piece.x + footprint(dragged.piece).w,
+                        y: dragged.piece.y + 1,
+                        from: dragged.piece.y + footprint(dragged.piece).h,
+                      })
                     : dragged.hits.length
-                      ? `Pas de place : chevauche ${dragged.hits.map(label).join(' et ')}`
-                      : 'Pas de place : sort du plan'}
+                      ? tr('clubMapEditor.pasPlaceChevauche', {
+                          others: dragged.hits.map(label).join(` ${tr('clubMapEditor.et')} `),
+                        })
+                      : tr('clubMapEditor.pasPlaceSortPlan')}
                 </Text>
               </>
             ) : null}
@@ -678,7 +726,7 @@ export function ClubMapEditor({
                 >
                   <View
                     accessibilityRole="button"
-                    accessibilityLabel={`${label(p)}, à faire glisser`}
+                    accessibilityLabel={tr('clubMapEditor.faireGlisser', { detail: label(p) })}
                   >
                     {p.kind ? (
                       <PlanItem item={p as MapItem} cell={cell} />
@@ -698,14 +746,16 @@ export function ClubMapEditor({
             })}
             {!pieces.length && courts.length && !drag ? (
               <View pointerEvents="box-none" style={styles.empty}>
-                <Text style={styles.emptyTitle}>TON PLAN EST VIDE</Text>
-                <Text style={styles.emptyText}>
-                  Glisse une piste depuis la liste, ou place-les toutes d'un coup.
-                </Text>
+                <Text style={styles.emptyTitle}>{tr('clubMapEditor.tonPlanEstVide')}</Text>
+                <Text style={styles.emptyText}>{tr('clubMapEditor.glissePisteDepuisListe')}</Text>
                 <Pressable accessibilityRole="button" onPress={autoPlace} style={styles.autoBtn}>
                   <Text style={styles.autoText}>
-                    PLACER {courts.length > 1 ? `LES ${courts.length} PISTES` : 'LA PISTE'}{' '}
-                    AUTOMATIQUEMENT
+                    {tr('clubMapEditor.placerAutomatiquement', {
+                      courts:
+                        courts.length > 1
+                          ? tr('clubMapEditor.lesPistes', { n: courts.length })
+                          : tr('clubMapEditor.piste2'),
+                    })}
                   </Text>
                 </Pressable>
               </View>
@@ -723,7 +773,7 @@ export function ClubMapEditor({
               setToast(null)
             }}
           >
-            <Text style={styles.toastUndo}>Annuler</Text>
+            <Text style={styles.toastUndo}>{tr('common.cancel')}</Text>
           </Pressable>
         </View>
       ) : null}
@@ -747,54 +797,54 @@ export function ClubMapEditor({
         />
       ) : selItem ? (
         <View style={styles.panel}>
-          <Text style={styles.band}>ÉLÉMENT SÉLECTIONNÉ</Text>
-          <Text style={styles.panelTitle}>{MAP_ITEMS[selItem.kind].label}</Text>
+          <Text style={styles.band}>{tr('clubMapEditor.elementSelectionne')}</Text>
+          <Text style={styles.panelTitle}>{tr(`map.${selItem.kind}`)}</Text>
           <Text style={styles.meta}>
-            {footprint(selItem).w} × {footprint(selItem).h} cases
+            {tr('clubMapEditor.cases', { w: footprint(selItem).w, from: footprint(selItem).h })}
           </Text>
           <View style={styles.row}>
-            <PanelButton label="⟳ Pivoter (R)" onPress={() => rotate(selItem.kind, selItem.kind)} />
+            <PanelButton
+              label={tr('clubMapEditor.pivoterR')}
+              onPress={() => rotate(selItem.kind, selItem.kind)}
+            />
           </View>
           <PanelButton
-            label="Retirer du plan (Suppr)"
+            label={tr('clubMapEditor.retirerPlanSuppr')}
             danger
             onPress={() => remove(selItem.kind, selItem.kind)}
           />
-          <Text style={styles.note}>
-            Les éléments aident les joueurs à se repérer sur la TV et dans l'app.
-          </Text>
+          <Text style={styles.note}>{tr('clubMapEditor.elementsAidentJoueursSe')}</Text>
         </View>
       ) : allPlaced ? (
         <View style={styles.panel}>
-          <Text style={styles.band}>RÉSUMÉ</Text>
-          <SummaryRow label="Pistes placées" value={`${courts.length} / ${courts.length}`} />
-          <SummaryRow label="Éléments" value={String(plan.items.length)} />
+          <Text style={styles.band}>{tr('clubMapEditor.resume')}</Text>
           <SummaryRow
-            label="Dernière modif."
+            label={tr('clubMapEditor.pistesPlacees')}
+            value={`${courts.length} / ${courts.length}`}
+          />
+          <SummaryRow label={tr('clubMapEditor.elements')} value={String(plan.items.length)} />
+          <SummaryRow
+            label={tr('clubMapEditor.derniereModif')}
             value={
               savedAt
-                ? savedAt.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+                ? savedAt.toLocaleTimeString(localeTag(), { hour: '2-digit', minute: '2-digit' })
                 : '—'
             }
           />
         </View>
       ) : (
         <View style={styles.panel}>
-          <Text style={styles.band}>SÉLECTION</Text>
+          <Text style={styles.band}>{tr('clubMapEditor.selection')}</Text>
           <View style={styles.nothing}>
-            <Text style={styles.nothingTitle}>RIEN DE SÉLECTIONNÉ</Text>
-            <Text style={styles.nothingText}>
-              Clique une piste ou un élément du plan pour le modifier.
-            </Text>
+            <Text style={styles.nothingTitle}>{tr('clubMapEditor.rienSelectionne')}</Text>
+            <Text style={styles.nothingText}>{tr('clubMapEditor.cliquePisteOuElement')}</Text>
           </View>
         </View>
       )}
       {allPlaced && !sel ? null : (
         <View style={styles.tvNote}>
-          <Text style={styles.tvNoteKicker}>MODE TV</Text>
-          <Text style={styles.tvNoteText}>
-            Le plan s'affiche sur la TV du club avec l'état de chaque piste en direct.
-          </Text>
+          <Text style={styles.tvNoteKicker}>{tr('clubMapEditor.modeTv')}</Text>
+          <Text style={styles.tvNoteText}>{tr('clubMapEditor.planAfficheSurTv')}</Text>
         </View>
       )}
     </View>
@@ -846,7 +896,11 @@ export function ClubMapEditor({
           )}
         </View>
       ) : null}
-      <Dialog open={preview} title={`Aperçu TV · ${clubName}`} onClose={() => setPreview(false)}>
+      <Dialog
+        open={preview}
+        title={tr('clubMapEditor.apercuTv2', { clubName })}
+        onClose={() => setPreview(false)}
+      >
         <View style={styles.preview}>
           <PlanBoard
             width={340}
@@ -858,7 +912,7 @@ export function ClubMapEditor({
                     {
                       key: c.id,
                       number: number(c.id),
-                      caption: `${c.name} · ${c.active ? 'libre' : 'fermée'}`,
+                      caption: `${c.name} · ${c.active ? tr('clubMapEditor.libre') : tr('clubMapEditor.fermee')}`,
                       ...p,
                       tone: c.active ? ('free' as const) : ('closed' as const),
                     },
@@ -866,11 +920,10 @@ export function ClubMapEditor({
                 : []
             })}
           />
-          {pieces.length ? null : <Text style={styles.meta}>Aucune pièce sur le plan.</Text>}
-          <Text style={styles.note}>
-            Sur la TV du club, chaque piste prend sa couleur en direct : en jeu, appelée, libre ou
-            fermée.
-          </Text>
+          {pieces.length ? null : (
+            <Text style={styles.meta}>{tr('clubMapEditor.aucunePieceSurPlan')}</Text>
+          )}
+          <Text style={styles.note}>{tr('clubMapEditor.surTvClubChaque')}</Text>
         </View>
       </Dialog>
     </View>
@@ -1028,7 +1081,7 @@ function CourtPanel({
   }
   return (
     <View style={styles.panel}>
-      <Text style={styles.band}>PISTE SÉLECTIONNÉE</Text>
+      <Text style={styles.band}>{tr('clubMapEditor.pisteSelectionnee')}</Text>
       <View style={styles.panelHead}>
         <Text style={styles.panelNumber}>P{number}</Text>
         <Text style={styles.panelTitle} numberOfLines={1}>
@@ -1036,7 +1089,7 @@ function CourtPanel({
         </Text>
       </View>
       <Field
-        label="Nom"
+        label={tr('player.lastName')}
         value={name}
         onChangeText={setName}
         onBlur={saveName}
@@ -1045,26 +1098,28 @@ function CourtPanel({
       <Choices
         fill
         options={[
-          { value: 'in', label: 'Intérieur' },
-          { value: 'out', label: 'Extérieur' },
+          { value: 'in', label: tr('clubMapEditor.interieur') },
+          { value: 'out', label: tr('ja.exterieur') },
         ]}
         value={court.indoor ? 'in' : 'out'}
         onChange={(v) => onPatch({ indoor: v === 'in' })}
       />
-      <Switch label="Disponible" value={court.active} onChange={(active) => onPatch({ active })} />
+      <Switch
+        label={tr('ja.disponible')}
+        value={court.active}
+        onChange={(active) => onPatch({ active })}
+      />
       {onMap ? (
         <>
           <View style={styles.row}>
-            <PanelButton label="⟳ Pivoter (R)" onPress={onRotate} />
-            <PanelButton label="⧉ Dupliquer" onPress={onDuplicate} />
+            <PanelButton label={tr('clubMapEditor.pivoterR')} onPress={onRotate} />
+            <PanelButton label={tr('clubMapEditor.dupliquer')} onPress={onDuplicate} />
           </View>
-          <PanelButton label="Retirer du plan (Suppr)" danger onPress={onRemove} />
-          <Text style={styles.note}>
-            Retirer du plan ne supprime pas la piste : elle revient dans la liste.
-          </Text>
+          <PanelButton label={tr('clubMapEditor.retirerPlanSuppr')} danger onPress={onRemove} />
+          <Text style={styles.note}>{tr('clubMapEditor.retirerPlanNeSupprime')}</Text>
         </>
       ) : (
-        <Button label="Placer sur le plan" onPress={onPlace} />
+        <Button label={tr('clubMapEditor.placerSurPlan')} onPress={onPlace} />
       )}
     </View>
   )

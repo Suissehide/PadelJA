@@ -22,29 +22,40 @@ import { Tag } from '@/components/Desk'
 import { NoClub } from '@/components/Onboarding'
 import { deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
+import { localeTag, tr } from '@/lib/i18n'
 import { openStripe } from '@/lib/payments'
 import { CURRENT_CLUB, storage } from '@/lib/storage'
 
 /** Formule gratuite (grille tarifaire : gratuit le jour J, 1 € par paire payé par les joueurs). */
-const FREE_FEATURES = [
-  'Tournois et inscriptions en ligne',
-  'Page publique et écran TV',
-  'JAP + adjoints',
+const freeFeatures = () => [
+  tr('abonnement.tournoisInscriptionsLigne'),
+  tr('abonnement.pagePubliqueEcranTv'),
+  tr('ja.assistants'),
 ]
-const PRO_FEATURES = [
-  'TV multi-canaux et sponsors',
-  'Couleurs et logo du club partout',
-  'Adresse du club (sous-domaine ou domaine)',
-  'API publique du club',
+const proFeatures = () => [
+  tr('abonnement.tvMultiCanauxSponsors'),
+  tr('abonnement.couleursLogoClubPartout'),
+  tr('abonnement.adresseClubSousDomaine'),
+  tr('abonnement.apiPubliqueClub'),
 ]
 
 type SimEvent = BillingSimulation['event']
 const SIM_LABEL: Record<SimEvent, string> = {
-  subscribe: 'Paiement réussi',
-  cancel: 'Résilier en fin de période',
-  resume: 'Annuler la résiliation',
-  past_due: 'Paiement en échec',
-  end: 'Fin immédiate',
+  get subscribe() {
+    return tr('abonnement.paiementReussi')
+  },
+  get cancel() {
+    return tr('abonnement.resilierFinPeriode')
+  },
+  get resume() {
+    return tr('abonnement.annulerResiliation')
+  },
+  get past_due() {
+    return tr('abonnement.paiementEchec')
+  },
+  get end() {
+    return tr('abonnement.finImmediate')
+  },
 }
 
 /** Événements Stripe qui ont un sens dans l'état simulé : on ne propose que ceux-là. */
@@ -55,38 +66,40 @@ function simulationsFor(b: ClubBilling): SimEvent[] {
   return ['cancel', 'past_due', 'end']
 }
 
-const euros = (cents: number, decimals = cents % 100 !== 0) =>
-  `${(cents / 100).toFixed(decimals ? 2 : 0).replace('.', ',')} €`
+const euros = (cents: number, decimals = cents % 100 !== 0) => tr.money(cents, { cents: decimals })
 const longDate = (iso: string) =>
-  new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+  new Date(iso).toLocaleDateString(localeTag(), { day: 'numeric', month: 'long', year: 'numeric' })
 const shortDate = (iso: string) =>
   new Date(iso)
-    .toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' })
+    .toLocaleDateString(localeTag(), { day: '2-digit', month: '2-digit', year: 'numeric' })
     .replaceAll('/', '.')
 
 /** État de l'abonnement en une phrase, avec son étiquette de statut. */
 function summary(b: ClubBilling): { tag: Parameters<typeof Tag>[0]; text: string } | null {
   if (b.status === 'past_due')
     return {
-      tag: { label: 'Paiement en échec', tone: 'late' },
-      text: 'Le dernier prélèvement a échoué : mets à jour le moyen de paiement pour garder Club Pro.',
+      tag: { label: tr('abonnement.paiementEchec'), tone: 'late' },
+      text: tr('abonnement.dernierPrelevementEchoueMets'),
     }
   if (isSubscribed(b.status) && b.cancelAt)
     return {
-      tag: { label: 'Résilié', tone: 'called' },
-      text: `Club Pro reste ouvert jusqu’au ${longDate(b.cancelAt)}, sans nouveau prélèvement.`,
+      tag: { label: tr('abonnement.resilie'), tone: 'called' },
+      text: tr('abonnement.clubProResteOuvert', { cancelAt: longDate(b.cancelAt) }),
     }
   if (isSubscribed(b.status))
     return {
-      tag: { label: 'Actif', tone: 'live' },
+      tag: { label: tr('abonnement.actif'), tone: 'live' },
       text: b.renewsAt
-        ? `Prochain prélèvement le ${longDate(b.renewsAt)} : ${euros(b.priceCents)} HT.`
-        : 'Abonnement en cours.',
+        ? tr('abonnement.prochainPrelevementHt', {
+            renewsAt: longDate(b.renewsAt),
+            priceCents: euros(b.priceCents),
+          })
+        : tr('abonnement.abonnementCours'),
     }
   if (b.manual)
     return {
-      tag: { label: 'Offert', tone: 'piste' },
-      text: 'Club Pro est offert au club par Padel JA.',
+      tag: { label: tr('mine.method.WAIVED'), tone: 'piste' },
+      text: tr('abonnement.clubProEstOffert'),
     }
   return null
 }
@@ -126,7 +139,7 @@ export default function SubscriptionScreen() {
   // Retour de Stripe Checkout : l'abonnement s'active à la confirmation (webhook), on relit l'état
   useEffect(() => {
     if (abonnement !== 'ok' || !club) return
-    toast.success('Merci ! Club Pro s’active dès la confirmation du paiement.')
+    toast.success(tr('abonnement.merciClubProActive'))
     router.setParams({ abonnement: undefined })
     const timer = setTimeout(() => load(club.id), 3000)
     return () => clearTimeout(timer)
@@ -144,7 +157,7 @@ export default function SubscriptionScreen() {
     if (!res.data) return toast.error(errorMessage(res.error))
     if (billing?.mode === 'simulation') {
       // Simulation : l'abonnement a démarré côté API, pas de page Stripe à ouvrir
-      toast.success('Abonnement Club Pro activé (simulation)')
+      toast.success(tr('abonnement.abonnementClubProActive'))
       return load(club.id)
     }
     openStripe(res.data.url)
@@ -158,13 +171,13 @@ export default function SubscriptionScreen() {
     })
     if (!res.data) return toast.error(errorMessage(res.error))
     setBilling(res.data)
-    toast.info(`Simulation : ${SIM_LABEL[event].toLowerCase()}`)
+    toast.info(tr('abonnement.simulation', { text: SIM_LABEL[event].toLowerCase() }))
   }
 
   const isAdmin = !!club?.roles.includes('ADMIN')
   const subscribed = isSubscribed(billing?.status)
   const state = billing ? summary(billing) : null
-  const price = billing ? `${euros(billing.priceCents)} HT / MOIS` : ''
+  const price = billing ? tr('abonnement.prixParMois', { price: euros(billing.priceCents) }) : ''
 
   /** Passer à Découverte : résiliation sur le portail Stripe (en fin de période payée). */
   const downgrade = () => (billing?.mode === 'simulation' ? simulate('cancel') : redirect('portal'))
@@ -186,10 +199,12 @@ export default function SubscriptionScreen() {
         <Button
           label={
             isCurrent
-              ? 'Formule actuelle'
+              ? tr('abonnement.formuleActuelle')
               : scheduled && billing.cancelAt
-                ? `Découverte le ${shortDate(billing.cancelAt)}`
-                : `Passer à ${plan === 'pro' ? 'Club Pro' : 'Découverte'}`
+                ? tr('abonnement.decouverte', { cancelAt: shortDate(billing.cancelAt) })
+                : tr('abonnement.passer', {
+                    plan: plan === 'pro' ? tr('ja.clubPro') : tr('abonnement.decouverte2'),
+                  })
           }
           variant={plan === 'pro' ? 'blanc' : 'noir'}
           arrow={!isCurrent && canSwitch}
@@ -203,13 +218,12 @@ export default function SubscriptionScreen() {
   /** Les deux formules côte à côte, à la même hauteur, la formule du club repérée en tête de carte. */
   const current = billing ? (
     <View style={[styles.card, desktop && styles.cardDesk]}>
-      <Text style={styles.cardKicker}>{billing.pro ? 'FORMULE GRATUITE' : 'FORMULE ACTUELLE'}</Text>
-      <Text style={styles.cardTitle}>DÉCOUVERTE</Text>
-      <Text style={styles.cardText}>
-        Inscriptions en ligne et jour J sans abonnement. Les joueurs paient 1 € de frais par paire
-        inscrite en ligne.
+      <Text style={styles.cardKicker}>
+        {billing.pro ? tr('abonnement.formuleGratuite') : tr('abonnement.formuleActuelle2')}
       </Text>
-      {FREE_FEATURES.map((f) => (
+      <Text style={styles.cardTitle}>{tr('abonnement.decouverte3')}</Text>
+      <Text style={styles.cardText}>{tr('abonnement.inscriptionsLigneJourSans')}</Text>
+      {freeFeatures().map((f) => (
         <Text key={f} style={styles.feature}>
           {f}
         </Text>
@@ -221,14 +235,16 @@ export default function SubscriptionScreen() {
   const offer = billing ? (
     <View style={[styles.card, styles.offer, desktop && styles.cardDesk]}>
       <Text style={[styles.cardKicker, styles.onBlue]}>
-        {billing.pro ? 'FORMULE ACTUELLE' : 'SANS ENGAGEMENT, RÉSILIABLE À TOUT MOMENT'}
+        {billing.pro
+          ? tr('abonnement.formuleActuelle2')
+          : tr('abonnement.sansEngagementResiliableTout')}
       </Text>
-      <Text style={[styles.cardTitle, styles.onBlue]}>CLUB PRO · {price}</Text>
+      <Text style={[styles.cardTitle, styles.onBlue]}>{tr('abonnement.clubPro', { price })}</Text>
       {state ? <Tag {...state.tag} /> : null}
       <Text style={[styles.cardText, styles.onBlue]}>
-        {state?.text ?? 'Les joueurs paient toujours 1 € par paire inscrite en ligne.'}
+        {state?.text ?? tr('abonnement.joueursPaientToujours1')}
       </Text>
-      {PRO_FEATURES.map((f) => (
+      {proFeatures().map((f) => (
         <Text key={f} style={[styles.feature, styles.featureOnBlue]}>
           {f}
         </Text>
@@ -239,11 +255,9 @@ export default function SubscriptionScreen() {
 
   const note =
     billing && !isAdmin ? (
-      <Meta>Seul un admin du club peut changer de formule.</Meta>
+      <Meta>{tr('abonnement.seulAdminClubPeut')}</Meta>
     ) : billing?.mode === 'off' ? (
-      <Meta>
-        L’abonnement en ligne ouvre bientôt. En attendant, écris-nous pour activer Club Pro.
-      </Meta>
+      <Meta>{tr('abonnement.abonnementLigneOuvreBientot')}</Meta>
     ) : null
 
   /**
@@ -253,19 +267,19 @@ export default function SubscriptionScreen() {
   const simEvents = billing ? simulationsFor(billing) : []
   const simulation =
     isAdmin && billing?.mode === 'simulation' ? (
-      <View style={styles.simulation} accessibilityLabel="Mode test : simulation de Stripe">
+      <View
+        style={styles.simulation}
+        accessibilityLabel={tr('abonnement.modeTestSimulationStripe')}
+      >
         <View style={styles.simHead}>
-          <Text style={styles.simChip}>MODE TEST</Text>
-          <Text style={styles.simTitle}>STRIPE SIMULÉ</Text>
+          <Text style={styles.simChip}>{tr('abonnement.modeTest')}</Text>
+          <Text style={styles.simTitle}>{tr('abonnement.stripeSimule')}</Text>
         </View>
-        <Text style={styles.simText}>
-          Stripe n’est pas configuré ici : aucun paiement réel. Ces boutons jouent ce que Stripe
-          enverrait, et disparaissent dès que Stripe est branché.
-        </Text>
+        <Text style={styles.simText}>{tr('abonnement.stripeEstPasConfigure')}</Text>
         <View style={styles.simState}>
-          <Text style={styles.simLabel}>ÉTAT SIMULÉ</Text>
+          <Text style={styles.simLabel}>{tr('abonnement.etatSimule')}</Text>
           <Text style={styles.simStateText}>
-            {state ? `${state.tag.label} · ${state.text}` : 'Pas d’abonnement.'}
+            {state ? `${state.tag.label} · ${state.text}` : tr('abonnement.pasAbonnement')}
           </Text>
         </View>
         {simEvents.length ? (
@@ -280,9 +294,7 @@ export default function SubscriptionScreen() {
             ))}
           </View>
         ) : (
-          <Text style={styles.simText}>
-            « Passer à Club Pro » démarre un abonnement simulé, sans page de paiement.
-          </Text>
+          <Text style={styles.simText}>{tr('abonnement.passerClubProDemarre')}</Text>
         )}
       </View>
     ) : null
@@ -290,7 +302,7 @@ export default function SubscriptionScreen() {
   /** Factures et moyen de paiement (colonne de droite sur ordinateur). */
   const invoices = billing ? (
     <View style={[styles.invoices, desktop && styles.invoicesDesk]}>
-      <Text style={styles.h2}>FACTURES</Text>
+      <Text style={styles.h2}>{tr('abonnement.factures')}</Text>
       {billing.invoices.length ? (
         billing.invoices.map((i) => (
           <View key={i.id} style={styles.invoice}>
@@ -302,7 +314,7 @@ export default function SubscriptionScreen() {
             {i.pdfUrl ? (
               <Pressable
                 accessibilityRole="link"
-                accessibilityLabel={`Facture ${i.number} en PDF`}
+                accessibilityLabel={tr('abonnement.facturePdf', { number: i.number })}
                 onPress={() => i.pdfUrl && Linking.openURL(i.pdfUrl)}
                 style={styles.pdf}
               >
@@ -313,7 +325,7 @@ export default function SubscriptionScreen() {
                       (s as typeof s & { hovered?: boolean }).hovered && styles.pdfHover,
                     ]}
                   >
-                    PDF
+                    {tr('ja.pdf')}
                   </Text>
                 )}
               </Pressable>
@@ -323,15 +335,12 @@ export default function SubscriptionScreen() {
           </View>
         ))
       ) : (
-        <Meta>Aucune facture pour l’instant.</Meta>
+        <Meta>{tr('abonnement.aucuneFacturePourInstant')}</Meta>
       )}
-      <Meta>
-        Abonnement prélevé chaque mois à la date de souscription, facture envoyée par e-mail. Les
-        frais de 1 € par paire sont payés par les joueurs, pas par le club.
-      </Meta>
+      <Meta>{tr('abonnement.abonnementPreleveChaqueMois')}</Meta>
       <View style={styles.method}>
-        <Text style={styles.cardKicker}>MOYEN DE PAIEMENT</Text>
-        <Text style={styles.methodText}>{billing.paymentMethod ?? 'Aucun'}</Text>
+        <Text style={styles.cardKicker}>{tr('abonnement.moyenPaiement')}</Text>
+        <Text style={styles.methodText}>{billing.paymentMethod ?? tr('ja.aucun')}</Text>
         {isAdmin && billing.portal ? (
           <Pressable
             accessibilityRole="link"
@@ -346,7 +355,7 @@ export default function SubscriptionScreen() {
                   (s as typeof s & { hovered?: boolean }).hovered && styles.pdfHover,
                 ]}
               >
-                Changer de moyen de paiement, factures →
+                {tr('abonnement.changerMoyenPaiementFactures')}
               </Text>
             )}
           </Pressable>
@@ -360,9 +369,9 @@ export default function SubscriptionScreen() {
       <ScrollView contentContainerStyle={[styles.content, desktop && deskScreen.content]}>
         <Header style={desktop && deskScreen.header}>
           <Kicker style={desktop && deskScreen.kicker}>
-            {club ? `${club.name.toUpperCase()} · FACTURATION` : ' '}
+            {club ? tr('abonnement.facturation', { name: club.name.toUpperCase() }) : ' '}
           </Kicker>
-          <Title style={desktop && deskScreen.title}>ABONNEMENT</Title>
+          <Title style={desktop && deskScreen.title}>{tr('abonnement.abonnement')}</Title>
         </Header>
         {noClub ? (
           // Sans club (maquette Web · JA sans données, JV-C) : l'abonnement se prend pour un club

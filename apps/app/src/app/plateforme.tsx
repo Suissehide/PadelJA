@@ -20,6 +20,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { api, errorMessage } from '@/lib/api'
+import { localeTag, tr } from '@/lib/i18n'
 import { setImpersonation } from '@/lib/impersonation'
 
 type Search = {
@@ -28,14 +29,14 @@ type Search = {
 }
 type Audit = { id: string; actorId: string; action: string; target: string; createdAt: string }
 const when = (iso: string) =>
-  new Date(iso).toLocaleString('fr-FR', {
+  new Date(iso).toLocaleString(localeTag(), {
     timeZone: 'Europe/Paris',
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
     minute: '2-digit',
   })
-const euros = (c: number) => `${(c / 100).toFixed(2).replace('.', ',')} €`
+const euros = (c: number) => tr.money(c, { cents: true })
 const TEMPLATE_EXAMPLE = JSON.stringify(
   {
     id: 'moja-paires-v2',
@@ -106,7 +107,12 @@ export default function PlatformScreen() {
       body: { pro: !club.pro },
     })
     if (data) setClub(data)
-    done(`Club Pro ${data?.pro ? 'activé' : 'retiré'}`, e)
+    done(
+      tr('plateforme.clubPro', {
+        state: data?.pro ? tr('plateforme.active') : tr('plateforme.retire'),
+      }),
+      e,
+    )
   }
   async function impersonate(userId: string) {
     const { data, error: e } = await api.POST('/platform/impersonate/{userId}', {
@@ -123,18 +129,16 @@ export default function PlatformScreen() {
     })
     if (data) setTenup(data)
     done(
-      data?.active
-        ? 'Connecteur Ten’Up remis en marche'
-        : 'Connecteur Ten’Up coupé : plus aucune requête',
+      data?.active ? tr('plateforme.connecteurTenUpRemis') : tr('plateforme.connecteurTenUpCoupe'),
       e,
     )
   }
   async function saveTemplate() {
     try {
       const { error: e } = await api.PUT('/platform/moja-templates', { body: JSON.parse(template) })
-      done('Gabarit enregistré : utilisé dès le prochain import', e)
+      done(tr('plateforme.gabaritEnregistreUtiliseProchain'), e)
     } catch {
-      setError('JSON invalide')
+      setError(tr('plateforme.jsonInvalide'))
     }
   }
   async function saveRules() {
@@ -143,11 +147,16 @@ export default function PlatformScreen() {
         body: { version, rules: JSON.parse(rulesJson), activatesOn: activatesOn.trim() || null },
       })
       done(
-        `Référentiel ${version} enregistré${activatesOn.trim() ? `, activé le ${activatesOn.trim()} à 00:00 (Paris)` : ''}`,
+        tr('plateforme.referentielEnregistre', {
+          version,
+          activation: activatesOn.trim()
+            ? tr('plateforme.active0000Paris', { trim: activatesOn.trim() })
+            : '',
+        }),
         e,
       )
     } catch {
-      setError('JSON invalide')
+      setError(tr('plateforme.jsonInvalide'))
     }
   }
 
@@ -155,12 +164,12 @@ export default function PlatformScreen() {
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.header}>
-          <Kicker>ÉQUIPE PADEL JA</Kicker>
-          <Title>Back-office</Title>
+          <Kicker>{tr('plateforme.equipePadelJa')}</Kicker>
+          <Title>{tr('plateforme.backOffice')}</Title>
         </View>
 
         <Field
-          label="Rechercher un club ou un compte (nom, ville, e-mail, licence, n° FFT)"
+          label={tr('plateforme.rechercherClubOuCompte')}
           value={q}
           onChangeText={setQ}
           autoCapitalize="none"
@@ -168,7 +177,7 @@ export default function PlatformScreen() {
         {found ? (
           <View style={styles.cols}>
             <View style={styles.grow}>
-              <H2>CLUBS</H2>
+              <H2>{tr('plateforme.clubs')}</H2>
               {found.clubs.map((c) => (
                 <Button
                   key={c.id}
@@ -179,14 +188,18 @@ export default function PlatformScreen() {
               ))}
             </View>
             <View style={styles.grow}>
-              <H2>COMPTES</H2>
+              <H2>{tr('plateforme.comptes')}</H2>
               {found.users.map((u) => (
                 <View key={u.id} style={styles.row}>
                   <Meta style={styles.grow}>
                     {u.name ? `${u.name} · ` : ''}
                     {u.email}
                   </Meta>
-                  <Button label="En tant que" variant="contour" onPress={() => impersonate(u.id)} />
+                  <Button
+                    label={tr('plateforme.tantQue')}
+                    variant="contour"
+                    onPress={() => impersonate(u.id)}
+                  />
                 </View>
               ))}
             </View>
@@ -197,27 +210,34 @@ export default function PlatformScreen() {
           <View style={styles.card}>
             <Text style={styles.name}>{club.name}</Text>
             <Meta>
-              {club.city ?? 'ville inconnue'} · créé le {club.createdAt.slice(0, 10)} ·{' '}
-              {club.tournaments} tournois
-              {club.organization ? ` · réseau ${club.organization}` : ''}
+              {tr('plateforme.creeTournois', {
+                city: club.city ?? tr('plateforme.villeInconnue'),
+                date: club.createdAt.slice(0, 10),
+                tournaments: club.tournaments,
+                organization: club.organization
+                  ? tr('plateforme.reseau', { organization: club.organization })
+                  : '',
+              })}
             </Meta>
             <Meta>
-              Encaissé en ligne {euros(club.onlineCents)} · commissions{' '}
-              {euros(club.commissionCents)}
+              {tr('plateforme.encaisseLigneCommissions', {
+                onlineCents: euros(club.onlineCents),
+                value: euros(club.commissionCents),
+              })}
             </Meta>
             <Button
-              label={club.pro ? 'Retirer Club Pro' : 'Activer Club Pro'}
+              label={club.pro ? tr('plateforme.retirerClubPro') : tr('plateforme.activerClubPro')}
               variant="contour"
               onPress={togglePro}
             />
-            <H2>MEMBRES</H2>
+            <H2>{tr('plateforme.membres')}</H2>
             {club.members.map((m) => (
               <View key={`${m.userId}-${m.role}`} style={styles.row}>
                 <Meta style={styles.grow}>
                   {m.role} · {m.name || m.email}
                 </Meta>
                 <Button
-                  label="En tant que"
+                  label={tr('plateforme.tantQue')}
                   variant="discret"
                   onPress={() => impersonate(m.userId)}
                 />
@@ -228,40 +248,41 @@ export default function PlatformScreen() {
 
         {tenup ? <TenupSection state={tenup} onToggle={toggleTenup} /> : null}
 
-        <H2>GABARIT D’IMPORT MOJA</H2>
-        <Meta>
-          Même identifiant = nouvelle version. Les clubs l’utilisent au prochain import, sans mise
-          en production.
-        </Meta>
+        <H2>{tr('plateforme.gabaritImportMoja')}</H2>
+        <Meta>{tr('plateforme.memeIdentifiantNouvelleVersion')}</Meta>
         <Field
-          label="Gabarit (JSON)"
+          label={tr('plateforme.gabaritJson')}
           style={styles.code}
           multiline
           value={template}
           onChangeText={setTemplate}
           autoCapitalize="none"
         />
-        <Button label="Enregistrer le gabarit" onPress={saveTemplate} />
+        <Button label={tr('plateforme.enregistrerGabarit')} onPress={saveTemplate} />
 
-        <H2>RÉFÉRENTIEL FFT PAR SAISON</H2>
-        <Field label="Saison (ex. 2027-2028)" value={version} onChangeText={setVersion} />
+        <H2>{tr('plateforme.referentielFftParSaison')}</H2>
         <Field
-          label="Activation pour les nouveaux tournois (AAAA-MM-JJ, à 00:00 heure de Paris ; vide = préparée)"
+          label={tr('plateforme.saisonEx20272028')}
+          value={version}
+          onChangeText={setVersion}
+        />
+        <Field
+          label={tr('plateforme.activationPourNouveauxTournois')}
           value={activatesOn}
           onChangeText={setActivatesOn}
           placeholder="2027-01-01"
         />
         <Field
-          label="Référentiel (JSON)"
+          label={tr('plateforme.referentielJson')}
           style={[styles.code, styles.tall]}
           multiline
           value={rulesJson}
           onChangeText={setRulesJson}
           autoCapitalize="none"
         />
-        <Button label="Enregistrer le référentiel" onPress={saveRules} />
+        <Button label={tr('plateforme.enregistrerReferentiel')} onPress={saveRules} />
 
-        <H2>JOURNAL D’AUDIT</H2>
+        <H2>{tr('plateforme.journalAudit')}</H2>
         {audit.map((a) => (
           <Meta key={a.id}>
             {a.createdAt.slice(0, 16).replace('T', ' ')} · {a.actorId} · {a.action} · {a.target}
@@ -276,54 +297,60 @@ export default function PlatformScreen() {
 function TenupSection({ state, onToggle }: { state: TenupConnector; onToggle: () => void }) {
   const run = state.lastRun
   const label = !state.configured
-    ? 'NON CONFIGURÉ'
+    ? tr('plateforme.nonConfigure')
     : state.cut?.reason === 'AUTO'
-      ? 'COUPÉ AUTOMATIQUEMENT'
+      ? tr('plateforme.coupeAutomatiquement')
       : state.cut
-        ? 'COUPÉ À LA MAIN'
-        : 'ACTIF'
+        ? tr('plateforme.coupeMain')
+        : tr('plateforme.actif')
   return (
     <>
-      <H2>CONNECTEUR TEN’UP</H2>
+      <H2>{tr('plateforme.connecteurTenUp')}</H2>
       <View style={styles.row}>
         <Status status={state.active ? 'attente' : 'retard'} label={label} />
         {state.cut ? (
           <Meta style={styles.grow}>
-            depuis le {when(state.cut.at)}
-            {state.cut.by && state.cut.by !== 'system' ? ` · ${state.cut.by}` : ''}
+            {tr('plateforme.depuis', {
+              at: when(state.cut.at),
+              by: state.cut.by && state.cut.by !== 'system' ? ` · ${state.cut.by}` : '',
+            })}
           </Meta>
         ) : null}
       </View>
       <Meta>
         {state.configured
-          ? `Coupure automatique au-delà de ${Math.round(state.threshold * 100)} % de fiches en échec sur un passage. Coupé, il ne fait plus aucune requête et l’app ne propose plus que l’import MOJA.`
-          : 'TENUP_CONNECTOR_ENABLED n’est pas à true sur ce serveur : aucune requête vers Ten’Up.'}
+          ? tr('plateforme.coupureAutomatiqueDelaFiches', {
+              threshold: Math.round(state.threshold * 100),
+            })
+          : tr('plateforme.tenupConnectorEnabledEst')}
       </Meta>
       {run ? (
         <View>
           <StatRow
-            title="Dernier passage"
+            title={tr('plateforme.dernierPassage')}
             value={when(run.startedAt)}
-            detail={run.endedAt ? `${run.requests} requêtes` : 'en cours'}
+            detail={
+              run.endedAt ? tr('plateforme.requetes', { requests: run.requests }) : tr('ja.cours')
+            }
           />
           <StatRow
-            title="Fiches lues"
+            title={tr('plateforme.fichesLues')}
             value={String(run.checked)}
-            detail={`${run.saved} enregistrées`}
+            detail={tr('plateforme.enregistrees', { saved: run.saved })}
           />
           <StatRow
-            title="Taux d’échec"
+            title={tr('plateforme.tauxEchec')}
             value={`${Math.round(run.failureRate * 100)} %`}
-            detail={`${run.failed} fiches en échec`}
+            detail={tr('plateforme.fichesEchec', { failed: run.failed })}
             bar={{ value: Math.round(run.failureRate * 100), max: 100 }}
           />
         </View>
       ) : state.configured ? (
-        <Meta>Aucun passage pour l’instant (chaque nuit à 3 h).</Meta>
+        <Meta>{tr('plateforme.aucunPassagePourInstant')}</Meta>
       ) : null}
       {state.failures.length ? (
         <View>
-          <Meta>Pages en échec au dernier passage :</Meta>
+          <Meta>{tr('plateforme.pagesEchecDernierPassage')}</Meta>
           {state.failures.map((f) => (
             <Meta key={f.url}>
               {f.url} · {f.reason}
@@ -333,7 +360,7 @@ function TenupSection({ state, onToggle }: { state: TenupConnector; onToggle: ()
       ) : null}
       {state.configured ? (
         <Button
-          label={state.active ? 'Couper le connecteur' : 'Remettre en marche'}
+          label={state.active ? tr('plateforme.couperConnecteur') : tr('plateforme.remettreMarche')}
           variant="contour"
           onPress={onToggle}
         />

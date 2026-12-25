@@ -3,12 +3,18 @@ import { type EventRate, RATE_KIND_LABELS, RATE_KINDS } from '@padelja/shared'
 import { useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { api, errorMessage } from '@/lib/api'
+import { tr } from '@/lib/i18n'
 
 type Row = { id?: string; label: string; kind: EventRate['kind']; price: string }
-const KIND_OPTIONS = RATE_KINDS.map((k) => ({
-  value: k,
-  label: { MEMBER: 'Membres', YOUTH: '-18 ans', OTHER: 'Au choix' }[k],
-}))
+const kindOptions = () =>
+  RATE_KINDS.map((k) => ({
+    value: k,
+    label: {
+      MEMBER: tr('eventRates.membres'),
+      YOUTH: tr('eventRates.moins18'),
+      OTHER: tr('eventRates.choix'),
+    }[k],
+  }))
 const plain = (c: number) => (c / 100).toFixed(2).replace('.', ',')
 const cents = (v: string) => Math.round(Number(v.replace(',', '.').replace(/\s|€/g, '')) * 100)
 
@@ -55,7 +61,7 @@ export function EventRates({
   async function save() {
     if (!rows) return
     const bad = rows.find((r) => !r.label.trim() || !(cents(r.price) >= 0))
-    if (bad) return toast.error('Chaque tarif a un nom et un prix')
+    if (bad) return toast.error(tr('eventRates.chaqueTarifNomPrix'))
     const { data, error } = await api.PUT('/tournaments/{tournamentId}/events/{eventId}/rates', {
       params: { path },
       body: {
@@ -71,26 +77,32 @@ export function EventRates({
     setRows(
       data.map((r) => ({ id: r.id, label: r.label, kind: r.kind, price: plain(r.priceCents) })),
     )
-    toast.success('Tarifs enregistrés, les parts pas encore réglées sont recalculées')
+    toast.success(tr('eventRates.tarifsEnregistresPartsPas'))
     onSaved?.()
   }
 
   return (
     <View style={styles.box}>
       <Text style={styles.hint}>
-        Plein tarif : {basePriceCents ? `${plain(basePriceCents)} € par joueur` : 'gratuit'}. Chaque
-        joueur paie sa part ; un tarif réduit « Membres » (club de la licence) ou « -18 ans »
-        s’applique d’office, un tarif « Au choix » quand vous le donnez depuis la fiche du joueur.
+        {tr('eventRates.pleinTarifChaqueJoueur', {
+          price: basePriceCents
+            ? tr('eventRates.parJoueur', { basePriceCents: plain(basePriceCents) })
+            : 'gratuit',
+        })}
       </Text>
       {rows.map((r, i) => (
         <View key={r.id ?? `new-${i}`} style={styles.rate}>
           <View style={styles.inline}>
             <View style={styles.grow}>
-              <Field label="Nom" value={r.label} onChangeText={(label) => set(i, { label })} />
+              <Field
+                label={tr('player.lastName')}
+                value={r.label}
+                onChangeText={(label) => set(i, { label })}
+              />
             </View>
             <View style={styles.price}>
               <Field
-                label="Prix (€)"
+                label={tr('eventRates.prix')}
                 value={r.price}
                 onChangeText={(price) => set(i, { price })}
                 keyboardType="decimal-pad"
@@ -99,14 +111,14 @@ export function EventRates({
           </View>
           <Choices
             size="petit"
-            options={KIND_OPTIONS}
+            options={kindOptions()}
             value={r.kind}
             onChange={(kind) => set(i, { kind })}
           />
           <View style={styles.inline}>
-            <Text style={[styles.hint, styles.grow]}>{RATE_KIND_LABELS[r.kind]}</Text>
+            <Text style={[styles.hint, styles.grow]}>{tr.label(RATE_KIND_LABELS[r.kind])}</Text>
             <TextLink
-              label="Retirer"
+              label={tr('ja.retirer')}
               tone="alerte"
               onPress={() => setRows(rows.filter((_, j) => j !== i))}
             />
@@ -115,12 +127,12 @@ export function EventRates({
       ))}
       <View style={styles.inline}>
         <TextLink
-          label="+ Ajouter un tarif"
+          label={tr('eventRates.ajouterTarif')}
           onPress={() =>
             setRows([
               ...rows,
               {
-                label: rows.some((r) => r.kind === 'MEMBER') ? '' : 'Membre du club',
+                label: rows.some((r) => r.kind === 'MEMBER') ? '' : tr('eventRates.membreClub'),
                 kind: rows.some((r) => r.kind === 'MEMBER') ? 'OTHER' : 'MEMBER',
                 price: '',
               },
@@ -128,7 +140,7 @@ export function EventRates({
           }
         />
         <View style={styles.grow} />
-        <Button label="Enregistrer les tarifs" variant="contour" onPress={save} />
+        <Button label={tr('eventRates.enregistrerTarifs')} variant="contour" onPress={save} />
       </View>
     </View>
   )
