@@ -1,7 +1,8 @@
 'use client'
 
 import { colors, fonts } from '@padelja/design-system'
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
+import { Text, useT } from '@/i18n'
 import { SectionTitle, Steps, site, useSiteWidth } from './Site'
 
 /**
@@ -123,12 +124,13 @@ type PayWayProps = {
 
 /** Carte d'un moyen d'encaissement : en-tête, prix, exemple chiffré, lignes Paiement / Argent / Remboursement. */
 function PayWay({ name, by, tag, price, unit, example, rows, highlight, soon }: PayWayProps) {
+  const t = useT()
   const { narrow } = useSiteWidth()
   const ink = soon ? colors.grisTexte : colors.encre
   return (
     <View
       style={[styles.card, highlight && styles.cardHighlight, soon && styles.cardSoon]}
-      accessibilityLabel={soon ? `${name}, bientôt disponible` : undefined}
+      accessibilityLabel={soon ? t('{name}, bientôt disponible', { name: t(name) }) : undefined}
     >
       <View style={styles.head}>
         <View style={{ flexShrink: 1, gap: 2 }}>
@@ -159,14 +161,16 @@ function PayWay({ name, by, tag, price, unit, example, rows, highlight, soon }: 
 
 /** Pastille d'état : pleine (disponible) ou en pointillés (bientôt). */
 function PayTag({ label, soon }: { label: string; soon?: boolean }) {
-  return <Text style={[styles.tag, soon && styles.tagSoon]}>{label.toUpperCase()}</Text>
+  const t = useT()
+  return <Text style={[styles.tag, soon && styles.tagSoon]}>{t(label).toUpperCase()}</Text>
 }
 
 /** Ligne d'une carte : libellé en capitales, texte dessous, filet au-dessus. */
 function PayRow({ label, text, color }: { label: string; text: string; color: string }) {
+  const t = useT()
   return (
     <View style={styles.row}>
-      <Text style={[site.kicker, { fontSize: 12 }]}>{label.toUpperCase()}</Text>
+      <Text style={[site.kicker, { fontSize: 12 }]}>{t(label).toUpperCase()}</Text>
       <Text style={[site.p, { color }]}>{text}</Text>
     </View>
   )

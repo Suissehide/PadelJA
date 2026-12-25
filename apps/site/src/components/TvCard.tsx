@@ -1,7 +1,8 @@
 'use client'
 
 import { colors } from '@padelja/design-system'
-import { Text, View } from 'react-native'
+import { View } from 'react-native'
+import { Text } from '@/i18n'
 import { site } from './Site'
 
 const NOW = [

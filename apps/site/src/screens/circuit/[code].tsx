@@ -3,13 +3,14 @@
 import type { Circuit } from '@padelja/shared'
 import { useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { Text } from 'react-native'
 import { CircuitStandings } from '@/components/CircuitStandings'
 import { SitePage, site } from '@/components/Site'
+import { RawText, Text, useT } from '@/i18n'
 import { api, errorMessage } from '@/lib/api'
 
 /** Page publique d'un circuit (PJA-98) : calendrier des étapes et classement général. */
 export default function PublicCircuit() {
+  const t = useT()
   const { code } = useLocalSearchParams<{ code: string }>()
   const [c, setC] = useState<Circuit | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -21,17 +22,25 @@ export default function PublicCircuit() {
   return (
     <SitePage
       page="circuit"
-      title={c ? `${c.name} : classement du circuit de padel` : 'Circuit de padel'}
+      title="Circuit de padel"
       description="Calendrier des étapes et classement général du circuit de padel."
     >
-      <Text style={site.kicker}>CIRCUIT · {c?.clubName.toUpperCase() ?? ''}</Text>
-      <Text style={site.h1}>{c?.name ?? 'Circuit'}</Text>
+      <Text style={site.kicker}>
+        {t('CIRCUIT · {club}', { club: c?.clubName.toUpperCase() ?? '' })}
+      </Text>
+      <RawText style={site.h1}>{c?.name ?? t('Circuit')}</RawText>
       {error ? <Text style={site.p}>{error}</Text> : null}
       {c ? (
         <>
           <Text style={site.p}>
-            Points par place : {c.scale.join(', ')} ; ensuite {c.participation} pts de
-            participation. Les {c.qualifiers} premiers de chaque classement jouent le master final.
+            {t(
+              'Points par place : {scale} ; ensuite {participation} pts de participation. Les {qualifiers} premiers de chaque classement jouent le master final.',
+              {
+                scale: c.scale.join(', '),
+                participation: c.participation,
+                qualifiers: c.qualifiers,
+              },
+            )}
           </Text>
           <CircuitStandings c={c} />
         </>

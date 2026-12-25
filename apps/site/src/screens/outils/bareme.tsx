@@ -3,11 +3,14 @@
 import { Choices, colors, Field, fonts, rules } from '@padelja/design-system'
 import { getRules, pointsTable } from '@padelja/fft-rules'
 import { useMemo, useState } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { SitePage, site } from '@/components/Site'
+import { Text, useT } from '@/i18n'
+import { ordinal } from '@/i18n/locales'
 
 /** Barème de points FFT (PJA-66) : mêmes fonctions fft-rules que le classement final de l'app. */
 export default function PointsTable() {
+  const t = useT()
   const categories = getRules().categories
   const [category, setCategory] = useState(
     categories.find((c) => c === 'P100') ?? categories[0] ?? '',
@@ -40,7 +43,7 @@ export default function PointsTable() {
       <View style={site.row}>
         <View style={styles.field}>
           <Field
-            label="Paires classées"
+            label={t('Paires classées')}
             value={pairs}
             onChangeText={setPairs}
             keyboardType="number-pad"
@@ -48,8 +51,8 @@ export default function PointsTable() {
         </View>
         <Choices<'MEN' | 'WOMEN'>
           options={[
-            { value: 'MEN', label: 'Messieurs / mixte' },
-            { value: 'WOMEN', label: 'Dames' },
+            { value: 'MEN', label: t('Messieurs / mixte') },
+            { value: 'WOMEN', label: t('Dames') },
           ]}
           value={gender}
           onChange={setGender}
@@ -62,7 +65,7 @@ export default function PointsTable() {
         {table.map((pts, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: places dans l'ordre
           <View key={i} style={styles.line}>
-            <Text style={styles.cell}>{i === 0 ? '1re' : `${i + 1}e`}</Text>
+            <Text style={styles.cell}>{ordinal(t.locale, i + 1)}</Text>
             <Text style={[styles.cell, styles.pts]}>{pts} pts</Text>
           </View>
         ))}

@@ -4,11 +4,13 @@ import { Button, Field } from '@padelja/design-system'
 import { ACADEMY_THEMES, academyQuestions, calcExercise } from '@padelja/fft-rules'
 import { Link } from 'expo-router'
 import { useEffect, useMemo, useState } from 'react'
-import { Text, View } from 'react-native'
+import { View } from 'react-native'
 import { SitePage, site } from '@/components/Site'
+import { RawText, Text, useT } from '@/i18n'
 
 /** Académie JA (PJA-94) : entraînement par thème, examen blanc, exercices de calcul. Sans compte. */
 export default function AcademyPage() {
+  const t = useT()
   const counts = useMemo(() => {
     const c: Record<string, number> = {}
     for (const q of academyQuestions()) c[q.theme] = (c[q.theme] ?? 0) + 1
@@ -43,31 +45,38 @@ export default function AcademyPage() {
         {Object.entries(ACADEMY_THEMES).map(([theme, label]) => (
           <View key={theme} style={site.card}>
             <Link href={{ pathname: '/academie/[theme]', params: { theme } }} style={site.h2}>
-              {label} →
+              {t(label)} →
             </Link>
-            <Text style={site.p}>{counts[theme] ?? 0} questions, correction immédiate.</Text>
+            <Text style={site.p}>
+              {t('{n} questions, correction immédiate.', { n: counts[theme] ?? 0 })}
+            </Text>
           </View>
         ))}
       </View>
       <Text style={site.h2}>Exercice de calcul</Text>
       <View style={site.card}>
-        <Text style={site.p}>{ex.question}</Text>
+        <RawText style={site.p}>{ex.question}</RawText>
         <Field
-          label="Votre réponse (points)"
+          label={t('Votre réponse (points)')}
           value={answer}
           onChangeText={setAnswer}
           keyboardType="number-pad"
         />
         {shown ? (
-          <Text style={site.p}>
-            {Number(answer) === ex.answer ? 'Juste. ' : `Réponse : ${ex.answer} points. `}
-            {ex.explanation} Source : {ex.source}.
-          </Text>
+          <RawText style={site.p}>
+            {Number(answer) === ex.answer
+              ? t('Juste.')
+              : t('Réponse : {answer} points.', { answer: ex.answer })}{' '}
+            {t('{explanation} Source : {source}.', {
+              explanation: ex.explanation,
+              source: ex.source,
+            })}
+          </RawText>
         ) : null}
         <View style={site.actions}>
-          <Button label="Corriger" onPress={() => setShown(true)} />
+          <Button label={t('Corriger')} onPress={() => setShown(true)} />
           <Button
-            label="Autre exercice"
+            label={t('Autre exercice')}
             variant="discret"
             onPress={() => {
               setSeed(String(Date.now()))

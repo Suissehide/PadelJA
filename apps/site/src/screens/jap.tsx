@@ -1,8 +1,9 @@
 'use client'
 
 import { colors } from '@padelja/design-system'
-import { Text, View } from 'react-native'
+import { View } from 'react-native'
 import { Hero, Section, SectionTitle, SiteButton, SitePage, Steps, site } from '@/components/Site'
+import { Text } from '@/i18n'
 
 const DAY = ['Import MOJA', 'Tirage', 'Planning', 'Convocations', 'Jour J', 'Export MOJA'].map(
   (t) => [t] as const,

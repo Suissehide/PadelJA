@@ -3,9 +3,9 @@
 import { examQuestions } from '@padelja/fft-rules'
 import { Link } from 'expo-router'
 import { useEffect, useMemo, useState } from 'react'
-import { Text } from 'react-native'
 import { Quiz } from '@/components/Quiz'
 import { SitePage, site } from '@/components/Site'
+import { Text } from '@/i18n'
 
 /** Examen blanc (PJA-94) : 20 questions réparties sur tous les thèmes, 20 minutes. */
 export default function AcademyExam() {

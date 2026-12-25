@@ -1,18 +1,21 @@
 'use client'
 
 import { colors, fonts } from '@padelja/design-system'
-import { tournamentCodeSchema } from '@padelja/shared'
 import { router } from 'expo-router'
 import { useState } from 'react'
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Pressable, StyleSheet, TextInput, View } from 'react-native'
+import { Text, useT } from '@/i18n'
 import { hover } from './Site'
 
 /** Champ « code du tournoi » + bouton Suivre : ouvre la page publique du tournoi. */
 export function CodeForm({ dark, label = 'SUIVRE →' }: { dark?: boolean; label?: string }) {
+  const t = useT()
   const [code, setCode] = useState('')
   const [error, setError] = useState<string | null>(null)
   const ink = dark ? colors.blanc : colors.encre
-  function go() {
+  async function go() {
+    // Chargé au clic : le paquet partagé embarque les textes de l'app dans toutes les langues
+    const { tournamentCodeSchema } = await import('@padelja/shared')
     const parsed = tournamentCodeSchema.safeParse(code.trim().toUpperCase())
     if (!parsed.success) return setError('Le code fait 6 caractères (ex. K7M2QP)')
     setError(null)
@@ -25,11 +28,11 @@ export function CodeForm({ dark, label = 'SUIVRE →' }: { dark?: boolean; label
           value={code}
           onChangeText={setCode}
           onSubmitEditing={go}
-          placeholder="Code du tournoi · ex. K7M2QP"
+          placeholder={t('Code du tournoi · ex. K7M2QP')}
           placeholderTextColor={dark ? '#c8c8c8' : colors.grisTexte}
           autoCapitalize="characters"
           autoCorrect={false}
-          accessibilityLabel="Code du tournoi"
+          accessibilityLabel={t('Code du tournoi')}
           style={[styles.input, { color: ink, borderColor: ink }]}
         />
         <Pressable

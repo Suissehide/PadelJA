@@ -30,7 +30,8 @@ const nextConfig: NextConfig = {
     },
   ],
   agentRules: false,
-  experimental: { agentUpgrade: false },
+  // Une seule page 404, prête d'avance : src/app/global-not-found.tsx
+  experimental: { agentUpgrade: false, globalNotFound: true },
   // Dev derrière Caddy sur https://padelja.localhost
   allowedDevOrigins: ['padelja.localhost'],
   // Image Docker légère : serveur Node autonome (voir deploy/site/Dockerfile)
@@ -45,9 +46,24 @@ const nextConfig: NextConfig = {
     'react-native-svg',
     'lucide-react-native',
   ],
+  // Français sans préfixe : /tarifs est servi par /fr/tarifs (src/app/[locale])
+  rewrites: async () => ({
+    beforeFiles: [
+      { source: '/', destination: '/fr' },
+      { source: '/:path((?!(?:fr|en|es|_next)(?:/|$)|.*\\.).*)', destination: '/fr/:path' },
+    ],
+    afterFiles: [],
+    fallback: [],
+  }),
   redirects: async () => [
+    { source: '/fr/:path*', destination: '/:path*', permanent: true },
     {
       source: `/:segment(${APP_SEGMENTS})/:rest*`,
+      destination: `${APP_URL}/:segment/:rest*`,
+      permanent: false,
+    },
+    {
+      source: `/:locale(en|es)/:segment(${APP_SEGMENTS})/:rest*`,
       destination: `${APP_URL}/:segment/:rest*`,
       permanent: false,
     },

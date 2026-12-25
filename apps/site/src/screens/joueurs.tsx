@@ -4,9 +4,11 @@ import { colors, fonts } from '@padelja/design-system'
 import type { TournamentSearchResult } from '@padelja/shared'
 import { Link } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { CodeForm } from '@/components/CodeForm'
 import { Hero, hover, Section, SectionTitle, SitePage, Steps, site } from '@/components/Site'
+import { RawText, Text, useT } from '@/i18n'
+import { useLabel } from '@/i18n/label'
 import { api } from '@/lib/api'
 
 const DURING = [
@@ -33,6 +35,8 @@ const MONTHS = [
 
 /** Page Joueurs (maquette S4) : suivre son tournoi avec le code, prochains tournois. */
 export default function PlayersPage() {
+  const t = useT()
+  const label = useLabel()
   const [list, setList] = useState<TournamentSearchResult | null>(null)
   useEffect(() => {
     api.GET('/public/tournaments', { params: { query: {} } }).then((r) => setList(r.data ?? []))
@@ -70,13 +74,13 @@ export default function PlayersPage() {
         {list?.length === 0 ? (
           <Text style={site.p}>Aucun tournoi à venir pour l'instant.</Text>
         ) : null}
-        {list?.slice(0, 3).map(({ tournament: t, events }) => {
-          const d = new Date(`${t.startsOn}T12:00:00`)
+        {list?.slice(0, 3).map(({ tournament, events }) => {
+          const d = new Date(`${tournament.startsOn}T12:00:00`)
           const free = events.reduce((n, e) => n + (e.open ? e.freeSpots : 0), 0)
           return (
             <Link
-              key={t.code}
-              href={`/inscription/${t.code}`}
+              key={tournament.code}
+              href={`/inscription/${tournament.code}`}
               style={styles.item}
               {...hover('rowBlanc')}
             >
@@ -85,14 +89,16 @@ export default function PlayersPage() {
                 <Text style={styles.month}>{MONTHS[d.getMonth()]}</Text>
               </View>
               <View style={{ flex: 1, gap: 4 }}>
-                <Text style={styles.name}>{t.name}</Text>
-                <Text style={site.p}>
-                  {t.clubName}
-                  {t.city ? ` · ${t.city}` : ''}
-                </Text>
-                <Text style={site.kicker}>{events.map((e) => e.label).join(' · ')}</Text>
+                <RawText style={styles.name}>{tournament.name}</RawText>
+                <RawText style={site.p}>
+                  {tournament.clubName}
+                  {tournament.city ? ` · ${tournament.city}` : ''}
+                </RawText>
+                <Text style={site.kicker}>{events.map((e) => label(e.label)).join(' · ')}</Text>
               </View>
-              <Text style={styles.spots}>{free > 0 ? `${free} places` : 'Complet'}</Text>
+              <Text style={styles.spots}>
+                {free > 0 ? t('{n} places', { n: free }) : 'Complet'}
+              </Text>
             </Link>
           )
         })}

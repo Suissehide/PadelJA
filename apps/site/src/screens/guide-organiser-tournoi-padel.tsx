@@ -3,9 +3,10 @@
 import { colors, fonts } from '@padelja/design-system'
 import type { Href } from 'expo-router'
 import { Link } from 'expo-router'
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { featureBySlug } from '@/components/features'
 import { Hero, hover, Section, SiteButton, SitePage, site } from '@/components/Site'
+import { Text, useT } from '@/i18n'
 
 const STEPS = [
   [
@@ -47,6 +48,7 @@ const STEPS = [
 
 /** Guide « organiser un tournoi de padel » (maquette R1). */
 export default function GuidePage() {
+  const t = useT()
   return (
     <SitePage
       page="guide"
@@ -60,7 +62,7 @@ export default function GuidePage() {
       >
         <View style={{ gap: 6 }}>
           {STEPS.map(([title], i) => (
-            <Text key={title} style={site.p}>{`${i + 1}. ${title}`}</Text>
+            <Text key={title} style={site.p}>{`${i + 1}. ${t(title)}`}</Text>
           ))}
         </View>
         <SiteButton label="Créer un tournoi →" href="/connexion" event="guide" />
@@ -69,14 +71,14 @@ export default function GuidePage() {
         const f = slug ? featureBySlug(slug) : null
         return (
           <Section key={title} tone={i % 2 ? 'papier' : 'blanc'}>
-            <Text style={site.kicker}>ÉTAPE {i + 1}</Text>
+            <Text style={site.kicker}>{t('ÉTAPE {i}', { i: i + 1 })}</Text>
             <Text style={styles.h2} accessibilityRole="header">
               {title}
             </Text>
             <Text style={site.p}>{text}</Text>
             {f ? (
               <Link href={`/${f.slug}` as Href} style={styles.link} {...hover('u')}>
-                Voir la fonctionnalité → {f.title}
+                {t('Voir la fonctionnalité → {title}', { title: t(f.title) })}
               </Link>
             ) : null}
           </Section>

@@ -9,14 +9,15 @@ import {
 } from '@padelja/fft-rules'
 import { Link, useLocalSearchParams } from 'expo-router'
 import { useEffect, useMemo, useState } from 'react'
-import { Text } from 'react-native'
 import { Quiz } from '@/components/Quiz'
 import { SitePage, site } from '@/components/Site'
+import { Text, useT } from '@/i18n'
 
 /** Entraînement par thème (PJA-94) : une page par thème pour le référencement. */
 export default function AcademyThemePage() {
   const { theme } = useLocalSearchParams<{ theme: AcademyTheme }>()
-  const label = ACADEMY_THEMES[theme] ?? 'Thème inconnu'
+  const t = useT()
+  const label = t(ACADEMY_THEMES[theme] ?? 'Thème inconnu')
   // Tirage fixe au rendu serveur, puis aléatoire dans le navigateur (pas d'écart à l'hydratation)
   const [seed, setSeed] = useState('padelja')
   useEffect(() => setSeed(String(Date.now())), [])

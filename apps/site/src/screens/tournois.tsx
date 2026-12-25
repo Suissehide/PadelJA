@@ -5,8 +5,10 @@ import { getRules } from '@padelja/fft-rules'
 import type { TournamentSearchResult } from '@padelja/shared'
 import { Link } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
-import { Linking, Text, View } from 'react-native'
+import { Linking, View } from 'react-native'
 import { SitePage, site } from '@/components/Site'
+import { RawText, Text, useT } from '@/i18n'
+import { useLabel } from '@/i18n/label'
 import { api } from '@/lib/api'
 import { API_URL } from '@/lib/auth'
 
@@ -17,8 +19,8 @@ const GENDERS: { value: Gender | ''; label: string }[] = [
   { value: 'WOMEN', label: 'Dames' },
   { value: 'MIXED', label: 'Mixte' },
 ]
-const day = (iso: string) =>
-  new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', {
+const day = (iso: string, intl: string) =>
+  new Date(`${iso}T12:00:00`).toLocaleDateString(intl, {
     weekday: 'short',
     day: 'numeric',
     month: 'long',
@@ -26,6 +28,8 @@ const day = (iso: string) =>
 
 /** Recherche de tournois côté joueur (PJA-97) : ville, catégorie, genre, date ; places restantes à jour. */
 export default function TournamentSearch() {
+  const t = useT()
+  const label = useLabel()
   const [city, setCity] = useState('')
   const [category, setCategory] = useState('')
   const [gender, setGender] = useState<Gender | ''>('')
@@ -44,8 +48,8 @@ export default function TournamentSearch() {
     setList(res.data ?? [])
   }, [city, category, gender])
   useEffect(() => {
-    const t = setTimeout(load, 300)
-    return () => clearTimeout(t)
+    const timer = setTimeout(load, 300)
+    return () => clearTimeout(timer)
   }, [load])
 
   return (
@@ -57,49 +61,55 @@ export default function TournamentSearch() {
       <Text style={site.kicker}>TOURNOIS · INSCRIPTION EN LIGNE</Text>
       <Text style={site.h1}>Trouver un tournoi</Text>
       <View style={site.row}>
-        <Field label="Ville" value={city} onChangeText={setCity} />
+        <Field label={t('Ville')} value={city} onChangeText={setCity} />
       </View>
       <Choices<string>
         options={[
-          { value: '', label: 'Toutes' },
+          { value: '', label: t('Toutes') },
           ...getRules().categories.map((c) => ({ value: c, label: c })),
         ]}
         value={category}
         onChange={setCategory}
       />
-      <Choices<Gender | ''> options={GENDERS} value={gender} onChange={setGender} />
+      <Choices<Gender | ''>
+        options={GENDERS.map((g) => ({ ...g, label: t(g.label) }))}
+        value={gender}
+        onChange={setGender}
+      />
       {list === null ? null : list.length === 0 ? (
         <Text style={site.p}>Aucun tournoi à venir avec ces filtres.</Text>
       ) : (
-        list.map(({ tournament: t, events }) => (
-          <View key={t.code} style={site.card}>
-            <Text style={site.h2}>{t.name}</Text>
-            <Text style={site.p}>
-              {t.clubName}
-              {t.city ? ` · ${t.city}` : ''} · {day(t.startsOn)}
-              {t.endsOn !== t.startsOn ? ` au ${day(t.endsOn)}` : ''}
-            </Text>
+        list.map(({ tournament, events }) => (
+          <View key={tournament.code} style={site.card}>
+            <RawText style={site.h2}>{tournament.name}</RawText>
+            <RawText style={site.p}>
+              {tournament.clubName}
+              {tournament.city ? ` · ${tournament.city}` : ''} · {day(tournament.startsOn, t.intl)}
+              {tournament.endsOn !== tournament.startsOn
+                ? t(' au {date}', { date: day(tournament.endsOn, t.intl) })
+                : ''}
+            </RawText>
             {events.map((e) => (
               <Text key={e.id} style={site.p}>
-                {e.label} ·{' '}
+                {label(e.label)} ·{' '}
                 {!e.open
-                  ? 'inscriptions closes'
+                  ? t('inscriptions closes')
                   : e.freeSpots > 0
-                    ? `${e.freeSpots} place(s) sur ${e.maxTeams}`
-                    : `complet, ${e.waitlist} en liste d'attente`}
+                    ? t('{free} place(s) sur {max}', { free: e.freeSpots, max: e.maxTeams })
+                    : t("complet, {n} en liste d'attente", { n: e.waitlist })}
               </Text>
             ))}
             <View style={site.actions}>
               {events.some((e) => e.open) ? (
-                <Link href={`/inscription/${t.code}`} style={site.h2}>
+                <Link href={`/inscription/${tournament.code}`} style={site.h2}>
                   S'inscrire →
                 </Link>
               ) : null}
               <Button
-                label="Ajouter à mon agenda"
+                label={t('Ajouter à mon agenda')}
                 variant="discret"
                 onPress={() =>
-                  Linking.openURL(`${API_URL}/public/tournaments/${t.code}/agenda.ics`)
+                  Linking.openURL(`${API_URL}/public/tournaments/${tournament.code}/agenda.ics`)
                 }
               />
             </View>
