@@ -7,6 +7,7 @@ import {
   type Walkover,
 } from '@padelja/fft-rules'
 import type { Prisma } from '../generated/prisma/client'
+import { formatOf } from './match-formats'
 
 export type PoolsLayout = { kind: 'pools'; seed: string; method: string; pools: string[][] }
 /** Numéro d’ordre d’un match de poule : poule × 100 + rang dans le tour (unique par tour). */
@@ -21,6 +22,7 @@ type Reg = {
   forfeitJustified: boolean | null
 }
 type MatchRow = {
+  matchFormat: string | null
   order: number
   status: string
   teamAId: string | null
@@ -40,8 +42,9 @@ export function parseWalkover(raw: string | null): Walkover | null {
 }
 
 /** Résultat compté au classement ; null si le match n'est pas joué ou n'a pas eu lieu (météo). */
-function toResult(m: MatchRow, format: MatchFormatCode): PoolResult<string> | null {
+function toResult(m: MatchRow, eventFormat: MatchFormatCode): PoolResult<string> | null {
   const [a, b] = [m.teamAId as string, m.teamBId as string]
+  const format = formatOf(m, { matchFormat: eventFormat })
   // Deux paires forfait l'une contre l'autre : défaite par W.O. des deux côtés
   if (m.status === 'NOT_PLAYED')
     return parseWalkover(m.walkoverReason)?.auto ? { a, b, winner: null, sets: [] } : null
@@ -88,7 +91,8 @@ export function poolTables(
         teams,
         mine.flatMap((m) => toResult(m, format) ?? []),
         `${layout.seed}:${p}`,
-        { format, out },
+        // Score forfaitaire au format des poules, relevé au minimum FFT le cas échéant
+        { format: mine[0] ? formatOf(mine[0], { matchFormat: format }) : format, out },
       ),
     }
   })

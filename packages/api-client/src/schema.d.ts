@@ -436,6 +436,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tournaments/{tournamentId}/events/{eventId}/draw/formats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["BracketsController_setFormat"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tournaments/{tournamentId}/events/{eventId}/draw": {
         parameters: {
             query?: never;
@@ -461,6 +477,22 @@ export interface paths {
         };
         get: operations["DrawProofController_proof"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tournaments/{tournamentId}/fft-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FftRulesController_get"];
+        put: operations["FftRulesController_set"];
         post?: never;
         delete?: never;
         options?: never;
@@ -4666,6 +4698,7 @@ export interface operations {
                                 round: number;
                                 order: number;
                                 section: string;
+                                matchFormat: string;
                                 label: string;
                                 teamAId: string | null;
                                 teamBId: string | null;
@@ -4684,6 +4717,13 @@ export interface operations {
                                 version: number;
                                 scheduledAt?: string | null;
                                 court?: string | null;
+                            }[];
+                            rounds: {
+                                section: string;
+                                label: string;
+                                matchFormat: string;
+                                min: string | null;
+                                locked: boolean;
                             }[];
                             places: {
                                 teamId: string;
@@ -4752,6 +4792,7 @@ export interface operations {
                                 round: number;
                                 order: number;
                                 section: string;
+                                matchFormat: string;
                                 label: string;
                                 teamAId: string | null;
                                 teamBId: string | null;
@@ -4770,6 +4811,13 @@ export interface operations {
                                 version: number;
                                 scheduledAt?: string | null;
                                 court?: string | null;
+                            }[];
+                            rounds: {
+                                section: string;
+                                label: string;
+                                matchFormat: string;
+                                min: string | null;
+                                locked: boolean;
                             }[];
                             places: {
                                 teamId: string;
@@ -4832,6 +4880,7 @@ export interface operations {
                                 round: number;
                                 order: number;
                                 section: string;
+                                matchFormat: string;
                                 label: string;
                                 teamAId: string | null;
                                 teamBId: string | null;
@@ -4850,6 +4899,13 @@ export interface operations {
                                 version: number;
                                 scheduledAt?: string | null;
                                 court?: string | null;
+                            }[];
+                            rounds: {
+                                section: string;
+                                label: string;
+                                matchFormat: string;
+                                min: string | null;
+                                locked: boolean;
                             }[];
                             places: {
                                 teamId: string;
@@ -4980,6 +5036,7 @@ export interface operations {
                             round: number;
                             order: number;
                             section: string;
+                            matchFormat: string;
                             label: string;
                             teamAId: string | null;
                             teamBId: string | null;
@@ -4998,6 +5055,13 @@ export interface operations {
                             version: number;
                             scheduledAt?: string | null;
                             court?: string | null;
+                        }[];
+                        rounds: {
+                            section: string;
+                            label: string;
+                            matchFormat: string;
+                            min: string | null;
+                            locked: boolean;
                         }[];
                         places: {
                             teamId: string;
@@ -5048,6 +5112,7 @@ export interface operations {
                             round: number;
                             order: number;
                             section: string;
+                            matchFormat: string;
                             label: string;
                             teamAId: string | null;
                             teamBId: string | null;
@@ -5066,6 +5131,99 @@ export interface operations {
                             version: number;
                             scheduledAt?: string | null;
                             court?: string | null;
+                        }[];
+                        rounds: {
+                            section: string;
+                            label: string;
+                            matchFormat: string;
+                            min: string | null;
+                            locked: boolean;
+                        }[];
+                        places: {
+                            teamId: string;
+                            label: string;
+                            place: number;
+                        }[];
+                        reveal?: {
+                            shown: number;
+                            total: number;
+                            pots: number[];
+                            teams: {
+                                teamId: string;
+                                label: string;
+                                weight: number | null;
+                                slot: number;
+                            }[];
+                        } | null;
+                    };
+                };
+            };
+        };
+    };
+    BracketsController_setFormat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    section: string;
+                    /** @enum {string} */
+                    matchFormat: "A1" | "A2" | "B1" | "B2" | "C1" | "C2" | "D1" | "D2" | "E" | "F";
+                    /** @default false */
+                    confirm?: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        stageId: string;
+                        matchFormat: string;
+                        format: string;
+                        size: number;
+                        seed: string;
+                        matches: {
+                            id: string;
+                            round: number;
+                            order: number;
+                            section: string;
+                            matchFormat: string;
+                            label: string;
+                            teamAId: string | null;
+                            teamBId: string | null;
+                            teamA: string | null;
+                            teamB: string | null;
+                            /** @enum {string} */
+                            status: "PENDING" | "READY" | "CALLED" | "IN_PROGRESS" | "FINISHED" | "WALKOVER" | "NOT_PLAYED";
+                            score: {
+                                a: number;
+                                b: number;
+                                tbA?: number;
+                                tbB?: number;
+                            }[] | null;
+                            winnerId: string | null;
+                            walkover: string | null;
+                            version: number;
+                            scheduledAt?: string | null;
+                            court?: string | null;
+                        }[];
+                        rounds: {
+                            section: string;
+                            label: string;
+                            matchFormat: string;
+                            min: string | null;
+                            locked: boolean;
                         }[];
                         places: {
                             teamId: string;
@@ -5116,6 +5274,7 @@ export interface operations {
                             round: number;
                             order: number;
                             section: string;
+                            matchFormat: string;
                             label: string;
                             teamAId: string | null;
                             teamBId: string | null;
@@ -5134,6 +5293,13 @@ export interface operations {
                             version: number;
                             scheduledAt?: string | null;
                             court?: string | null;
+                        }[];
+                        rounds: {
+                            section: string;
+                            label: string;
+                            matchFormat: string;
+                            min: string | null;
+                            locked: boolean;
                         }[];
                         places: {
                             teamId: string;
@@ -5193,6 +5359,7 @@ export interface operations {
                             round: number;
                             order: number;
                             section: string;
+                            matchFormat: string;
                             label: string;
                             teamAId: string | null;
                             teamBId: string | null;
@@ -5211,6 +5378,13 @@ export interface operations {
                             version: number;
                             scheduledAt?: string | null;
                             court?: string | null;
+                        }[];
+                        rounds: {
+                            section: string;
+                            label: string;
+                            matchFormat: string;
+                            min: string | null;
+                            locked: boolean;
                         }[];
                         places: {
                             teamId: string;
@@ -5266,6 +5440,61 @@ export interface operations {
                         }[];
                         placement: (string | null)[];
                         currentFingerprint: string;
+                    };
+                };
+            };
+        };
+    };
+    FftRulesController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        minFormats: boolean;
+                        newBalls: boolean;
+                    };
+                };
+            };
+        };
+    };
+    FftRulesController_set: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    minFormats: boolean;
+                    newBalls: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        minFormats: boolean;
+                        newBalls: boolean;
                     };
                 };
             };
@@ -5394,6 +5623,7 @@ export interface operations {
                     at?: string;
                     courtId: string;
                     underRest?: string;
+                    newBalls?: boolean;
                 };
             };
         };
@@ -5767,6 +5997,8 @@ export interface operations {
                             restMin: number;
                             section?: string | null;
                             ballBoxes?: number;
+                            matchFormat?: string;
+                            newBalls?: boolean;
                             score?: {
                                 a: number;
                                 b: number;
@@ -5872,6 +6104,8 @@ export interface operations {
                             restMin: number;
                             section?: string | null;
                             ballBoxes?: number;
+                            matchFormat?: string;
+                            newBalls?: boolean;
                             score?: {
                                 a: number;
                                 b: number;
@@ -5975,6 +6209,8 @@ export interface operations {
                             restMin: number;
                             section?: string | null;
                             ballBoxes?: number;
+                            matchFormat?: string;
+                            newBalls?: boolean;
                             score?: {
                                 a: number;
                                 b: number;
@@ -13089,6 +13325,7 @@ export interface operations {
                                     round: number;
                                     order: number;
                                     section: string;
+                                    matchFormat: string;
                                     label: string;
                                     teamAId: string | null;
                                     teamBId: string | null;
@@ -13107,6 +13344,13 @@ export interface operations {
                                     version: number;
                                     scheduledAt?: string | null;
                                     court?: string | null;
+                                }[];
+                                rounds: {
+                                    section: string;
+                                    label: string;
+                                    matchFormat: string;
+                                    min: string | null;
+                                    locked: boolean;
                                 }[];
                                 places: {
                                     teamId: string;
@@ -13961,6 +14205,7 @@ export interface operations {
                                     round: number;
                                     order: number;
                                     section: string;
+                                    matchFormat: string;
                                     label: string;
                                     teamAId: string | null;
                                     teamBId: string | null;
@@ -13979,6 +14224,13 @@ export interface operations {
                                     version: number;
                                     scheduledAt?: string | null;
                                     court?: string | null;
+                                }[];
+                                rounds: {
+                                    section: string;
+                                    label: string;
+                                    matchFormat: string;
+                                    min: string | null;
+                                    locked: boolean;
                                 }[];
                                 places: {
                                     teamId: string;

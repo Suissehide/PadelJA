@@ -1,6 +1,8 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common'
 import {
+  type AgeGroup,
+  allowedFormats,
   bracketFormatIssues,
   categoryPoints,
   type DrawFormat,
@@ -31,6 +33,14 @@ import { Prisma } from '../generated/prisma/client'
 import { LiveGateway } from '../live/live.gateway'
 import { PrismaService } from '../prisma/prisma.service'
 import { eventLabel } from '../public/registration.mails'
+import {
+  FORMAT_LOCKED,
+  formatOf,
+  isLocked,
+  raisedFormat,
+  requiredFormat,
+  respectsMinimum,
+} from './match-formats'
 import { loadPoolTables, parseWalkover } from './pool-tables'
 
 const sha256 = (text: string) => createHash('sha256').update(text).digest('hex')
@@ -193,7 +203,7 @@ export class BracketsService {
         : bracketFormatIssues(
             format,
             regs.length,
-            minMatchesPerPair(event.matchFormat as MatchFormatCode),
+            minMatchesPerPair(raisedFormat(event, null) ?? (event.matchFormat as MatchFormatCode)),
           )
     if (issues.length && !confirm)
       throw new ConflictException({
@@ -248,7 +258,13 @@ export class BracketsService {
           name: `Tableau ${format}`,
           position: (last._max.position ?? 0) + 1,
           layout: layout as unknown as Prisma.InputJsonValue,
-          matches: { create: [...keys.values()].map(({ round, order }) => ({ round, order })) },
+          matches: {
+            create: [...keys.values()].map(({ round, order, match }) => ({
+              round,
+              order,
+              matchFormat: raisedFormat(event, match.section),
+            })),
+          },
         },
       })
       await this.propagate(tx, stage.id)
@@ -446,7 +462,7 @@ export class BracketsService {
       where: { eventId, type: 'BRACKET', event: { tournamentId } },
       include: {
         matches: { include: { court: true } },
-        event: { select: { matchFormat: true, category: true } },
+        event: { include: { tournament: true } },
       },
     })
     if (!stage)
@@ -483,6 +499,7 @@ export class BracketsService {
           round,
           order,
           section: tm.section,
+          matchFormat: formatOf(m, stage.event),
           label: roundLabel(template, tm),
           teamAId: show(m.teamAId),
           teamBId: show(m.teamBId),
@@ -505,11 +522,125 @@ export class BracketsService {
       size: layout.size,
       seed: layout.seed,
       matches,
+      rounds: [...new Set(matches.map((m) => m.section))].map((section) => {
+        const list = matches.filter((m) => m.section === section)
+        return {
+          section,
+          label: list[0]?.label ?? '',
+          // Un tour entamé peut mêler deux formats : on montre celui des matchs restants
+          matchFormat: (list.find((m) => !isLocked(m.status)) ?? list[0])?.matchFormat ?? '',
+          min: requiredFormat(stage.event, section),
+          locked: list.some((m) => isLocked(m.status)),
+        }
+      }),
       places: [...places]
         .map(([teamId, place]) => ({ teamId, label: label.get(teamId) ?? '', place }))
         .sort((x, y) => x.place - y.place),
       reveal: layout.reveal ? await this.revealView(eventId, layout, label) : null,
     }
+  }
+
+  /** Format d'un tour choisi par le JAP (PJA-137) : supérieur librement, sous le minimum FFT s'il confirme. */
+  async setFormat(
+    tournamentId: string,
+    eventId: string,
+    userId: string,
+    input: { section: string; matchFormat: MatchFormatCode; confirm: boolean },
+  ) {
+    const stage = await this.prisma.stage.findFirst({
+      where: { eventId, type: 'BRACKET', event: { tournamentId } },
+      include: { matches: true, event: { include: { tournament: true } } },
+    })
+    const layout = stage?.layout as unknown as BracketLayout | undefined
+    if (!stage || !layout)
+      throw new NotFoundException({
+        code: 'NOT_FOUND',
+        message: 'Pas encore de tableau pour cette épreuve',
+      })
+    const { event } = stage
+    const { section, matchFormat } = input
+    const keys = new Set(
+      [...templateKeys(drawTemplate(layout.format, layout.size)).values()]
+        .filter((k) => k.match.section === section)
+        .map((k) => `${k.round}:${k.order}`),
+    )
+    const matches = stage.matches.filter((m) => keys.has(`${m.round}:${m.order}`))
+    if (!matches.length)
+      throw new NotFoundException({ code: 'NOT_FOUND', message: 'Tour introuvable' })
+    if (matches.some((m) => isLocked(m.status)))
+      throw new ConflictException({
+        code: 'ROUND_STARTED',
+        message: 'Un match de ce tour est lancé ou joué : son format ne change plus',
+      })
+    if (
+      !allowedFormats(event.ageGroup as AgeGroup, event.tournament.rulesVersion).includes(
+        matchFormat,
+      )
+    )
+      throw new ConflictException({
+        code: 'FORMAT_NOT_ALLOWED',
+        message: `Format ${matchFormat} interdit en ${event.ageGroup} (point décisif obligatoire chez les jeunes)`,
+      })
+    const below = !respectsMinimum(event, section, matchFormat)
+    if (below && !input.confirm)
+      throw new ConflictException({
+        code: 'FORMAT_BELOW_MINIMUM',
+        message: `Le cahier des charges FFT demande au moins le format ${requiredFormat(event, section)} pour ce tour. Confirmer quand même ?`,
+      })
+    await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.match.updateMany({
+        where: {
+          id: { in: matches.map((m) => m.id) },
+          status: { notIn: [...FORMAT_LOCKED] },
+        },
+        data: {
+          matchFormat: matchFormat === event.matchFormat ? null : matchFormat,
+          version: { increment: 1 },
+        },
+      })
+      // Un match du tour a été lancé entre la lecture et l'écriture
+      if (count !== matches.length)
+        throw new ConflictException({
+          code: 'ROUND_STARTED',
+          message: 'Un match de ce tour est lancé ou joué : son format ne change plus',
+        })
+      await tx.tournamentLog.create({
+        data: {
+          tournamentId,
+          userId,
+          action: 'draw.format',
+          details: { eventId, section, matchFormat, belowMinimum: below },
+        },
+      })
+    })
+    this.live.publish(tournamentId, 'schedule.changed')
+    return this.view(tournamentId, eventId)
+  }
+
+  /** Règles du cahier des charges appliquées par le tournoi (PJA-137). */
+  async fftSettings(tournamentId: string) {
+    const t = await this.prisma.tournament.findUniqueOrThrow({
+      where: { id: tournamentId },
+      select: { fftMinFormats: true, fftNewBalls: true },
+    })
+    return { minFormats: t.fftMinFormats, newBalls: t.fftNewBalls }
+  }
+
+  async setFftSettings(
+    tournamentId: string,
+    userId: string,
+    input: { minFormats: boolean; newBalls: boolean },
+  ) {
+    await this.prisma.tournament.update({
+      where: { id: tournamentId },
+      data: {
+        fftMinFormats: input.minFormats,
+        fftNewBalls: input.newBalls,
+        logs: { create: { userId, action: 'fft.rules', details: input } },
+      },
+    })
+    this.live.publish(tournamentId, 'schedule.changed')
+    return this.fftSettings(tournamentId)
   }
 
   private async revealView(eventId: string, layout: BracketLayout, label: Map<string, string>) {

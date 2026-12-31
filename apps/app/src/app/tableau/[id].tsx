@@ -20,6 +20,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { BackButton } from '@/components/BackButton'
 import { DeskButton } from '@/components/Desk'
 import { DrawBracket } from '@/components/DrawBracket'
+import { RoundFormats } from '@/components/RoundFormats'
 import { formatScore, ScoreEntry } from '@/components/ScoreEntry'
 import { ShareButton } from '@/components/ShareButton'
 import {
@@ -126,6 +127,18 @@ export default function DrawScreen() {
         </>
       ) : null}
 
+      {view?.rounds.length ? (
+        <>
+          <SectionTitle>{tr('tableau.formatParTour')}</SectionTitle>
+          <RoundFormats
+            tournamentId={tournamentId}
+            eventId={id}
+            rounds={view.rounds}
+            onSaved={setView}
+          />
+        </>
+      ) : null}
+
       <SectionTitle>{view ? tr('ja.regenerer') : tr('ja.generer')}</SectionTitle>
       <Choices options={FORMATS} value={format} onChange={setFormat} />
       <Meta>{tr('tableau.tetesSerieExemptsPlaces')}</Meta>
@@ -197,7 +210,7 @@ export default function DrawScreen() {
               <ScoreEntry
                 tournamentId={tournamentId}
                 match={m}
-                format={view?.matchFormat}
+                format={m.matchFormat}
                 teamA={m.teamA ?? ''}
                 teamB={m.teamB ?? ''}
                 onSaved={() => {
@@ -268,7 +281,7 @@ export default function DrawScreen() {
                     <ScoreEntry
                       tournamentId={tournamentId}
                       match={m}
-                      format={view?.matchFormat}
+                      format={m.matchFormat}
                       teamA={m.teamA ?? ''}
                       teamB={m.teamB ?? ''}
                       onSaved={() => {

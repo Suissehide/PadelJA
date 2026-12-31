@@ -6037,6 +6037,9 @@
                               "section": {
                                 "type": "string"
                               },
+                              "matchFormat": {
+                                "type": "string"
+                              },
                               "label": {
                                 "type": "string"
                               },
@@ -6129,6 +6132,7 @@
                               "round",
                               "order",
                               "section",
+                              "matchFormat",
                               "label",
                               "teamAId",
                               "teamBId",
@@ -6139,6 +6143,37 @@
                               "winnerId",
                               "walkover",
                               "version"
+                            ]
+                          }
+                        },
+                        "rounds": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "section": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "matchFormat": {
+                                "type": "string"
+                              },
+                              "min": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "locked": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "section",
+                              "label",
+                              "matchFormat",
+                              "min",
+                              "locked"
                             ]
                           }
                         },
@@ -6233,6 +6268,7 @@
                         "size",
                         "seed",
                         "matches",
+                        "rounds",
                         "places"
                       ]
                     },
@@ -6393,6 +6429,9 @@
                               "section": {
                                 "type": "string"
                               },
+                              "matchFormat": {
+                                "type": "string"
+                              },
                               "label": {
                                 "type": "string"
                               },
@@ -6485,6 +6524,7 @@
                               "round",
                               "order",
                               "section",
+                              "matchFormat",
                               "label",
                               "teamAId",
                               "teamBId",
@@ -6495,6 +6535,37 @@
                               "winnerId",
                               "walkover",
                               "version"
+                            ]
+                          }
+                        },
+                        "rounds": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "section": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "matchFormat": {
+                                "type": "string"
+                              },
+                              "min": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "locked": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "section",
+                              "label",
+                              "matchFormat",
+                              "min",
+                              "locked"
                             ]
                           }
                         },
@@ -6589,6 +6660,7 @@
                         "size",
                         "seed",
                         "matches",
+                        "rounds",
                         "places"
                       ]
                     },
@@ -6729,6 +6801,9 @@
                               "section": {
                                 "type": "string"
                               },
+                              "matchFormat": {
+                                "type": "string"
+                              },
                               "label": {
                                 "type": "string"
                               },
@@ -6821,6 +6896,7 @@
                               "round",
                               "order",
                               "section",
+                              "matchFormat",
                               "label",
                               "teamAId",
                               "teamBId",
@@ -6831,6 +6907,37 @@
                               "winnerId",
                               "walkover",
                               "version"
+                            ]
+                          }
+                        },
+                        "rounds": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "section": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "matchFormat": {
+                                "type": "string"
+                              },
+                              "min": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "locked": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "section",
+                              "label",
+                              "matchFormat",
+                              "min",
+                              "locked"
                             ]
                           }
                         },
@@ -6925,6 +7032,7 @@
                         "size",
                         "seed",
                         "matches",
+                        "rounds",
                         "places"
                       ]
                     },
@@ -7233,6 +7341,9 @@
                           "section": {
                             "type": "string"
                           },
+                          "matchFormat": {
+                            "type": "string"
+                          },
                           "label": {
                             "type": "string"
                           },
@@ -7325,6 +7436,7 @@
                           "round",
                           "order",
                           "section",
+                          "matchFormat",
                           "label",
                           "teamAId",
                           "teamBId",
@@ -7335,6 +7447,37 @@
                           "winnerId",
                           "walkover",
                           "version"
+                        ]
+                      }
+                    },
+                    "rounds": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "section": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "matchFormat": {
+                            "type": "string"
+                          },
+                          "min": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "locked": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "section",
+                          "label",
+                          "matchFormat",
+                          "min",
+                          "locked"
                         ]
                       }
                     },
@@ -7429,6 +7572,7 @@
                     "size",
                     "seed",
                     "matches",
+                    "rounds",
                     "places"
                   ]
                 }
@@ -7508,6 +7652,9 @@
                           "section": {
                             "type": "string"
                           },
+                          "matchFormat": {
+                            "type": "string"
+                          },
                           "label": {
                             "type": "string"
                           },
@@ -7600,6 +7747,7 @@
                           "round",
                           "order",
                           "section",
+                          "matchFormat",
                           "label",
                           "teamAId",
                           "teamBId",
@@ -7610,6 +7758,37 @@
                           "winnerId",
                           "walkover",
                           "version"
+                        ]
+                      }
+                    },
+                    "rounds": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "section": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "matchFormat": {
+                            "type": "string"
+                          },
+                          "min": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "locked": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "section",
+                          "label",
+                          "matchFormat",
+                          "min",
+                          "locked"
                         ]
                       }
                     },
@@ -7704,6 +7883,357 @@
                     "size",
                     "seed",
                     "matches",
+                    "rounds",
+                    "places"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "draws"
+        ]
+      }
+    },
+    "/tournaments/{tournamentId}/events/{eventId}/draw/formats": {
+      "put": {
+        "operationId": "BracketsController_setFormat",
+        "parameters": [
+          {
+            "name": "tournamentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "section": {
+                    "type": "string",
+                    "pattern": "^\\d+-\\d+$"
+                  },
+                  "matchFormat": {
+                    "type": "string",
+                    "enum": [
+                      "A1",
+                      "A2",
+                      "B1",
+                      "B2",
+                      "C1",
+                      "C2",
+                      "D1",
+                      "D2",
+                      "E",
+                      "F"
+                    ]
+                  },
+                  "confirm": {
+                    "default": false,
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "section",
+                  "matchFormat"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "stageId": {
+                      "type": "string"
+                    },
+                    "matchFormat": {
+                      "type": "string"
+                    },
+                    "format": {
+                      "type": "string"
+                    },
+                    "size": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "seed": {
+                      "type": "string"
+                    },
+                    "matches": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "round": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "order": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "section": {
+                            "type": "string"
+                          },
+                          "matchFormat": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "teamAId": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "teamBId": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "teamA": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "teamB": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "PENDING",
+                              "READY",
+                              "CALLED",
+                              "IN_PROGRESS",
+                              "FINISHED",
+                              "WALKOVER",
+                              "NOT_PLAYED"
+                            ]
+                          },
+                          "score": {
+                            "nullable": true,
+                            "maxItems": 5,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "a": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 99
+                                },
+                                "b": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 99
+                                },
+                                "tbA": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "tbB": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "a",
+                                "b"
+                              ]
+                            }
+                          },
+                          "winnerId": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "walkover": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "version": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "scheduledAt": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "court": {
+                            "nullable": true,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "round",
+                          "order",
+                          "section",
+                          "matchFormat",
+                          "label",
+                          "teamAId",
+                          "teamBId",
+                          "teamA",
+                          "teamB",
+                          "status",
+                          "score",
+                          "winnerId",
+                          "walkover",
+                          "version"
+                        ]
+                      }
+                    },
+                    "rounds": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "section": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "matchFormat": {
+                            "type": "string"
+                          },
+                          "min": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "locked": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "section",
+                          "label",
+                          "matchFormat",
+                          "min",
+                          "locked"
+                        ]
+                      }
+                    },
+                    "places": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "teamId": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "place": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "teamId",
+                          "label",
+                          "place"
+                        ]
+                      }
+                    },
+                    "reveal": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "shown": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "total": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "pots": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "teams": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "teamId": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "weight": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "slot": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "teamId",
+                              "label",
+                              "weight",
+                              "slot"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "shown",
+                        "total",
+                        "pots",
+                        "teams"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "stageId",
+                    "matchFormat",
+                    "format",
+                    "size",
+                    "seed",
+                    "matches",
+                    "rounds",
                     "places"
                   ]
                 }
@@ -7810,6 +8340,9 @@
                           "section": {
                             "type": "string"
                           },
+                          "matchFormat": {
+                            "type": "string"
+                          },
                           "label": {
                             "type": "string"
                           },
@@ -7902,6 +8435,7 @@
                           "round",
                           "order",
                           "section",
+                          "matchFormat",
                           "label",
                           "teamAId",
                           "teamBId",
@@ -7912,6 +8446,37 @@
                           "winnerId",
                           "walkover",
                           "version"
+                        ]
+                      }
+                    },
+                    "rounds": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "section": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "matchFormat": {
+                            "type": "string"
+                          },
+                          "min": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "locked": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "section",
+                          "label",
+                          "matchFormat",
+                          "min",
+                          "locked"
                         ]
                       }
                     },
@@ -8006,6 +8571,7 @@
                     "size",
                     "seed",
                     "matches",
+                    "rounds",
                     "places"
                   ]
                 }
@@ -8083,6 +8649,9 @@
                           "section": {
                             "type": "string"
                           },
+                          "matchFormat": {
+                            "type": "string"
+                          },
                           "label": {
                             "type": "string"
                           },
@@ -8175,6 +8744,7 @@
                           "round",
                           "order",
                           "section",
+                          "matchFormat",
                           "label",
                           "teamAId",
                           "teamBId",
@@ -8185,6 +8755,37 @@
                           "winnerId",
                           "walkover",
                           "version"
+                        ]
+                      }
+                    },
+                    "rounds": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "section": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "matchFormat": {
+                            "type": "string"
+                          },
+                          "min": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "locked": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "section",
+                          "label",
+                          "matchFormat",
+                          "min",
+                          "locked"
                         ]
                       }
                     },
@@ -8279,6 +8880,7 @@
                     "size",
                     "seed",
                     "matches",
+                    "rounds",
                     "places"
                   ]
                 }
@@ -8404,6 +9006,110 @@
         },
         "tags": [
           "public"
+        ]
+      }
+    },
+    "/tournaments/{tournamentId}/fft-rules": {
+      "get": {
+        "operationId": "FftRulesController_get",
+        "parameters": [
+          {
+            "name": "tournamentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "minFormats": {
+                      "type": "boolean"
+                    },
+                    "newBalls": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "minFormats",
+                    "newBalls"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "draws"
+        ]
+      },
+      "put": {
+        "operationId": "FftRulesController_set",
+        "parameters": [
+          {
+            "name": "tournamentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "minFormats": {
+                    "type": "boolean"
+                  },
+                  "newBalls": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "minFormats",
+                  "newBalls"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "minFormats": {
+                      "type": "boolean"
+                    },
+                    "newBalls": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "minFormats",
+                    "newBalls"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "draws"
         ]
       }
     },
@@ -8821,6 +9527,9 @@
                   "underRest": {
                     "type": "string",
                     "maxLength": 200
+                  },
+                  "newBalls": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -9998,6 +10707,12 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "matchFormat": {
+                            "type": "string"
+                          },
+                          "newBalls": {
+                            "type": "boolean"
+                          },
                           "score": {
                             "nullable": true,
                             "maxItems": 5,
@@ -10425,6 +11140,12 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "matchFormat": {
+                            "type": "string"
+                          },
+                          "newBalls": {
+                            "type": "boolean"
+                          },
                           "score": {
                             "nullable": true,
                             "maxItems": 5,
@@ -10849,6 +11570,12 @@
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
+                          },
+                          "matchFormat": {
+                            "type": "string"
+                          },
+                          "newBalls": {
+                            "type": "boolean"
                           },
                           "score": {
                             "nullable": true,
@@ -33889,6 +34616,9 @@
                                     "section": {
                                       "type": "string"
                                     },
+                                    "matchFormat": {
+                                      "type": "string"
+                                    },
                                     "label": {
                                       "type": "string"
                                     },
@@ -33981,6 +34711,7 @@
                                     "round",
                                     "order",
                                     "section",
+                                    "matchFormat",
                                     "label",
                                     "teamAId",
                                     "teamBId",
@@ -33991,6 +34722,37 @@
                                     "winnerId",
                                     "walkover",
                                     "version"
+                                  ]
+                                }
+                              },
+                              "rounds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "section": {
+                                      "type": "string"
+                                    },
+                                    "label": {
+                                      "type": "string"
+                                    },
+                                    "matchFormat": {
+                                      "type": "string"
+                                    },
+                                    "min": {
+                                      "nullable": true,
+                                      "type": "string"
+                                    },
+                                    "locked": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "section",
+                                    "label",
+                                    "matchFormat",
+                                    "min",
+                                    "locked"
                                   ]
                                 }
                               },
@@ -34085,6 +34847,7 @@
                               "size",
                               "seed",
                               "matches",
+                              "rounds",
                               "places"
                             ]
                           },
@@ -37097,6 +37860,9 @@
                                     "section": {
                                       "type": "string"
                                     },
+                                    "matchFormat": {
+                                      "type": "string"
+                                    },
                                     "label": {
                                       "type": "string"
                                     },
@@ -37189,6 +37955,7 @@
                                     "round",
                                     "order",
                                     "section",
+                                    "matchFormat",
                                     "label",
                                     "teamAId",
                                     "teamBId",
@@ -37199,6 +37966,37 @@
                                     "winnerId",
                                     "walkover",
                                     "version"
+                                  ]
+                                }
+                              },
+                              "rounds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "section": {
+                                      "type": "string"
+                                    },
+                                    "label": {
+                                      "type": "string"
+                                    },
+                                    "matchFormat": {
+                                      "type": "string"
+                                    },
+                                    "min": {
+                                      "nullable": true,
+                                      "type": "string"
+                                    },
+                                    "locked": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "section",
+                                    "label",
+                                    "matchFormat",
+                                    "min",
+                                    "locked"
                                   ]
                                 }
                               },
@@ -37293,6 +38091,7 @@
                               "size",
                               "seed",
                               "matches",
+                              "rounds",
                               "places"
                             ]
                           },

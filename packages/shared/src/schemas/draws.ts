@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { matchStatusSchema } from './enums'
+import { matchFormatSchema, matchStatusSchema } from './enums'
 import { matchScoreSchema } from './models'
 
 export const generateDrawSchema = z.object({
@@ -23,6 +23,8 @@ export const drawMatchSchema = z.object({
   round: z.number().int(),
   order: z.number().int(),
   section: z.string(),
+  /** Format joué : celui de l'épreuve, relevé au minimum du tour ou forcé par le JAP. */
+  matchFormat: z.string(),
   label: z.string(),
   teamAId: z.string().nullable(),
   teamBId: z.string().nullable(),
@@ -47,6 +49,17 @@ export const drawViewSchema = z.object({
   size: z.number().int(),
   seed: z.string(),
   matches: z.array(drawMatchSchema),
+  /** Format de chaque tour (PJA-137) : `min` = minimum du cahier des charges, null si aucun. */
+  rounds: z.array(
+    z.object({
+      section: z.string(),
+      label: z.string(),
+      matchFormat: z.string(),
+      min: z.string().nullable(),
+      /** Un match du tour est lancé ou joué : le format ne change plus. */
+      locked: z.boolean(),
+    }),
+  ),
   /** Rangs déjà fixés (paire → rang). */
   places: z.array(z.object({ teamId: z.string(), label: z.string(), place: z.number().int() })),
   /**
@@ -70,6 +83,13 @@ export const drawViewSchema = z.object({
     })
     .nullable()
     .optional(),
+})
+
+/** Format d'un tour choisi par le JAP ; sous le minimum FFT, il confirme (PJA-137). */
+export const roundFormatSchema = z.object({
+  section: z.string().regex(/^\d+-\d+$/),
+  matchFormat: matchFormatSchema,
+  confirm: z.boolean().default(false),
 })
 
 /** Geste du JAP pendant le tirage en direct (PJA-90). */
@@ -113,6 +133,8 @@ export const startMatchSchema = z.object({
   courtId: z.string(),
   /** Lancement confirmé malgré un repos FFT insuffisant : motif tracé dans le journal. */
   underRest: z.string().max(200).optional(),
+  /** 3 balles neuves sorties pour ce match : une boîte comptée si aucune ne l'était (PJA-137). */
+  newBalls: z.boolean().optional(),
 })
 
 /** Forfait d'une paire pour la suite de l'épreuve. */

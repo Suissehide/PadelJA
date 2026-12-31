@@ -1,7 +1,6 @@
 import {
   Button,
   colors,
-  ErrorText,
   Field,
   fonts,
   Header,
@@ -22,6 +21,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import type { z } from 'zod'
+import { type LaunchCheck, LaunchDialog } from '@/components/LaunchDialog'
 import { formatScore, operationId } from '@/components/ScoreEntry'
 import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
@@ -64,11 +64,7 @@ export default function CourtsScreen() {
   const [now, setNow] = useState(Date.now())
   const [maxWait, setMaxWait] = useState('60')
   const [allCourts, setAllCourts] = useState(false)
-  const [confirm, setConfirm] = useState<{
-    matchId: string
-    courtId: string
-    reasons: string[]
-  } | null>(null)
+  const [confirm, setConfirm] = useState<LaunchCheck | null>(null)
 
   const load = useCallback(async () => {
     const path = { params: { path: { tournamentId: id } } }
@@ -123,15 +119,25 @@ export default function CourtsScreen() {
     toast.info(sentSummary(res.data))
   }
 
-  /** Lance un match ; repos FFT insuffisant : confirmation explicite, tracée dans le journal. */
-  async function start(matchId: string, courtId: string, q: QueueItem | undefined, force = false) {
+  /**
+   * Lance un match ; repos FFT insuffisant ou 3 balles neuves à sortir : confirmation (`checked`),
+   * tracée dans le journal ou comptée au suivi des balles.
+   */
+  async function start(
+    matchId: string,
+    courtId: string,
+    q: QueueItem | undefined,
+    checked?: { newBalls: boolean },
+  ) {
     const m = view?.matches.find((x) => x.id === matchId)
     if (!m || !q) return
     if (!q.ready && !q.onlyRest)
       return setError(
         tr('terrains.impossibleLancer', { names: q.reasons.map(tr.label).join(' · ') }),
       )
-    if (!q.ready && !force) return setConfirm({ matchId, courtId, reasons: q.reasons })
+    const balls = !!m.newBalls && !m.ballBoxes
+    if ((!q.ready || balls) && !checked)
+      return setConfirm({ matchId, courtId, reasons: q.ready ? [] : q.reasons, balls })
     const res = await api.POST('/tournaments/{tournamentId}/matches/{matchId}/start', {
       params: { path: { tournamentId: id, matchId } },
       body: {
@@ -139,6 +145,7 @@ export default function CourtsScreen() {
         version: m.version,
         operationId: operationId(),
         courtId,
+        ...(checked?.newBalls ? { newBalls: true } : {}),
         ...(q.ready ? {} : { underRest: q.reasons.map(tr.label).join(' · ') }),
       },
     })
@@ -222,6 +229,22 @@ export default function CourtsScreen() {
       ? `${tr.label(m.eventLabel)} · ${tr.label(m.label)} · ${m.teamA ?? '?'} × ${m.teamB ?? '?'}`
       : ''
   }
+  const launchDialog = (
+    <LaunchDialog
+      check={confirm}
+      match={confirm ? title(confirm.matchId) : ''}
+      onClose={() => setConfirm(null)}
+      onLaunch={(newBalls) =>
+        confirm &&
+        start(
+          confirm.matchId,
+          confirm.courtId,
+          queue.find((q) => q.id === confirm.matchId),
+          { newBalls },
+        )
+      }
+    />
+  )
 
   // Mobile : l'appel du prochain match en grand, la suite en dessous ; « autre piste » ouvre la vue complète
   const [heroCourt, heroMatch] = selected
@@ -289,32 +312,6 @@ export default function CourtsScreen() {
               )}
             </View>
           ))}
-          {confirm ? (
-            <View style={[styles.confirm, styles.mPad]}>
-              <ErrorText>
-                {tr('terrains.reposFftInsuffisant', {
-                  names: confirm.reasons.map(tr.label).join(' · '),
-                })}
-              </ErrorText>
-              <Button
-                label={tr('terrains.lancerMalgreRepos')}
-                variant="contour"
-                onPress={() =>
-                  start(
-                    confirm.matchId,
-                    confirm.courtId,
-                    queue.find((x) => x.id === confirm.matchId),
-                    true,
-                  )
-                }
-              />
-              <Button
-                label={tr('common.cancel')}
-                variant="discret"
-                onPress={() => setConfirm(null)}
-              />
-            </View>
-          ) : null}
           {waiting.length ? (
             <Text style={styles.mSection}>{tr('terrains.appelesPasEncore')}</Text>
           ) : null}
@@ -437,6 +434,7 @@ export default function CourtsScreen() {
             )
           })}
         </ScrollView>
+        {launchDialog}
       </SafeAreaView>
     )
   }
@@ -553,35 +551,6 @@ export default function CourtsScreen() {
               keyboardType="number-pad"
             />
           </View>
-          {confirm ? (
-            <View style={styles.confirm}>
-              <ErrorText>
-                {tr('terrains.reposFftInsuffisant2', {
-                  names: confirm.reasons.map(tr.label).join(' · '),
-                  matchId: title(confirm.matchId),
-                })}
-              </ErrorText>
-              <View style={styles.inline}>
-                <Button
-                  label={tr('terrains.lancerMalgreRepos')}
-                  variant="contour"
-                  onPress={() =>
-                    start(
-                      confirm.matchId,
-                      confirm.courtId,
-                      queue.find((q) => q.id === confirm.matchId),
-                      true,
-                    )
-                  }
-                />
-                <Button
-                  label={tr('common.cancel')}
-                  variant="discret"
-                  onPress={() => setConfirm(null)}
-                />
-              </View>
-            </View>
-          ) : null}
           {selected ? (
             <Text style={styles.label}>
               {tr('terrains.touchePisteLibrePour', { selected: title(selected) })}
@@ -722,6 +691,7 @@ export default function CourtsScreen() {
           ))}
         </DeskBody>
       </ScrollView>
+      {launchDialog}
     </SafeAreaView>
   )
 }
@@ -952,13 +922,6 @@ const styles = StyleSheet.create({
   grow: { flex: 1, gap: 2 },
   small: { width: 200 },
   inline: { flexDirection: 'row', gap: 12, alignItems: 'center' },
-  confirm: {
-    gap: 8,
-    borderWidth: 2,
-    borderColor: colors.alerte,
-    padding: 12,
-    backgroundColor: colors.blanc,
-  },
   label: {
     fontFamily: fonts.monoMedium,
     fontSize: 13,

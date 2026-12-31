@@ -333,6 +333,10 @@ model Tournament {
   smsMatchCalls      Boolean          @default(false)
   /// Appel des matchs par notification aux joueurs qui suivent leur paire (gratuit), au lancement et au rappel.
   pushMatchCalls     Boolean          @default(true)
+  /// Cahier des charges FFT (PJA-137) : format minimum par tour relevé à la génération des matchs.
+  fftMinFormats      Boolean          @default(true)
+  /// Rappel des 3 balles neuves au lancement d'un match quand le cahier des charges l'exige.
+  fftNewBalls        Boolean          @default(true)
   /// Note de frais du JA (PJA-64) : barème et quantités saisis par le JAP.
   jaExpenses         Json?
   clubId             String
@@ -642,6 +646,8 @@ model Match {
   order          Int
   /// Boîtes de balles neuves ouvertes sur ce match (PJA-93).
   ballBoxes      Int         @default(0)
+  /// Format du match quand il diffère de celui de l'épreuve : minimum FFT du tour ou choix du JAP (PJA-137).
+  matchFormat    String?
   teamAId        String?
   teamA          Team?       @relation("teamA", fields: [teamAId], references: [id])
   teamBId        String?

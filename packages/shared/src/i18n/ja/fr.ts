@@ -1320,7 +1320,6 @@ export const jaFr = {
     'Retard moyen +{avgDelayMin} min : annoncer le retard ou replanifier',
   'terrains.retourAppel': 'Retour à l’appel',
   'terrains.alerteAttenteMin': 'Alerte attente (min)',
-  'terrains.reposFftInsuffisant2': 'Repos FFT insuffisant ({names}) : {matchId}',
   'terrains.touchePisteLibrePour': 'Touche une piste libre pour lancer : {selected}',
   'terrains.pasEncorePointee': 'Pas encore pointée : {names}',
   'terrains.lance': 'Lancé à {date}',
@@ -2316,4 +2315,27 @@ export const jaFr = {
   'partage.points.other': '{n} pts',
   'docLangue.label': 'Langue du document',
   'visuel.joueurMasque': 'Joueur masqué',
+  // Règles FFT par tour et balles neuves (PJA-137)
+  'tournoi.reglesFft': 'RÈGLES FFT',
+  'tableau.formatParTour': 'FORMAT PAR TOUR',
+  'fftRules.formatMinimum': 'Format minimum par tour',
+  'fftRules.formatMinimumDetail':
+    'Un tour au format trop court passe au minimum du cahier des charges (B2 en finale de P250, par exemple).',
+  'fftRules.ballesNeuves': 'Rappel des 3 balles neuves',
+  'fftRules.ballesNeuvesDetail':
+    'Au lancement d’un match, quand le cahier des charges l’exige. La boîte est comptée au suivi des balles.',
+  'fftRules.tableauDejaGenere':
+    'Le format minimum s’applique à la génération des poules et du tableau.',
+  'roundFormats.minimum': 'Minimum FFT : {min}',
+  'roundFormats.sansMinimum': 'Pas de minimum imposé',
+  'roundFormats.commence': 'Tour commencé : format figé',
+  'roundFormats.changer': 'Changer',
+  'roundFormats.sousMinimum': 'Format sous le minimum FFT',
+  'launchDialog.ballesNeuves': '3 balles neuves',
+  'launchDialog.reposInsuffisant': 'Repos insuffisant',
+  'launchDialog.cahierCharges': 'Le cahier des charges FFT demande 3 balles neuves pour ce match.',
+  'launchDialog.ballesSorties': 'Balles sorties, lancer',
+  'launchDialog.sansBalles': 'Lancer sans',
+  'tournamentLog.changeFormatTour': 'a passé un tour au format {matchFormat}',
+  'tournamentLog.regleReglesFft': 'a modifié les règles FFT du tournoi',
 } as const

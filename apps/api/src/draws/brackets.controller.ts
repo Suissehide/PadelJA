@@ -8,6 +8,7 @@ import {
   drawRevealSchema,
   drawUndoSchema,
   drawViewSchema,
+  fftSettingsSchema,
   forfeitResultSchema,
   forfeitSchema,
   generateDrawSchema,
@@ -17,6 +18,7 @@ import {
   matchSchema,
   matchTimesSchema,
   recallMatchSchema,
+  roundFormatSchema,
   setMatchScoreSchema,
   startMatchSchema,
   walkoverSchema,
@@ -123,6 +125,19 @@ export class BracketsController {
     @CurrentUser() user: AuthUser,
   ) {
     return this.brackets.reseed(tournamentId, eventId, user.id)
+  }
+
+  /** Format d'un tour, forcé par le JAP (PJA-137) ; sous le minimum FFT, confirmation demandée. */
+  @Put('formats')
+  @TournamentRoles('JAP')
+  @ZodResponse(drawViewSchema)
+  setFormat(
+    @Param('tournamentId') tournamentId: string,
+    @Param('eventId') eventId: string,
+    @CurrentUser() user: AuthUser,
+    @ZodBody(roundFormatSchema) body: z.infer<typeof roundFormatSchema>,
+  ) {
+    return this.brackets.setFormat(tournamentId, eventId, user.id, body)
   }
 
   /** Tableau depuis l'ordre d'entrée et la graine de l'épreuve (TDL, TEE ou TMC). */
@@ -245,6 +260,31 @@ export class MatchesController {
   @ZodResponse(z.array(matchEventSchema))
   events(@Param('tournamentId') tournamentId: string, @Param('matchId') matchId: string) {
     return this.matches.events(tournamentId, matchId)
+  }
+}
+
+/** Règles du cahier des charges FFT du tournoi (PJA-137) : format minimum par tour, rappel des balles. */
+@ApiTags('draws')
+@Controller('tournaments/:tournamentId/fft-rules')
+export class FftRulesController {
+  constructor(private readonly brackets: BracketsService) {}
+
+  @Get()
+  @TournamentRoles('ASSISTANT')
+  @ZodResponse(fftSettingsSchema)
+  get(@Param('tournamentId') tournamentId: string) {
+    return this.brackets.fftSettings(tournamentId)
+  }
+
+  @Put()
+  @TournamentRoles('JAP')
+  @ZodResponse(fftSettingsSchema)
+  set(
+    @Param('tournamentId') tournamentId: string,
+    @CurrentUser() user: AuthUser,
+    @ZodBody(fftSettingsSchema) body: z.infer<typeof fftSettingsSchema>,
+  ) {
+    return this.brackets.setFftSettings(tournamentId, user.id, body)
   }
 }
 

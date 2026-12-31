@@ -78,7 +78,26 @@ Lecture appliquée par l'app pour 7 matchs ou plus : seuls E, F et au plus 2 mat
 - Proposer au moins 3 matchs par paire (formats A à D), ou 5 en formats E et F.
 - Proposer tous les matchs de classement de la phase finale.
 - En dessous de 4 paires, l'épreuve se joue mais n'est pas homologuée.
-- Les minima par catégorie relèvent du cahier des charges (chapitre III) et ne sont pas encore codés.
+
+## Format minimum par tour et balles neuves (PJA-137)
+
+Source : chapitre III « Cahiers des charges des tournois », MAJ juillet 2026, pages 12 et 15 (seniors), 1-2 (jeunes), 20 (+45, +55).
+Codé dans `specs` du référentiel (`season-2026-2027.ts`) : une nouvelle saison porte les siens.
+
+| Catégorie | Premiers tours, poules, qualifications | Derniers tours | Classement | 3 balles neuves |
+|---|---|---|---|---|
+| P25 | tous formats | tous formats | tous formats | par piste |
+| P50 | D2 | D2 | D2 | par piste |
+| P100 | D2 | D2 | D2 | par piste, puis par match dès les demies (3e place comprise) |
+| P250 | D2 | finale : B2 | D2 | par piste, puis par match dès les demies (3e place comprise) |
+| P500 | D2 | demies et finale : B2 | D2 | par match (classement : jusqu'aux perdants des quarts) |
+| P1000 | B2 | dès les 8es : A2 | D2 | par match |
+| P2000, P3000 | B1 | dès les 8es : A1 | B1 | par match, et changement au 3e set en A1 (à compter à la main) |
+
+- « D2 » veut dire « tout sauf E et F ». Un format plus long que le minimum est toujours gardé.
+- Le guide interdit aussi A et B en P25 : l'app ne le contrôle pas.
+- Jeunes : mêmes minima ; 3 balles par piste seulement, jamais par match.
+- **À confirmer** : les poules suivent la règle des premiers tours (le guide ne parle que du tableau et des qualifications).
 
 ## Barème de points (PJA-16)
 

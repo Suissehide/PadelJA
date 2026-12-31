@@ -9,6 +9,7 @@ import {
   translateLabel,
 } from '@padelja/shared'
 import { loadEnv } from '../config/env'
+import { formatOf } from '../draws/match-formats'
 import { RankingService } from '../draws/ranking.service'
 import { PrismaService } from '../prisma/prisma.service'
 import { eventLabel } from '../public/registration.mails'
@@ -271,9 +272,8 @@ export class PlayerService {
         if (!ACTIVE.includes(r.status)) continue
         const t = r.event.tournament
         const label = `${t.name} · ${translateLabel(locale, eventLabel(r.event))}`
-        const duration = isMatchFormat(r.event.matchFormat)
-          ? getMatchFormat(r.event.matchFormat).durationMin
-          : 60
+        const minutes = (format: string) =>
+          isMatchFormat(format) ? getMatchFormat(format).durationMin : 60
         const scheduled = [...team.matchesAsA, ...team.matchesAsB].filter(
           (m) => m.scheduledAt && !DONE.includes(m.status) && m.stage.eventId === r.eventId,
         )
@@ -286,7 +286,7 @@ export class PlayerService {
                 `UID:match-${m.id}@padelja`,
                 `DTSTAMP:${now}`,
                 `DTSTART:${stamp(start)}`,
-                `DTEND:${stamp(new Date(start.getTime() + duration * 60_000))}`,
+                `DTEND:${stamp(new Date(start.getTime() + minutes(formatOf(m, r.event)) * 60_000))}`,
                 `SUMMARY:${ics(`Padel · ${label}`)}`,
                 `LOCATION:${ics([t.club.name, translateLabel(locale, m.court?.name ?? '')].filter(Boolean).join(' · '))}`,
                 'END:VEVENT',

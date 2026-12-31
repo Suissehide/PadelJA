@@ -27,6 +27,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { BackButton } from '@/components/BackButton'
+import { FftRulesSettings } from '@/components/FftRulesSettings'
 import { MatchCallSettings } from '@/components/MatchCallSettings'
 import { ShareTournament } from '@/components/ShareTournament'
 import { DeskBody, deskScreen, tournamentMenu, useDesktop } from '@/components/WebShell'
@@ -252,6 +253,9 @@ export default function TournamentScreen() {
           {/* Page publique, écran TV et affiche : « Partager » ; le reste est dans le menu du tournoi */}
           <Text style={styles.section}>{tr('tournoi.appelMatchs')}</Text>
           <MatchCallSettings tournamentId={t.id} />
+
+          <Text style={styles.section}>{tr('tournoi.reglesFft')}</Text>
+          <FftRulesSettings tournamentId={t.id} />
 
           <Text style={styles.section}>{tr('tournoi.partager')}</Text>
           <View style={styles.inline}>

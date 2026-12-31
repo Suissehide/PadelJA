@@ -12,6 +12,7 @@ import { loadEnv } from '../config/env'
 import type { Prisma } from '../generated/prisma/client'
 import { LiveGateway } from '../live/live.gateway'
 import { PrismaService } from '../prisma/prisma.service'
+import { formatOf } from './match-formats'
 import { MatchesService } from './matches.service'
 import { ScheduleService } from './schedule.service'
 
@@ -101,7 +102,7 @@ export class ScoresService {
       label: v?.label ?? '',
       teamA: v?.teamA ?? '',
       teamB: v?.teamB ?? '',
-      format: m.stage.event.matchFormat,
+      format: formatOf(m, m.stage.event),
       status: m.status,
       score: (m.score as MatchScore | null) ?? null,
       proposedScore: (m.proposedScore as MatchScore | null) ?? null,
@@ -117,7 +118,8 @@ export class ScoresService {
       where: { id: matchId },
       include: { stage: { include: { event: true } } },
     })
-    const { tournamentId, matchFormat } = m.stage.event
+    const { tournamentId } = m.stage.event
+    const matchFormat = formatOf(m, m.stage.event)
     if (!OPEN.includes(m.status) || !m.teamAId || !m.teamBId)
       throw new ConflictException({ code: 'CLOSED', message: 'Ce match n’attend plus de score' })
     if (isMatchFormat(matchFormat)) {

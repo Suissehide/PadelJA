@@ -1,7 +1,8 @@
-import { colors, fonts, Meta, rules, Switch, useToastError } from '@padelja/design-system'
+import { colors, fonts, Meta, Switch, useToastError } from '@padelja/design-system'
 import type { MatchCallSettings as Settings } from '@padelja/shared'
 import { useEffect, useState } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text } from 'react-native'
+import { SettingsBox } from '@/components/SettingsBox'
 import { api, errorMessage } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 
@@ -32,7 +33,7 @@ export function MatchCallSettings({ tournamentId }: { tournamentId: string }) {
 
   if (!s) return null
   return (
-    <View style={styles.box}>
+    <SettingsBox>
       <Switch
         value={s.push}
         onChange={(push) => update({ push })}
@@ -52,17 +53,10 @@ export function MatchCallSettings({ tournamentId }: { tournamentId: string }) {
         <Text style={styles.warn}>{tr('matchCallSettings.personneNeSeraPrevenu')}</Text>
       ) : null}
       <Meta>{tr('matchCallSettings.appliqueQuandMatchEst')}</Meta>
-    </View>
+    </SettingsBox>
   )
 }
 
 const styles = StyleSheet.create({
-  box: {
-    gap: 4,
-    padding: 12,
-    borderWidth: rules.ligne,
-    borderColor: colors.encre,
-    backgroundColor: colors.blanc,
-  },
   warn: { fontFamily: fonts.monoBold, fontSize: 13, lineHeight: 19, color: colors.alerte },
 })

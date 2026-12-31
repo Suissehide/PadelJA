@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common'
-import { ballRule, estimateBallBoxes } from '@padelja/fft-rules'
+import { type AgeGroup, ballRule, estimateBallBoxes } from '@padelja/fft-rules'
 import type { BallsView } from '@padelja/shared'
 import { LiveGateway } from '../live/live.gateway'
 import { PrismaService } from '../prisma/prisma.service'
@@ -26,14 +26,19 @@ export class BallsService {
     ])
     const days = Math.round((t.endsOn.getTime() - t.startsOn.getTime()) / DAY) + 1
     // Les pistes sont partagées : la part « par piste » ne compte qu'une fois, sur la première épreuve concernée
-    const perCourt = t.events.find((e) => ballRule(e.category).perCourtPerDay)
+    const rule = (e: (typeof t.events)[number]) => ({
+      category: e.category,
+      ageGroup: e.ageGroup as AgeGroup,
+      version: t.rulesVersion,
+    })
+    const perCourt = t.events.find((e) => ballRule(rule(e)).perCourtPerDay)
     const events = t.events.map((e) => {
       const matches = plan.matches.filter((m) => m.eventId === e.id)
       return {
         eventId: e.id,
         label: matches[0]?.eventLabel ?? e.category,
         estimate: estimateBallBoxes(
-          e.category,
+          rule(e),
           e.id === perCourt?.id ? plan.courts.length : 0,
           days,
           matches.map((m) => ({ section: m.section ?? null })),

@@ -5,7 +5,7 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common'
-import { type MatchFormatCode, validateScore } from '@padelja/fft-rules'
+import { validateScore } from '@padelja/fft-rules'
 import type {
   forfeitSchema,
   matchOperationSchema,
@@ -28,6 +28,7 @@ import { eventLabel } from '../public/registration.mails'
 import { PushService } from '../push/push.service'
 import { SmsService } from '../sms/sms.service'
 import { BracketsService } from './brackets.service'
+import { formatOf } from './match-formats'
 import { parseWalkover } from './pool-tables'
 
 type Operation = z.infer<typeof matchOperationSchema>
@@ -164,7 +165,7 @@ export class MatchesService {
       input,
       (m) => (m.status === 'FINISHED' ? 'SCORE_CORRECTED' : 'SCORE'),
       (m) => {
-        const check = validateScore(m.stage.event.matchFormat as MatchFormatCode, input.score)
+        const check = validateScore(formatOf(m, m.stage.event), input.score)
         if (!check.ok)
           throw new UnprocessableEntityException({ code: 'INVALID_SCORE', message: check.error })
         const correction = m.status === 'FINISHED'
@@ -239,6 +240,7 @@ export class MatchesService {
           status: 'IN_PROGRESS',
           courtId: input.courtId,
           startedAt: deviceTime(input.at, sentAt),
+          ...(input.newBalls ? { ballBoxes: Math.max(1, m.ballBoxes) } : {}),
         }
       },
     )

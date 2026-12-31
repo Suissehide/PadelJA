@@ -36,6 +36,10 @@ export const scheduleMatchSchema = z.object({
   section: z.string().nullable().optional(),
   /** Boîtes de balles ouvertes sur ce match (PJA-93). */
   ballBoxes: z.number().int().optional(),
+  /** Format joué (celui de l'épreuve, relevé au minimum du tour ou forcé par le JAP). */
+  matchFormat: z.string().optional(),
+  /** Le cahier des charges demande 3 balles neuves pour ce match (rappel au lancement, PJA-137). */
+  newBalls: z.boolean().optional(),
   /** Score du match terminé (jeux par set). */
   score: matchScoreSchema.nullable().optional(),
 })
@@ -157,6 +161,15 @@ export const matchCallSettingsSchema = matchCallSettingsInputSchema.extend({
   credits: z.number().int(),
 })
 export type MatchCallSettings = z.infer<typeof matchCallSettingsSchema>
+
+/** Règles du cahier des charges FFT appliquées par le tournoi (PJA-137). */
+export const fftSettingsSchema = z.object({
+  /** Relever chaque tour au format minimum de la catégorie, à la génération des matchs. */
+  minFormats: z.boolean(),
+  /** Rappeler les 3 balles neuves au lancement d'un match. */
+  newBalls: z.boolean(),
+})
+export type FftSettings = z.infer<typeof fftSettingsSchema>
 
 /** Rappel d'un match appelé : à toutes ses paires, ou seulement à celles données (absentes). */
 export const recallMatchSchema = z.object({ teamIds: z.array(z.string()).max(2).optional() })

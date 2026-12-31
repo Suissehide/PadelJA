@@ -502,6 +502,22 @@ export const PHRASES: readonly (readonly [string, string, string])[] = [
     'Ya se han jugado partidos del cuadro: no se puede regenerar',
   ],
   [
+    'Le cahier des charges FFT demande au moins le format {min} pour ce tour. Confirmer quand même ?',
+    'FFT rules require at least format {min} for this round. Confirm anyway?',
+    'El reglamento de la FFT exige al menos el formato {min} en esta ronda. ¿Confirmar de todos modos?',
+  ],
+  [
+    'Un match de ce tour est lancé ou joué : son format ne change plus',
+    'A match of this round has started or been played: its format can no longer change',
+    'Un partido de esta ronda ya ha empezado o se ha jugado: su formato ya no cambia',
+  ],
+  [
+    'Format {format} interdit en {age} (point décisif obligatoire chez les jeunes)',
+    'Format {format} is not allowed for {age} (deciding point required for juniors)',
+    'Formato {format} no permitido en {age} (punto de oro obligatorio en jóvenes)',
+  ],
+  ['Tour introuvable', 'Round not found', 'Ronda no encontrada'],
+  [
     '{issues}. Confirmer quand même ?',
     '{issues}. Confirm anyway?',
     '{issues}. ¿Confirmar de todos modos?',

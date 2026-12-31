@@ -1,5 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common'
 import {
+  type AgeGroup,
+  ballRule,
   drawTemplate,
   getMatchFormat,
   type MatchFormatCode,
@@ -14,6 +16,7 @@ import { LiveGateway } from '../live/live.gateway'
 import { PrismaService } from '../prisma/prisma.service'
 import { PushService } from '../push/push.service'
 import { type BracketLayout, templateKeys } from './brackets.service'
+import { formatOf } from './match-formats'
 import { ORDER_STEP } from './pool-tables'
 
 const GENDER = { MEN: 'M', WOMEN: 'D', MIXED: 'X' } as const
@@ -58,11 +61,15 @@ export class ScheduleService {
       for (const st of e.stages)
         for (const m of st.matches)
           if (m.status === 'FINISHED' && m.startedAt && m.finishedAt)
-            played.set(e.matchFormat, [
-              ...(played.get(e.matchFormat) ?? []),
+            played.set(formatOf(m, e), [
+              ...(played.get(formatOf(m, e)) ?? []),
               (m.finishedAt.getTime() - m.startedAt.getTime()) / 60_000,
             ])
-    const durations = [...new Set(t.events.map((e) => e.matchFormat))].map((format) => {
+    const formats = t.events.flatMap((e) => [
+      e.matchFormat,
+      ...e.stages.flatMap((s) => s.matches.map((m) => formatOf(m, e))),
+    ])
+    const durations = [...new Set(formats)].map((format) => {
       const defaultMin = getMatchFormat(format as MatchFormatCode).durationMin
       const samples = played.get(format) ?? []
       const realMin = samples.length
@@ -81,8 +88,12 @@ export class ScheduleService {
 
     const matches: ScheduleMatch[] = []
     for (const event of t.events) {
-      const code = event.matchFormat as MatchFormatCode
-      const timing = { durationMin: durationOf(code), restMin: minRest(code) }
+      const balls = ballRule({
+        category: event.category,
+        ageGroup: event.ageGroup as AgeGroup,
+        version: t.rulesVersion,
+      })
+      const newBalls = (section: string | null) => t.fftNewBalls && balls.perMatch({ section })
       const eventLabel = `${event.category} ${GENDER[event.gender]}`
       const poolIds: string[] = []
       for (const stage of event.stages) {
@@ -101,7 +112,9 @@ export class ScheduleService {
           finishedAt: m.finishedAt?.toISOString() ?? null,
           version: m.version,
           locked: m.scheduleLocked,
-          ...timing,
+          matchFormat: formatOf(m, event),
+          durationMin: durationOf(formatOf(m, event)),
+          restMin: minRest(formatOf(m, event)),
           ballBoxes: m.ballBoxes,
           score: (m.score as { a: number; b: number }[] | null) ?? null,
         })
@@ -115,6 +128,7 @@ export class ScheduleService {
               after: [],
               final: false,
               section: null,
+              newBalls: newBalls(null),
             })
           }
           continue
@@ -146,6 +160,7 @@ export class ScheduleService {
             after: deps.length ? deps : poolIds,
             final: tm.winnerPlace === 1,
             section: tm.section,
+            newBalls: newBalls(tm.section),
           })
         }
       }

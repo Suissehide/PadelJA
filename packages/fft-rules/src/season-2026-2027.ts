@@ -1,5 +1,5 @@
 import { BY_PAIRS_2027, FIXED_2027, PAIR_BRACKETS } from './points-2026-2027'
-import type { FftRules, MatchFormat, MatchFormatCode } from './types'
+import type { CategorySpec, FftRules, MatchFormat, MatchFormatCode } from './types'
 
 // Source : FFT, Guide de la compétition padel, chapitre I « Règles générales », année sportive 2027
 // (MAJ juillet 2026), pages 4, 15 à 18 et 34. À faire relire par le JAP pilote (PJA-15).
@@ -22,6 +22,52 @@ const f = (
   rest: Omit<MatchFormat, 'code' | 'label'>,
 ): MatchFormat => ({ code, label, ...rest })
 
+// Chapitre III « Cahiers des charges des tournois », MAJ juillet 2026, pages 12 (P25 à P250) et 15 (P500 à P3000).
+// Les +45 et +55 suivent les mêmes lignes (page 20) ; les jeunes aussi pour les formats (page 1).
+const P2000_3000: CategorySpec = {
+  format: 'B1',
+  late: { round: 16, format: 'A1' },
+  classification: 'B1',
+  balls: { perCourt: false, perMatchFrom: 'ALL', classificationTo: 'ALL' },
+}
+const SPECS_2027: Record<Category2027, CategorySpec> = {
+  P25: {
+    format: null,
+    classification: null,
+    balls: { perCourt: true, perMatchFrom: null, classificationTo: null },
+  },
+  P50: {
+    format: 'D2',
+    classification: 'D2',
+    balls: { perCourt: true, perMatchFrom: null, classificationTo: null },
+  },
+  P100: {
+    format: 'D2',
+    classification: 'D2',
+    balls: { perCourt: true, perMatchFrom: 4, classificationTo: 4 },
+  },
+  P250: {
+    format: 'D2',
+    late: { round: 2, format: 'B2' },
+    classification: 'D2',
+    balls: { perCourt: true, perMatchFrom: 4, classificationTo: 4 },
+  },
+  P500: {
+    format: 'D2',
+    late: { round: 4, format: 'B2' },
+    classification: 'D2',
+    balls: { perCourt: false, perMatchFrom: 'ALL', classificationTo: 8 },
+  },
+  P1000: {
+    format: 'B2',
+    late: { round: 16, format: 'A2' },
+    classification: 'D2',
+    balls: { perCourt: false, perMatchFrom: 'ALL', classificationTo: 'ALL' },
+  },
+  P2000: P2000_3000,
+  P3000: P2000_3000,
+}
+
 export const RULES_2026_2027: FftRules<Category2027> = {
   version: '2026-2027',
   source: 'Guide de la compétition padel FFT, chapitre I, MAJ juillet 2026',
@@ -30,6 +76,7 @@ export const RULES_2026_2027: FftRules<Category2027> = {
   // Chapitre III « Cahiers des charges des tournois », MAJ février 2026, pages 9 et 16
   // Chapitre I, page 36 : sélection au poids, clôture à J-7 (P500, P1000) ou J-14 (P2000, P3000)
   cutDays: { P500: 7, P1000: 7, P2000: 14, P3000: 14 },
+  specs: SPECS_2027,
   rankingCaps: {
     P25: { men: 30000, women: 3000, mixed: true },
     P50: { men: 10000, women: 1000, mixed: true },

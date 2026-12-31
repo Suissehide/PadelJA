@@ -28,6 +28,24 @@ export type AnyMatchFormat = MatchFormatCode | Omit<MatchFormat, 'code'>
 
 export type AgeGroupRule = { group: AgeGroup; minAge: number; maxAge: number | null }
 
+/** Cahier des charges d'une catégorie (chapitre III) : format minimum par tour et balles neuves. */
+export type CategorySpec = {
+  /** Format minimum des premiers tours, des poules et des qualifications ; null = tous les formats. */
+  format: MatchFormatCode | null
+  /** Format minimum à partir d'un tour du tableau principal (2 = finale, 4 = demi-finales, 16 = 8es). */
+  late?: { round: number; format: MatchFormatCode }
+  /** Format minimum des matchs de classement ; null = tous les formats. */
+  classification: MatchFormatCode | null
+  balls: {
+    /** 3 balles par piste (et par jour). */
+    perCourt: boolean
+    /** 3 balles neuves par match du tableau principal à partir de ce tour ; « ALL » : tous, poules comprises. */
+    perMatchFrom: number | 'ALL' | null
+    /** 3 balles neuves par match de classement jusqu'à cette place (4 = perdants des demies) ; « ALL » : tous. */
+    classificationTo: number | 'ALL' | null
+  }
+}
+
 /** Règles d'une saison FFT, figées sur un tournoi à sa création (champ `rulesVersion`). */
 export type FftRules<C extends string = string> = {
   version: string
@@ -62,6 +80,8 @@ export type FftRules<C extends string = string> = {
    */
   /** Délai par défaut du cut, en jours avant le tournoi (PJA-103). */
   cutDays?: Partial<Record<C, number>>
+  /** Formats minimum et balles neuves par catégorie (chapitre III, PJA-137). */
+  specs?: Partial<Record<C, CategorySpec>>
   rankingCaps?: Partial<Record<C, { men: number; women: number; mixed: boolean }>>
 }
 

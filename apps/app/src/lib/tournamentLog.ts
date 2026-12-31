@@ -55,6 +55,10 @@ export const logText = (l: TournamentLog) => {
       return tr('tournamentLog.remboursePaiement')
     case 'draw.generated':
       return tr('tournamentLog.genereTableau')
+    case 'draw.format':
+      return tr('tournamentLog.changeFormatTour', { matchFormat: d.matchFormat })
+    case 'fft.rules':
+      return tr('tournamentLog.regleReglesFft')
     case 'pools.generated':
       return tr('tournamentLog.generePoules')
     case 'convocations.sent':

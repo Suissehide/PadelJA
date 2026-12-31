@@ -19,6 +19,7 @@ import {
   type UpdateEventInput,
   type UpdateTournamentInput,
 } from '@padelja/shared'
+import { syncFormats } from '../draws/match-formats'
 import type { Event, Prisma, Tournament } from '../generated/prisma/client'
 import { PrismaService } from '../prisma/prisma.service'
 import { SharesService } from '../registrations/shares.service'
@@ -206,6 +207,9 @@ export class TournamentsService {
       data: { ...input, ...(input.cutAt !== undefined ? { cutDoneAt: null } : {}) },
     })
     await this.log(id, userId, 'event.updated', { eventId, fields: Object.keys(input) })
+    // Format ou catégorie changés : le minimum FFT de chaque tour est recalculé (PJA-137)
+    if (updated.matchFormat !== event.matchFormat || updated.category !== event.category)
+      await this.prisma.$transaction((tx) => syncFormats(tx, eventId))
     // Nouveau prix par joueur : les parts pas encore réglées suivent
     if (input.priceCents !== undefined && input.priceCents !== event.priceCents)
       await this.shares.syncEvent(eventId)
@@ -243,6 +247,8 @@ export class TournamentsService {
           endsOn: new Date(source.endsOn.getTime() + shift),
           dayStartsAt: source.dayStartsAt,
           dayEndsAt: source.dayEndsAt,
+          fftMinFormats: source.fftMinFormats,
+          fftNewBalls: source.fftNewBalls,
           rulesVersion,
           courts: { connect: source.courts },
           events: {

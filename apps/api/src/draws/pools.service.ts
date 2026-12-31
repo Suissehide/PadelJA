@@ -4,6 +4,7 @@ import { canEditEvents, printName } from '@padelja/shared'
 import type { Prisma } from '../generated/prisma/client'
 import { PrismaService } from '../prisma/prisma.service'
 import { walkoverLabel } from './brackets.service'
+import { formatOf, raisedFormat } from './match-formats'
 import { type PoolsLayout as Layout, ORDER_STEP, poolTables } from './pool-tables'
 
 const NAMES = 'ABCDEFGHIJKLMNOP'
@@ -85,6 +86,7 @@ export class PoolsService {
           teamAId: pool[i]?.teamId as string,
           teamBId: pool[j]?.teamId as string,
           status: 'READY' as const,
+          matchFormat: raisedFormat(event, null),
         })),
       ),
     )
@@ -143,7 +145,9 @@ export class PoolsService {
     )
     return {
       stageId: stage.id,
-      matchFormat: stage.event.matchFormat,
+      matchFormat: stage.matches[0]
+        ? formatOf(stage.matches[0], stage.event)
+        : stage.event.matchFormat,
       seed: layout.seed,
       method: layout.method,
       pools: layout.pools.map((ids, p) => {
