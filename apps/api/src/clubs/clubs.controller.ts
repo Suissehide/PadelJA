@@ -17,6 +17,7 @@ import {
   apiKeySchema,
   type CreateClubInput,
   type CreateCourtInput,
+  type CreateHostedClubInput,
   type CreateInvitationInput,
   clubImportTemplatesSchema,
   clubMapSchema,
@@ -31,8 +32,10 @@ import {
   courtSchema,
   createClubSchema,
   createCourtSchema,
+  createHostedClubSchema,
   createInvitationSchema,
   createOrganizationSchema,
+  handoverSchema,
   invitationSchema,
   type MemberRolesInput,
   memberRolesSchema,
@@ -58,6 +61,7 @@ import type { AuthUser } from '../auth/auth.types'
 import { ZodBody, ZodQuery, ZodResponse } from '../common/zod'
 import { ClubStatsService } from './club-stats.service'
 import { ClubsService } from './clubs.service'
+import { HostedClubsService } from './hosted-clubs.service'
 import { MonthlyReportService } from './monthly-report.service'
 import { OrganizationsService } from './organizations.service'
 
@@ -69,6 +73,7 @@ export class ClubsController {
     private readonly clubs: ClubsService,
     private readonly statsService: ClubStatsService,
     private readonly monthly: MonthlyReportService,
+    private readonly hosted: HostedClubsService,
   ) {}
 
   /** Espace club (PJA-72) : calendrier, remplissage, encaissements, joueurs fidèles. */
@@ -135,6 +140,28 @@ export class ClubsController {
     return this.clubs.create(user, body)
   }
 
+  /** JA sans club (PJA-134) : club pas encore sur Padel JA, tenu par le JA, avec ses pistes. */
+  @Post('hosted')
+  @ZodResponse(myClubSchema, 201)
+  createHosted(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(createHostedClubSchema) body: CreateHostedClubInput,
+  ) {
+    return this.hosted.create(user, body)
+  }
+
+  /** Propose au vrai club, par e-mail, de reprendre son club provisoire et ses tournois. */
+  @Post(':clubId/handover')
+  @ClubRoles('ADMIN', 'JAP')
+  @ZodResponse(invitationSchema, 201)
+  handover(
+    @Param('clubId') clubId: string,
+    @CurrentUser() user: AuthUser,
+    @ZodBody(handoverSchema) body: z.infer<typeof handoverSchema>,
+  ) {
+    return this.hosted.propose(clubId, user, body.email)
+  }
+
   @Get(':clubId')
   @ClubRoles('ADMIN', 'JAP', 'ASSISTANT')
   @ZodResponse(clubSchema)
@@ -142,11 +169,16 @@ export class ClubsController {
     return this.clubs.get(clubId)
   }
 
+  /** Réservé à l'admin ; sur un club provisoire, le JA corrige le nom, la ville et l'adresse. */
   @Patch(':clubId')
-  @ClubRoles('ADMIN')
+  @ClubRoles('ADMIN', 'JAP')
   @ZodResponse(clubSchema)
-  update(@Param('clubId') clubId: string, @ZodBody(updateClubSchema) body: UpdateClubInput) {
-    return this.clubs.update(clubId, body)
+  update(
+    @Param('clubId') clubId: string,
+    @CurrentUser() user: AuthUser,
+    @ZodBody(updateClubSchema) body: UpdateClubInput,
+  ) {
+    return this.clubs.update(clubId, user, body)
   }
 
   /** Clé de l'API publique (Club Pro, PJA-73), montrée une seule fois ; en générer une révoque la précédente. */

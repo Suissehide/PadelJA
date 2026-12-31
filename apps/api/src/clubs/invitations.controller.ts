@@ -1,9 +1,12 @@
-import { Controller, Delete, Get, Param, Post } from '@nestjs/common'
+import { Controller, Delete, Get, HttpCode, Param, Post } from '@nestjs/common'
 import { ApiTags } from '@nestjs/swagger'
 import {
+  type AcceptInvitationInput,
   acceptInvitationSchema,
   clubSchema,
+  invitationPreviewSchema,
   inviteRefereeSchema,
+  previewInvitationSchema,
   refereesViewSchema,
 } from '@padelja/shared'
 import type { z } from 'zod'
@@ -22,9 +25,20 @@ export class InvitationsController {
   @ZodResponse(clubSchema, 201)
   accept(
     @CurrentUser() user: AuthUser,
-    @ZodBody(acceptInvitationSchema) body: z.infer<typeof acceptInvitationSchema>,
+    @ZodBody(acceptInvitationSchema) body: AcceptInvitationInput,
   ) {
-    return this.clubs.accept(user, body.token)
+    return this.clubs.accept(user, body)
+  }
+
+  /** Ce que propose l'invitation, sans l'accepter (POST : le jeton ne passe pas dans l'adresse). */
+  @Post('preview')
+  @HttpCode(200)
+  @ZodResponse(invitationPreviewSchema)
+  preview(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(previewInvitationSchema) body: z.infer<typeof previewInvitationSchema>,
+  ) {
+    return this.clubs.previewInvitation(user, body.token)
   }
 }
 

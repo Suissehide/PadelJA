@@ -17937,6 +17937,9 @@
                       "monthlyReport": {
                         "type": "boolean"
                       },
+                      "provisional": {
+                        "type": "boolean"
+                      },
                       "roles": {
                         "type": "array",
                         "items": {
@@ -18087,6 +18090,9 @@
                     "monthlyReport": {
                       "type": "boolean"
                     },
+                    "provisional": {
+                      "type": "boolean"
+                    },
                     "roles": {
                       "type": "array",
                       "items": {
@@ -18108,6 +18114,232 @@
                     "color",
                     "openingHours",
                     "roles"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "clubs"
+        ]
+      }
+    },
+    "/clubs/hosted": {
+      "post": {
+        "operationId": "ClubsController_createHosted",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "city": {
+                    "nullable": true,
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "address": {
+                    "nullable": true,
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "courts": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 30
+                  },
+                  "termsAccepted": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "courts",
+                  "termsAccepted"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "address": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "city": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "logoUrl": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "color": {
+                      "nullable": true,
+                      "type": "string",
+                      "pattern": "^#[0-9A-Fa-f]{6}$"
+                    },
+                    "openingHours": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "subdomain": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "customDomain": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "hidePoweredBy": {
+                      "type": "boolean"
+                    },
+                    "monthlyReport": {
+                      "type": "boolean"
+                    },
+                    "provisional": {
+                      "type": "boolean"
+                    },
+                    "roles": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "ADMIN",
+                          "JAP",
+                          "ASSISTANT"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "address",
+                    "city",
+                    "logoUrl",
+                    "color",
+                    "openingHours",
+                    "roles"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "clubs"
+        ]
+      }
+    },
+    "/clubs/{clubId}/handover": {
+      "post": {
+        "operationId": "ClubsController_handover",
+        "parameters": [
+          {
+            "name": "clubId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                  }
+                },
+                "required": [
+                  "email"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "email": {
+                      "type": "string"
+                    },
+                    "role": {
+                      "type": "string",
+                      "enum": [
+                        "ADMIN",
+                        "JAP",
+                        "ASSISTANT"
+                      ]
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "acceptedAt": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "revokedAt": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "email",
+                    "role",
+                    "expiresAt",
+                    "acceptedAt",
+                    "revokedAt"
                   ]
                 }
               }
@@ -18181,6 +18413,9 @@
                       "type": "boolean"
                     },
                     "monthlyReport": {
+                      "type": "boolean"
+                    },
+                    "provisional": {
                       "type": "boolean"
                     }
                   },
@@ -18333,6 +18568,9 @@
                       "type": "boolean"
                     },
                     "monthlyReport": {
+                      "type": "boolean"
+                    },
+                    "provisional": {
                       "type": "boolean"
                     }
                   },
@@ -21061,6 +21299,24 @@
                     "type": "string",
                     "minLength": 20,
                     "maxLength": 100
+                  },
+                  "handover": {
+                    "type": "object",
+                    "properties": {
+                      "dpaAccepted": {
+                        "type": "boolean",
+                        "enum": [
+                          true
+                        ]
+                      },
+                      "clubId": {
+                        "nullable": true,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "dpaAccepted"
+                    ]
                   }
                 },
                 "required": [
@@ -21120,6 +21376,9 @@
                     },
                     "monthlyReport": {
                       "type": "boolean"
+                    },
+                    "provisional": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -21130,6 +21389,94 @@
                     "logoUrl",
                     "color",
                     "openingHours"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "clubs"
+        ]
+      }
+    },
+    "/invitations/preview": {
+      "post": {
+        "operationId": "InvitationsController_preview",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "minLength": 20,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "token"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "clubName": {
+                      "type": "string"
+                    },
+                    "city": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "handover": {
+                      "type": "boolean"
+                    },
+                    "tournaments": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "clubs": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "city": {
+                            "nullable": true,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "city"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "clubName",
+                    "city",
+                    "handover",
+                    "tournaments",
+                    "clubs"
                   ]
                 }
               }

@@ -1964,7 +1964,7 @@ export const jaFr = {
   'onboarding.creeTonPremierTournoi2':
     'Crée ton premier tournoi : nom, dates et épreuves. Le format et les horaires se règlent ensuite, rien n’est publié avant l’ouverture des inscriptions.',
   'onboarding.tournoiAppartientToujoursClub':
-    'Un tournoi appartient toujours à un club : ses pistes, sa page publique, ses arbitres et son abonnement. Deux façons de commencer :',
+    'Un tournoi appartient toujours à un club : ses pistes, sa page publique, ses arbitres et son abonnement. Trois façons de commencer :',
   'onboarding.tonClubEstPas': 'TON CLUB N’EST PAS ENCORE SUR PADEL JA',
   'onboarding.tuDeviensAdministrateur': 'Tu en deviens l’administrateur',
   'onboarding.tuAjoutesTesPistes': 'Tu ajoutes tes pistes et invites tes arbitres',
@@ -2401,4 +2401,58 @@ export const jaFr = {
   'launchDialog.sansBalles': 'Lancer sans',
   'tournamentLog.changeFormatTour': 'a passé un tour au format {matchFormat}',
   'tournamentLog.regleReglesFft': 'a modifié les règles FFT du tournoi',
+  'sansClub.kicker': 'Le club n’est pas sur Padel JA',
+  'sansClub.titre': 'Tournoi sans club',
+  'sansClub.intro':
+    'Tu arbitres dans un club qui n’utilise pas Padel JA ? Donne son nom et ses pistes : tu gères tout le tournoi, de l’import des inscrits au classement. C’est gratuit.',
+  'sansClub.nombrePistes': 'NOMBRE DE PISTES',
+  'sansClub.pistesAide':
+    'Créées sous le nom « Piste 1 », « Piste 2 »… Tu peux les renommer ensuite.',
+  'sansClub.conditions':
+    'Je suis responsable des données des joueurs que j’importe ou saisis pour ce tournoi, le club n’y prend pas part. Padel JA les traite pour mon compte (conditions du juge-arbitre, version {version}).',
+  'sansClub.accepteConditions': 'Accepte les conditions pour continuer',
+  'sansClub.continuer': 'Continuer vers le tournoi',
+  'sansClub.importer': 'Importer mes inscrits',
+  'sansClub.inclusTitre': 'Ce que tu as',
+  'sansClub.inclus1': 'Poules, tableaux, matchs de classement et planning',
+  'sansClub.inclus2': 'Convocations, page publique et mode TV',
+  'sansClub.inclus3': 'Paiement des inscriptions sur place',
+  'sansClub.plusTardTitre': 'Avec le club, plus tard',
+  'sansClub.plusTard':
+    'Paiement en ligne et page du club. Quand il arrive sur Padel JA, il récupère ses tournois passés.',
+  'sansClub.lien': 'Le club n’est pas sur Padel JA ? Fais ton tournoi sans lui',
+  'sansClub.autreClub': 'Autre club, pas sur Padel JA',
+  'sansClub.carteKicker': 'TU ARBITRES, LE CLUB N’EST PAS LÀ',
+  'sansClub.carte1': 'Tu donnes le nom du club et ses pistes',
+  'sansClub.carte2': 'Tu mènes le tournoi seul, gratuitement',
+  'sansClub.carte3': 'Le club récupère ses tournois s’il s’inscrit',
+  'sansClub.ouClub': 'Où se joue le tournoi ?',
+  'sansClub.provisoire': 'Club provisoire',
+  'sansClub.provisoireTexte':
+    '{name} n’est pas sur Padel JA : tu tiens ce club pour tes tournois. Pas de page publique du club ni de paiement en ligne tant qu’il n’est pas inscrit.',
+  'sansClub.transmettre': 'Transmettre au club',
+  'sansClub.transmettreTexte':
+    'Le club arrive sur Padel JA ? Envoie-lui le lien de reprise : il récupère les tournois, les résultats et les joueurs. Tu restes juge-arbitre de tes tournois.',
+  'sansClub.emailClub': 'E-mail du responsable du club',
+  'sansClub.envoyerLien': 'Envoyer le lien',
+  'sansClub.lienEnvoye': 'Lien envoyé à {email}',
+  'sansClub.lienEnAttente': 'Lien envoyé à {email}, valable jusqu’au {date}.',
+  'sansClub.annulerLien': 'Annuler le lien',
+  'sansClub.lienAnnule': 'Lien annulé',
+  'sansClub.enregistre': 'Club mis à jour',
+  'sansClub.reprendreTitre': 'REPRENDRE {name}',
+  'sansClub.reprendreTexte.one':
+    'Un juge-arbitre a géré {n} tournoi de {name} sur Padel JA. Tu peux le reprendre avec ses résultats, ses pistes et ses joueurs.',
+  'sansClub.reprendreTexte.other':
+    'Un juge-arbitre a géré {n} tournois de {name} sur Padel JA. Tu peux les reprendre avec leurs résultats, leurs pistes et leurs joueurs.',
+  'sansClub.ouRanger': 'Où ranger ces tournois ?',
+  'sansClub.nouveauClub': 'Nouveau club',
+  'sansClub.reprendreVide':
+    'Un juge-arbitre prépare les tournois de {name} sur Padel JA. Tu peux reprendre le club et ses pistes à ton nom.',
+  'sansClub.japReste':
+    'Le juge-arbitre reste dans l’équipe de ce club. Tu pourras changer ses droits dans « Équipe et rôles ».',
+  'sansClub.japTournois':
+    'Le juge-arbitre garde l’accès à ses tournois, pas au reste de ton club. Ce regroupement ne s’annule pas.',
+  'sansClub.reprendre': 'Reprendre les tournois',
+  'sansClub.repris': 'Les tournois sont dans ton club',
 } as const

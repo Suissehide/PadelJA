@@ -16,6 +16,14 @@ const DECIDE = [
   ['Sans réseau', 'Tout part dès que le réseau revient.'],
 ] as const
 
+/** JA sans club (PJA-134) : tout l'outil, même quand le club n'a pas de compte. */
+const WITHOUT_CLUB = [
+  ['Tu donnes le club', 'Son nom, sa ville et ses pistes. Rien à lui demander.'],
+  ['Tu importes tes inscrits', 'Export MOJA, Excel ou CSV.'],
+  ['Tu mènes le tournoi', 'Tableaux, planning, convocations, mode TV et page publique.'],
+  ['Le club arrive plus tard', 'Il récupère ses tournois passés en un lien.'],
+] as const
+
 /** Page Juges-arbitres (maquette S2). */
 export default function JapPage() {
   return (
@@ -48,6 +56,14 @@ export default function JapPage() {
           color={colors.blanc}
         />
         <Steps items={DECIDE} color={colors.blanc} />
+      </Section>
+      <Section>
+        <SectionTitle kicker="Juge-arbitre sans club" title="Le club n'est pas sur Padel JA ?" />
+        <Text style={[site.p, { maxWidth: 760, marginBottom: 18 }]}>
+          Fais ton tournoi sans lui. Tu as tout l'outil, gratuitement ; seul le paiement en ligne
+          demande un club inscrit.
+        </Text>
+        <Steps items={WITHOUT_CLUB} />
       </Section>
     </SitePage>
   )

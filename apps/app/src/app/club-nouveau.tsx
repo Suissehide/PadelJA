@@ -20,7 +20,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { PageHeader, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { tr } from '@/lib/i18n'
-import { CURRENT_CLUB, storage } from '@/lib/storage'
+import { chooseClub } from '@/lib/storage'
 
 const orNull = (s: string) => s.trim() || null
 
@@ -56,7 +56,7 @@ export default function NewClub() {
     })
     setBusy(false)
     if (!data) return setError(errorMessage(failure))
-    await storage.set(CURRENT_CLUB, data.id)
+    await chooseClub(data.id)
     // Étape suivante : les pistes, sur la page du club
     router.replace('/club')
   }

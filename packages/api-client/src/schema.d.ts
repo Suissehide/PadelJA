@@ -1476,6 +1476,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clubs/hosted": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ClubsController_createHosted"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clubs/{clubId}/handover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ClubsController_handover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/clubs/{clubId}": {
         parameters: {
             query?: never;
@@ -1790,6 +1822,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["InvitationsController_accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invitations/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["InvitationsController_preview"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8506,6 +8554,7 @@ export interface operations {
                         customDomain?: string | null;
                         hidePoweredBy?: boolean;
                         monthlyReport?: boolean;
+                        provisional?: boolean;
                         roles: ("ADMIN" | "JAP" | "ASSISTANT")[];
                     }[];
                 };
@@ -8551,7 +8600,91 @@ export interface operations {
                         customDomain?: string | null;
                         hidePoweredBy?: boolean;
                         monthlyReport?: boolean;
+                        provisional?: boolean;
                         roles: ("ADMIN" | "JAP" | "ASSISTANT")[];
+                    };
+                };
+            };
+        };
+    };
+    ClubsController_createHosted: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    city?: string | null;
+                    address?: string | null;
+                    courts: number;
+                    /** @enum {boolean} */
+                    termsAccepted: true;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        name: string;
+                        address: string | null;
+                        city: string | null;
+                        logoUrl: string | null;
+                        color: string | null;
+                        openingHours: string | null;
+                        subdomain?: string | null;
+                        customDomain?: string | null;
+                        hidePoweredBy?: boolean;
+                        monthlyReport?: boolean;
+                        provisional?: boolean;
+                        roles: ("ADMIN" | "JAP" | "ASSISTANT")[];
+                    };
+                };
+            };
+        };
+    };
+    ClubsController_handover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: email */
+                    email: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        email: string;
+                        /** @enum {string} */
+                        role: "ADMIN" | "JAP" | "ASSISTANT";
+                        /** Format: date-time */
+                        expiresAt: string;
+                        /** Format: date-time */
+                        acceptedAt: string | null;
+                        /** Format: date-time */
+                        revokedAt: string | null;
                     };
                 };
             };
@@ -8585,6 +8718,7 @@ export interface operations {
                         customDomain?: string | null;
                         hidePoweredBy?: boolean;
                         monthlyReport?: boolean;
+                        provisional?: boolean;
                     };
                 };
             };
@@ -8633,6 +8767,7 @@ export interface operations {
                         customDomain?: string | null;
                         hidePoweredBy?: boolean;
                         monthlyReport?: boolean;
+                        provisional?: boolean;
                     };
                 };
             };
@@ -9587,6 +9722,11 @@ export interface operations {
             content: {
                 "application/json": {
                     token: string;
+                    handover?: {
+                        /** @enum {boolean} */
+                        dpaAccepted: true;
+                        clubId?: string | null;
+                    };
                 };
             };
         };
@@ -9608,6 +9748,42 @@ export interface operations {
                         customDomain?: string | null;
                         hidePoweredBy?: boolean;
                         monthlyReport?: boolean;
+                        provisional?: boolean;
+                    };
+                };
+            };
+        };
+    };
+    InvitationsController_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    token: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        clubName: string;
+                        city: string | null;
+                        handover: boolean;
+                        tournaments: number;
+                        clubs: {
+                            id: string;
+                            name: string;
+                            city: string | null;
+                        }[];
                     };
                 };
             };

@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
 import {
   BadRequestException,
   ConflictException,
@@ -8,6 +8,7 @@ import {
   type OnModuleInit,
 } from '@nestjs/common'
 import {
+  type AcceptInvitationInput,
   type CreateClubInput,
   type CreateCourtInput,
   type CreateInvitationInput,
@@ -30,10 +31,11 @@ import { JobsService } from '../jobs/jobs.service'
 import { LiveGateway } from '../live/live.gateway'
 import { MailService } from '../mail/mail.service'
 import { PrismaService } from '../prisma/prisma.service'
+import { hashToken, INVITATION_TTL_MS, toClubDto, toInvitationDto } from './club-dto'
 import { clubRolesOf } from './club-roles'
 import { invitationMail, refereeInvitationMail } from './clubs.mails'
+import { HostedClubsService } from './hosted-clubs.service'
 
-export const INVITATION_TTL_MS = 7 * 24 * 3600 * 1000
 const COURT = {
   id: true,
   name: true,
@@ -59,22 +61,6 @@ const toCourt = <T extends CourtRow>(c: T) => ({
   closedUntil: c.closedUntil ? isoDay(c.closedUntil) : null,
 })
 
-export const hashToken = (token: string) => createHash('sha256').update(token).digest('hex')
-
-const toClubDto = (c: Club) => ({
-  id: c.id,
-  name: c.name,
-  address: c.address,
-  city: c.city,
-  logoUrl: c.logoUrl,
-  color: c.color,
-  openingHours: c.openingHours,
-  subdomain: c.subdomain,
-  customDomain: c.customDomain,
-  hidePoweredBy: c.hidePoweredBy,
-  monthlyReport: c.monthlyReport,
-})
-
 /** Marque d'un club sur ses pages publiques (PJA-99) : Club Pro seulement. */
 export const brandOf = (
   c: Pick<Club, 'id' | 'name' | 'color' | 'logoUrl' | 'pro' | 'hidePoweredBy'>,
@@ -89,14 +75,11 @@ export const brandOf = (
       }
     : null
 
-const toInvitationDto = (i: Invitation) => ({
-  id: i.id,
-  email: i.email,
-  role: i.role,
-  expiresAt: i.expiresAt.toISOString(),
-  acceptedAt: i.acceptedAt?.toISOString() ?? null,
-  revokedAt: i.revokedAt?.toISOString() ?? null,
-})
+/** Invitation à reprendre un club provisoire (PJA-134), et non à rejoindre un club. */
+const isHandover = (
+  club: Pick<Club, 'provisional'>,
+  i: Pick<Invitation, 'role' | 'tournamentId'>,
+) => club.provisional && i.role === 'ADMIN' && !i.tournamentId
 
 const notFound = (what: string) => new NotFoundException({ code: 'NOT_FOUND', message: what })
 
@@ -109,6 +92,7 @@ export class ClubsService implements OnModuleInit {
     private readonly mail: MailService,
     private readonly live: LiveGateway,
     private readonly jobs: JobsService,
+    private readonly hosted: HostedClubsService,
   ) {}
 
   async onModuleInit() {
@@ -155,6 +139,7 @@ export class ClubsService implements OnModuleInit {
         },
       },
     })
+    await this.hosted.announce(club)
     return { ...toClubDto(club), roles: ['ADMIN', 'JAP'] as ClubRole[] }
   }
 
@@ -164,7 +149,16 @@ export class ClubsService implements OnModuleInit {
     return toClubDto(club)
   }
 
-  async update(clubId: string, input: UpdateClubInput) {
+  async update(clubId: string, user: AuthUser, input: UpdateClubInput) {
+    if (!(await clubRolesOf(this.prisma, user.id, clubId)).includes('ADMIN')) {
+      const { provisional } = await this.prisma.club.findUniqueOrThrow({ where: { id: clubId } })
+      const allowed = Object.keys(input).every((k) => ['name', 'city', 'address'].includes(k))
+      if (!provisional || !allowed)
+        throw new ForbiddenException({
+          code: 'FORBIDDEN',
+          message: 'Seul l’administrateur du club règle son identité',
+        })
+    }
     const brand = input.subdomain || input.customDomain || input.hidePoweredBy
     if (brand && !(await this.prisma.club.findUnique({ where: { id: clubId } }))?.pro)
       throw new ForbiddenException({
@@ -501,6 +495,13 @@ export class ClubsService implements OnModuleInit {
         throw refusal.code === 'LAST_ADMIN'
           ? new BadRequestException(refusal)
           : new ForbiddenException(refusal)
+      // Club provisoire : sans son dernier JAP, plus personne ne le tient
+      if (before.includes('JAP') && !after.includes('JAP') && !adminCount) {
+        const others = await tx.membership.count({
+          where: { clubId, role: 'JAP', userId: { not: userId } },
+        })
+        if (!others && (await this.hosted.abandon(tx, clubId))) return
+      }
       const removed = before.filter((r) => !after.includes(r))
       const added = after.filter((r) => !before.includes(r))
       if (removed.length)
@@ -558,7 +559,9 @@ export class ClubsService implements OnModuleInit {
       where: { id: invitationId, clubId },
     })
     if (!invitation) throw notFound('Invitation introuvable')
-    await this.assertCanInvite(clubId, revoker.id, invitation.role)
+    // Reprise d'un club provisoire : le JA qui l'a proposée peut la retirer
+    const { provisional } = await this.prisma.club.findUniqueOrThrow({ where: { id: clubId } })
+    if (!provisional) await this.assertCanInvite(clubId, revoker.id, invitation.role)
     await this.prisma.invitation.update({
       where: { id: invitationId },
       data: { revokedAt: new Date() },
@@ -566,7 +569,7 @@ export class ClubsService implements OnModuleInit {
   }
 
   /** Le lien ne vaut que pour l'adresse invitée, une fois, avant expiration. */
-  async accept(user: AuthUser, token: string) {
+  private async openInvitation(user: AuthUser, token: string) {
     const invitation = await this.prisma.invitation.findUnique({
       where: { tokenHash: hashToken(token) },
       include: { club: true },
@@ -580,6 +583,32 @@ export class ClubsService implements OnModuleInit {
         code: 'WRONG_ACCOUNT',
         message: `Cette invitation est pour ${invitation.email} : connecte-toi avec cette adresse`,
       })
+    return invitation
+  }
+
+  async previewInvitation(user: AuthUser, token: string) {
+    const { club, ...invitation } = await this.openInvitation(user, token)
+    const handover = isHandover(club, invitation)
+    return {
+      clubName: club.name,
+      city: club.city,
+      handover,
+      ...(handover
+        ? await this.hosted.offer(user, club.id)
+        : { tournaments: 0, clubs: [] as { id: string; name: string; city: string | null }[] }),
+    }
+  }
+
+  async accept(user: AuthUser, { token, handover }: AcceptInvitationInput) {
+    const invitation = await this.openInvitation(user, token)
+    if (isHandover(invitation.club, invitation)) {
+      if (!handover)
+        throw new BadRequestException({
+          code: 'DPA_REQUIRED',
+          message: 'Le contrat de sous-traitance doit être accepté',
+        })
+      return toClubDto(await this.hosted.takeOver(user, invitation, handover.clubId ?? null))
+    }
     const { clubId, role, tournamentId } = invitation
     if (tournamentId) {
       // Adjoint d'un tournoi : accès à ce tournoi seulement, pas au club

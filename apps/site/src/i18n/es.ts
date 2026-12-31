@@ -166,7 +166,7 @@ export const es: Record<keyof typeof en, string> = {
   CONFIRMÉ: 'CONFIRMADO',
   'Le JA valide avant la publication.': 'El juez árbitro valida antes de publicar.',
   'ENVOYER AU JA →': 'ENVIAR AL JUEZ ÁRBITRO →',
-  '13 décembre 2026': '13 de diciembre de 2026',
+  '31 décembre 2026': '31 de diciembre de 2026',
   'DERNIÈRE MISE À JOUR : {date}': 'ÚLTIMA ACTUALIZACIÓN: {date}',
   Confidentialité: 'Privacidad',
   '[{what} : à compléter]': '[{what}: por completar]',
@@ -1101,4 +1101,24 @@ export const es: Record<keyof typeof en, string> = {
   '29 €': '29 €',
   V: 'V',
   D: 'D',
+  'Tu donnes le club': 'Indicas el club',
+  'Son nom, sa ville et ses pistes. Rien à lui demander.':
+    'Su nombre, su ciudad y sus pistas. Sin pedirle nada.',
+  'Tu importes tes inscrits': 'Importas tus inscritos',
+  'Export MOJA, Excel ou CSV.': 'Exportación MOJA, Excel o CSV.',
+  'Tu mènes le tournoi': 'Llevas el torneo',
+  'Tableaux, planning, convocations, mode TV et page publique.':
+    'Cuadros, planning, convocatorias, modo TV y página pública.',
+  'Le club arrive plus tard': 'El club llega más tarde',
+  'Il récupère ses tournois passés en un lien.': 'Recupera sus torneos pasados con un enlace.',
+  'Juge-arbitre sans club': 'Juez árbitro sin club',
+  "Le club n'est pas sur Padel JA ?": '¿El club no está en Padel JA?',
+  "Fais ton tournoi sans lui. Tu as tout l'outil, gratuitement ; seul le paiement en ligne demande un club inscrit.":
+    'Haz tu torneo sin él. Tienes toda la herramienta, gratis; solo el pago en línea requiere un club registrado.',
+  'Je suis juge-arbitre et le club n’est pas sur Padel JA ?':
+    '¿Soy juez árbitro y el club no está en Padel JA?',
+  'Tu fais ton tournoi sans lui, gratuitement : import, tableaux, planning, convocations, mode TV et page publique. Seul le paiement en ligne demande un club inscrit. S’il arrive plus tard, il récupère ses tournois.':
+    'Haces tu torneo sin él, gratis: importación, cuadros, planning, convocatorias, modo TV y página pública. Solo el pago en línea requiere un club registrado. Si llega más tarde, recupera sus torneos.',
+  "Un JA peut mener un tournoi dans un club qui n'utilise pas Padel JA. Il est alors seul responsable des données des joueurs et prend les mêmes engagements que le club. S'il transmet ensuite ce tournoi au club, le club en devient responsable à son tour en acceptant le contrat de sous-traitance.":
+    'Un juez árbitro puede llevar un torneo en un club que no usa Padel JA. En ese caso es el único responsable de los datos de los jugadores y asume los mismos compromisos que el club. Si después traspasa ese torneo al club, el club pasa a ser responsable al aceptar el contrato de encargado del tratamiento.',
 }

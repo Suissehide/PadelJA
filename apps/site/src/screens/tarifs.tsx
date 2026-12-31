@@ -17,6 +17,10 @@ const QUESTIONS = [
     "Le club, directement sur son compte Stripe. Padel JA ne touche jamais l'argent des inscriptions.",
   ],
   [
+    'Je suis juge-arbitre et le club n’est pas sur Padel JA ?',
+    'Tu fais ton tournoi sans lui, gratuitement : import, tableaux, planning, convocations, mode TV et page publique. Seul le paiement en ligne demande un club inscrit. S’il arrive plus tard, il récupère ses tournois.',
+  ],
+  [
     'Et HelloAsso ?',
     'C’est prévu pour les clubs associatifs, mais pas encore disponible. En attendant : Stripe ou paiement sur place.',
   ],

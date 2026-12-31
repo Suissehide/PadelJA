@@ -56,6 +56,8 @@ export const clubSchema = z.object({
   customDomain: z.string().nullable().optional(),
   hidePoweredBy: z.boolean().optional(),
   monthlyReport: z.boolean().optional(),
+  /** Club pas encore sur Padel JA, tenu par un JA (PJA-134). */
+  provisional: z.boolean().optional(),
 })
 
 export const tournamentSchema = z.object({

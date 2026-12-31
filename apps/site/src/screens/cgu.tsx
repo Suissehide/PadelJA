@@ -44,6 +44,12 @@ export default function CguPage() {
           s'engage à n'importer que des données obtenues légalement, utiles au tournoi, et à relayer
           les demandes des joueurs qui le concernent.
         </P>
+        <P>
+          Un JA peut mener un tournoi dans un club qui n'utilise pas Padel JA. Il est alors seul
+          responsable des données des joueurs et prend les mêmes engagements que le club. S'il
+          transmet ensuite ce tournoi au club, le club en devient responsable à son tour en
+          acceptant le contrat de sous-traitance.
+        </P>
       </LegalSection>
 
       <LegalSection title="4. Tarifs et abonnement Club Pro">

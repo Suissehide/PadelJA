@@ -53,3 +53,68 @@ ${accept(to)}`,
     }),
   }
 }
+
+/** Reprise d'un club provisoire (PJA-134) : le JA propose au club de récupérer ses tournois. */
+export function handoverMail(
+  to: string,
+  clubName: string,
+  referee: string,
+  tournaments: number,
+  url: string,
+): MailContent {
+  const what = tournaments > 1 ? `${tournaments} tournois` : 'un tournoi'
+  const intro = tournaments
+    ? `${referee} a géré ${what} de ${clubName} sur Padel JA.`
+    : `${referee} prépare les tournois de ${clubName} sur Padel JA.`
+  return {
+    to,
+    subject: `${clubName} : récupère tes tournois sur Padel JA`,
+    text: `${intro}\nTu peux reprendre le club à ton nom : tournois, résultats et pistes te suivent.\nPour le reprendre, ouvre ce lien (valable 7 jours) :\n${url}\n\nConnecte-toi avec cette adresse e-mail (${to}).`,
+    html: mailPage({
+      title: 'Récupère tes tournois',
+      context: clubName,
+      preheader: intro,
+      body: `${p(esc(intro))}
+${p('Tu peux reprendre le club à ton nom : tournois, résultats et pistes te suivent.')}
+${button(url, 'Reprendre le club')}
+${accept(to)}`,
+      footer: `Si tu ne gères pas ${esc(clubName)}, ignore cet e-mail : rien ne change sans ton accord.`,
+    }),
+  }
+}
+
+/** Un club du même nom vient de se créer : le JA qui en tient un provisoire peut le lui transmettre. */
+export function clubArrivedMail(to: string, clubName: string, url: string): MailContent {
+  return {
+    to,
+    subject: `${clubName} est arrivé sur Padel JA`,
+    text: `Un club nommé ${clubName} vient de se créer sur Padel JA. Tu tiens un club provisoire du même nom.\nSi c'est bien lui, envoie-lui le lien de reprise depuis la page Club : il récupère ses tournois passés.\n${url}\n\nVérifie son adresse e-mail avant : le lien donne accès aux données des joueurs.`,
+    html: mailPage({
+      title: 'Le club est arrivé',
+      context: clubName,
+      preheader: 'Tu peux lui transmettre ses tournois.',
+      body: `${p(`Un club nommé ${b(clubName)} vient de se créer sur Padel JA. Tu tiens un club provisoire du même nom.`)}
+${p('Si c’est bien lui, envoie-lui le lien de reprise depuis la page Club : il récupère ses tournois passés.')}
+${button(url, 'Transmettre le club')}
+${note('Vérifie son adresse e-mail avant : le lien donne accès aux données des joueurs.')}`,
+      footer: 'Rien n’est transmis sans ton accord.',
+    }),
+  }
+}
+
+/** Le club a accepté la reprise : le JA garde l'accès à ses tournois. */
+export function clubTakenOverMail(to: string, clubName: string, url: string): MailContent {
+  return {
+    to,
+    subject: `${clubName} a repris ses tournois`,
+    text: `${clubName} gère maintenant son club sur Padel JA. Tu restes juge-arbitre de tes tournois.\n${url}`,
+    html: mailPage({
+      title: 'Club transmis',
+      context: clubName,
+      preheader: 'Tu restes juge-arbitre de tes tournois.',
+      body: `${p(`${b(clubName)} gère maintenant son club sur Padel JA. Tu restes juge-arbitre de tes tournois.`)}
+${button(url, 'Voir mes tournois')}`,
+      footer: 'Tu reçois cet e-mail parce que tu tenais ce club sur Padel JA.',
+    }),
+  }
+}

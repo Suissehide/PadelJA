@@ -5,6 +5,9 @@ import { clubSchema, courtSchema } from './models'
 /** Version du contrat de sous-traitance RGPD (PJA-51) que l'admin accepte en créant un club. */
 export const DPA_VERSION = '2026-12'
 
+/** Conditions acceptées par le JA qui tient un tournoi sans le club : il est lui-même responsable des données (PJA-134). */
+export const HOSTED_CLUB_TERMS_VERSION = '2026-12-ja'
+
 const optionalText = (max: number) => z.string().trim().min(1).max(max).nullable().optional()
 
 const clubFields = {
@@ -53,6 +56,19 @@ export const createClubSchema = z.object({
   ...clubFields,
   dpaAccepted: z.literal(true, { error: 'Le contrat de sous-traitance doit être accepté' }),
 })
+/** Club pas encore sur Padel JA (PJA-134) : le JA donne le nom, la ville et le nombre de pistes. */
+export const createHostedClubSchema = z.object({
+  name: clubFields.name,
+  city: clubFields.city,
+  address: clubFields.address,
+  /** Pistes créées d'office : « Piste 1 », « Piste 2 »… */
+  courts: z.number().int().min(1).max(30),
+  termsAccepted: z.literal(true, {
+    error: 'Les conditions du juge-arbitre doivent être acceptées',
+  }),
+})
+export type CreateHostedClubInput = z.infer<typeof createHostedClubSchema>
+
 export const updateClubSchema = z.object({ ...clubFields, ...brandFields }).partial()
 
 /** Club vu par un membre : ses rôles servent au sélecteur de club et à masquer ce qu'il ne peut pas faire. */
@@ -127,7 +143,37 @@ export const invitationSchema = z.object({
   acceptedAt: z.iso.datetime().nullable(),
   revokedAt: z.iso.datetime().nullable(),
 })
-export const acceptInvitationSchema = z.object({ token: z.string().min(20).max(100) })
+const invitationToken = z.string().min(20).max(100)
+export const acceptInvitationSchema = z.object({
+  token: invitationToken,
+  /**
+   * Reprise d'un club provisoire (PJA-134) : le contrat est accepté au nom du club ; avec `clubId`,
+   * les tournois rejoignent ce club existant au lieu d'en créer un.
+   */
+  handover: z
+    .object({
+      dpaAccepted: z.literal(true, { error: 'Le contrat de sous-traitance doit être accepté' }),
+      clubId: z.string().nullable().optional(),
+    })
+    .optional(),
+})
+export type AcceptInvitationInput = z.infer<typeof acceptInvitationSchema>
+
+export const previewInvitationSchema = z.object({ token: invitationToken })
+/** Ce que l'invitation propose, avant de l'accepter. */
+export const invitationPreviewSchema = z.object({
+  clubName: z.string(),
+  city: z.string().nullable(),
+  /** Reprise d'un club tenu jusque-là par un JA. */
+  handover: z.boolean(),
+  tournaments: z.number().int(),
+  /** Clubs dont l'invité est administrateur : il peut y ranger les tournois repris. */
+  clubs: z.array(z.object({ id: z.string(), name: z.string(), city: z.string().nullable() })),
+})
+export type InvitationPreview = z.infer<typeof invitationPreviewSchema>
+
+/** Proposer au vrai club de reprendre son club provisoire. */
+export const handoverSchema = z.object({ email: z.email().transform((e) => e.toLowerCase()) })
 
 export type CreateClubInput = z.infer<typeof createClubSchema>
 export type UpdateClubInput = z.infer<typeof updateClubSchema>

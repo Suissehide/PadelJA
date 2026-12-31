@@ -163,7 +163,7 @@ export const en = {
   CONFIRMÉ: 'CONFIRMED',
   'Le JA valide avant la publication.': 'The referee approves before it is published.',
   'ENVOYER AU JA →': 'SEND TO THE REFEREE →',
-  '13 décembre 2026': '13 December 2026',
+  '31 décembre 2026': '31 December 2026',
   'DERNIÈRE MISE À JOUR : {date}': 'LAST UPDATED: {date}',
   Confidentialité: 'Privacy',
   '[{what} : à compléter]': '[{what}: to be completed]',
@@ -1091,4 +1091,24 @@ export const en = {
   '29 €': '€29',
   V: 'W',
   D: 'L',
+  'Tu donnes le club': 'You name the club',
+  'Son nom, sa ville et ses pistes. Rien à lui demander.':
+    'Its name, city and courts. Nothing to ask it for.',
+  'Tu importes tes inscrits': 'You import your entries',
+  'Export MOJA, Excel ou CSV.': 'MOJA export, Excel or CSV.',
+  'Tu mènes le tournoi': 'You run the tournament',
+  'Tableaux, planning, convocations, mode TV et page publique.':
+    'Draws, schedule, call-ups, TV mode and public page.',
+  'Le club arrive plus tard': 'The club joins later',
+  'Il récupère ses tournois passés en un lien.': 'It gets its past tournaments back with one link.',
+  'Juge-arbitre sans club': 'Referee without a club',
+  "Le club n'est pas sur Padel JA ?": 'Club not on Padel JA?',
+  "Fais ton tournoi sans lui. Tu as tout l'outil, gratuitement ; seul le paiement en ligne demande un club inscrit.":
+    'Run your tournament without it. You get the whole tool, for free; only online payment needs a registered club.',
+  'Je suis juge-arbitre et le club n’est pas sur Padel JA ?':
+    'I’m a referee and the club isn’t on Padel JA?',
+  'Tu fais ton tournoi sans lui, gratuitement : import, tableaux, planning, convocations, mode TV et page publique. Seul le paiement en ligne demande un club inscrit. S’il arrive plus tard, il récupère ses tournois.':
+    'You run your tournament without it, for free: import, draws, schedule, call-ups, TV mode and public page. Only online payment needs a registered club. If it joins later, it gets its tournaments back.',
+  "Un JA peut mener un tournoi dans un club qui n'utilise pas Padel JA. Il est alors seul responsable des données des joueurs et prend les mêmes engagements que le club. S'il transmet ensuite ce tournoi au club, le club en devient responsable à son tour en acceptant le contrat de sous-traitance.":
+    'A referee can run a tournament at a club that does not use Padel JA. They are then the sole controller of the player data and make the same commitments as the club. If they later hand the tournament over to the club, the club becomes the controller in turn by accepting the data processing agreement.',
 }

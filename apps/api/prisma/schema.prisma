@@ -227,6 +227,8 @@ model Club {
   organizationId       String?
   organization         Organization? @relation("OrganizationSites", fields: [organizationId], references: [id], onDelete: SetNull)
   mainOf               Organization? @relation("OrganizationMain")
+  /// JA sans club (PJA-134) : club pas encore sur Padel JA, tenu par le JA jusqu'à ce que le vrai club le reprenne.
+  provisional          Boolean       @default(false)
   createdAt            DateTime      @default(now())
   updatedAt            DateTime      @updatedAt
 

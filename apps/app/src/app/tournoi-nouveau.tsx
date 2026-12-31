@@ -24,7 +24,7 @@ import { NeedClub } from '@/components/Onboarding'
 import { PageHeader, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { localeTag, tr } from '@/lib/i18n'
-import { CURRENT_CLUB, storage } from '@/lib/storage'
+import { CURRENT_CLUB, chooseClub, storage } from '@/lib/storage'
 
 /**
  * Nouveau tournoi (maquette Web 06, 06b, 06c) : un seul écran, trois départs (lien Ten'Up, refaire
@@ -243,6 +243,7 @@ export default function NewTournament() {
   const desktop = useDesktop()
   const [, setError] = useToastError()
   const [club, setClub] = useState<MyClub | null>(null)
+  const [clubs, setClubs] = useState<MyClub[]>([])
   const [noClub, setNoClub] = useState(false)
   const [courts, setCourts] = useState<Court[]>([])
   const [tenupOn, setTenupOn] = useState(false)
@@ -287,25 +288,40 @@ export default function NewTournament() {
       const saved = await storage.get(CURRENT_CLUB)
       const mine = (data ?? []).filter((c) => c.roles.some((r) => r !== 'ASSISTANT'))
       const chosen = mine.find((c) => c.id === saved) ?? mine[0] ?? null
-      setClub(chosen)
+      setClubs(mine)
       if (!chosen) return setError(tr('tournoiNouveau.ilFautEtreAdmin'))
-      const [list, status, tournaments] = await Promise.all([
-        api.GET('/clubs/{clubId}/courts', { params: { path: { clubId: chosen.id } } }),
-        api.GET('/tenup/status').catch(() => ({ data: undefined })),
-        api.GET('/clubs/{clubId}/tournaments', { params: { path: { clubId: chosen.id } } }),
-      ])
-      const active = (list.data ?? []).filter((c) => c.active)
-      setCourts(active)
-      setCourtIds(active.map((c) => c.id))
-      setTenupOn(!!status.data?.enabled)
-      // Du plus récent au plus ancien (« Refaire le dernier » prend le premier)
-      const mineHere = [...(tournaments.data ?? [])].sort((a, b) =>
-        b.startsOn.localeCompare(a.startsOn),
-      )
-      setPast(mineHere)
-      if (mineHere[0]) chooseCopy(mineHere[0].id, mineHere[0])
+      await openClub(chosen)
     })()
   }, [])
+
+  /** Pistes et tournois passés du club où se joue le tournoi. */
+  async function openClub(chosen: MyClub) {
+    setClub(chosen)
+    const [list, status, tournaments] = await Promise.all([
+      api.GET('/clubs/{clubId}/courts', { params: { path: { clubId: chosen.id } } }),
+      api.GET('/tenup/status').catch(() => ({ data: undefined })),
+      api.GET('/clubs/{clubId}/tournaments', { params: { path: { clubId: chosen.id } } }),
+    ])
+    const active = (list.data ?? []).filter((c) => c.active)
+    setCourts(active)
+    setCourtIds(active.map((c) => c.id))
+    setTenupOn(!!status.data?.enabled)
+    // Du plus récent au plus ancien (« Refaire le dernier » prend le premier)
+    const mineHere = [...(tournaments.data ?? [])].sort((a, b) =>
+      b.startsOn.localeCompare(a.startsOn),
+    )
+    setPast(mineHere)
+    if (mineHere[0]) chooseCopy(mineHere[0].id, mineHere[0])
+  }
+
+  /** Autre club : les pistes et les épreuves du précédent ne valent plus. */
+  async function changeClub(id: string) {
+    const next = clubs.find((c) => c.id === id)
+    if (!next || next.id === club?.id) return
+    await chooseClub(id)
+    chooseNew()
+    await openClub(next)
+  }
 
   function reset(next: Mode) {
     setMode(next)
@@ -443,6 +459,30 @@ export default function NewTournament() {
 
   const starts = (
     <View style={styles.starts}>
+      {club ? (
+        <View style={styles.where}>
+          <Text style={styles.label}>{tr('sansClub.ouClub')}</Text>
+          <View style={styles.chips}>
+            {clubs.length > 1 ? (
+              <Choices
+                size="petit"
+                options={clubs.map((c) => ({ value: c.id, label: c.name }))}
+                value={club.id}
+                onChange={changeClub}
+              />
+            ) : (
+              <Text style={styles.okText}>{club.name}</Text>
+            )}
+          </View>
+          <Text
+            accessibilityRole="link"
+            style={styles.link}
+            onPress={() => router.push('/club-provisoire')}
+          >
+            {tr('sansClub.autreClub')}
+          </Text>
+        </View>
+      ) : null}
       {tenupOn ? (
         <Start
           n={1}
@@ -813,6 +853,7 @@ export default function NewTournament() {
 }
 
 const styles = StyleSheet.create({
+  where: { gap: 8, paddingBottom: 16 },
   page: { flex: 1, backgroundColor: colors.papier },
   body: { flex: 1, flexDirection: 'row', minHeight: 0 },
   left: { paddingHorizontal: 32, paddingVertical: 24 },

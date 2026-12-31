@@ -397,6 +397,7 @@ const GENERAL = new Set([
   'import',
   'club',
   'club-nouveau',
+  'club-provisoire',
   'compte',
   'espace-club',
   'statistiques',

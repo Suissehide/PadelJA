@@ -8,7 +8,7 @@ import { Text, useT } from '@/i18n'
 import { SitePage, site } from './Site'
 
 /** Version des textes légaux, affichée sous le titre de chaque page. */
-export const LEGAL_UPDATED = '13 décembre 2026'
+export const LEGAL_UPDATED = '31 décembre 2026'
 
 /** Pages légales : CGU, confidentialité, mentions légales, avec les liens de l'une à l'autre. */
 export function LegalPage({

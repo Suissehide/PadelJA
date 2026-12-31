@@ -23,10 +23,11 @@ import { useClubTeam } from '@/components/ClubTeam'
 import { ClubTools } from '@/components/ClubTools'
 import { desk } from '@/components/Desk'
 import { NoClub } from '@/components/Onboarding'
+import { ProvisionalClub } from '@/components/ProvisionalClub'
 import { DeskBody, deskScreen, PageHeader, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { tr } from '@/lib/i18n'
-import { CURRENT_CLUB, storage } from '@/lib/storage'
+import { CURRENT_CLUB, chooseClub, storage } from '@/lib/storage'
 
 /** Club, pistes et équipe (maquette Web 13). Un JAP de plusieurs clubs change de club d'un geste. */
 export default function ClubScreen() {
@@ -76,7 +77,7 @@ export default function ClubScreen() {
     setClubId(id)
     setError(null)
     setMessage(null)
-    storage.set(CURRENT_CLUB, id)
+    chooseClub(id)
   }
 
   // Sans club (maquette Web · JA sans données, JV-C) : créer le sien ou s'y faire inviter
@@ -159,7 +160,9 @@ export default function ClubScreen() {
               onChanged={load}
               onError={(m) => setError(m)}
             />
-            {canEdit ? (
+            {canEdit && club.provisional ? (
+              <ProvisionalClub key={club.id} club={club} desktop onSaved={loadClubs} />
+            ) : canEdit ? (
               <>
                 <Text style={styles.deskSection}>{tr('club.outilsClub')}</Text>
                 <ClubTools
@@ -220,7 +223,9 @@ export default function ClubScreen() {
               onError={(m) => setError(m)}
             />
           ) : null}
-          {canEdit && club ? (
+          {canEdit && club?.provisional ? (
+            <ProvisionalClub key={club.id} club={club} desktop={false} onSaved={loadClubs} />
+          ) : canEdit && club ? (
             <>
               <Text style={styles.section}>{tr('club.outilsClub')}</Text>
               <ClubTools
@@ -242,6 +247,11 @@ export default function ClubScreen() {
             label={tr('club.creerAutreClub')}
             variant="discret"
             onPress={() => router.push('/club-nouveau')}
+          />
+          <Button
+            label={tr('sansClub.titre')}
+            variant="discret"
+            onPress={() => router.push('/club-provisoire')}
           />
           <BackButton onPress={() => router.replace('/')} />
         </DeskBody>

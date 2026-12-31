@@ -1942,7 +1942,7 @@ export const jaEn: Record<keyof typeof jaFr, string> = {
   'onboarding.creeTonPremierTournoi2':
     'Create your first tournament: name, dates and events. Format and times come later, nothing is published before entries open.',
   'onboarding.tournoiAppartientToujoursClub':
-    'A tournament always belongs to a club: its courts, public page, referees and subscription. Two ways to start:',
+    'A tournament always belongs to a club: its courts, public page, referees and subscription. Three ways to start:',
   'onboarding.tonClubEstPas': 'YOUR CLUB ISN’T ON PADEL JA YET',
   'onboarding.tuDeviensAdministrateur': 'You become its administrator',
   'onboarding.tuAjoutesTesPistes': 'You add your courts and invite your referees',
@@ -2375,4 +2375,57 @@ export const jaEn: Record<keyof typeof jaFr, string> = {
   'launchDialog.sansBalles': 'Start without',
   'tournamentLog.changeFormatTour': 'changed a round to format {matchFormat}',
   'tournamentLog.regleReglesFft': 'changed the tournament’s FFT rules',
+  'sansClub.kicker': 'The club isn’t on Padel JA',
+  'sansClub.titre': 'Tournament without a club',
+  'sansClub.intro':
+    'Refereeing at a club that doesn’t use Padel JA? Give its name and courts: you run the whole tournament, from importing the entries to the ranking. It’s free.',
+  'sansClub.nombrePistes': 'NUMBER OF COURTS',
+  'sansClub.pistesAide': 'Created as “Piste 1”, “Piste 2”… You can rename them later.',
+  'sansClub.conditions':
+    'I am responsible for the player data I import or enter for this tournament; the club is not involved. Padel JA processes it on my behalf (referee terms, version {version}).',
+  'sansClub.accepteConditions': 'Accept the terms to continue',
+  'sansClub.continuer': 'Continue to the tournament',
+  'sansClub.importer': 'Import my entries',
+  'sansClub.inclusTitre': 'What you get',
+  'sansClub.inclus1': 'Groups, draws, placement matches and schedule',
+  'sansClub.inclus2': 'Call-ups, public page and TV mode',
+  'sansClub.inclus3': 'Entry fees paid on site',
+  'sansClub.plusTardTitre': 'With the club, later',
+  'sansClub.plusTard':
+    'Online payment and club page. When it joins Padel JA, it gets its past tournaments back.',
+  'sansClub.lien': 'Club not on Padel JA? Run your tournament without it',
+  'sansClub.autreClub': 'Another club, not on Padel JA',
+  'sansClub.carteKicker': 'YOU REFEREE, THE CLUB ISN’T HERE',
+  'sansClub.carte1': 'You give the club’s name and courts',
+  'sansClub.carte2': 'You run the tournament on your own, for free',
+  'sansClub.carte3': 'The club gets its tournaments back if it signs up',
+  'sansClub.ouClub': 'Where is the tournament played?',
+  'sansClub.provisoire': 'Provisional club',
+  'sansClub.provisoireTexte':
+    '{name} isn’t on Padel JA: you hold this club for your tournaments. No public club page or online payment until it signs up.',
+  'sansClub.transmettre': 'Hand over to the club',
+  'sansClub.transmettreTexte':
+    'Is the club joining Padel JA? Send it the handover link: it gets the tournaments, results and players. You stay referee of your tournaments.',
+  'sansClub.emailClub': 'Club manager’s email',
+  'sansClub.envoyerLien': 'Send the link',
+  'sansClub.lienEnvoye': 'Link sent to {email}',
+  'sansClub.lienEnAttente': 'Link sent to {email}, valid until {date}.',
+  'sansClub.annulerLien': 'Cancel the link',
+  'sansClub.lienAnnule': 'Link cancelled',
+  'sansClub.enregistre': 'Club updated',
+  'sansClub.reprendreTitre': 'TAKE OVER {name}',
+  'sansClub.reprendreTexte.one':
+    'A referee ran {n} tournament for {name} on Padel JA. You can take it over with its results, courts and players.',
+  'sansClub.reprendreTexte.other':
+    'A referee ran {n} tournaments for {name} on Padel JA. You can take them over with their results, courts and players.',
+  'sansClub.ouRanger': 'Where should these tournaments go?',
+  'sansClub.nouveauClub': 'New club',
+  'sansClub.reprendreVide':
+    'A referee is preparing {name}’s tournaments on Padel JA. You can take over the club and its courts.',
+  'sansClub.japReste':
+    'The referee stays on this club’s team. You can change their rights in “Team and roles”.',
+  'sansClub.japTournois':
+    'The referee keeps access to their tournaments, not to the rest of your club. This merge can’t be undone.',
+  'sansClub.reprendre': 'Take over the tournaments',
+  'sansClub.repris': 'The tournaments are in your club',
 }

@@ -179,7 +179,10 @@ export function FirstSteps({
             title={tr('onboarding.clubCree')}
             text={`${[club.name, club.city].filter(Boolean).join(' · ')}.`}
             state="done"
-            link={{ label: tr('common.edit'), href: '/club?vue=identite' }}
+            link={{
+              label: tr('common.edit'),
+              href: club.provisional ? '/club' : '/club?vue=identite',
+            }}
           />
         ) : (
           <Step
@@ -206,6 +209,9 @@ export function FirstSteps({
                   </>
                 ) : null}{' '}
                 {tr('onboarding.clubMembresTuRecevras')}
+              </Text>
+              <Text accessibilityRole="link" style={styles.link} onPress={go('/club-provisoire')}>
+                {tr('sansClub.lien')}
               </Text>
             </View>
           </Step>
@@ -422,6 +428,13 @@ export function NoClub({ desktop }: { desktop: boolean }) {
             />
           ) : null,
         )}
+        {card(
+          false,
+          tr('sansClub.carteKicker'),
+          tr('sansClub.titre'),
+          [tr('sansClub.carte1'), tr('sansClub.carte2'), tr('sansClub.carte3')],
+          <Action label={tr('sansClub.titre')} tone="contour" onPress={go('/club-provisoire')} />,
+        )}
       </View>
     </View>
   )
@@ -440,6 +453,13 @@ export function NeedClub({ desktop }: { desktop: boolean }) {
         <Action label={tr('onboarding.creerMonClub')} tone="blanc" onPress={go('/club-nouveau')} />
         <Text accessibilityRole="link" style={[styles.link, styles.white]} onPress={go('/club')}>
           {tr('onboarding.rejoindreClub')}
+        </Text>
+        <Text
+          accessibilityRole="link"
+          style={[styles.link, styles.white]}
+          onPress={go('/club-provisoire')}
+        >
+          {tr('sansClub.autreClub')}
         </Text>
       </View>
     </View>

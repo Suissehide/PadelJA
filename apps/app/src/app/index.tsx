@@ -16,7 +16,7 @@ import {
   Title,
   TournamentCard,
 } from '@padelja/design-system'
-import type { MyClub, PublicTournament, Tournament } from '@padelja/shared'
+import type { PublicTournament, Tournament } from '@padelja/shared'
 import { STATUS_LABEL, tournamentCodeSchema } from '@padelja/shared'
 import { type Href, router } from 'expo-router'
 import { useEffect, useState } from 'react'
@@ -690,10 +690,7 @@ function MobileHome({
   name: string
   open: (id: string) => void
 }) {
-  const [club, setClub] = useState<MyClub | null>(null)
-  useEffect(() => {
-    api.GET('/clubs').then(({ data }) => setClub(data?.[0] ?? null))
-  }, [])
+  const { club } = useCurrentClub()
   const live = mine.find((t) => t.status === 'IN_PROGRESS')
   const upcoming = mine
     .filter((t) => !DONE.has(t.status) && t !== live)

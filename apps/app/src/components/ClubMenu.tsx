@@ -23,9 +23,18 @@ import { HoverLink, MENU_WIDTH, RAIL_HOVER } from '@/components/Rail'
 import { api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { useInstall } from '@/lib/install'
+import { CURRENT_CLUB, onClubChange, storage } from '@/lib/storage'
 
 /** Pages ouvertes depuis la page Club (plan, outils) : « Club » reste surligné. */
-const CLUB_PAGES = new Set(['plan', 'ligues', 'circuits', 'animations', 'reseau', 'ecrans'])
+const CLUB_PAGES = new Set([
+  'club-provisoire',
+  'plan',
+  'ligues',
+  'circuits',
+  'animations',
+  'reseau',
+  'ecrans',
+])
 
 /**
  * Menu noir de l'espace club (maquette PJ-Menu-Club) : logo, club, navigation, bouton
@@ -40,14 +49,21 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
   // Tournoi du jour : carte « En cours » qui mène au jour J (Terrains)
   const [live, setLive] = useState<Tournament | null>(null)
   useEffect(() => {
-    api
-      .GET('/clubs')
-      .then(({ data }) => setClub(data?.[0] ?? null))
-      .catch(() => setClub(null))
     api.GET('/me').then(({ data }) => setMe(data ?? null))
     api
       .GET('/tournaments')
       .then(({ data }) => setLive(data?.find((t) => t.status === 'IN_PROGRESS') ?? null))
+  }, [])
+  useEffect(() => {
+    const load = () =>
+      // Le club choisi, pas le premier de la liste : un JA peut en tenir plusieurs
+      Promise.all([api.GET('/clubs'), storage.get(CURRENT_CLUB)])
+        .then(([{ data }, saved]) =>
+          setClub(data?.find((c) => c.id === saved) ?? data?.[0] ?? null),
+        )
+        .catch(() => setClub(null))
+    load()
+    return onClubChange(load)
   }, [])
   type Item = { label: string; icon: LucideIcon; href: Href; selected: boolean }
   /** Menu en trois rubriques (maquette Web · Menu juge-arbitre, M3). */
@@ -74,7 +90,8 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
           href: '/club',
           selected: (route === 'club' && !vue) || route === 'club-nouveau' || CLUB_PAGES.has(route),
         },
-        ...(club
+        // Club provisoire (PJA-134) : ni page publique, ni identité, ni abonnement
+        ...(club && !club.provisional
           ? [
               {
                 label: tr('ja.pagePublique'),
@@ -85,7 +102,7 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
             ]
           : []),
         // Sans club, Identité, Statistiques et Abonnement n'ont rien à montrer : masqués
-        ...(club
+        ...(club && !club.provisional
           ? [
               {
                 label: tr('ja.identite'),
@@ -93,6 +110,10 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
                 href: '/club?vue=identite' as Href,
                 selected: route === 'club' && vue === 'identite',
               },
+            ]
+          : []),
+        ...(club
+          ? [
               {
                 label: tr('ja.statistiques'),
                 icon: ChartColumn,
@@ -106,7 +127,7 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
     {
       title: tr('ja.compte'),
       items: [
-        ...(club
+        ...(club && !club.provisional
           ? [
               {
                 label: tr('clubMenu.abonnement'),
@@ -160,7 +181,11 @@ export function ClubMenu({ route, vue }: { route: string; vue?: string }) {
                 <Text style={styles.clubName} numberOfLines={2}>
                   {club.name}
                 </Text>
-                {club.city ? <Text style={styles.clubInfo}>{club.city}</Text> : null}
+                {club.provisional || club.city ? (
+                  <Text style={styles.clubInfo}>
+                    {club.provisional ? tr('sansClub.provisoire') : club.city}
+                  </Text>
+                ) : null}
               </View>
             </Pressable>
           </Link>

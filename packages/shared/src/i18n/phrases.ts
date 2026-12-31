@@ -800,4 +800,35 @@ export const PHRASES: readonly (readonly [string, string, string])[] = [
   ['Terminé', 'Finished', 'Terminado'],
   ['Exporté vers MOJA', 'Exported to MOJA', 'Exportado a MOJA'],
   ['Archivé', 'Archived', 'Archivado'],
+  // JA sans club (PJA-134)
+  [
+    'Les conditions du juge-arbitre doivent être acceptées',
+    'The referee terms must be accepted',
+    'Hay que aceptar las condiciones del juez árbitro',
+  ],
+  [
+    'Seul l’administrateur du club règle son identité',
+    'Only the club admin can change its identity',
+    'Solo el administrador del club configura su identidad',
+  ],
+  [
+    'Ce club est déjà sur Padel JA',
+    'This club is already on Padel JA',
+    'Este club ya está en Padel JA',
+  ],
+  [
+    'Tu es seul à tenir ce club : transmets-le au club avant de le quitter',
+    'You are the only one holding this club: hand it over to the club before leaving',
+    'Eres el único que lleva este club: traspásalo al club antes de dejarlo',
+  ],
+  [
+    'Il faut être administrateur du club qui reprend les tournois',
+    'You must be an admin of the club taking over the tournaments',
+    'Hay que ser administrador del club que recupera los torneos',
+  ],
+  [
+    'Le contrat de sous-traitance doit être accepté',
+    'The data processing agreement must be accepted',
+    'Hay que aceptar el contrato de encargado del tratamiento',
+  ],
 ]

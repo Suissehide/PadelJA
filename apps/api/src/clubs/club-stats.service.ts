@@ -146,7 +146,9 @@ export class ClubStatsService {
         },
       },
     })
-    if (!club) throw new NotFoundException({ code: 'NOT_FOUND', message: 'Club introuvable' })
+    // Club provisoire (PJA-134) : pas de page au nom d'un club qui n'a rien demandé
+    if (!club || club.provisional)
+      throw new NotFoundException({ code: 'NOT_FOUND', message: 'Club introuvable' })
     const today = new Date(new Date().toDateString())
     return {
       name: club.name,

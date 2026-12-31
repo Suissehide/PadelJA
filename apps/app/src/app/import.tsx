@@ -225,6 +225,10 @@ export default function ImportScreen() {
     if (!club || !parsed || !file) return
     const m = parsed.metadata
     const today = new Date().toISOString().slice(0, 10)
+    // Club provisoire : ses pistes n'existent que pour ce tournoi, on les prend toutes
+    const courts = club.provisional
+      ? (await api.GET('/clubs/{clubId}/courts', { params: { path: { clubId: club.id } } })).data
+      : []
     const { data, error: failure } = await api.POST('/clubs/{clubId}/tournaments', {
       params: { path: { clubId: club.id } },
       body: {
@@ -233,7 +237,7 @@ export default function ImportScreen() {
         endsOn: m.endsOn ?? m.startsOn ?? today,
         homologationNumber: m.mojaId,
         origin: { source: PRISMA_SOURCE.moja_file, sourceUrl: file.name },
-        courtIds: [],
+        courtIds: (courts ?? []).filter((c) => c.active).map((c) => c.id),
         events: [event()],
       },
     })
