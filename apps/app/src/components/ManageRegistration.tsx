@@ -18,7 +18,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { SharesToPay } from '@/components/SharesToPay'
 import { api, errorMessage } from '@/lib/api'
 import { longDateTime, useT } from '@/lib/i18n'
-import { payOnline, payShare } from '@/lib/payments'
+import { confirmPayment, payOnline, payShare } from '@/lib/payments'
 
 /**
  * « Gérer mon inscription » en panneau latéral (inscription, Mes tournois). Les disponibilités
@@ -59,11 +59,14 @@ export function ManageRegistrationPanel({
 export function ManageRegistration({
   token,
   paiement,
+  session,
   onChange,
   onEditPair,
 }: {
   token: string
   paiement?: string
+  /** Session Stripe Checkout au retour d'un paiement. */
+  session?: string
   /** Inscription relue après chaque action (désistement compris). */
   onChange?: (r: ManagedRegistration) => void
   /** Retour au formulaire d'inscription (rien de payé) : la paire se modifie là. */
@@ -95,10 +98,10 @@ export function ManageRegistration({
     })
   }, [])
   useEffect(() => {
-    api
-      .GET('/public/registrations/{token}', { params: { path: { token } } })
+    confirmPayment(token, session)
+      .then(() => api.GET('/public/registrations/{token}', { params: { path: { token } } }))
       .then((res) => (res.data ? show(res.data) : setError(errorMessage(res.error))))
-  }, [token, show])
+  }, [token, session, show])
 
   async function save() {
     setError(null)

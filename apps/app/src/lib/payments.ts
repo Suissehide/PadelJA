@@ -33,3 +33,11 @@ export async function payShare(
   if (res.data) openStripe(res.data.url)
   else onError(errorMessage(res.error))
 }
+
+/** Retour de Stripe : fait valider le paiement avant de relire la page. Le webhook rattrape un échec. */
+export async function confirmPayment(token: string, session?: string) {
+  if (!session) return
+  await api
+    .POST('/public/checkout/confirm', { body: { token, sessionId: session } })
+    .catch(() => undefined)
+}

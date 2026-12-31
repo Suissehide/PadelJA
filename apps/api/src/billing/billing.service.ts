@@ -38,7 +38,9 @@ export class BillingService {
   constructor(private readonly prisma: PrismaService) {}
 
   private get mode(): ClubBilling['mode'] {
-    if (this.env.STRIPE_SECRET_KEY && this.env.STRIPE_PRO_PRICE_ID) return 'stripe'
+    // Sans secret de webhook, un club paierait sans que son Club Pro s'ouvre : abonnement fermé
+    const { STRIPE_SECRET_KEY, STRIPE_PRO_PRICE_ID, STRIPE_BILLING_WEBHOOK_SECRET } = this.env
+    if (STRIPE_SECRET_KEY && STRIPE_PRO_PRICE_ID && STRIPE_BILLING_WEBHOOK_SECRET) return 'stripe'
     return this.env.NODE_ENV === 'production' ? 'off' : 'simulation'
   }
 

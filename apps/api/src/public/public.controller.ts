@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Header,
+  HttpCode,
   Param,
   Post,
   Put,
@@ -12,6 +13,7 @@ import {
 import { ApiProduces, ApiQuery, ApiTags } from '@nestjs/swagger'
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler'
 import {
+  confirmCheckoutSchema,
   convocationResponseSchema,
   knownPlayerSchema,
   type Locale,
@@ -320,5 +322,14 @@ export class PublicController {
     @ZodBody(shareCheckoutSchema) body: z.infer<typeof shareCheckoutSchema>,
   ) {
     return this.registration.shareCheckout(payToken, body.both)
+  }
+
+  /** Retour de Stripe : le paiement est validé tout de suite, sans attendre le webhook. */
+  @Post('checkout/confirm')
+  @HttpCode(204)
+  async confirmCheckout(
+    @ZodBody(confirmCheckoutSchema) body: z.infer<typeof confirmCheckoutSchema>,
+  ) {
+    await this.registration.confirmCheckout(body.token, body.sessionId)
   }
 }

@@ -178,6 +178,8 @@ export const fr = {
   'error.ALREADY_REGISTERED': 'Un de ces joueurs est déjà inscrit dans l’épreuve',
   'error.PAYMENT_REQUIRED': 'La place se confirme en réglant l’inscription',
   'error.PAYMENTS_DISABLED': 'Cette épreuve ne se paie pas en ligne',
+  'error.PAYMENT_UNAVAILABLE':
+    'Le paiement en ligne ne répond pas pour le moment : réessaie dans quelques minutes',
   'error.NOTHING_TO_PAY': 'Aucune place à payer pour cette inscription',
   'error.NOTHING_DUE': 'Cette paire ne doit plus rien',
   'error.WITHDRAWN': 'Inscription déjà désistée',
@@ -828,6 +830,7 @@ export const fr = {
   'mail.refund.auto.unpaid': 'Place libérée : la paire n’a pas été réglée à temps',
   'mail.refund.auto.withdrawal': 'Désistement dans le délai du club',
   'mail.refund.auto.cancelled': 'Épreuve annulée',
+  'mail.refund.auto.duplicate': 'Part déjà réglée par un autre paiement',
   'mail.convocation.subject': 'Convocation {tournament} : {match}',
   'mail.convocation.title': 'Convocation',
   'mail.convocation.heading': 'Convocation {tournament}',

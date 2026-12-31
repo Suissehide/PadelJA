@@ -36520,6 +36520,45 @@
         ]
       }
     },
+    "/public/checkout/confirm": {
+      "post": {
+        "operationId": "PublicController_confirmCheckout",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "minLength": 20,
+                    "maxLength": 80
+                  },
+                  "sessionId": {
+                    "type": "string",
+                    "pattern": "^cs_\\w{1,200}$"
+                  }
+                },
+                "required": [
+                  "token",
+                  "sessionId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
     "/api/v1/tournaments": {
       "get": {
         "operationId": "ApiV1Controller_tournaments",

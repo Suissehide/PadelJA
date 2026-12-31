@@ -6,11 +6,15 @@ import { PayShare } from '@/components/PayShare'
 
 /** Lien de paiement d'un joueur, reçu par e-mail. */
 export default function PayerPart() {
-  const { token, paiement } = useLocalSearchParams<{ token: string; paiement?: string }>()
+  const { token, paiement, session } = useLocalSearchParams<{
+    token: string
+    paiement?: string
+    session?: string
+  }>()
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
-        <PayShare token={token} paiement={paiement} />
+        <PayShare token={token} paiement={paiement} session={session} />
       </ScrollView>
     </SafeAreaView>
   )

@@ -1,6 +1,6 @@
 import type { INestApplication } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
-import type Stripe from 'stripe'
+import Stripe from 'stripe'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { hasDatabase, testPrisma } from '../test/db'
 import { PaymentsService } from './payments.service'
@@ -244,5 +244,225 @@ describe.skipIf(!hasDatabase)('Paiement des inscriptions (base du seed)', () => 
       'payment.succeeded',
       'payment.succeeded',
     ])
+  })
+
+  /** Nouvelle paire inscrite, ses deux parts à payer (1 000 centimes chacune, 100 de frais). */
+  const pair = async (k: number) => {
+    const res = await post(`/public/events/${eventId}/registrations`, {
+      players: [0, 1].map((i) => ({
+        licence: `83${k}000${i}`,
+        firstName: 'Paie',
+        lastName: `Trou ${k}${i}`,
+        sex: 'M',
+        birthYear: 1990,
+        ranking: 700 + k,
+      })),
+      email: `trou${k}@example.test`,
+      phone: '0600000000',
+      availability: '',
+      consent: true,
+      website: '',
+      elapsedMs: 20_000,
+    })
+    const manage = String(res.body.manageUrl).split('/').pop() ?? ''
+    const reg = await prisma.registration.findUniqueOrThrow({
+      where: { manageToken: manage },
+      include: { shares: { orderBy: { createdAt: 'asc' } } },
+    })
+    return { id: reg.id, token: manage, shares: reg.shares.map((x) => x.id) }
+  }
+  const paidSession = (id: string, registration: string, shares: string[], account = ACCOUNT) => ({
+    ...stripeEvent('checkout.session.completed', {
+      id: `cs_${id}`,
+      payment_status: 'paid',
+      payment_intent: `pi_${id}`,
+      amount_total: 1100 * shares.length,
+      metadata: {
+        registrationId: registration,
+        shareId: shares.length === 1 ? shares[0] : '',
+        fee: String(100 * shares.length),
+        shares: shares.map((x) => `${x}:1000`).join(','),
+      },
+    }),
+    account,
+  })
+  const stubStripe = (stub: object) => {
+    ;(app.get(PaymentsService) as unknown as { stripe: unknown }).stripe = stub
+  }
+  const reopen = () =>
+    prisma.club.update({
+      where: { id: CLUB },
+      data: { stripeChargesEnabled: true, refundDeadlineDays: 1, refundRetainedCents: 500 },
+    })
+
+  it('carte refusée puis acceptée dans la même session : le paiement compte', async () => {
+    await reopen()
+    const payments = app.get(PaymentsService)
+    const p = await pair(1)
+    await payments.handle(
+      stripeEvent('payment_intent.payment_failed', {
+        id: 'pi_retry',
+        amount: 2200,
+        metadata: { registrationId: p.id },
+      }),
+    )
+    await payments.handle(paidSession('retry', p.id, p.shares))
+    await payments.handle(paidSession('retry', p.id, p.shares))
+    const rows = await prisma.payment.findMany({ where: { registrationId: p.id } })
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({ status: 'SUCCEEDED', amountCents: 2200, feeCents: 200 })
+    const reg = await prisma.registration.findUniqueOrThrow({ where: { id: p.id } })
+    expect(reg.offerExpiresAt).toBeNull()
+  })
+
+  it('événement venu du compte Stripe d’un autre club : ignoré', async () => {
+    const p = await pair(2)
+    await app
+      .get(PaymentsService)
+      .handle(paidSession('autre', p.id, p.shares, 'acct_un_autre_club'))
+    expect(await prisma.payment.count({ where: { registrationId: p.id } })).toBe(0)
+    await prisma.registration.update({ where: { id: p.id }, data: { status: 'WITHDRAWN' } })
+  })
+
+  it('part payée deux fois : seul le doublon est remboursé, frais compris', async () => {
+    const refunds: object[] = []
+    stubStripe({ refunds: { create: async (params: object) => refunds.push(params) } })
+    const payments = app.get(PaymentsService)
+    const p = await pair(3)
+    const [first = '', second = ''] = p.shares
+    await payments.handle(paidSession('part', p.id, [first]))
+    await payments.handle(paidSession('deux', p.id, [first, second]))
+    expect(refunds).toHaveLength(1)
+    expect(refunds[0]).toMatchObject({
+      payment_intent: 'pi_deux',
+      amount: 1100,
+      refund_application_fee: true,
+    })
+    const reg = await prisma.registration.findUniqueOrThrow({ where: { id: p.id } })
+    expect(reg.offerExpiresAt).toBeNull()
+    const cash = await payments.summary(tournamentId)
+    expect(cash.pairs.find((x) => x.registrationId === p.id)).toMatchObject({ state: 'paye' })
+    await prisma.registration.update({ where: { id: p.id }, data: { status: 'WITHDRAWN' } })
+  })
+
+  it('désistement : la retenue par paire n’est prise qu’une fois pour deux parts', async () => {
+    const refunds: { amount: number }[] = []
+    stubStripe({ refunds: { create: async (params: { amount: number }) => refunds.push(params) } })
+    const payments = app.get(PaymentsService)
+    const p = await pair(4)
+    const [first = '', second = ''] = p.shares
+    await payments.handle(paidSession('moitie1', p.id, [first]))
+    await payments.handle(paidSession('moitie2', p.id, [second]))
+    await post(`/public/registrations/${p.token}/withdraw`)
+    expect(refunds.reduce((n, x) => n + x.amount, 0)).toBe(2200 - 500)
+  })
+
+  it('retour de Stripe : le paiement est validé sans webhook, une seule fois', async () => {
+    const p = await pair(5)
+    const event = paidSession('retour', p.id, p.shares)
+    stubStripe({
+      checkout: { sessions: { retrieve: async () => event.data.object } },
+    })
+    const confirm = () =>
+      fetch(`${base}/public/checkout/confirm`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ token: p.token, sessionId: 'cs_retour' }),
+      })
+    expect((await confirm()).status).toBe(204)
+    await app.get(PaymentsService).handle(event)
+    expect((await confirm()).status).toBe(204)
+    expect(await prisma.payment.count({ where: { registrationId: p.id } })).toBe(1)
+    const reg = await prisma.registration.findUniqueOrThrow({ where: { id: p.id } })
+    expect(reg.offerExpiresAt).toBeNull()
+  })
+
+  describe('avec une clé de test', () => {
+    const service = () => app.get(PaymentsService)
+    const configured = () => service() as unknown as { env: Record<string, unknown> }
+    let env: Record<string, unknown>
+    beforeAll(() => {
+      env = configured().env
+      configured().env = {
+        ...env,
+        STRIPE_SECRET_KEY: 'sk_test_padelja',
+        STRIPE_WEBHOOK_SECRET: 'whsec_padelja',
+      }
+    })
+    afterAll(() => {
+      configured().env = env
+    })
+
+    it('webhook signé : l’événement de l’autre mode (test ou réel) est ignoré', async () => {
+      await prisma.registration.updateMany({ where: { eventId }, data: { status: 'WITHDRAWN' } })
+      const stripe = new Stripe('sk_test_padelja')
+      stubStripe(stripe)
+      const p = await pair(6)
+      const send = (livemode: boolean) => {
+        const payload = JSON.stringify({ ...paidSession('mode', p.id, p.shares), livemode })
+        const header = stripe.webhooks.generateTestHeaderString({
+          payload,
+          secret: 'whsec_padelja',
+        })
+        return service().webhook(Buffer.from(payload), header)
+      }
+      await send(true)
+      expect(await prisma.payment.count({ where: { registrationId: p.id } })).toBe(0)
+      await send(false)
+      expect(await prisma.payment.count({ where: { registrationId: p.id } })).toBe(1)
+    })
+
+    it('Checkout : carte seulement, retour avec la session, une clé par contenu', async () => {
+      const calls: { params: Stripe.Checkout.SessionCreateParams; key: string }[] = []
+      stubStripe({
+        checkout: {
+          sessions: {
+            create: async (
+              params: Stripe.Checkout.SessionCreateParams,
+              o: { idempotencyKey: string },
+            ) => {
+              calls.push({ params, key: o.idempotencyKey })
+              return { url: 'https://checkout.stripe.com/c/pay/cs_test' }
+            },
+          },
+        },
+      })
+      const p = await pair(7)
+      expect((await post(`/public/registrations/${p.token}/checkout`)).status).toBe(201)
+      const { payToken } = await prisma.registrationShare.findUniqueOrThrow({
+        where: { id: p.shares[0] ?? '' },
+      })
+      expect((await post(`/public/shares/${payToken}/checkout`, { both: true })).status).toBe(201)
+      expect(calls[0]?.params).toMatchObject({
+        allowed_payment_method_types: ['card'],
+        payment_intent_data: { application_fee_amount: 200 },
+      })
+      expect(calls[0]?.params.success_url).toContain('paiement=ok&session={CHECKOUT_SESSION_ID}')
+      expect(calls[0]?.key).not.toBe(calls[1]?.key)
+    })
+
+    it('compte Stripe créé avec une autre clé : le club en reçoit un neuf', async () => {
+      stubStripe({
+        v2: {
+          core: {
+            accounts: { create: async () => ({ id: 'acct_test_neuf' }) },
+            accountLinks: {
+              create: async ({ account }: { account: string }) => {
+                if (account === ACCOUNT)
+                  throw Object.assign(new Error('No such account'), { code: 'resource_missing' })
+                return { url: `https://connect.stripe.com/${account}` }
+              },
+            },
+          },
+        },
+      })
+      expect(await service().onboarding(CLUB)).toEqual({
+        url: 'https://connect.stripe.com/acct_test_neuf',
+      })
+      expect(await prisma.club.findUniqueOrThrow({ where: { id: CLUB } })).toMatchObject({
+        stripeAccountId: 'acct_test_neuf',
+        stripeChargesEnabled: false,
+      })
+    })
   })
 })

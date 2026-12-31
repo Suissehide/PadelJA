@@ -176,6 +176,8 @@ export const en: Messages = {
   'error.ALREADY_REGISTERED': 'One of these players is already registered in this event',
   'error.PAYMENT_REQUIRED': 'Your spot is confirmed once the entry is paid',
   'error.PAYMENTS_DISABLED': 'Online payment isn’t available for this event',
+  'error.PAYMENT_UNAVAILABLE':
+    'Online payment isn’t responding right now: try again in a few minutes',
   'error.NOTHING_TO_PAY': 'Nothing to pay for this entry',
   'error.NOTHING_DUE': 'This pair has nothing left to pay',
   'error.WITHDRAWN': 'This entry has already been withdrawn',
@@ -826,6 +828,7 @@ export const en: Messages = {
   'mail.refund.auto.unpaid': 'Spot released: the pair wasn’t fully paid in time',
   'mail.refund.auto.withdrawal': 'Withdrawal within the club’s time limit',
   'mail.refund.auto.cancelled': 'Event cancelled',
+  'mail.refund.auto.duplicate': 'Share already covered by another payment',
   'mail.convocation.subject': 'Call-up {tournament}: {match}',
   'mail.convocation.title': 'Call-up',
   'mail.convocation.heading': 'Call-up {tournament}',

@@ -6,11 +6,15 @@ import { ManageRegistration } from '@/components/ManageRegistration'
 
 /** Lien de gestion d'une inscription en ligne (PJA-53), envoyé par e-mail. */
 export default function GererInscription() {
-  const { token, paiement } = useLocalSearchParams<{ token: string; paiement?: string }>()
+  const { token, paiement, session } = useLocalSearchParams<{
+    token: string
+    paiement?: string
+    session?: string
+  }>()
   return (
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
-        <ManageRegistration token={token} paiement={paiement} />
+        <ManageRegistration token={token} paiement={paiement} session={session} />
       </ScrollView>
     </SafeAreaView>
   )

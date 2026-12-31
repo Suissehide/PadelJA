@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import {
   ConflictException,
   Injectable,
@@ -70,20 +71,46 @@ export class PaymentsService implements OnModuleInit {
     return this.stripe
   }
 
+  /**
+   * Encaisser demande la clé et le secret du webhook : sans lui, un joueur paierait sans que sa
+   * place soit confirmée. Rembourser et relire Stripe ne demandent que la clé.
+   */
+  private get enabled() {
+    return !!this.env.STRIPE_SECRET_KEY && !!this.env.STRIPE_WEBHOOK_SECRET
+  }
+
+  /** Stripe refuse ou ne répond pas : noté, et une erreur lisible plutôt qu'une erreur 500. */
+  private readonly unavailable = (error: unknown): never => {
+    this.logger.error('Stripe a refusé la demande', error)
+    throw conflict(
+      'PAYMENT_UNAVAILABLE',
+      'Le paiement en ligne ne répond pas pour le moment : réessaie dans quelques minutes',
+    )
+  }
+
   // ---------- Espace club ----------
 
   async status(clubId: string) {
     let club = await this.club(clubId)
     if (club.stripeAccountId && this.env.STRIPE_SECRET_KEY) {
-      const account = await this.client().accounts.retrieve(club.stripeAccountId)
-      if (account.charges_enabled !== club.stripeChargesEnabled)
+      // Compte détaché ou inconnu de cette clé : plus d'encaissement. Panne Stripe : dernier état connu
+      const chargesEnabled = await this.client()
+        .accounts.retrieve(club.stripeAccountId)
+        .then(
+          (account) => account.charges_enabled,
+          (error) => {
+            this.logger.warn(`Compte Stripe illisible pour ${clubId} : ${(error as Error).message}`)
+            return isAccountGone(error) ? false : club.stripeChargesEnabled
+          },
+        )
+      if (chargesEnabled !== club.stripeChargesEnabled)
         club = await this.prisma.club.update({
           where: { id: clubId },
-          data: { stripeChargesEnabled: account.charges_enabled },
+          data: { stripeChargesEnabled: chargesEnabled },
         })
     }
     return {
-      available: !!this.env.STRIPE_SECRET_KEY,
+      available: this.enabled,
       connected: !!club.stripeAccountId,
       chargesEnabled: club.stripeChargesEnabled,
       feePaidByPlayer: club.feePaidByPlayer,
@@ -114,36 +141,46 @@ export class PaymentsService implements OnModuleInit {
    */
   async onboarding(clubId: string) {
     const club = await this.club(clubId)
-    const stripe = this.client()
-    const accountId =
-      club.stripeAccountId ??
-      (
-        await this.prisma.club.update({
-          where: { id: clubId },
-          data: {
-            stripeAccountId:
-              // Plateforme française : le nom et l'identité ne passent que par l'onboarding
-              // Stripe (ou des « account tokens »), pas par l'API
-              (
-                await stripe.v2.core.accounts.create({
-                  dashboard: 'full',
-                  identity: { country: 'FR' },
-                  configuration: {
-                    merchant: { capabilities: { card_payments: { requested: true } } },
-                  },
-                  defaults: {
-                    currency: 'eur',
-                    locales: ['fr-FR'],
-                    responsibilities: { fees_collector: 'stripe', losses_collector: 'stripe' },
-                  },
-                })
-              ).id,
-          },
-        })
-      ).stripeAccountId
+    if (!this.enabled)
+      throw conflict('PAYMENTS_DISABLED', 'Le paiement en ligne n’est pas configuré')
+    if (club.stripeAccountId)
+      try {
+        return await this.onboardingLink(club.stripeAccountId)
+      } catch (error) {
+        // Compte détaché, ou créé avec une autre clé (test puis réel) : le club repart sur un neuf
+        if (!isAccountGone(error)) return this.unavailable(error)
+      }
+    return this.createAccount(clubId)
+      .then((id) => this.onboardingLink(id))
+      .catch(this.unavailable)
+  }
+
+  private async createAccount(clubId: string) {
+    // Plateforme française : le nom et l'identité ne passent que par l'onboarding Stripe (ou des
+    // « account tokens »), pas par l'API
+    const { id } = await this.client().v2.core.accounts.create({
+      dashboard: 'full',
+      identity: { country: 'FR' },
+      configuration: {
+        merchant: { capabilities: { card_payments: { requested: true } } },
+      },
+      defaults: {
+        currency: 'eur',
+        locales: ['fr-FR'],
+        responsibilities: { fees_collector: 'stripe', losses_collector: 'stripe' },
+      },
+    })
+    await this.prisma.club.update({
+      where: { id: clubId },
+      data: { stripeAccountId: id, stripeChargesEnabled: false },
+    })
+    return id
+  }
+
+  private async onboardingLink(account: string) {
     const back = `${this.env.APP_URL}/club`
-    const link = await stripe.v2.core.accountLinks.create({
-      account: accountId ?? '',
+    const link = await this.client().v2.core.accountLinks.create({
+      account,
       use_case: {
         type: 'account_onboarding',
         account_onboarding: { refresh_url: back, return_url: back },
@@ -273,8 +310,15 @@ export class PaymentsService implements OnModuleInit {
       reg.event.tournament.startsOn.getTime() - club.refundDeadlineDays * 86_400_000,
     )
     if (new Date() > limit) return
-    for (const p of reg.payments.filter((x) => x.status === 'SUCCEEDED')) {
-      const amount = p.amountCents - p.refundedCents - club.refundRetainedCents
+    // Retenue par paire : partagée entre les paiements quand chaque joueur a réglé sa part
+    const online = reg.payments
+      .filter((x) => x.method === 'ONLINE' && x.status === 'SUCCEEDED')
+      .sort((a, b) => a.amountCents - b.amountCents)
+    let retained = club.refundRetainedCents
+    for (const [i, p] of online.entries()) {
+      const kept = Math.min(p.amountCents, Math.ceil(retained / (online.length - i)))
+      retained -= kept
+      const amount = p.amountCents - p.refundedCents - kept
       if (amount > 0)
         await this.refund(
           p.id,
@@ -329,7 +373,7 @@ export class PaymentsService implements OnModuleInit {
       throw new NotFoundException({ code: 'NOT_FOUND', message: 'Lien d’inscription inconnu' })
     const { event } = reg
     const club = event.tournament.club
-    if (!isPayable(event, club) || !club.stripeAccountId)
+    if (!this.enabled || !isPayable(event, club) || !club.stripeAccountId)
       throw conflict('PAYMENTS_DISABLED', 'Cette épreuve ne se paie pas en ligne')
     if (reg.status !== 'CONFIRMED' || !reg.offerExpiresAt)
       throw conflict('NOTHING_TO_PAY', 'Aucune place à payer pour cette inscription')
@@ -346,51 +390,84 @@ export class PaymentsService implements OnModuleInit {
     const back = opts.back ?? `${this.env.APP_URL}/inscription/gerer/${token}`
     // Une seule part : le paiement lui est rattaché ; plusieurs : il vaut pour la paire
     const shareId = chosen.length === 1 ? (chosen[0]?.id ?? '') : ''
-    const metadata = { registrationId: reg.id, shareId, fee: String(commission) }
-    const session = await this.client().checkout.sessions.create(
-      {
-        mode: 'payment',
-        locale,
-        customer_email: chosen[0]?.email ?? reg.contactEmail ?? undefined,
-        line_items: [
-          ...chosen.map((x) => ({
-            quantity: 1,
-            price_data: {
-              currency: 'eur',
-              unit_amount: x.remainingCents,
-              product_data: {
-                name: `${translate(locale, 'checkout.entry', { name })} · ${x.player.firstName} ${x.player.lastName}${x.rate ? ` (${x.rate.label})` : ''}`,
-              },
+    const metadata = {
+      registrationId: reg.id,
+      shareId,
+      fee: String(commission),
+      // Parts réglées par cette session, avec leur montant : repère une part payée deux fois
+      shares: chosen.map((x) => `${x.id}:${x.remainingCents}`).join(','),
+    }
+    const params: Stripe.Checkout.SessionCreateParams = {
+      mode: 'payment',
+      // CB, Apple Pay et Google Pay : confirmés tout de suite. Un prélèvement SEPA mettrait des
+      // jours, la place serait rendue avant
+      allowed_payment_method_types: ['card'],
+      locale,
+      customer_email: chosen[0]?.email ?? reg.contactEmail ?? undefined,
+      line_items: [
+        ...chosen.map((x) => ({
+          quantity: 1,
+          price_data: {
+            currency: 'eur',
+            unit_amount: x.remainingCents,
+            product_data: {
+              name: `${translate(locale, 'checkout.entry', { name })} · ${x.player.firstName} ${x.player.lastName}${x.rate ? ` (${x.rate.label})` : ''}`,
             },
-          })),
-          ...(fee
-            ? [
-                {
-                  quantity: chosen.length,
-                  price_data: {
-                    currency: 'eur',
-                    unit_amount: fee,
-                    product_data: { name: translate(locale, 'checkout.fee') },
-                  },
+          },
+        })),
+        ...(fee
+          ? [
+              {
+                quantity: chosen.length,
+                price_data: {
+                  currency: 'eur',
+                  unit_amount: fee,
+                  product_data: { name: translate(locale, 'checkout.fee') },
                 },
-              ]
-            : []),
-        ],
-        payment_intent_data: {
-          // Commission d'application : elle doit rester inférieure au montant payé
-          application_fee_amount: Math.max(0, Math.min(commission, total - 1)),
-          metadata,
-        },
+              },
+            ]
+          : []),
+      ],
+      payment_intent_data: {
+        // Commission d'application : elle doit rester inférieure au montant payé
+        application_fee_amount: Math.max(0, Math.min(commission, total - 1)),
         metadata,
-        success_url: `${back}?paiement=ok`,
-        cancel_url: back,
       },
-      {
+      metadata,
+      // Stripe remplace {CHECKOUT_SESSION_ID} : la page de retour fait valider le paiement
+      success_url: `${back}?paiement=ok&session={CHECKOUT_SESSION_ID}`,
+      cancel_url: back,
+    }
+    // Double clic : même demande, même session. Stripe refuse une clé reprise avec un autre contenu
+    // (lien de gestion puis lien d'un joueur) : le contenu fait partie de la clé
+    const digest = createHash('sha256').update(JSON.stringify(params)).digest('hex').slice(0, 24)
+    const session = await this.client()
+      .checkout.sessions.create(params, {
         stripeAccount: club.stripeAccountId,
-        idempotencyKey: `checkout:${reg.id}:${chosen.map((x) => x.id).join('+')}:${Math.floor(Date.now() / 60_000)}`,
-      },
-    )
+        idempotencyKey: `checkout:${reg.id}:${digest}:${Math.floor(Date.now() / 60_000)}`,
+      })
+      .catch(this.unavailable)
     return { url: session.url ?? back }
+  }
+
+  /**
+   * Retour de Stripe Checkout : la session est relue chez Stripe et validée sans attendre le webhook
+   * (en retard ou manqué). Même traitement que le webhook, sans doublon. `token` : lien de gestion
+   * ou lien de paiement d'un joueur.
+   */
+  async confirmSession(token: string, sessionId: string) {
+    const reg = await this.prisma.registration.findFirst({
+      where: { OR: [{ manageToken: token }, { shares: { some: { payToken: token } } }] },
+      include: { event: { include: { tournament: { include: { club: true } } } } },
+    })
+    const account = reg?.event.tournament.club.stripeAccountId
+    if (!reg || !account)
+      throw new NotFoundException({ code: 'NOT_FOUND', message: 'Lien d’inscription inconnu' })
+    const session = await this.client()
+      .checkout.sessions.retrieve(sessionId, {}, { stripeAccount: account })
+      .catch(this.unavailable)
+    if (session.metadata?.registrationId === reg.id && session.payment_status === 'paid')
+      await this.paid(session, account)
   }
 
   /** Point d'entrée des webhooks Connect : signature vérifiée sur le corps brut. */
@@ -404,6 +481,10 @@ export class PaymentsService implements OnModuleInit {
     } catch {
       throw conflict('WEBHOOK_REJECTED', 'Signature Stripe invalide')
     }
+    // Un webhook Connect de production reçoit aussi les événements de test des clubs : un paiement
+    // de test ne doit jamais confirmer une vraie place
+    if (event.livemode !== /^(sk|rk)_live_/.test(this.env.STRIPE_SECRET_KEY ?? ''))
+      return { received: true }
     await this.handle(event)
     return { received: true }
   }
@@ -412,10 +493,12 @@ export class PaymentsService implements OnModuleInit {
   async handle(event: Stripe.Event) {
     switch (event.type) {
       case 'checkout.session.completed':
-        if (event.data.object.payment_status === 'paid') await this.paid(event.data.object)
+      case 'checkout.session.async_payment_succeeded':
+        if (event.data.object.payment_status === 'paid')
+          await this.paid(event.data.object, event.account)
         return
       case 'payment_intent.payment_failed':
-        return this.failed(event.data.object)
+        return this.failed(event.data.object, event.account)
       case 'charge.dispute.created':
         return this.disputed(event.data.object)
       case 'charge.dispute.closed':
@@ -423,6 +506,8 @@ export class PaymentsService implements OnModuleInit {
       case 'charge.refunded':
         // Remboursement fait depuis le tableau de bord Stripe du club : la caisse le reprend
         return this.chargeRefunded(event.data.object)
+      case 'refund.failed':
+        return this.refundFailed(event.data.object)
       case 'account.updated':
         await this.prisma.club.updateMany({
           where: { stripeAccountId: event.data.object.id },
@@ -434,7 +519,8 @@ export class PaymentsService implements OnModuleInit {
     }
   }
 
-  private async paid(session: Stripe.Checkout.Session) {
+  /** `account` : compte Stripe d'où vient le paiement, qui doit être celui du club organisateur. */
+  private async paid(session: Stripe.Checkout.Session, account?: string) {
     const registrationId = session.metadata?.registrationId
     if (!registrationId) return
     const reg = await this.prisma.registration.findUnique({
@@ -444,30 +530,44 @@ export class PaymentsService implements OnModuleInit {
         team: { include: { members: { include: { player: true }, orderBy: { position: 'asc' } } } },
       },
     })
-    if (!reg) return
+    if (!reg || !this.fromClub(reg.event.tournament.club, account)) return
     const intent = typeof session.payment_intent === 'string' ? session.payment_intent : null
     // Commission : 1 € par joueur payé dans la session (anciennes sessions : 1 € par paire)
     const commission = Number(session.metadata?.fee ?? this.env.PLATFORM_FEE_CENTS)
     const fee = Math.min(commission, (session.amount_total ?? 0) - 1)
     // Idempotence : la session ne crée qu'un paiement, quel que soit le nombre de rejeux
+    const data = {
+      registrationId,
+      amountCents: session.amount_total ?? 0,
+      feeCents: Math.max(0, fee),
+      method: 'ONLINE' as const,
+      status: 'SUCCEEDED' as const,
+      stripeCheckoutSessionId: session.id,
+      stripePaymentIntentId: intent,
+      shareId: session.metadata?.shareId || null,
+    }
     const created = await this.prisma.payment
-      .create({
-        data: {
-          registrationId,
-          amountCents: session.amount_total ?? 0,
-          feeCents: Math.max(0, fee),
-          method: 'ONLINE',
-          status: 'SUCCEEDED',
-          stripeCheckoutSessionId: session.id,
-          stripePaymentIntentId: intent,
-          shareId: session.metadata?.shareId || null,
-        },
+      .create({ data })
+      .catch(async (error: { code?: string }) => {
+        if (error.code !== 'P2002') throw error
+        if (!intent) return null
+        // Carte refusée puis acceptée dans la même session : même PaymentIntent, l'échec noté devient
+        // le paiement réussi. Écriture conditionnelle : un rejeu ne trouve plus d'échec à reprendre
+        const { count } = await this.prisma.payment.updateMany({
+          where: { stripePaymentIntentId: intent, status: 'FAILED' },
+          data: { ...data, createdAt: new Date() },
+        })
+        return count
+          ? this.prisma.payment.findUnique({ where: { stripePaymentIntentId: intent } })
+          : null
       })
-      .catch((error: { code?: string }) => {
-        if (error.code === 'P2002') return null
-        throw error
-      })
-    if (!created) return
+    if (!created) {
+      // Rejeu : rien à compter, mais un premier passage interrompu a pu laisser la place en attente
+      if (reg.status === 'CONFIRMED' && reg.offerExpiresAt && (await this.shares.fullyPaid(reg.id)))
+        await this.confirmSpot(reg.id)
+      return
+    }
+    if (reg.status === 'CONFIRMED') await this.refundDuplicates(created, session.metadata?.shares)
     const { tournamentId } = reg.event
     if (reg.status !== 'CONFIRMED')
       // Payée après la libération de sa place : remboursée d'office, commission comprise
@@ -476,11 +576,7 @@ export class PaymentsService implements OnModuleInit {
       )
     // La place est confirmée quand toutes les parts sont réglées ; sinon on prévient le partenaire
     const complete = await this.shares.fullyPaid(reg.id)
-    if (reg.status === 'CONFIRMED' && complete)
-      await this.prisma.registration.update({
-        where: { id: reg.id },
-        data: { offerExpiresAt: null, balanceCents: 0 },
-      })
+    if (reg.status === 'CONFIRMED' && complete) await this.confirmSpot(reg.id)
     if (reg.status === 'CONFIRMED' && !complete)
       await this.shares.notify(reg.id, 'PARTNER_PAID', (x) => x.remainingCents > 0)
     // Payée après la libération de sa place : à rembourser par le JAP (PJA-57)
@@ -510,11 +606,75 @@ export class PaymentsService implements OnModuleInit {
         .catch((error) => this.logger.error('Reçu non envoyé', error))
   }
 
-  private async failed(intent: Stripe.PaymentIntent) {
+  private confirmSpot(id: string) {
+    return this.prisma.registration.update({
+      where: { id },
+      data: { offerExpiresAt: null, balanceCents: 0 },
+    })
+  }
+
+  /** Un club ne peut faire valider, depuis son propre compte Stripe, que ses propres inscriptions. */
+  private fromClub(club: { id: string; stripeAccountId: string | null }, account?: string) {
+    if (!account || account === club.stripeAccountId) return true
+    this.logger.warn(`Événement Stripe du compte ${account} ignoré pour le club ${club.id}`)
+    return false
+  }
+
+  /**
+   * Part réglée deux fois (un joueur paie pour les deux pendant que l'autre paie la sienne) : le
+   * second paiement est rendu d'office pour les parts déjà soldées, frais compris.
+   * `covered` : parts de la session, « id:montant » séparés par des virgules.
+   */
+  private async refundDuplicates(created: Payment, covered = '') {
+    const parts = covered
+      .split(',')
+      .filter(Boolean)
+      .map((x) => ({ id: x.split(':')[0] ?? '', cents: Number(x.split(':')[1]) }))
+    if (!parts.length) return
+    const { shares, payments } = await this.prisma.registration.findUniqueOrThrow({
+      where: { id: created.registrationId },
+      include: { shares: { orderBy: { createdAt: 'asc' } }, payments: true },
+    })
+    // Seulement les paiements d'avant : deux webhooks simultanés ne se remboursent pas l'un l'autre
+    const earlier = payments.filter(
+      (p) =>
+        p.createdAt < created.createdAt ||
+        (p.createdAt.getTime() === created.createdAt.getTime() && p.id < created.id),
+    )
+    const settled = new Set(
+      shareBalances(shares, earlier)
+        .filter((x) => x.paidCents > 0 && x.remainingCents === 0)
+        .map((x) => x.id),
+    )
+    const twice = parts.filter((x) => settled.has(x.id))
+    if (!twice.length) return
+    const rest = parts.filter((x) => !settled.has(x.id))
+    // Ce qui reste du paiement ne vaut plus que pour la part encore due
+    if (rest.length === 1)
+      await this.prisma.payment.update({
+        where: { id: created.id },
+        data: { shareId: rest[0]?.id ?? null },
+      })
+    const fee = (created.amountCents - parts.reduce((n, x) => n + x.cents, 0)) / parts.length
+    await this.refund(
+      created.id,
+      {
+        amountCents: rest.length ? twice.reduce((n, x) => n + x.cents + fee, 0) : undefined,
+        reason: REFUND_REASONS.duplicate,
+        refundFee: true,
+      },
+      null,
+    ).catch((error) => this.logger.error('Remboursement automatique en échec', error))
+  }
+
+  private async failed(intent: Stripe.PaymentIntent, account?: string) {
     const registrationId = intent.metadata?.registrationId
     if (!registrationId) return
-    const exists = await this.prisma.registration.findUnique({ where: { id: registrationId } })
-    if (!exists) return
+    const reg = await this.prisma.registration.findUnique({
+      where: { id: registrationId },
+      include: { event: { include: { tournament: { include: { club: true } } } } },
+    })
+    if (!reg || !this.fromClub(reg.event.tournament.club, account)) return
     await this.prisma.payment.upsert({
       where: { stripePaymentIntentId: intent.id },
       create: {
@@ -590,6 +750,13 @@ export class PaymentsService implements OnModuleInit {
       },
       'payment.refunded_in_stripe',
     )
+  }
+
+  /** Remboursement refusé après coup par la banque : l'argent est resté au club, Stripe fait foi. */
+  private async refundFailed(refund: Stripe.Refund) {
+    const intent = typeof refund.payment_intent === 'string' ? refund.payment_intent : null
+    const p = intent && (await this.byIntent(intent))
+    if (p) await this.syncFromStripe(p.registration.event.tournamentId, p.id)
   }
 
   private byIntent(intent: string) {
@@ -921,6 +1088,12 @@ export class PaymentsService implements OnModuleInit {
     return club
   }
 }
+
+/** Compte Stripe que cette clé ne peut plus lire : détaché, fermé, ou créé avec une autre clé. */
+const isAccountGone = (error: unknown) =>
+  ['account_invalid', 'resource_missing', 'not_found'].includes(
+    (error as { code?: string } | null)?.code ?? '',
+  )
 
 /** État d'un paiement encaissé selon la part déjà rendue. */
 function refundStatus(amountCents: number, refundedCents: number): PaymentStatus {

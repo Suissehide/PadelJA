@@ -176,6 +176,8 @@ export const es: Messages = {
   'error.ALREADY_REGISTERED': 'Uno de estos jugadores ya está inscrito en la prueba',
   'error.PAYMENT_REQUIRED': 'La plaza se confirma al pagar la inscripción',
   'error.PAYMENTS_DISABLED': 'Esta prueba no se paga en línea',
+  'error.PAYMENT_UNAVAILABLE':
+    'El pago en línea no responde por ahora: inténtalo de nuevo en unos minutos',
   'error.NOTHING_TO_PAY': 'No hay nada que pagar en esta inscripción',
   'error.NOTHING_DUE': 'Esta pareja ya no debe nada',
   'error.WITHDRAWN': 'La inscripción ya está anulada',
@@ -827,6 +829,7 @@ export const es: Messages = {
   'mail.refund.auto.unpaid': 'Plaza liberada: la pareja no se pagó a tiempo',
   'mail.refund.auto.withdrawal': 'Baja dentro del plazo del club',
   'mail.refund.auto.cancelled': 'Prueba cancelada',
+  'mail.refund.auto.duplicate': 'Parte ya pagada con otro pago',
   'mail.convocation.subject': 'Convocatoria {tournament}: {match}',
   'mail.convocation.title': 'Convocatoria',
   'mail.convocation.heading': 'Convocatoria {tournament}',

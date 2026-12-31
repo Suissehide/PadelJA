@@ -611,6 +611,10 @@ export class RegistrationService {
     })
   }
 
+  confirmCheckout(token: string, sessionId: string) {
+    return this.payments.confirmSession(token, sessionId)
+  }
+
   private async shareByToken(payToken: string) {
     const parsed = z.string().min(20).max(80).safeParse(payToken)
     const share = parsed.success

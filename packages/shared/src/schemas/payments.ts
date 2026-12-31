@@ -3,12 +3,12 @@ import { DEFAULT_LOCALE, formatMoney, type Locale, translate, translatePlural } 
 
 /** Paiement en ligne du club (PJA-56) : état du compte Stripe Connect et réglage des frais. */
 export const clubPaymentsSchema = z.object({
-  /** Paiement en ligne configuré sur la plateforme (clé Stripe présente). */
+  /** Paiement en ligne configuré sur la plateforme (clé Stripe et secret du webhook présents). */
   available: z.boolean(),
   connected: z.boolean(),
   chargesEnabled: z.boolean(),
   feePaidByPlayer: z.boolean(),
-  /** Frais de service Padel JA par paire, en centimes. */
+  /** Frais de service Padel JA par joueur, en centimes. */
   feeCents: z.number().int(),
   /** Remboursement d'un désistement jusqu'à N jours avant le tournoi ; null = pas automatique. */
   refundDeadlineDays: z.number().int().nullable(),
@@ -56,6 +56,11 @@ export function refundPolicyText(
   return translatePlural(locale, 'refund.policy', days, { retained })
 }
 export const redirectUrlSchema = z.object({ url: z.string() })
+/** Retour de Stripe Checkout : lien de gestion ou de paiement d'un joueur, et session à valider. */
+export const confirmCheckoutSchema = z.object({
+  token: z.string().min(20).max(80),
+  sessionId: z.string().regex(/^cs_\w{1,200}$/),
+})
 
 export type ClubPayments = z.infer<typeof clubPaymentsSchema>
 

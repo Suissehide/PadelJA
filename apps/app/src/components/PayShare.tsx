@@ -14,7 +14,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { SharesToPay } from '@/components/SharesToPay'
 import { api, errorMessage } from '@/lib/api'
 import { longDateTime, useT } from '@/lib/i18n'
-import { payShare } from '@/lib/payments'
+import { confirmPayment, payShare } from '@/lib/payments'
 
 /** « Payer ma part » en panneau latéral (Mes tournois). */
 export function PaySharePanel({ token, onClose }: { token: string | null; onClose: () => void }) {
@@ -36,16 +36,25 @@ export function PaySharePanel({ token, onClose }: { token: string | null; onClos
  * Lien de paiement d'un joueur (paiement par joueur) : il règle sa part, ou celle des deux. Reçu
  * par e-mail à l'inscription, quand le JA forme la paire, ou en relance si le partenaire tarde.
  */
-export function PayShare({ token, paiement }: { token: string; paiement?: string }) {
+export function PayShare({
+  token,
+  paiement,
+  session,
+}: {
+  token: string
+  paiement?: string
+  /** Session Stripe Checkout au retour d'un paiement. */
+  session?: string
+}) {
   const t = useT()
   const [page, setPage] = useState<SharePage | null>(null)
   const [error, setError] = useToastError()
 
   useEffect(() => {
-    api
-      .GET('/public/shares/{payToken}', { params: { path: { payToken: token } } })
+    confirmPayment(token, session)
+      .then(() => api.GET('/public/shares/{payToken}', { params: { path: { payToken: token } } }))
       .then((res) => (res.data ? setPage(res.data) : setError(errorMessage(res.error))))
-  }, [token])
+  }, [token, session])
 
   const all = page?.shares.every((s) => s.remainingCents === 0)
   return (

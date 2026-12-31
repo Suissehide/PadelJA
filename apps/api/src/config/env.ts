@@ -63,7 +63,7 @@ const envSchema = z
     STRIPE_PRO_TAX_RATE_ID: z.string().optional(),
     /** Secret du point de terminaison webhook du compte plateforme (abonnements), whsec_… */
     STRIPE_BILLING_WEBHOOK_SECRET: z.string().optional(),
-    /** Commission Padel JA par paire inscrite, en centimes. */
+    /** Commission Padel JA par joueur inscrit, en centimes. */
     PLATFORM_FEE_CENTS: z.coerce.number().int().min(0).default(100),
     /** SMS (PJA-60), jeton d'API SMSFactor : sans jeton, les SMS sont écrits dans le journal de l'API. */
     SMS_TOKEN: z.string().optional(),

@@ -62,6 +62,7 @@ export const REFUND_REASONS = {
   unpaid: 'Place libérée : la paire n’a pas été réglée à temps',
   withdrawal: 'Désistement dans le délai du club',
   cancelled: 'Épreuve annulée',
+  duplicate: 'Part déjà réglée par un autre paiement',
 } as const
 const reasonKey = (reason: string): MessageKey | null => {
   const auto = (Object.keys(REFUND_REASONS) as (keyof typeof REFUND_REASONS)[]).find(
