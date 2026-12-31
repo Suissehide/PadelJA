@@ -73,15 +73,15 @@ export const RULES_2026_2027: FftRules<Category2027> = {
   source: 'Guide de la compétition padel FFT, chapitre I, MAJ juillet 2026',
   sportingYear: 2027,
   categories: CATEGORIES_2027,
-  // Chapitre III « Cahiers des charges des tournois », MAJ février 2026, pages 9 et 16
   // Chapitre I, page 36 : sélection au poids, clôture à J-7 (P500, P1000) ou J-14 (P2000, P3000)
   cutDays: { P500: 7, P1000: 7, P2000: 14, P3000: 14 },
   specs: SPECS_2027,
+  // Chapitre III « Cahiers des charges des tournois », MAJ juillet 2026, page 12
   rankingCaps: {
     P25: { men: 30000, women: 3000, mixed: true },
     P50: { men: 10000, women: 1000, mixed: true },
-    P100: { men: 3000, women: 300, mixed: true },
-    P250: { men: 800, women: 100, mixed: false },
+    P100: { men: 5000, women: 500, mixed: true },
+    P250: { men: 1000, women: 100, mixed: false },
   },
   ageGroups: [
     { group: 'U10', minAge: 9, maxAge: 10 },

@@ -10,15 +10,18 @@ describe('simulateurs (PJA-102)', () => {
         { sex: 'M', ranking: null },
       ]),
     ).toContain('P25')
-    // 2 500e : interdit en P25 à P100 (top 3 000), autorisé dès P250
+    // 2 500e : interdit en P25 à P100 (top 5 000), autorisé dès P250
     const men = accessibleCategories('MEN', [
       { sex: 'M', ranking: 2500 },
       { sex: 'M', ranking: 40000 },
     ])
     expect(men[0]).toBe('P250')
-    // Top 3 000 inclus : le 3 000e est interdit en P100, le 3 001e passe
-    expect(accessibleCategories('MEN', [{ sex: 'M', ranking: 3000 }])).not.toContain('P100')
-    expect(accessibleCategories('MEN', [{ sex: 'M', ranking: 3001 }])).toContain('P100')
+    // Top N inclus : le 5 000e est interdit en P100, le 5 001e passe (guide de juillet 2026)
+    const open = (sex: 'M' | 'F', ranking: number, category: string) =>
+      accessibleCategories(sex === 'M' ? 'MEN' : 'WOMEN', [{ sex, ranking }]).includes(category)
+    expect([open('M', 5000, 'P100'), open('M', 5001, 'P100')]).toEqual([false, true])
+    expect([open('F', 500, 'P100'), open('F', 501, 'P100')]).toEqual([false, true])
+    expect([open('M', 1000, 'P250'), open('M', 1001, 'P250')]).toEqual([false, true])
     // Mixte : chacun dans son classement, pas de limite en P250 mixte
     const mixed = accessibleCategories('MIXED', [
       { sex: 'F', ranking: 50 },
