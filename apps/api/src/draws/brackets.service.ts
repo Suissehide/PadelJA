@@ -317,7 +317,11 @@ export class BracketsService {
         type: 'BRACKET',
         eventId,
         event: {
-          tournament: { code: code.toUpperCase(), status: { not: 'DRAFT' }, deletedAt: null },
+          tournament: {
+            code: code.toUpperCase(),
+            status: { notIn: ['DRAFT', 'CANCELLED'] },
+            deletedAt: null,
+          },
         },
       },
       include: { event: true },

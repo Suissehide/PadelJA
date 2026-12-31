@@ -196,7 +196,7 @@ export class RegistrationsService implements OnModuleInit {
     userId: string,
     input: CreateRegistrationInput,
   ) {
-    const { clubId } = await this.editable(tournamentId)
+    const { clubId } = await this.editable(tournamentId, eventId)
     await this.event(tournamentId, eventId)
     const [a, b] = input.players
     if (a.licence === b.licence)
@@ -287,7 +287,7 @@ export class RegistrationsService implements OnModuleInit {
     userId: string,
     input: PlayerInput,
   ) {
-    const { clubId } = await this.editable(tournamentId)
+    const { clubId } = await this.editable(tournamentId, eventId)
     const reg = await this.registration(tournamentId, eventId, registrationId)
     const current = reg.team.members.find((m) => m.position === position)
     const other = reg.team.members.find((m) => m.position !== position)
@@ -336,7 +336,7 @@ export class RegistrationsService implements OnModuleInit {
     userId: string,
     status: ManualStatus,
   ) {
-    await this.editable(tournamentId)
+    await this.editable(tournamentId, eventId)
     const reg = await this.registration(tournamentId, eventId, registrationId)
     if (reg.status === status) return this.list(tournamentId, eventId)
     if (MAIN.includes(status) && !MAIN.includes(reg.status))
@@ -373,7 +373,7 @@ export class RegistrationsService implements OnModuleInit {
     userId: string,
     input: { accept: boolean; message: string },
   ) {
-    await this.editable(tournamentId)
+    await this.editable(tournamentId, eventId)
     const reg = await this.registration(tournamentId, eventId, registrationId)
     if (reg.status !== 'PENDING_VALIDATION')
       throw conflict('NOT_PENDING', 'Cette inscription n’est pas à valider')
@@ -580,7 +580,7 @@ export class RegistrationsService implements OnModuleInit {
    * chacun reçoit le lien de sa part. Les parts et paiements du second joueur suivent.
    */
   async pairSolos(tournamentId: string, eventId: string, ids: [string, string], userId: string) {
-    await this.editable(tournamentId)
+    await this.editable(tournamentId, eventId)
     const [a, b] = await Promise.all(ids.map((id) => this.registration(tournamentId, eventId, id)))
     if (!a || !b || a.id === b.id || a.status !== 'SOLO' || b.status !== 'SOLO')
       throw conflict('NOT_SOLO', 'Choisis deux joueurs inscrits seuls dans cette épreuve')
@@ -753,7 +753,7 @@ export class RegistrationsService implements OnModuleInit {
    * puis ordre d'entrée 1 à N du tableau final, égalités tirées au sort avec une graine enregistrée.
    */
   async seed(tournamentId: string, eventId: string, userId: string, input: SeedingInput) {
-    await this.editable(tournamentId)
+    await this.editable(tournamentId, eventId)
     const event = await this.event(tournamentId, eventId)
     const nc = { men: input.ncRankMen, women: input.ncRankWomen }
     const seed = input.seed ?? randomBytes(6).toString('hex')
@@ -806,7 +806,7 @@ export class RegistrationsService implements OnModuleInit {
     b: string,
     reason: string,
   ) {
-    await this.editable(tournamentId)
+    await this.editable(tournamentId, eventId)
     const [ra, rb] = await Promise.all([
       this.registration(tournamentId, eventId, a),
       this.registration(tournamentId, eventId, b),
@@ -902,8 +902,10 @@ export class RegistrationsService implements OnModuleInit {
     return t
   }
 
-  private async editable(id: string) {
+  private async editable(id: string, eventId: string) {
     const t = await this.tournament(id)
+    if (await this.prisma.event.count({ where: { id: eventId, cancelledAt: { not: null } } }))
+      throw conflict('EVENT_CANCELLED', 'Épreuve annulée : elle ne reçoit plus d’inscription')
     if (!canEditEvents(t.status))
       throw conflict('TOURNAMENT_LOCKED', 'Tableaux publiés : les paires ne se modifient plus ici')
     return t

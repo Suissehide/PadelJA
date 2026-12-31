@@ -40,7 +40,7 @@ export class MonthlyReportService implements OnModuleInit {
       this.prisma.tournament.findMany({
         where: {
           clubId,
-          status: { not: 'DRAFT' },
+          status: { notIn: ['DRAFT', 'CANCELLED'] },
           deletedAt: null,
           startsOn: { gte: start, lt: end },
         },

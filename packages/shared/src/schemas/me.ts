@@ -61,6 +61,10 @@ export const myTournamentsSchema = z.object({
       pair: z.string(),
       status: z.string(),
       upcoming: z.boolean(),
+      /** Tournoi ou épreuve annulé par l'organisateur. */
+      cancelled: z.boolean().default(false),
+      /** Tournoi reporté : jeton du lien où confirmer la nouvelle date, null si rien à répondre. */
+      postponeToken: z.string().nullable().default(null),
       convocationId: z.string().nullable(),
       /** Jeton du lien de gestion (/inscription/gerer/…) : modifier ses disponibilités, se désister. */
       manageToken: z.string().nullable().default(null),

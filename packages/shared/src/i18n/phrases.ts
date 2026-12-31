@@ -791,6 +791,42 @@ export const PHRASES: readonly (readonly [string, string, string])[] = [
     'El torneo es un borrador: aún no hay página pública para el banner',
   ],
   ['Tournoi déjà supprimé', 'Tournament already deleted', 'Torneo ya eliminado'],
+  [
+    'Ce tournoi ne peut pas être annulé',
+    'This tournament can’t be cancelled',
+    'Este torneo no se puede cancelar',
+  ],
+  [
+    'Cette épreuve ne peut pas être annulée',
+    'This event can’t be cancelled',
+    'Esta prueba no se puede cancelar',
+  ],
+  [
+    'Ce tournoi ne peut pas être reporté : des matchs ont commencé',
+    'This tournament can’t be postponed: matches have started',
+    'Este torneo no se puede aplazar: ya han empezado partidos',
+  ],
+  [
+    'La nouvelle date est déjà passée',
+    'The new date is already past',
+    'La nueva fecha ya ha pasado',
+  ],
+  ['Choisis une date différente', 'Choose a different date', 'Elige otra fecha'],
+  [
+    'Tournoi annulé : il ne se modifie plus',
+    'Tournament cancelled: it can’t be changed any more',
+    'Torneo cancelado: ya no se modifica',
+  ],
+  [
+    'Épreuve annulée : elle ne reçoit plus d’inscription',
+    'Event cancelled: it takes no more entries',
+    'Prueba cancelada: ya no admite inscripciones',
+  ],
+  [
+    'Des remboursements ne sont pas terminés : le tournoi ne peut pas être effacé',
+    'Some refunds aren’t finished: the tournament can’t be erased',
+    'Hay reembolsos sin terminar: el torneo no se puede borrar',
+  ],
   // Statuts d'un tournoi
   ['Brouillon', 'Draft', 'Borrador'],
   ['Inscriptions ouvertes', 'Entries open', 'Inscripciones abiertas'],

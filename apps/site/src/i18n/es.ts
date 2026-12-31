@@ -598,8 +598,8 @@ export const es: Record<keyof typeof en, string> = {
     'Se suma al precio una comisión de servicio de 1 € por jugador, que recibe Padel JA. Se muestra antes del pago.',
   "Chaque joueur paie sa part. La place de la paire est confirmée quand les deux parts sont payées ; le partenaire reçoit une relance tant que la sienne ne l'est pas.":
     'Cada jugador paga su parte. La plaza de la pareja se confirma cuando las dos partes están pagadas; el compañero recibe un recordatorio mientras falte la suya.',
-  "Remboursements : en cas de désistement, le club rembourse selon ses propres règles (délai et somme retenue affichés à l'inscription). Les frais de service ne sont remboursés que si le club annule l'épreuve.":
-    'Reembolsos: en caso de baja, el club reembolsa según sus propias reglas (plazo e importe retenido, indicados en la inscripción). La comisión de servicio solo se reembolsa si el club cancela la prueba.',
+  "Remboursements : en cas de désistement, le club rembourse selon ses propres règles (délai et somme retenue affichés à l'inscription). Les frais de service ne sont remboursés que si le club annule l'épreuve ou reporte le tournoi à une date que le joueur refuse.":
+    'Reembolsos: en caso de baja, el club reembolsa según sus propias reglas (plazo e importe retenido, indicados en la inscripción). La comisión de servicio solo se reembolsa si el club cancela la prueba o aplaza el torneo a una fecha que el jugador rechaza.',
   'Les données de carte bancaire sont saisies chez Stripe et ne passent jamais par Padel JA.':
     'Los datos de la tarjeta se introducen en Stripe y nunca pasan por Padel JA.',
   '6. Contenus publiés': '6. Contenidos publicados',

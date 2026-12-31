@@ -14,6 +14,7 @@ export const tournamentStatusSchema = z.enum([
   'FINISHED',
   'EXPORTED',
   'ARCHIVED',
+  'CANCELLED',
 ])
 export const genderSchema = z.enum(['MEN', 'WOMEN', 'MIXED'])
 export const playerSexSchema = z.enum(['M', 'F'])

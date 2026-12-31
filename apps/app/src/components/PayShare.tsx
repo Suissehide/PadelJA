@@ -6,11 +6,13 @@ import {
   rules,
   SidePanel,
   useToastError,
+  useToastSuccess,
 } from '@padelja/design-system'
 import type { MessageKey, SharePage } from '@padelja/shared'
 import { Link } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
+import { PostponedAnswer } from '@/components/PostponedAnswer'
 import { SharesToPay } from '@/components/SharesToPay'
 import { api, errorMessage } from '@/lib/api'
 import { longDateTime, useT } from '@/lib/i18n'
@@ -49,12 +51,24 @@ export function PayShare({
   const t = useT()
   const [page, setPage] = useState<SharePage | null>(null)
   const [error, setError] = useToastError()
+  const [, setDone] = useToastSuccess()
 
   useEffect(() => {
     confirmPayment(token, session)
       .then(() => api.GET('/public/shares/{payToken}', { params: { path: { payToken: token } } }))
       .then((res) => (res.data ? setPage(res.data) : setError(errorMessage(res.error))))
   }, [token, session])
+
+  /** Tournoi reporté : je serai là, ou ma paire est désistée et remboursée. */
+  async function answer(keep: boolean) {
+    const res = await api.POST('/public/shares/{payToken}/postpone', {
+      params: { path: { payToken: token } },
+      body: { keep },
+    })
+    if (!res.data) return setError(errorMessage(res.error))
+    setPage(res.data)
+    setDone(t(keep ? 'postponed.confirmed' : 'manage.withdrawn'))
+  }
 
   const all = page?.shares.every((s) => s.remainingCents === 0)
   return (
@@ -65,21 +79,35 @@ export function PayShare({
             {page.tournament.toUpperCase()} · {t.label(page.eventLabel)}
           </Kicker>
           <Text style={styles.title}>
-            {page.status === 'CONFIRMED'
-              ? t(all ? 'manage.paid' : 'pay.spotHeld')
-              : t(`regStatus.${page.status}` as MessageKey)}
+            {page.cancelled
+              ? t('cancelled.entry')
+              : page.status === 'CONFIRMED'
+                ? t(all ? 'manage.paid' : 'pay.spotHeld')
+                : t(`regStatus.${page.status}` as MessageKey)}
           </Text>
           {paiement === 'ok' ? <Text style={styles.ok}>{t('manage.paymentReceived')}</Text> : null}
+          {page.postponed && !page.cancelled ? (
+            <PostponedAnswer
+              postponed={page.postponed}
+              canChange={page.canChange}
+              onKeep={() => answer(true)}
+              onLeave={() => answer(false)}
+            />
+          ) : null}
           {page.payable && page.payBefore ? (
             <Meta>{t('pay.before', { date: longDateTime(t, page.payBefore) })}</Meta>
           ) : null}
-          <SharesToPay
-            shares={page.shares}
-            feeCents={page.feeCents}
-            mine={page.shareId}
-            payable={page.payable}
-            onPay={(shareId) => payShare(token, shareId === null, setError)}
-          />
+          {page.cancelled ? (
+            <Meta>{t('mail.notice.online')}</Meta>
+          ) : page.status === 'WITHDRAWN' ? null : (
+            <SharesToPay
+              shares={page.shares}
+              feeCents={page.feeCents}
+              mine={page.shareId}
+              payable={page.payable}
+              onPay={(shareId) => payShare(token, shareId === null, setError)}
+            />
+          )}
           <Link href={{ pathname: '/t/[code]', params: { code: page.code } }} style={styles.link}>
             {t('common.tournamentPage')}
           </Link>

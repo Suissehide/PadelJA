@@ -13,7 +13,6 @@ import {
 } from '@nestjs/common'
 import { ApiTags } from '@nestjs/swagger'
 import {
-  cancelEventResultSchema,
   cashSummarySchema,
   clubPaymentsSchema,
   onSitePaymentSchema,
@@ -26,7 +25,13 @@ import {
 } from '@padelja/shared'
 import type { Request } from 'express'
 import type { z } from 'zod'
-import { ClubRoles, CurrentUser, Public, TournamentRoles } from '../auth/auth.decorators'
+import {
+  AllowCancelled,
+  ClubRoles,
+  CurrentUser,
+  Public,
+  TournamentRoles,
+} from '../auth/auth.decorators'
 import type { AuthUser } from '../auth/auth.types'
 import { ZodBody, ZodResponse } from '../common/zod'
 import { PaymentsService } from './payments.service'
@@ -62,6 +67,7 @@ export class PaymentsController {
 
   /** Remboursement en un clic depuis la fiche paire (JAP du tournoi). */
   @Post('tournaments/:tournamentId/payments/:paymentId/refund')
+  @AllowCancelled()
   @TournamentRoles('JAP')
   @ZodResponse(refundResultSchema, 201)
   async refund(
@@ -77,6 +83,7 @@ export class PaymentsController {
 
   /** Relit un paiement en ligne sur Stripe (remboursement ou litige fait hors de Padel JA). */
   @Post('tournaments/:tournamentId/payments/:paymentId/sync')
+  @AllowCancelled()
   @TournamentRoles('JAP')
   @ZodResponse(paymentSyncSchema, 201)
   sync(@Param('tournamentId') tournamentId: string, @Param('paymentId') paymentId: string) {
@@ -85,6 +92,7 @@ export class PaymentsController {
 
   /** Correction d'un encaissement saisi à la main (mode, montant, annulé, rendu). */
   @Patch('tournaments/:tournamentId/payments/:paymentId')
+  @AllowCancelled()
   @TournamentRoles('JAP')
   @HttpCode(204)
   async update(
@@ -94,17 +102,6 @@ export class PaymentsController {
     @ZodBody(updatePaymentSchema) body: z.infer<typeof updatePaymentSchema>,
   ) {
     await this.payments.updateManual(tournamentId, paymentId, body, user.id)
-  }
-
-  @Post('tournaments/:tournamentId/events/:eventId/cancel')
-  @TournamentRoles('JAP')
-  @ZodResponse(cancelEventResultSchema, 201)
-  cancel(
-    @Param('tournamentId') tournamentId: string,
-    @Param('eventId') eventId: string,
-    @CurrentUser() user: AuthUser,
-  ) {
-    return this.payments.cancelEvent(tournamentId, eventId, user.id)
   }
 
   /** Encaissement sur place au pointage (adjoint ou JAP), rejouable hors ligne. */
@@ -120,6 +117,7 @@ export class PaymentsController {
   }
 
   @Delete('tournaments/:tournamentId/payments/:paymentId')
+  @AllowCancelled()
   @TournamentRoles('JAP')
   @HttpCode(204)
   async cancelOnSite(

@@ -326,6 +326,8 @@ enum TournamentStatus {
   /// Classement exporté vers MOJA.
   EXPORTED
   ARCHIVED
+  /// Annulé par l'organisateur (PJA-125) : inscrits désistés et remboursés, sans retour en arrière.
+  CANCELLED
 }
 
 model Tournament {
@@ -373,6 +375,13 @@ model Tournament {
   deletedAt          DateTime?
   deletedById        String?
   deleteReason       String?
+  /// Annulation (PJA-125) : date et motif montré aux joueurs.
+  cancelledAt        DateTime?
+  cancelReason       String?
+  /// Dernier report (PJA-125) : date d'avant, moment et motif ; les inscrits confirment ou se désistent.
+  postponedAt        DateTime?
+  postponedFrom      DateTime?        @db.Date
+  postponeReason     String?
 
   events       Event[]
   referees     TournamentReferee[]
@@ -471,6 +480,9 @@ model Event {
   cutAt                DateTime?
   /// Cut exécuté (rejoué seulement si le JAP le relance).
   cutDoneAt            DateTime?
+  /// Épreuve annulée (seule, ou avec tout le tournoi) : plus d'inscription, paires remboursées.
+  cancelledAt          DateTime?
+  cancelReason         String?
   startsAt             DateTime?
   createdAt            DateTime   @default(now())
   updatedAt            DateTime   @updatedAt
@@ -593,6 +605,8 @@ model Registration {
   /// Place offerte depuis la liste d'attente, à confirmer avant cette date (PJA-55).
   offerExpiresAt    DateTime?
   checkedInAt       DateTime?
+  /// Tournoi reporté : la paire a été invitée à confirmer la nouvelle date à ce moment.
+  postponeAskedAt   DateTime?
   source            DataSource         @default(MANUAL)
   fetchedAt         DateTime           @default(now())
   createdAt         DateTime           @default(now())
@@ -844,6 +858,11 @@ model Payment {
   note                    String?
   /// Part d'un joueur réglée par ce paiement ; null = pour la paire entière (ou les deux parts).
   shareId                 String?
+  /// Remboursement intégral décidé par une annulation ou un report (PJA-125) : dû tant que le statut
+  /// n'est pas REFUNDED ; motif du reçu et dernier refus de Stripe.
+  refundDueAt             DateTime?
+  refundReason            String?
+  refundError             String?
   share                   RegistrationShare? @relation(fields: [shareId], references: [id], onDelete: SetNull)
   createdAt               DateTime      @default(now())
   updatedAt               DateTime      @updatedAt
@@ -887,6 +906,8 @@ model RegistrationShare {
   payToken       String       @unique
   /// Relance envoyée au partenaire pour payer le reste (délai dépassé).
   remindedAt     DateTime?
+  /// Tournoi reporté : ce joueur a confirmé la nouvelle date.
+  postponeConfirmedAt DateTime?
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
   payments       Payment[]

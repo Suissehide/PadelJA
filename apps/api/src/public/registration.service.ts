@@ -17,7 +17,9 @@ import {
   refundPolicyText,
 } from '@padelja/shared'
 import { z } from 'zod'
+import { CancellationService } from '../cancellation/cancellation.service'
 import { brandOf } from '../clubs/clubs.service'
+import { isOnline } from '../common/online'
 import { loadEnv } from '../config/env'
 import { type Event, Prisma, type Tournament } from '../generated/prisma/client'
 import { MailService } from '../mail/mail.service'
@@ -34,8 +36,12 @@ const conflict = (code: string, message: string) => new ConflictException({ code
 const isoDay = (d: Date) => d.toISOString().slice(0, 10)
 
 /** Inscriptions ouvertes : tournoi « inscriptions ouvertes » et date limite de l'épreuve pas passée. */
-const isOpen = (t: Pick<Tournament, 'status'>, e: Pick<Event, 'registrationClosesAt'>) =>
+const isOpen = (
+  t: Pick<Tournament, 'status'>,
+  e: Pick<Event, 'registrationClosesAt' | 'cancelledAt'>,
+) =>
   t.status === 'REGISTRATION_OPEN' &&
+  !e.cancelledAt &&
   (!e.registrationClosesAt || e.registrationClosesAt > new Date())
 
 /**
@@ -53,6 +59,7 @@ export class RegistrationService {
     private readonly mail: MailService,
     private readonly payments: PaymentsService,
     private readonly shares: SharesService,
+    private readonly cancellation: CancellationService,
   ) {}
 
   /**
@@ -65,7 +72,7 @@ export class RegistrationService {
       code: 'NOT_FOUND',
       message: 'Licence inconnue du club',
     })
-    if (!t || t.status === 'DRAFT' || t.deletedAt) throw unknown
+    if (!isOnline(t)) throw unknown
     const p = await this.prisma.player.findUnique({
       where: { clubId_licence: { clubId: t.clubId, licence } },
     })
@@ -108,7 +115,7 @@ export class RegistrationService {
         },
       },
     })
-    if (!t || t.status === 'DRAFT' || t.deletedAt)
+    if (!isOnline(t))
       throw new NotFoundException({ code: 'NOT_FOUND', message: 'Aucun tournoi avec ce code' })
     return {
       tournament: {
@@ -192,9 +199,13 @@ export class RegistrationService {
       include: { club: true },
     })
     if (t && t.status !== 'DRAFT' && !t.anonymizedAt) {
-      if (!t.deletedAt) return { state: 'OK' as const, code }
+      const cancelledAt = t.cancelledAt ?? t.deletedAt
+      if (!cancelledAt) return { state: 'OK' as const, code }
       const refunded = await this.prisma.payment.count({
-        where: { registration: { event: { tournamentId: t.id } }, refundedCents: { gt: 0 } },
+        where: {
+          registration: { event: { tournamentId: t.id } },
+          OR: [{ refundedCents: { gt: 0 } }, { refundDueAt: { not: null } }],
+        },
       })
       return {
         state: 'CANCELLED' as const,
@@ -203,14 +214,14 @@ export class RegistrationService {
         clubId: t.clubId,
         clubName: t.club.name,
         clubLogoUrl: t.club.logoUrl,
-        cancelledAt: t.deletedAt.toISOString(),
-        reason: t.deleteReason,
+        cancelledAt: cancelledAt.toISOString(),
+        reason: t.cancelReason ?? t.deleteReason,
         refunded: refunded > 0,
         others: (await this.search({ clubId: t.clubId })).slice(0, 3),
       }
     }
     const published = await this.prisma.tournament.findMany({
-      where: { status: { not: 'DRAFT' }, deletedAt: null, anonymizedAt: null },
+      where: { status: { notIn: ['DRAFT', 'CANCELLED'] }, deletedAt: null, anonymizedAt: null },
       orderBy: { startsOn: 'desc' },
       select: { code: true, name: true, startsOn: true, club: { select: { name: true } } },
     })
@@ -233,7 +244,7 @@ export class RegistrationService {
   /** Fichier .ics d'un tournoi, pour « Ajouter à mon agenda » (PJA-97). */
   async ics(code: string) {
     const t = await this.prisma.tournament.findUnique({ where: { code }, include: { club: true } })
-    if (!t || t.status === 'DRAFT' || t.deletedAt)
+    if (!isOnline(t))
       throw new NotFoundException({ code: 'NOT_FOUND', message: 'Aucun tournoi avec ce code' })
     const day = (d: Date) => d.toISOString().slice(0, 10).replace(/-/g, '')
     const esc = (v: string) => v.replace(/[\\;,]/g, (c) => `\\${c}`).replace(/\n/g, '\\n')
@@ -506,6 +517,8 @@ export class RegistrationService {
       paid,
       shares: shares.map((x) => this.publicShare(x)),
       feeCents: fee,
+      cancelled: isCancelled(reg.event),
+      postponed: postponedView(reg, shares),
       canChange: reg.status !== 'WITHDRAWN' && canEditEvents(reg.event.tournament.status),
     }
   }
@@ -538,9 +551,33 @@ export class RegistrationService {
   /** Désistement par la paire : la première paire en attente prend la place. */
   async withdraw(token: string) {
     const reg = await this.changeable(token)
+    // Tournoi reporté, nouvelle date pas encore confirmée : remboursement intégral
+    if (await this.cancellation.withdrawPostponed(reg.id, null)) return this.managed(token)
     await this.registrations.withdraw(reg.event.tournamentId, reg.eventId, reg.id, null, true)
     await this.payments.refundWithdrawal(reg.id)
     return this.managed(token)
+  }
+
+  /** Tournoi reporté : la paire garde sa place à la nouvelle date. */
+  async confirmPostponed(token: string) {
+    const reg = await this.changeable(token)
+    await this.cancellation.confirmPostponed(reg.id, null)
+    return this.managed(token)
+  }
+
+  /** Réponse d'un joueur au report, depuis le lien de sa part. */
+  async answerPostponed(payToken: string, keep: boolean) {
+    const share = await this.shareByToken(payToken)
+    const reg = share.registration
+    if (reg.status === 'WITHDRAWN') throw conflict('WITHDRAWN', 'Inscription déjà désistée')
+    if (keep) await this.cancellation.confirmPostponed(reg.id, share.id)
+    else {
+      if (!canEditEvents(reg.event.tournament.status))
+        throw conflict('TOURNAMENT_LOCKED', 'Tableaux publiés : contacte le juge-arbitre')
+      if (!(await this.cancellation.withdrawPostponed(reg.id, share.id)))
+        throw conflict('ALREADY_ANSWERED', 'Ta paire a déjà confirmé la nouvelle date')
+    }
+    return this.sharePage(payToken)
   }
 
   /** La paire confirme la place offerte depuis la liste d'attente (PJA-55). */
@@ -598,6 +635,12 @@ export class RegistrationService {
       feeCents: club.feePaidByPlayer ? loadEnv().PLATFORM_FEE_CENTS : 0,
       payBefore: reg.offerExpiresAt?.toISOString() ?? null,
       payable,
+      cancelled: isCancelled(reg.event),
+      postponed: postponedView(
+        reg,
+        shares.filter((x) => x.id === share.id),
+      ),
+      canChange: reg.status !== 'WITHDRAWN' && canEditEvents(reg.event.tournament.status),
     }
   }
 
@@ -660,6 +703,25 @@ export class RegistrationService {
   }
 }
 
+const isCancelled = (e: Pick<Event, 'cancelledAt'> & { tournament: Pick<Tournament, 'status'> }) =>
+  !!e.cancelledAt || e.tournament.status === 'CANCELLED'
+
+/** Report à confirmer ou déjà confirmé par ces joueurs ; null si l'inscription n'est pas concernée. */
+function postponedView(
+  reg: { status: string; postponeAskedAt: Date | null; event: { tournament: Tournament } },
+  shares: { postponeConfirmedAt: Date | null }[],
+) {
+  const t = reg.event.tournament
+  if (!reg.postponeAskedAt || !t.postponedFrom || reg.status === 'WITHDRAWN') return null
+  return {
+    from: isoDay(t.postponedFrom),
+    startsOn: isoDay(t.startsOn),
+    endsOn: isoDay(t.endsOn),
+    reason: t.postponeReason,
+    confirmed: shares.every((s) => s.postponeConfirmedAt),
+  }
+}
+
 /** Épreuve vue par les joueurs : places restantes, liste d'attente, ouverture. */
 /** Une lettre changée, ajoutée ou oubliée (codes de quelques caractères). */
 export function oneEditApart(a: string, b: string): boolean {
@@ -699,5 +761,6 @@ function eventView(
     closesAt: e.registrationClosesAt?.toISOString() ?? null,
     cutAt: e.cutDoneAt ? null : (e.cutAt?.toISOString() ?? null),
     open: isOpen(t, e),
+    cancelled: !!e.cancelledAt,
   }
 }

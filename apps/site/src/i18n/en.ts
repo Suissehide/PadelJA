@@ -593,8 +593,8 @@ export const en = {
     'A service fee of €1 per player is added to the price and paid to Padel JA. It is shown before payment.',
   "Chaque joueur paie sa part. La place de la paire est confirmée quand les deux parts sont payées ; le partenaire reçoit une relance tant que la sienne ne l'est pas.":
     "Each player pays their share. The pair's spot is confirmed once both shares are paid; the partner gets a reminder until theirs is.",
-  "Remboursements : en cas de désistement, le club rembourse selon ses propres règles (délai et somme retenue affichés à l'inscription). Les frais de service ne sont remboursés que si le club annule l'épreuve.":
-    'Refunds: if a player withdraws, the club refunds according to its own rules (deadline and amount withheld, shown when entering). The service fee is refunded only if the club cancels the event.',
+  "Remboursements : en cas de désistement, le club rembourse selon ses propres règles (délai et somme retenue affichés à l'inscription). Les frais de service ne sont remboursés que si le club annule l'épreuve ou reporte le tournoi à une date que le joueur refuse.":
+    'Refunds: if a player withdraws, the club refunds according to its own rules (deadline and amount withheld, shown when entering). The service fee is refunded only if the club cancels the event or postpones the tournament to a date the player declines.',
   'Les données de carte bancaire sont saisies chez Stripe et ne passent jamais par Padel JA.':
     'Bank card details are entered with Stripe and never pass through Padel JA.',
   '6. Contenus publiés': '6. Published content',

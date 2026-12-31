@@ -186,6 +186,16 @@ function Overview({ data: { t, regs, view, d, pending, convocations, payments } 
   const current = t.status === 'IN_PROGRESS' ? 4 : steps.findIndex((s) => !s.done)
 
   const alerts: Alert[] = []
+  // Tournoi annulé : plus rien à faire, seulement le bilan des remboursements
+  if (t.status === 'CANCELLED')
+    alerts.push({
+      status: 'forfait',
+      tag: tr('club.public.cancelled'),
+      title: tr('mail.notice.title.CANCELLED'),
+      detail: tr('cancel.refunds'),
+      action: tr('cancel.report'),
+      href: go('/tournoi/[id]'),
+    })
   if (d.avgDelayMin >= 10 && upcoming.some((m) => Date.parse(m.scheduledAt ?? '') > now))
     alerts.push({
       status: 'retard',
@@ -354,7 +364,7 @@ function Overview({ data: { t, regs, view, d, pending, convocations, payments } 
 }
 
 type Alert = {
-  status: 'retard' | 'appele' | 'attente'
+  status: 'retard' | 'appele' | 'attente' | 'forfait'
   tag: string
   title: string
   detail: string

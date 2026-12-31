@@ -19,6 +19,7 @@ import {
   type UpdateEventInput,
   type UpdateTournamentInput,
 } from '@padelja/shared'
+import { isOnline } from '../common/online'
 import { syncFormats } from '../draws/match-formats'
 import type { Event, Prisma, Tournament } from '../generated/prisma/client'
 import { PrismaService } from '../prisma/prisma.service'
@@ -41,6 +42,7 @@ export function toTournamentDto(t: Tournament): TournamentDto {
     rulesVersion: t.rulesVersion,
     dayStartsAt: t.dayStartsAt,
     dayEndsAt: t.dayEndsAt,
+    postponedFrom: t.postponedFrom ? isoDay(t.postponedFrom) : null,
   }
 }
 
@@ -61,6 +63,7 @@ const toEventDto = (e: Event) => ({
   offerHours: e.offerHours,
   cutAt: e.cutAt?.toISOString() ?? null,
   cutDoneAt: e.cutDoneAt?.toISOString() ?? null,
+  cancelledAt: e.cancelledAt?.toISOString() ?? null,
 })
 
 const notFound = () => new NotFoundException({ code: 'NOT_FOUND', message: 'Tournoi introuvable' })
@@ -320,7 +323,7 @@ export class TournamentsService {
       where: { code },
       include: { club: { select: { name: true } } },
     })
-    if (!t || t.status === 'DRAFT' || t.deletedAt)
+    if (!isOnline(t))
       throw new NotFoundException({ code: 'NOT_FOUND', message: 'Aucun tournoi avec ce code' })
     return {
       code: t.code,
@@ -328,6 +331,7 @@ export class TournamentsService {
       startsOn: isoDay(t.startsOn),
       endsOn: isoDay(t.endsOn),
       status: t.status,
+      postponedFrom: t.postponedFrom ? isoDay(t.postponedFrom) : null,
       clubName: t.club.name,
     }
   }

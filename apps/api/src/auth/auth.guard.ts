@@ -1,5 +1,6 @@
 import {
   type CanActivate,
+  ConflictException,
   type ExecutionContext,
   ForbiddenException,
   GoneException,
@@ -12,6 +13,7 @@ import { clubRolesOf } from '../clubs/club-roles'
 import type { ClubRole, RefereeRole } from '../generated/prisma/client'
 import { PrismaService } from '../prisma/prisma.service'
 import {
+  ALLOW_CANCELLED,
   ALLOW_DELETED,
   CLUB_ROLES,
   IS_PUBLIC,
@@ -70,6 +72,7 @@ export class AuthGuard implements CanActivate {
         select: {
           clubId: true,
           deletedAt: true,
+          status: true,
           referees: { where: { userId: user.id }, select: { role: true } },
         },
       })
@@ -93,6 +96,16 @@ export class AuthGuard implements CanActivate {
         throw new ForbiddenException({
           code: 'FORBIDDEN',
           message: 'Réservé aux arbitres du tournoi',
+        })
+      if (
+        tournament.status === 'CANCELLED' &&
+        request.method !== 'GET' &&
+        !allowDeleted &&
+        !this.reflector.getAllAndOverride<boolean>(ALLOW_CANCELLED, targets)
+      )
+        throw new ConflictException({
+          code: 'TOURNAMENT_CANCELLED',
+          message: 'Tournoi annulé : il ne se modifie plus',
         })
     }
     return true

@@ -2116,6 +2116,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tournaments/{tournamentId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CancellationController_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tournaments/{tournamentId}/events/{eventId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CancellationController_cancelEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tournaments/{tournamentId}/postpone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CancellationController_postpone"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tournaments/{tournamentId}/cancellation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CancellationController_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tournaments/{tournamentId}/cancellation/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CancellationController_retry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/clubs/{clubId}/payments": {
         parameters: {
             query?: never;
@@ -2210,22 +2290,6 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["PaymentsController_update"];
-        trace?: never;
-    };
-    "/tournaments/{tournamentId}/events/{eventId}/cancel": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["PaymentsController_cancel"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
         trace?: never;
     };
     "/tournaments/{tournamentId}/payments/on-site": {
@@ -2958,6 +3022,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["PublicController_withdrawManaged"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/registrations/{token}/postpone/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicController_confirmPostponed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/shares/{payToken}/postpone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicController_answerPostponed"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7998,6 +8094,10 @@ export interface operations {
                             pair: string;
                             status: string;
                             upcoming: boolean;
+                            /** @default false */
+                            cancelled: boolean;
+                            /** @default null */
+                            postponeToken: string | null;
                             convocationId: string | null;
                             /** @default null */
                             manageToken: string | null;
@@ -9704,6 +9804,7 @@ export interface operations {
                             status: string;
                             upcoming: boolean;
                             registrationOpen: boolean;
+                            postponedFrom: string | null;
                             events: string[];
                         }[];
                     };
@@ -9963,12 +10064,14 @@ export interface operations {
                         /** Format: date */
                         endsOn: string;
                         /** @enum {string} */
-                        status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED";
+                        status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED" | "CANCELLED";
                         /** @enum {string} */
                         source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE" | "EXTENSION";
                         rulesVersion: string;
                         dayStartsAt: string;
                         dayEndsAt: string;
+                        /** Format: date */
+                        postponedFrom: string | null;
                     }[];
                 };
             };
@@ -10001,12 +10104,14 @@ export interface operations {
                         /** Format: date */
                         endsOn: string;
                         /** @enum {string} */
-                        status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED";
+                        status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED" | "CANCELLED";
                         /** @enum {string} */
                         source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE" | "EXTENSION";
                         rulesVersion: string;
                         dayStartsAt: string;
                         dayEndsAt: string;
+                        /** Format: date */
+                        postponedFrom: string | null;
                     }[];
                 };
             };
@@ -10078,12 +10183,14 @@ export interface operations {
                         /** Format: date */
                         endsOn: string;
                         /** @enum {string} */
-                        status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED";
+                        status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED" | "CANCELLED";
                         /** @enum {string} */
                         source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE" | "EXTENSION";
                         rulesVersion: string;
                         dayStartsAt: string;
                         dayEndsAt: string;
+                        /** Format: date */
+                        postponedFrom: string | null;
                         events: {
                             id: string;
                             tournamentId: string;
@@ -10105,6 +10212,7 @@ export interface operations {
                             offerHours: number;
                             cutAt: string | null;
                             cutDoneAt: string | null;
+                            cancelledAt: string | null;
                         }[];
                         courtIds: string[];
                     };
@@ -10139,12 +10247,14 @@ export interface operations {
                         /** Format: date */
                         endsOn: string;
                         /** @enum {string} */
-                        status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED";
+                        status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED" | "CANCELLED";
                         /** @enum {string} */
                         source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE" | "EXTENSION";
                         rulesVersion: string;
                         dayStartsAt: string;
                         dayEndsAt: string;
+                        /** Format: date */
+                        postponedFrom: string | null;
                         events: {
                             id: string;
                             tournamentId: string;
@@ -10166,6 +10276,7 @@ export interface operations {
                             offerHours: number;
                             cutAt: string | null;
                             cutDoneAt: string | null;
+                            cancelledAt: string | null;
                         }[];
                         courtIds: string[];
                     };
@@ -10216,12 +10327,14 @@ export interface operations {
                         /** Format: date */
                         endsOn: string;
                         /** @enum {string} */
-                        status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED";
+                        status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED" | "CANCELLED";
                         /** @enum {string} */
                         source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE" | "EXTENSION";
                         rulesVersion: string;
                         dayStartsAt: string;
                         dayEndsAt: string;
+                        /** Format: date */
+                        postponedFrom: string | null;
                         events: {
                             id: string;
                             tournamentId: string;
@@ -10243,6 +10356,7 @@ export interface operations {
                             offerHours: number;
                             cutAt: string | null;
                             cutDoneAt: string | null;
+                            cancelledAt: string | null;
                         }[];
                         courtIds: string[];
                     };
@@ -10263,7 +10377,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED";
+                    status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED" | "CANCELLED";
                 };
             };
         };
@@ -10284,12 +10398,14 @@ export interface operations {
                         /** Format: date */
                         endsOn: string;
                         /** @enum {string} */
-                        status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED";
+                        status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED" | "CANCELLED";
                         /** @enum {string} */
                         source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE" | "EXTENSION";
                         rulesVersion: string;
                         dayStartsAt: string;
                         dayEndsAt: string;
+                        /** Format: date */
+                        postponedFrom: string | null;
                         events: {
                             id: string;
                             tournamentId: string;
@@ -10311,6 +10427,7 @@ export interface operations {
                             offerHours: number;
                             cutAt: string | null;
                             cutDoneAt: string | null;
+                            cancelledAt: string | null;
                         }[];
                         courtIds: string[];
                     };
@@ -10376,6 +10493,7 @@ export interface operations {
                         offerHours: number;
                         cutAt: string | null;
                         cutDoneAt: string | null;
+                        cancelledAt: string | null;
                     };
                 };
             };
@@ -10463,6 +10581,7 @@ export interface operations {
                         offerHours: number;
                         cutAt: string | null;
                         cutDoneAt: string | null;
+                        cancelledAt: string | null;
                     };
                 };
             };
@@ -10503,12 +10622,14 @@ export interface operations {
                         /** Format: date */
                         endsOn: string;
                         /** @enum {string} */
-                        status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED";
+                        status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED" | "CANCELLED";
                         /** @enum {string} */
                         source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE" | "EXTENSION";
                         rulesVersion: string;
                         dayStartsAt: string;
                         dayEndsAt: string;
+                        /** Format: date */
+                        postponedFrom: string | null;
                         events: {
                             id: string;
                             tournamentId: string;
@@ -10530,6 +10651,7 @@ export interface operations {
                             offerHours: number;
                             cutAt: string | null;
                             cutDoneAt: string | null;
+                            cancelledAt: string | null;
                         }[];
                         courtIds: string[];
                     };
@@ -10588,7 +10710,7 @@ export interface operations {
                         /** Format: date */
                         startsOn: string;
                         /** @enum {string} */
-                        status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED";
+                        status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED" | "CANCELLED";
                         /** Format: date-time */
                         deletedAt: string;
                         deletedBy: string | null;
@@ -10631,7 +10753,7 @@ export interface operations {
                         /** Format: date */
                         startsOn: string;
                         /** @enum {string} */
-                        status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED";
+                        status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED" | "CANCELLED";
                         /** Format: date-time */
                         deletedAt: string;
                         deletedBy: string | null;
@@ -10668,7 +10790,7 @@ export interface operations {
                         /** Format: date */
                         startsOn: string;
                         /** @enum {string} */
-                        status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED";
+                        status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED" | "CANCELLED";
                         /** Format: date-time */
                         deletedAt: string;
                         deletedBy: string | null;
@@ -10728,12 +10850,14 @@ export interface operations {
                         /** Format: date */
                         endsOn: string;
                         /** @enum {string} */
-                        status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED";
+                        status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED" | "CANCELLED";
                         /** @enum {string} */
                         source: "MANUAL" | "MOJA" | "TENUP" | "ONLINE" | "EXTENSION";
                         rulesVersion: string;
                         dayStartsAt: string;
                         dayEndsAt: string;
+                        /** Format: date */
+                        postponedFrom: string | null;
                         events: {
                             id: string;
                             tournamentId: string;
@@ -10755,6 +10879,7 @@ export interface operations {
                             offerHours: number;
                             cutAt: string | null;
                             cutDoneAt: string | null;
+                            cancelledAt: string | null;
                         }[];
                         courtIds: string[];
                     };
@@ -10808,6 +10933,234 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    CancellationController_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                    /** @default false */
+                    sms?: boolean;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        withdrawn: number;
+                        refunding: number;
+                    };
+                };
+            };
+        };
+    };
+    CancellationController_cancelEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                    /** @default false */
+                    sms?: boolean;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        withdrawn: number;
+                        refunding: number;
+                    };
+                };
+            };
+        };
+    };
+    CancellationController_postpone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date */
+                    startsOn: string;
+                    /** Format: date */
+                    endsOn?: string;
+                    reason: string;
+                    /** @default false */
+                    sms?: boolean;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        asked: number;
+                    };
+                };
+            };
+        };
+    };
+    CancellationController_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        cancelled: {
+                            /** Format: date-time */
+                            at: string;
+                            reason: string | null;
+                        } | null;
+                        postponed: {
+                            /** Format: date-time */
+                            at: string;
+                            /** Format: date */
+                            from: string;
+                            reason: string | null;
+                            confirmed: number;
+                            waiting: number;
+                            withdrawn: number;
+                            waitingPlayers: {
+                                player: string;
+                                event: string;
+                            }[];
+                        } | null;
+                        notice: {
+                            emails: number;
+                            emailsFailed: number;
+                            sms: number;
+                            noCredits: boolean;
+                            unreachable: string[];
+                        } | null;
+                        refunds: {
+                            total: number;
+                            done: number;
+                            pending: number;
+                            refundedCents: number;
+                            failed: {
+                                paymentId: string;
+                                team: string;
+                                amountCents: number;
+                                error: string;
+                            }[];
+                        };
+                        onSite: {
+                            payments: number;
+                            cents: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    CancellationController_retry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        cancelled: {
+                            /** Format: date-time */
+                            at: string;
+                            reason: string | null;
+                        } | null;
+                        postponed: {
+                            /** Format: date-time */
+                            at: string;
+                            /** Format: date */
+                            from: string;
+                            reason: string | null;
+                            confirmed: number;
+                            waiting: number;
+                            withdrawn: number;
+                            waitingPlayers: {
+                                player: string;
+                                event: string;
+                            }[];
+                        } | null;
+                        notice: {
+                            emails: number;
+                            emailsFailed: number;
+                            sms: number;
+                            noCredits: boolean;
+                            unreachable: string[];
+                        } | null;
+                        refunds: {
+                            total: number;
+                            done: number;
+                            pending: number;
+                            refundedCents: number;
+                            failed: {
+                                paymentId: string;
+                                team: string;
+                                amountCents: number;
+                                error: string;
+                            }[];
+                        };
+                        onSite: {
+                            payments: number;
+                            cents: number;
+                        };
+                    };
+                };
             };
         };
     };
@@ -11018,31 +11371,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-        };
-    };
-    PaymentsController_cancel: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                tournamentId: string;
-                eventId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        withdrawn: number;
-                        refunded: number;
-                    };
-                };
             };
         };
     };
@@ -13520,6 +13848,8 @@ export interface operations {
                             closesAt: string | null;
                             cutAt?: string | null;
                             open: boolean;
+                            /** @default false */
+                            cancelled: boolean;
                         }[];
                         brand?: {
                             clubId: string;
@@ -13605,6 +13935,8 @@ export interface operations {
                                 closesAt: string | null;
                                 cutAt?: string | null;
                                 open: boolean;
+                                /** @default false */
+                                cancelled: boolean;
                             }[];
                             brand?: {
                                 clubId: string;
@@ -13662,7 +13994,9 @@ export interface operations {
                         /** Format: date */
                         endsOn: string;
                         /** @enum {string} */
-                        status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED";
+                        status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED" | "CANCELLED";
+                        /** Format: date */
+                        postponedFrom: string | null;
                         clubName: string;
                     };
                 };
@@ -13694,7 +14028,9 @@ export interface operations {
                             /** Format: date */
                             endsOn: string;
                             /** @enum {string} */
-                            status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED";
+                            status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED" | "CANCELLED";
+                            /** Format: date */
+                            postponedFrom: string | null;
                             clubName: string;
                             id: string;
                         };
@@ -14027,6 +14363,8 @@ export interface operations {
                             closesAt: string | null;
                             cutAt?: string | null;
                             open: boolean;
+                            /** @default false */
+                            cancelled: boolean;
                         }[];
                         brand?: {
                             clubId: string;
@@ -14217,6 +14555,17 @@ export interface operations {
                         offerExpiresAt: string | null;
                         amountDueCents: number | null;
                         paid: boolean;
+                        cancelled: boolean;
+                        postponed: {
+                            /** Format: date */
+                            from: string;
+                            /** Format: date */
+                            startsOn: string;
+                            /** Format: date */
+                            endsOn: string;
+                            reason: string | null;
+                            confirmed: boolean;
+                        } | null;
                         canChange: boolean;
                     };
                 };
@@ -14303,6 +14652,17 @@ export interface operations {
                         offerExpiresAt: string | null;
                         amountDueCents: number | null;
                         paid: boolean;
+                        cancelled: boolean;
+                        postponed: {
+                            /** Format: date */
+                            from: string;
+                            /** Format: date */
+                            startsOn: string;
+                            /** Format: date */
+                            endsOn: string;
+                            reason: string | null;
+                            confirmed: boolean;
+                        } | null;
                         canChange: boolean;
                     };
                 };
@@ -14365,6 +14725,17 @@ export interface operations {
                         offerExpiresAt: string | null;
                         amountDueCents: number | null;
                         paid: boolean;
+                        cancelled: boolean;
+                        postponed: {
+                            /** Format: date */
+                            from: string;
+                            /** Format: date */
+                            startsOn: string;
+                            /** Format: date */
+                            endsOn: string;
+                            reason: string | null;
+                            confirmed: boolean;
+                        } | null;
                         canChange: boolean;
                     };
                 };
@@ -14427,6 +14798,146 @@ export interface operations {
                         offerExpiresAt: string | null;
                         amountDueCents: number | null;
                         paid: boolean;
+                        cancelled: boolean;
+                        postponed: {
+                            /** Format: date */
+                            from: string;
+                            /** Format: date */
+                            startsOn: string;
+                            /** Format: date */
+                            endsOn: string;
+                            reason: string | null;
+                            confirmed: boolean;
+                        } | null;
+                        canChange: boolean;
+                    };
+                };
+            };
+        };
+    };
+    PublicController_confirmPostponed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        tournament: string;
+                        code: string;
+                        eventLabel: string;
+                        /** @enum {string} */
+                        status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION" | "SOLO";
+                        waitlistRank: number | null;
+                        players: {
+                            firstName: string;
+                            lastName: string;
+                            licence: string;
+                        }[];
+                        shares: {
+                            id: string;
+                            player: string;
+                            rateLabel: string | null;
+                            priceCents: number;
+                            remainingCents: number;
+                            payUrl: string;
+                        }[];
+                        feeCents: number;
+                        email: string | null;
+                        phone: string | null;
+                        availability: string | null;
+                        availabilitySlots: {
+                            week: {
+                                from: string;
+                                to: string;
+                            }[][];
+                            exceptions: {
+                                date: string;
+                                slots: {
+                                    from: string;
+                                    to: string;
+                                }[];
+                            }[];
+                        } | null;
+                        offerExpiresAt: string | null;
+                        amountDueCents: number | null;
+                        paid: boolean;
+                        cancelled: boolean;
+                        postponed: {
+                            /** Format: date */
+                            from: string;
+                            /** Format: date */
+                            startsOn: string;
+                            /** Format: date */
+                            endsOn: string;
+                            reason: string | null;
+                            confirmed: boolean;
+                        } | null;
+                        canChange: boolean;
+                    };
+                };
+            };
+        };
+    };
+    PublicController_answerPostponed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payToken: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    keep: boolean;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        tournament: string;
+                        code: string;
+                        eventLabel: string;
+                        /** @enum {string} */
+                        status: "CONFIRMED" | "QUALIFYING" | "WAITLIST" | "WITHDRAWN" | "WILDCARD" | "PENDING_VALIDATION" | "SOLO";
+                        shareId: string;
+                        shares: {
+                            id: string;
+                            player: string;
+                            rateLabel: string | null;
+                            priceCents: number;
+                            remainingCents: number;
+                        }[];
+                        feeCents: number;
+                        payBefore: string | null;
+                        payable: boolean;
+                        cancelled: boolean;
+                        postponed: {
+                            /** Format: date */
+                            from: string;
+                            /** Format: date */
+                            startsOn: string;
+                            /** Format: date */
+                            endsOn: string;
+                            reason: string | null;
+                            confirmed: boolean;
+                        } | null;
                         canChange: boolean;
                     };
                 };
@@ -14466,6 +14977,18 @@ export interface operations {
                         feeCents: number;
                         payBefore: string | null;
                         payable: boolean;
+                        cancelled: boolean;
+                        postponed: {
+                            /** Format: date */
+                            from: string;
+                            /** Format: date */
+                            startsOn: string;
+                            /** Format: date */
+                            endsOn: string;
+                            reason: string | null;
+                            confirmed: boolean;
+                        } | null;
+                        canChange: boolean;
                     };
                 };
             };
@@ -14557,6 +15080,7 @@ export interface operations {
                             status: string;
                             upcoming: boolean;
                             registrationOpen: boolean;
+                            postponedFrom: string | null;
                             events: string[];
                         }[];
                     };
@@ -14592,7 +15116,9 @@ export interface operations {
                             /** Format: date */
                             endsOn: string;
                             /** @enum {string} */
-                            status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED";
+                            status: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "DRAWS_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "EXPORTED" | "ARCHIVED" | "CANCELLED";
+                            /** Format: date */
+                            postponedFrom: string | null;
                             clubName: string;
                             id: string;
                         };

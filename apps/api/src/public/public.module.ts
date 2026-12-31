@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common'
 import { ThrottlerModule } from '@nestjs/throttler'
+import { CancellationModule } from '../cancellation/cancellation.module'
 import { ClubsModule } from '../clubs/clubs.module'
 import { loadEnv } from '../config/env'
 import { DrawsModule } from '../draws/draws.module'
@@ -21,6 +22,7 @@ import { RegistrationService } from './registration.service'
     DrawsModule,
     RegistrationsModule,
     PaymentsModule,
+    CancellationModule,
     ClubsModule,
   ],
   controllers: [PublicController, ApiV1Controller],

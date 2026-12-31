@@ -197,9 +197,7 @@ export default function Home() {
               >
                 <Tag
                   label={tr.label(STATUS_LABEL[t.status])}
-                  tone={
-                    t.status === 'IN_PROGRESS' ? 'live' : t.status === 'FINISHED' ? 'done' : 'plain'
-                  }
+                  tone={t.status === 'IN_PROGRESS' ? 'live' : DONE.has(t.status) ? 'done' : 'plain'}
                 />
                 <Text
                   style={[desk.pair, t.status === 'IN_PROGRESS' && desk.onLive]}
@@ -495,7 +493,7 @@ const styles = StyleSheet.create({
   text: { fontFamily: fonts.mono, fontSize: 15, color: colors.encre, lineHeight: 22 },
 })
 
-const DONE = new Set(['FINISHED', 'EXPORTED'])
+const DONE = new Set(['FINISHED', 'EXPORTED', 'CANCELLED'])
 const dayOf = (iso: string) => new Date(`${iso}T12:00:00`)
 const TODO: Partial<Record<Tournament['status'], string>> = {
   get DRAFT() {

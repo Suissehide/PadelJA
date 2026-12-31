@@ -75,6 +75,8 @@ export const tournamentSchema = z.object({
   rulesVersion: z.string(),
   dayStartsAt: z.string(),
   dayEndsAt: z.string(),
+  /** Tournoi reporté : date prévue avant le dernier report. */
+  postponedFrom: isoDate.nullable(),
 })
 
 export const eventSchema = z.object({
@@ -95,6 +97,8 @@ export const eventSchema = z.object({
   offerHours: z.number().int(),
   cutAt: z.string().nullable(),
   cutDoneAt: z.string().nullable(),
+  /** Épreuve annulée : paires désistées et remboursées. */
+  cancelledAt: z.string().nullable(),
 })
 
 export const playerSchema = z.object({
@@ -155,7 +159,7 @@ export type Match = z.infer<typeof matchSchema>
 
 /** Vue publique d'un tournoi (page /t/[code]) : aucune donnée réservée aux arbitres. */
 export const publicTournamentSchema = tournamentSchema
-  .pick({ code: true, name: true, startsOn: true, endsOn: true, status: true })
+  .pick({ code: true, name: true, startsOn: true, endsOn: true, status: true, postponedFrom: true })
   .extend({ clubName: z.string() })
 
 export type PublicTournament = z.infer<typeof publicTournamentSchema>

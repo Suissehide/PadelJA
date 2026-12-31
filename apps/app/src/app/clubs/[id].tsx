@@ -29,7 +29,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { LanguagePicker } from '@/components/LanguagePicker'
 import { useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
-import { useT } from '@/lib/i18n'
+import { publicDay, useT } from '@/lib/i18n'
 import { SITE_URL } from '@/lib/site'
 import { useAccount } from '@/lib/space'
 
@@ -273,14 +273,21 @@ function FixtureRow({ t, wide, accent }: { t: Tournament; wide: boolean; accent:
   const p = useTheme()
   const { days, weekday } = useDays(t)
   const hot = t.registrationOpen || live(t)
+  const cancelled = t.status === 'CANCELLED'
   const openTournament = () => router.push({ pathname: '/t/[code]', params: { code: t.code } })
   const status = live(t)
     ? tr('club.public.live')
     : t.registrationOpen
       ? tr('club.public.registrationOpen')
-      : t.status === 'DRAFT'
-        ? null
-        : tr('club.public.registrationClosed')
+      : cancelled
+        ? tr('club.public.cancelled')
+        : t.status === 'DRAFT'
+          ? null
+          : tr('club.public.registrationClosed')
+  const postponed =
+    t.postponedFrom && !cancelled
+      ? tr('club.public.postponed', { from: publicDay(tr, t.postponedFrom).toUpperCase() })
+      : null
 
   return (
     <View style={[styles.row, !wide && styles.rowNarrow, { borderColor: p.encre }]}>
@@ -315,9 +322,17 @@ function FixtureRow({ t, wide, accent }: { t: Tournament; wide: boolean; accent:
           {status ? (
             <View style={styles.statusLine}>
               {live(t) ? <View style={[styles.dot, { backgroundColor: p.piste }]} /> : null}
-              <Text style={[styles.status, { color: hot ? p.piste : p.grisTexte }]}>{status}</Text>
+              <Text
+                style={[
+                  styles.status,
+                  { color: cancelled ? p.alerte : hot ? p.piste : p.grisTexte },
+                ]}
+              >
+                {status}
+              </Text>
             </View>
           ) : null}
+          {postponed ? <Text style={[styles.status, { color: p.alerte }]}>{postponed}</Text> : null}
           <Text style={[styles.name, { color: p.encre }]}>{t.name}</Text>
           {t.events.length ? (
             <View style={styles.events}>

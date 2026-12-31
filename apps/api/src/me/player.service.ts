@@ -106,6 +106,13 @@ export class PlayerService {
     for (const team of rows) {
       for (const r of team.registrations) {
         const t = r.event.tournament
+        const cancelled =
+          !!r.event.cancelledAt ||
+          t.status === 'CANCELLED' ||
+          (!!t.deletedAt && t.status !== 'DRAFT')
+        const shares = this.shares(team.members, r, email)
+        const share = shares.find((s) => s.mine)
+        const answered = r.shares.find((s) => s.payToken === share?.payToken)?.postponeConfirmedAt
         const matches = [
           ...team.matchesAsA.map((m) => ({ m, side: 'a' as const, other: m.teamB })),
           ...team.matchesAsB.map((m) => ({ m, side: 'b' as const, other: m.teamA })),
@@ -139,11 +146,16 @@ export class PlayerService {
           event: eventLabel(r.event),
           pair: names(team.members),
           status: r.status,
-          upcoming: t.endsOn >= today,
+          upcoming: t.endsOn >= today && !cancelled,
+          cancelled,
+          postponeToken:
+            r.postponeAskedAt && r.status !== 'WITHDRAWN' && !answered
+              ? (share?.payToken ?? null)
+              : null,
           convocationId: team.convocations.find((c) => c.tournamentId === t.id)?.id ?? null,
           // Le lien de gestion est celui du contact de l'inscription : pas pour le partenaire
           manageToken: r.contactEmail?.toLowerCase() === email ? r.manageToken : null,
-          shares: this.shares(team.members, r, email),
+          shares,
           matches: mine,
         })
       }

@@ -1,12 +1,13 @@
 import { ConflictException, Injectable, NotFoundException, type OnModuleInit } from '@nestjs/common'
-import { TRASH_DAYS } from '@padelja/shared'
+import { canCancelTournament, TRASH_DAYS } from '@padelja/shared'
 import type { AuthUser } from '../auth/auth.types'
 import { canActOnTournament } from '../auth/permissions'
+import { CancellationService } from '../cancellation/cancellation.service'
 import { clubRolesOf } from '../clubs/club-roles'
 import { loadEnv } from '../config/env'
 import { JobsService } from '../jobs/jobs.service'
 import { MailService } from '../mail/mail.service'
-import { PaymentsService } from '../payments/payments.service'
+import { REFUNDABLE } from '../payments/payments.service'
 import { PrismaService } from '../prisma/prisma.service'
 import { eventLabel } from '../public/registration.mails'
 import { TournamentsService } from '../tournaments/tournaments.service'
@@ -24,7 +25,7 @@ const notFound = () => new NotFoundException({ code: 'NOT_FOUND', message: 'Tour
 export class TrashService implements OnModuleInit {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly payments: PaymentsService,
+    private readonly cancellation: CancellationService,
     private readonly tournaments: TournamentsService,
     private readonly mail: MailService,
     private readonly jobs: JobsService,
@@ -37,22 +38,18 @@ export class TrashService implements OnModuleInit {
   }
 
   async trash(tournamentId: string, userId: string, reason: string) {
-    const t = await this.prisma.tournament.findUnique({
-      where: { id: tournamentId },
-      include: { events: { select: { id: true } } },
-    })
+    const t = await this.prisma.tournament.findUnique({ where: { id: tournamentId } })
     if (!t) throw notFound()
     if (t.deletedAt)
       throw new ConflictException({ code: 'ALREADY_DELETED', message: 'Tournoi déjà supprimé' })
     let pairs = 0
     let refunded = 0
-    // Brouillon : personne n'est inscrit ; sinon chaque épreuve est annulée (désistement et remboursement)
-    if (t.status !== 'DRAFT')
-      for (const e of t.events) {
-        const r = await this.payments.cancelEvent(tournamentId, e.id, userId)
-        pairs += r.withdrawn
-        refunded += r.refunded
-      }
+    // Brouillon ou tournoi déjà joué : personne à prévenir ; sinon tout est annulé, remboursé et annoncé
+    if (canCancelTournament(t.status)) {
+      const r = await this.cancellation.cancelForTrash(tournamentId, userId, reason)
+      pairs = r.withdrawn
+      refunded = r.refunding
+    }
     await this.prisma.tournament.update({
       where: { id: tournamentId },
       data: { deletedAt: new Date(), deletedById: userId, deleteReason: reason },
@@ -83,6 +80,19 @@ export class TrashService implements OnModuleInit {
   /** Effacement définitif, avant les 30 jours ou par la tâche de nuit. */
   async erase(tournamentId: string) {
     await this.deletedOrThrow(tournamentId)
+    // Un remboursement encore dû disparaîtrait avec le paiement
+    const owed = await this.prisma.payment.count({
+      where: {
+        registration: { event: { tournamentId } },
+        refundDueAt: { not: null },
+        status: { in: [...REFUNDABLE] },
+      },
+    })
+    if (owed)
+      throw new ConflictException({
+        code: 'REFUNDS_PENDING',
+        message: 'Des remboursements ne sont pas terminés : le tournoi ne peut pas être effacé',
+      })
     await this.prisma.$transaction([
       this.prisma.payment.deleteMany({ where: { registration: { event: { tournamentId } } } }),
       this.prisma.tournament.delete({ where: { id: tournamentId } }),
@@ -94,8 +104,14 @@ export class TrashService implements OnModuleInit {
       where: { deletedAt: { lt: new Date(now.getTime() - TRASH_DAYS * DAY) } },
       select: { id: true },
     })
-    for (const { id } of old) await this.erase(id)
-    return old.length
+    let erased = 0
+    // Un tournoi aux remboursements en attente reste, les autres partent
+    for (const { id } of old)
+      await this.erase(id).then(
+        () => erased++,
+        () => undefined,
+      )
+    return erased
   }
 
   async list(clubId: string) {

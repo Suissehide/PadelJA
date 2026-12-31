@@ -36,10 +36,6 @@ export const refundSchema = z.object({
 export const refundResultSchema = z.object({ refundedCents: z.number().int(), status: z.string() })
 /** Paiement en ligne relu sur Stripe : remboursements et litiges faits hors de Padel JA. */
 export const paymentSyncSchema = refundResultSchema
-export const cancelEventResultSchema = z.object({
-  withdrawn: z.number().int(),
-  refunded: z.number().int(),
-})
 
 /** Règle de remboursement affichée à l'inscription. */
 export function refundPolicyText(

@@ -74,7 +74,11 @@ export class ConvocationsService implements OnModuleInit {
       `${new Date(now.getTime() + DAY).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' })}T00:00:00Z`,
     )
     const tournaments = await this.prisma.tournament.findMany({
-      where: { startsOn: tomorrow, status: { notIn: ['DRAFT', 'ARCHIVED'] }, deletedAt: null },
+      where: {
+        startsOn: tomorrow,
+        status: { notIn: ['DRAFT', 'ARCHIVED', 'CANCELLED'] },
+        deletedAt: null,
+      },
       select: { id: true, referees: { where: { role: 'JAP' }, select: { userId: true } } },
     })
     for (const t of tournaments) {

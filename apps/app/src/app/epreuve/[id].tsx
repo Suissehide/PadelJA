@@ -1,7 +1,6 @@
 import {
   Button,
   Choices,
-  ConfirmDialog,
   colors,
   Field,
   FieldLabel,
@@ -33,6 +32,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-n
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { AddPairDialog } from '@/components/AddPairDialog'
 import { BackButton } from '@/components/BackButton'
+import { CancelDialog } from '@/components/CancelDialogs'
 import { CutSettings } from '@/components/CutSettings'
 import { type Column, DeskButton, desk, TableHead, TableRow } from '@/components/Desk'
 import { EventRates } from '@/components/EventRates'
@@ -284,20 +284,19 @@ export default function EventScreen() {
   }
 
   /** Annulation de l'épreuve : toutes les paires retirées, remboursées et prévenues. */
-  const cancelEvent = async () => {
+  const cancelEvent = async (body: { reason: string; sms: boolean }) => {
     const { data, error: failure } = await api.POST(
       '/tournaments/{tournamentId}/events/{eventId}/cancel',
-      { params: { path } },
+      { params: { path }, body },
     )
+    if (!data) return setError(errorMessage(failure))
     setCancelling(false)
-    if (failure) setError(errorMessage(failure))
-    if (data)
-      toast.success(
-        tr('epreuve.epreuveAnnuleePairesRetirees', {
-          withdrawn: data.withdrawn,
-          refunded: data.refunded,
-        }),
-      )
+    toast.success(
+      tr('epreuve.epreuveAnnuleePairesRetirees', {
+        withdrawn: data.withdrawn,
+        refunding: data.refunding,
+      }),
+    )
     load()
   }
 
@@ -548,10 +547,11 @@ export default function EventScreen() {
     />
   )
   const cancelDialog = (
-    <ConfirmDialog
+    <CancelDialog
+      tournamentId={tournamentId}
       open={cancelling}
       title={tr('epreuve.annulerEpreuve', { short })}
-      message={tr('epreuve.pairesSontRetireesRemboursees', { n: registered.length })}
+      text={tr('cancel.eventText')}
       confirmLabel={tr('epreuve.annulerEpreuve2')}
       onConfirm={cancelEvent}
       onClose={() => setCancelling(false)}
@@ -758,7 +758,7 @@ export default function EventScreen() {
             n2: waitlist.length,
             solos: solos.length ? ` · ${tr.n('epreuve.seuls', solos.length)}` : '',
           })}
-          title={tr('public.step.registration')}
+          title={event.cancelledAt ? tr('cancel.eventCancelled') : tr('public.step.registration')}
         >
           {switcher('inscriptions')}
         </PageHeader>
@@ -968,7 +968,7 @@ export default function EventScreen() {
             freeSpots: list.freeSpots,
             maxTeams: list.maxTeams,
           })}
-          title={tr('ja.paires')}
+          title={event.cancelledAt ? tr('cancel.eventCancelled') : tr('ja.paires')}
         >
           {switcher()}
         </PageHeader>
@@ -1023,11 +1023,13 @@ export default function EventScreen() {
           {active.length ? null : empty}
           <View style={[desk.footer, styles.footer]}>
             <Text style={[desk.small, styles.grow]}>{summary}</Text>
-            <TextLink
-              label={tr('epreuve.annulerEpreuve2')}
-              tone="alerte"
-              onPress={() => setCancelling(true)}
-            />
+            {event.cancelledAt ? null : (
+              <TextLink
+                label={tr('epreuve.annulerEpreuve2')}
+                tone="alerte"
+                onPress={() => setCancelling(true)}
+              />
+            )}
           </View>
         </ScrollView>
         {sidePanel}
@@ -1040,7 +1042,10 @@ export default function EventScreen() {
     <SafeAreaView style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
         <Header>
-          <Kicker>{tournament?.name.toUpperCase()}</Kicker>
+          <Kicker>
+            {tournament?.name.toUpperCase()}
+            {event.cancelledAt ? ` · ${tr('cancel.eventCancelled').toUpperCase()}` : ''}
+          </Kicker>
           <Title>
             {event.category} {GENDER_LONG[event.gender].toUpperCase()}
           </Title>
@@ -1123,11 +1128,13 @@ export default function EventScreen() {
             onPress={() => window.print()}
           />
         ) : null}
-        <Button
-          label={tr('epreuve.annulerEpreuve2')}
-          variant="discret"
-          onPress={() => setCancelling(true)}
-        />
+        {event.cancelledAt ? null : (
+          <Button
+            label={tr('epreuve.annulerEpreuve2')}
+            variant="discret"
+            onPress={() => setCancelling(true)}
+          />
+        )}
         <BackButton
           label={tr('ja.retourTournoi')}
           onPress={() =>

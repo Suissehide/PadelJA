@@ -16363,6 +16363,15 @@
                           "upcoming": {
                             "type": "boolean"
                           },
+                          "cancelled": {
+                            "default": false,
+                            "type": "boolean"
+                          },
+                          "postponeToken": {
+                            "default": null,
+                            "nullable": true,
+                            "type": "string"
+                          },
                           "convocationId": {
                             "nullable": true,
                             "type": "string"
@@ -21245,6 +21254,10 @@
                           "registrationOpen": {
                             "type": "boolean"
                           },
+                          "postponedFrom": {
+                            "nullable": true,
+                            "type": "string"
+                          },
                           "events": {
                             "type": "array",
                             "items": {
@@ -21260,6 +21273,7 @@
                           "status",
                           "upcoming",
                           "registrationOpen",
+                          "postponedFrom",
                           "events"
                         ]
                       }
@@ -21934,7 +21948,8 @@
                           "IN_PROGRESS",
                           "FINISHED",
                           "EXPORTED",
-                          "ARCHIVED"
+                          "ARCHIVED",
+                          "CANCELLED"
                         ]
                       },
                       "source": {
@@ -21955,6 +21970,12 @@
                       },
                       "dayEndsAt": {
                         "type": "string"
+                      },
+                      "postponedFrom": {
+                        "nullable": true,
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                       }
                     },
                     "required": [
@@ -21969,7 +21990,8 @@
                       "source",
                       "rulesVersion",
                       "dayStartsAt",
-                      "dayEndsAt"
+                      "dayEndsAt",
+                      "postponedFrom"
                     ]
                   }
                 }
@@ -22043,7 +22065,8 @@
                           "IN_PROGRESS",
                           "FINISHED",
                           "EXPORTED",
-                          "ARCHIVED"
+                          "ARCHIVED",
+                          "CANCELLED"
                         ]
                       },
                       "source": {
@@ -22064,6 +22087,12 @@
                       },
                       "dayEndsAt": {
                         "type": "string"
+                      },
+                      "postponedFrom": {
+                        "nullable": true,
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                       }
                     },
                     "required": [
@@ -22078,7 +22107,8 @@
                       "source",
                       "rulesVersion",
                       "dayStartsAt",
-                      "dayEndsAt"
+                      "dayEndsAt",
+                      "postponedFrom"
                     ]
                   }
                 }
@@ -22306,7 +22336,8 @@
                         "IN_PROGRESS",
                         "FINISHED",
                         "EXPORTED",
-                        "ARCHIVED"
+                        "ARCHIVED",
+                        "CANCELLED"
                       ]
                     },
                     "source": {
@@ -22327,6 +22358,12 @@
                     },
                     "dayEndsAt": {
                       "type": "string"
+                    },
+                    "postponedFrom": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                     },
                     "events": {
                       "type": "array",
@@ -22426,6 +22463,10 @@
                           "cutDoneAt": {
                             "nullable": true,
                             "type": "string"
+                          },
+                          "cancelledAt": {
+                            "nullable": true,
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -22444,7 +22485,8 @@
                           "waitlistOrder",
                           "offerHours",
                           "cutAt",
-                          "cutDoneAt"
+                          "cutDoneAt",
+                          "cancelledAt"
                         ]
                       }
                     },
@@ -22468,6 +22510,7 @@
                     "rulesVersion",
                     "dayStartsAt",
                     "dayEndsAt",
+                    "postponedFrom",
                     "events",
                     "courtIds"
                   ]
@@ -22540,7 +22583,8 @@
                         "IN_PROGRESS",
                         "FINISHED",
                         "EXPORTED",
-                        "ARCHIVED"
+                        "ARCHIVED",
+                        "CANCELLED"
                       ]
                     },
                     "source": {
@@ -22561,6 +22605,12 @@
                     },
                     "dayEndsAt": {
                       "type": "string"
+                    },
+                    "postponedFrom": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                     },
                     "events": {
                       "type": "array",
@@ -22660,6 +22710,10 @@
                           "cutDoneAt": {
                             "nullable": true,
                             "type": "string"
+                          },
+                          "cancelledAt": {
+                            "nullable": true,
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -22678,7 +22732,8 @@
                           "waitlistOrder",
                           "offerHours",
                           "cutAt",
-                          "cutDoneAt"
+                          "cutDoneAt",
+                          "cancelledAt"
                         ]
                       }
                     },
@@ -22702,6 +22757,7 @@
                     "rulesVersion",
                     "dayStartsAt",
                     "dayEndsAt",
+                    "postponedFrom",
                     "events",
                     "courtIds"
                   ]
@@ -22821,7 +22877,8 @@
                         "IN_PROGRESS",
                         "FINISHED",
                         "EXPORTED",
-                        "ARCHIVED"
+                        "ARCHIVED",
+                        "CANCELLED"
                       ]
                     },
                     "source": {
@@ -22842,6 +22899,12 @@
                     },
                     "dayEndsAt": {
                       "type": "string"
+                    },
+                    "postponedFrom": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                     },
                     "events": {
                       "type": "array",
@@ -22941,6 +23004,10 @@
                           "cutDoneAt": {
                             "nullable": true,
                             "type": "string"
+                          },
+                          "cancelledAt": {
+                            "nullable": true,
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -22959,7 +23026,8 @@
                           "waitlistOrder",
                           "offerHours",
                           "cutAt",
-                          "cutDoneAt"
+                          "cutDoneAt",
+                          "cancelledAt"
                         ]
                       }
                     },
@@ -22983,6 +23051,7 @@
                     "rulesVersion",
                     "dayStartsAt",
                     "dayEndsAt",
+                    "postponedFrom",
                     "events",
                     "courtIds"
                   ]
@@ -23026,7 +23095,8 @@
                       "IN_PROGRESS",
                       "FINISHED",
                       "EXPORTED",
-                      "ARCHIVED"
+                      "ARCHIVED",
+                      "CANCELLED"
                     ]
                   }
                 },
@@ -23083,7 +23153,8 @@
                         "IN_PROGRESS",
                         "FINISHED",
                         "EXPORTED",
-                        "ARCHIVED"
+                        "ARCHIVED",
+                        "CANCELLED"
                       ]
                     },
                     "source": {
@@ -23104,6 +23175,12 @@
                     },
                     "dayEndsAt": {
                       "type": "string"
+                    },
+                    "postponedFrom": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                     },
                     "events": {
                       "type": "array",
@@ -23203,6 +23280,10 @@
                           "cutDoneAt": {
                             "nullable": true,
                             "type": "string"
+                          },
+                          "cancelledAt": {
+                            "nullable": true,
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -23221,7 +23302,8 @@
                           "waitlistOrder",
                           "offerHours",
                           "cutAt",
-                          "cutDoneAt"
+                          "cutDoneAt",
+                          "cancelledAt"
                         ]
                       }
                     },
@@ -23245,6 +23327,7 @@
                     "rulesVersion",
                     "dayStartsAt",
                     "dayEndsAt",
+                    "postponedFrom",
                     "events",
                     "courtIds"
                   ]
@@ -23453,6 +23536,10 @@
                     "cutDoneAt": {
                       "nullable": true,
                       "type": "string"
+                    },
+                    "cancelledAt": {
+                      "nullable": true,
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -23471,7 +23558,8 @@
                     "waitlistOrder",
                     "offerHours",
                     "cutAt",
-                    "cutDoneAt"
+                    "cutDoneAt",
+                    "cancelledAt"
                   ]
                 }
               }
@@ -23708,6 +23796,10 @@
                     "cutDoneAt": {
                       "nullable": true,
                       "type": "string"
+                    },
+                    "cancelledAt": {
+                      "nullable": true,
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -23726,7 +23818,8 @@
                     "waitlistOrder",
                     "offerHours",
                     "cutAt",
-                    "cutDoneAt"
+                    "cutDoneAt",
+                    "cancelledAt"
                   ]
                 }
               }
@@ -23851,7 +23944,8 @@
                         "IN_PROGRESS",
                         "FINISHED",
                         "EXPORTED",
-                        "ARCHIVED"
+                        "ARCHIVED",
+                        "CANCELLED"
                       ]
                     },
                     "source": {
@@ -23872,6 +23966,12 @@
                     },
                     "dayEndsAt": {
                       "type": "string"
+                    },
+                    "postponedFrom": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                     },
                     "events": {
                       "type": "array",
@@ -23971,6 +24071,10 @@
                           "cutDoneAt": {
                             "nullable": true,
                             "type": "string"
+                          },
+                          "cancelledAt": {
+                            "nullable": true,
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -23989,7 +24093,8 @@
                           "waitlistOrder",
                           "offerHours",
                           "cutAt",
-                          "cutDoneAt"
+                          "cutDoneAt",
+                          "cancelledAt"
                         ]
                       }
                     },
@@ -24013,6 +24118,7 @@
                     "rulesVersion",
                     "dayStartsAt",
                     "dayEndsAt",
+                    "postponedFrom",
                     "events",
                     "courtIds"
                   ]
@@ -24133,7 +24239,8 @@
                           "IN_PROGRESS",
                           "FINISHED",
                           "EXPORTED",
-                          "ARCHIVED"
+                          "ARCHIVED",
+                          "CANCELLED"
                         ]
                       },
                       "deletedAt": {
@@ -24254,7 +24361,8 @@
                         "IN_PROGRESS",
                         "FINISHED",
                         "EXPORTED",
-                        "ARCHIVED"
+                        "ARCHIVED",
+                        "CANCELLED"
                       ]
                     },
                     "deletedAt": {
@@ -24354,7 +24462,8 @@
                         "IN_PROGRESS",
                         "FINISHED",
                         "EXPORTED",
-                        "ARCHIVED"
+                        "ARCHIVED",
+                        "CANCELLED"
                       ]
                     },
                     "deletedAt": {
@@ -24549,7 +24658,8 @@
                         "IN_PROGRESS",
                         "FINISHED",
                         "EXPORTED",
-                        "ARCHIVED"
+                        "ARCHIVED",
+                        "CANCELLED"
                       ]
                     },
                     "source": {
@@ -24570,6 +24680,12 @@
                     },
                     "dayEndsAt": {
                       "type": "string"
+                    },
+                    "postponedFrom": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                     },
                     "events": {
                       "type": "array",
@@ -24669,6 +24785,10 @@
                           "cutDoneAt": {
                             "nullable": true,
                             "type": "string"
+                          },
+                          "cancelledAt": {
+                            "nullable": true,
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -24687,7 +24807,8 @@
                           "waitlistOrder",
                           "offerHours",
                           "cutAt",
-                          "cutDoneAt"
+                          "cutDoneAt",
+                          "cancelledAt"
                         ]
                       }
                     },
@@ -24711,6 +24832,7 @@
                     "rulesVersion",
                     "dayStartsAt",
                     "dayEndsAt",
+                    "postponedFrom",
                     "events",
                     "courtIds"
                   ]
@@ -24801,6 +24923,701 @@
         },
         "tags": [
           "trash"
+        ]
+      }
+    },
+    "/tournaments/{tournamentId}/cancel": {
+      "post": {
+        "operationId": "CancellationController_cancel",
+        "parameters": [
+          {
+            "name": "tournamentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 200
+                  },
+                  "sms": {
+                    "default": false,
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "withdrawn": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "refunding": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "withdrawn",
+                    "refunding"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "cancellation"
+        ]
+      }
+    },
+    "/tournaments/{tournamentId}/events/{eventId}/cancel": {
+      "post": {
+        "operationId": "CancellationController_cancelEvent",
+        "parameters": [
+          {
+            "name": "tournamentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 200
+                  },
+                  "sms": {
+                    "default": false,
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "withdrawn": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "refunding": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "withdrawn",
+                    "refunding"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "cancellation"
+        ]
+      }
+    },
+    "/tournaments/{tournamentId}/postpone": {
+      "post": {
+        "operationId": "CancellationController_postpone",
+        "parameters": [
+          {
+            "name": "tournamentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "startsOn": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "endsOn": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 200
+                  },
+                  "sms": {
+                    "default": false,
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "startsOn",
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "asked": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "asked"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "cancellation"
+        ]
+      }
+    },
+    "/tournaments/{tournamentId}/cancellation": {
+      "get": {
+        "operationId": "CancellationController_report",
+        "parameters": [
+          {
+            "name": "tournamentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "cancelled": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "at": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "reason": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "at",
+                        "reason"
+                      ]
+                    },
+                    "postponed": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "at": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "from": {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "reason": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "confirmed": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "waiting": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "withdrawn": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "waitingPlayers": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "player": {
+                                "type": "string"
+                              },
+                              "event": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "player",
+                              "event"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "at",
+                        "from",
+                        "reason",
+                        "confirmed",
+                        "waiting",
+                        "withdrawn",
+                        "waitingPlayers"
+                      ]
+                    },
+                    "notice": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "emails": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "emailsFailed": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "sms": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "noCredits": {
+                          "type": "boolean"
+                        },
+                        "unreachable": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "emails",
+                        "emailsFailed",
+                        "sms",
+                        "noCredits",
+                        "unreachable"
+                      ]
+                    },
+                    "refunds": {
+                      "type": "object",
+                      "properties": {
+                        "total": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "done": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "pending": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "refundedCents": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "failed": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "paymentId": {
+                                "type": "string"
+                              },
+                              "team": {
+                                "type": "string"
+                              },
+                              "amountCents": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "error": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "paymentId",
+                              "team",
+                              "amountCents",
+                              "error"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "total",
+                        "done",
+                        "pending",
+                        "refundedCents",
+                        "failed"
+                      ]
+                    },
+                    "onSite": {
+                      "type": "object",
+                      "properties": {
+                        "payments": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "cents": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "payments",
+                        "cents"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "cancelled",
+                    "postponed",
+                    "notice",
+                    "refunds",
+                    "onSite"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "cancellation"
+        ]
+      }
+    },
+    "/tournaments/{tournamentId}/cancellation/retry": {
+      "post": {
+        "operationId": "CancellationController_retry",
+        "parameters": [
+          {
+            "name": "tournamentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "cancelled": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "at": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "reason": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "at",
+                        "reason"
+                      ]
+                    },
+                    "postponed": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "at": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "from": {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "reason": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "confirmed": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "waiting": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "withdrawn": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "waitingPlayers": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "player": {
+                                "type": "string"
+                              },
+                              "event": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "player",
+                              "event"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "at",
+                        "from",
+                        "reason",
+                        "confirmed",
+                        "waiting",
+                        "withdrawn",
+                        "waitingPlayers"
+                      ]
+                    },
+                    "notice": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "emails": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "emailsFailed": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "sms": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "noCredits": {
+                          "type": "boolean"
+                        },
+                        "unreachable": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "emails",
+                        "emailsFailed",
+                        "sms",
+                        "noCredits",
+                        "unreachable"
+                      ]
+                    },
+                    "refunds": {
+                      "type": "object",
+                      "properties": {
+                        "total": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "done": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "pending": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "refundedCents": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "failed": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "paymentId": {
+                                "type": "string"
+                              },
+                              "team": {
+                                "type": "string"
+                              },
+                              "amountCents": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "error": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "paymentId",
+                              "team",
+                              "amountCents",
+                              "error"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "total",
+                        "done",
+                        "pending",
+                        "refundedCents",
+                        "failed"
+                      ]
+                    },
+                    "onSite": {
+                      "type": "object",
+                      "properties": {
+                        "payments": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "cents": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "payments",
+                        "cents"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "cancelled",
+                    "postponed",
+                    "notice",
+                    "refunds",
+                    "onSite"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "cancellation"
         ]
       }
     },
@@ -25292,60 +26109,6 @@
         "responses": {
           "204": {
             "description": ""
-          }
-        },
-        "tags": [
-          "payments"
-        ]
-      }
-    },
-    "/tournaments/{tournamentId}/events/{eventId}/cancel": {
-      "post": {
-        "operationId": "PaymentsController_cancel",
-        "parameters": [
-          {
-            "name": "tournamentId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "eventId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "withdrawn": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "refunded": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    }
-                  },
-                  "required": [
-                    "withdrawn",
-                    "refunded"
-                  ]
-                }
-              }
-            }
           }
         },
         "tags": [
@@ -34905,6 +35668,10 @@
                             },
                             "open": {
                               "type": "boolean"
+                            },
+                            "cancelled": {
+                              "default": false,
+                              "type": "boolean"
                             }
                           },
                           "required": [
@@ -35204,6 +35971,10 @@
                                     },
                                     "open": {
                                       "type": "boolean"
+                                    },
+                                    "cancelled": {
+                                      "default": false,
+                                      "type": "boolean"
                                     }
                                   },
                                   "required": [
@@ -35353,8 +36124,15 @@
                         "IN_PROGRESS",
                         "FINISHED",
                         "EXPORTED",
-                        "ARCHIVED"
+                        "ARCHIVED",
+                        "CANCELLED"
                       ]
+                    },
+                    "postponedFrom": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                     },
                     "clubName": {
                       "type": "string"
@@ -35366,6 +36144,7 @@
                     "startsOn",
                     "endsOn",
                     "status",
+                    "postponedFrom",
                     "clubName"
                   ]
                 }
@@ -35430,8 +36209,15 @@
                             "IN_PROGRESS",
                             "FINISHED",
                             "EXPORTED",
-                            "ARCHIVED"
+                            "ARCHIVED",
+                            "CANCELLED"
                           ]
+                        },
+                        "postponedFrom": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                         },
                         "clubName": {
                           "type": "string"
@@ -35446,6 +36232,7 @@
                         "startsOn",
                         "endsOn",
                         "status",
+                        "postponedFrom",
                         "clubName",
                         "id"
                       ]
@@ -36790,6 +37577,10 @@
                           },
                           "open": {
                             "type": "boolean"
+                          },
+                          "cancelled": {
+                            "default": false,
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -37496,6 +38287,44 @@
                     "paid": {
                       "type": "boolean"
                     },
+                    "cancelled": {
+                      "type": "boolean"
+                    },
+                    "postponed": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "from": {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "startsOn": {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "endsOn": {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "reason": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "confirmed": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "from",
+                        "startsOn",
+                        "endsOn",
+                        "reason",
+                        "confirmed"
+                      ]
+                    },
                     "canChange": {
                       "type": "boolean"
                     }
@@ -37516,6 +38345,8 @@
                     "offerExpiresAt",
                     "amountDueCents",
                     "paid",
+                    "cancelled",
+                    "postponed",
                     "canChange"
                   ]
                 }
@@ -37845,6 +38676,44 @@
                     "paid": {
                       "type": "boolean"
                     },
+                    "cancelled": {
+                      "type": "boolean"
+                    },
+                    "postponed": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "from": {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "startsOn": {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "endsOn": {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "reason": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "confirmed": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "from",
+                        "startsOn",
+                        "endsOn",
+                        "reason",
+                        "confirmed"
+                      ]
+                    },
                     "canChange": {
                       "type": "boolean"
                     }
@@ -37865,6 +38734,8 @@
                     "offerExpiresAt",
                     "amountDueCents",
                     "paid",
+                    "cancelled",
+                    "postponed",
                     "canChange"
                   ]
                 }
@@ -38090,6 +38961,44 @@
                     "paid": {
                       "type": "boolean"
                     },
+                    "cancelled": {
+                      "type": "boolean"
+                    },
+                    "postponed": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "from": {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "startsOn": {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "endsOn": {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "reason": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "confirmed": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "from",
+                        "startsOn",
+                        "endsOn",
+                        "reason",
+                        "confirmed"
+                      ]
+                    },
                     "canChange": {
                       "type": "boolean"
                     }
@@ -38110,6 +39019,8 @@
                     "offerExpiresAt",
                     "amountDueCents",
                     "paid",
+                    "cancelled",
+                    "postponed",
                     "canChange"
                   ]
                 }
@@ -38335,6 +39246,44 @@
                     "paid": {
                       "type": "boolean"
                     },
+                    "cancelled": {
+                      "type": "boolean"
+                    },
+                    "postponed": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "from": {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "startsOn": {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "endsOn": {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "reason": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "confirmed": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "from",
+                        "startsOn",
+                        "endsOn",
+                        "reason",
+                        "confirmed"
+                      ]
+                    },
                     "canChange": {
                       "type": "boolean"
                     }
@@ -38355,6 +39304,469 @@
                     "offerExpiresAt",
                     "amountDueCents",
                     "paid",
+                    "cancelled",
+                    "postponed",
+                    "canChange"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/public/registrations/{token}/postpone/confirm": {
+      "post": {
+        "operationId": "PublicController_confirmPostponed",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tournament": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "eventLabel": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "CONFIRMED",
+                        "QUALIFYING",
+                        "WAITLIST",
+                        "WITHDRAWN",
+                        "WILDCARD",
+                        "PENDING_VALIDATION",
+                        "SOLO"
+                      ]
+                    },
+                    "waitlistRank": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "players": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "firstName": {
+                            "type": "string"
+                          },
+                          "lastName": {
+                            "type": "string"
+                          },
+                          "licence": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "firstName",
+                          "lastName",
+                          "licence"
+                        ]
+                      }
+                    },
+                    "shares": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "player": {
+                            "type": "string"
+                          },
+                          "rateLabel": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "priceCents": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "remainingCents": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "payUrl": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "player",
+                          "rateLabel",
+                          "priceCents",
+                          "remainingCents",
+                          "payUrl"
+                        ]
+                      }
+                    },
+                    "feeCents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "email": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "phone": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "availability": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "availabilitySlots": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "week": {
+                          "minItems": 7,
+                          "maxItems": 7,
+                          "type": "array",
+                          "items": {
+                            "maxItems": 3,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "from": {
+                                  "type": "string",
+                                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                },
+                                "to": {
+                                  "type": "string",
+                                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                }
+                              },
+                              "required": [
+                                "from",
+                                "to"
+                              ]
+                            }
+                          }
+                        },
+                        "exceptions": {
+                          "maxItems": 60,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "date": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                              },
+                              "slots": {
+                                "maxItems": 3,
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "from": {
+                                      "type": "string",
+                                      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                    },
+                                    "to": {
+                                      "type": "string",
+                                      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                    }
+                                  },
+                                  "required": [
+                                    "from",
+                                    "to"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "date",
+                              "slots"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "week",
+                        "exceptions"
+                      ]
+                    },
+                    "offerExpiresAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "amountDueCents": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "paid": {
+                      "type": "boolean"
+                    },
+                    "cancelled": {
+                      "type": "boolean"
+                    },
+                    "postponed": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "from": {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "startsOn": {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "endsOn": {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "reason": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "confirmed": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "from",
+                        "startsOn",
+                        "endsOn",
+                        "reason",
+                        "confirmed"
+                      ]
+                    },
+                    "canChange": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "tournament",
+                    "code",
+                    "eventLabel",
+                    "status",
+                    "waitlistRank",
+                    "players",
+                    "shares",
+                    "feeCents",
+                    "email",
+                    "phone",
+                    "availability",
+                    "availabilitySlots",
+                    "offerExpiresAt",
+                    "amountDueCents",
+                    "paid",
+                    "cancelled",
+                    "postponed",
+                    "canChange"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/public/shares/{payToken}/postpone": {
+      "post": {
+        "operationId": "PublicController_answerPostponed",
+        "parameters": [
+          {
+            "name": "payToken",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "keep": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "keep"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tournament": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "eventLabel": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "CONFIRMED",
+                        "QUALIFYING",
+                        "WAITLIST",
+                        "WITHDRAWN",
+                        "WILDCARD",
+                        "PENDING_VALIDATION",
+                        "SOLO"
+                      ]
+                    },
+                    "shareId": {
+                      "type": "string"
+                    },
+                    "shares": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "player": {
+                            "type": "string"
+                          },
+                          "rateLabel": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "priceCents": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "remainingCents": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "player",
+                          "rateLabel",
+                          "priceCents",
+                          "remainingCents"
+                        ]
+                      }
+                    },
+                    "feeCents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "payBefore": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "payable": {
+                      "type": "boolean"
+                    },
+                    "cancelled": {
+                      "type": "boolean"
+                    },
+                    "postponed": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "from": {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "startsOn": {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "endsOn": {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "reason": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "confirmed": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "from",
+                        "startsOn",
+                        "endsOn",
+                        "reason",
+                        "confirmed"
+                      ]
+                    },
+                    "canChange": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "tournament",
+                    "code",
+                    "eventLabel",
+                    "status",
+                    "shareId",
+                    "shares",
+                    "feeCents",
+                    "payBefore",
+                    "payable",
+                    "cancelled",
+                    "postponed",
                     "canChange"
                   ]
                 }
@@ -38458,6 +39870,47 @@
                     },
                     "payable": {
                       "type": "boolean"
+                    },
+                    "cancelled": {
+                      "type": "boolean"
+                    },
+                    "postponed": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "from": {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "startsOn": {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "endsOn": {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "reason": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "confirmed": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "from",
+                        "startsOn",
+                        "endsOn",
+                        "reason",
+                        "confirmed"
+                      ]
+                    },
+                    "canChange": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -38469,7 +39922,10 @@
                     "shares",
                     "feeCents",
                     "payBefore",
-                    "payable"
+                    "payable",
+                    "cancelled",
+                    "postponed",
+                    "canChange"
                   ]
                 }
               }
@@ -38644,6 +40100,10 @@
                           "registrationOpen": {
                             "type": "boolean"
                           },
+                          "postponedFrom": {
+                            "nullable": true,
+                            "type": "string"
+                          },
                           "events": {
                             "type": "array",
                             "items": {
@@ -38659,6 +40119,7 @@
                           "status",
                           "upcoming",
                           "registrationOpen",
+                          "postponedFrom",
                           "events"
                         ]
                       }
@@ -38744,8 +40205,15 @@
                             "IN_PROGRESS",
                             "FINISHED",
                             "EXPORTED",
-                            "ARCHIVED"
+                            "ARCHIVED",
+                            "CANCELLED"
                           ]
+                        },
+                        "postponedFrom": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                         },
                         "clubName": {
                           "type": "string"
@@ -38760,6 +40228,7 @@
                         "startsOn",
                         "endsOn",
                         "status",
+                        "postponedFrom",
                         "clubName",
                         "id"
                       ]

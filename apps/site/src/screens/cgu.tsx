@@ -71,7 +71,7 @@ export default function CguPage() {
             "Quand un club ouvre le paiement en ligne, le prix de l'inscription est fixé par le club et encaissé directement sur le compte Stripe du club. Padel JA ne détient jamais cet argent : le club est le vendeur.",
             'Des frais de service de 1 € par joueur sont ajoutés au prix et reversés à Padel JA. Ils sont affichés avant le paiement.',
             "Chaque joueur paie sa part. La place de la paire est confirmée quand les deux parts sont payées ; le partenaire reçoit une relance tant que la sienne ne l'est pas.",
-            "Remboursements : en cas de désistement, le club rembourse selon ses propres règles (délai et somme retenue affichés à l'inscription). Les frais de service ne sont remboursés que si le club annule l'épreuve.",
+            "Remboursements : en cas de désistement, le club rembourse selon ses propres règles (délai et somme retenue affichés à l'inscription). Les frais de service ne sont remboursés que si le club annule l'épreuve ou reporte le tournoi à une date que le joueur refuse.",
             'Les données de carte bancaire sont saisies chez Stripe et ne passent jamais par Padel JA.',
           ]}
         />

@@ -22,7 +22,7 @@ export class ClubStatsService {
 
   async stats(clubId: string): Promise<ClubStats> {
     const tournaments = await this.prisma.tournament.findMany({
-      where: { clubId, status: { not: 'DRAFT' }, deletedAt: null },
+      where: { clubId, status: { notIn: ['DRAFT', 'CANCELLED'] }, deletedAt: null },
       orderBy: { startsOn: 'desc' },
       include: {
         events: {
@@ -157,16 +157,20 @@ export class ClubStatsService {
       address: club.address,
       logoUrl: club.logoUrl,
       color: club.color,
-      tournaments: club.tournaments.map((t) => ({
-        code: t.code,
-        name: t.name,
-        startsOn: ymd(t.startsOn),
-        endsOn: ymd(t.endsOn),
-        status: t.status,
-        upcoming: t.endsOn >= today,
-        registrationOpen: t.status === 'REGISTRATION_OPEN',
-        events: t.events.map(eventLabel),
-      })),
+      // Annulé : affiché comme tel jusqu'à sa date, puis retiré
+      tournaments: club.tournaments
+        .filter((t) => t.status !== 'CANCELLED' || t.endsOn >= today)
+        .map((t) => ({
+          code: t.code,
+          name: t.name,
+          startsOn: ymd(t.startsOn),
+          endsOn: ymd(t.endsOn),
+          status: t.status,
+          upcoming: t.endsOn >= today,
+          registrationOpen: t.status === 'REGISTRATION_OPEN',
+          postponedFrom: t.postponedFrom ? ymd(t.postponedFrom) : null,
+          events: t.events.map(eventLabel),
+        })),
     }
   }
 

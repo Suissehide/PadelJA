@@ -6,6 +6,7 @@ import { AudienceModule } from './audience/audience.module'
 import { AuditModule } from './audit/audit.module'
 import { AuthModule } from './auth/auth.module'
 import { BillingModule } from './billing/billing.module'
+import { CancellationModule } from './cancellation/cancellation.module'
 import { CircuitsModule } from './circuits/circuits.module'
 import { ClubsModule } from './clubs/clubs.module'
 import { HttpExceptionFilter } from './common/http-exception.filter'
@@ -66,6 +67,7 @@ import { TrashModule } from './trash/trash.module'
     ExportsModule,
     PublicModule,
     PaymentsModule,
+    CancellationModule,
     BillingModule,
     SmsModule,
     PushModule,

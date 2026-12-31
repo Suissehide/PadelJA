@@ -24,7 +24,13 @@ import { DrawBracket } from '@/components/DrawBracket'
 import { LanguagePicker } from '@/components/LanguagePicker'
 import { MessageBanner } from '@/components/MessageBanner'
 import { PhotoGallery } from '@/components/PhotoGallery'
-import { PUBLIC_TABS, PublicBand, type PublicTab, usePublicLive } from '@/components/PublicBand'
+import {
+  PUBLIC_TABS,
+  PublicBand,
+  type PublicTab,
+  postponedLine,
+  usePublicLive,
+} from '@/components/PublicBand'
 import { isBefore, PublicBefore, PublicSoon } from '@/components/PublicBefore'
 import { ShareButton } from '@/components/ShareButton'
 import { SponsorStrip } from '@/components/SponsorStrip'
@@ -117,6 +123,9 @@ export default function PublicTournamentScreen() {
                   total: view.matches.length,
                 })}
               </Text>
+            ) : null}
+            {t && postponedLine(tr, t) ? (
+              <Text style={styles.info}>{postponedLine(tr, t)}</Text>
             ) : null}
             {t?.status === 'REGISTRATION_OPEN' ? (
               <Link

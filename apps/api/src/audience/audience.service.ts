@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common'
 import { tvConfigSchema } from '@padelja/shared'
+import { isOnline } from '../common/online'
 import { PrismaService } from '../prisma/prisma.service'
 
 const today = () => new Date(new Date().toISOString().slice(0, 10))
@@ -25,7 +26,7 @@ export class AudienceService {
       where: { code: code.toUpperCase() },
       include: { club: true },
     })
-    if (!t || t.status === 'DRAFT' || t.deletedAt)
+    if (!isOnline(t))
       throw new NotFoundException({ code: 'NOT_FOUND', message: 'Tournoi introuvable' })
     const sponsors = t.club.pro
       ? (tvConfigSchema.safeParse(t.club.tvConfig).data?.sponsors ?? [])

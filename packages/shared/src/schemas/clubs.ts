@@ -278,6 +278,8 @@ export const publicClubSchema = z.object({
       status: z.string(),
       upcoming: z.boolean(),
       registrationOpen: z.boolean(),
+      /** Date prévue avant le dernier report. */
+      postponedFrom: z.string().nullable(),
       events: z.array(z.string()),
     }),
   ),

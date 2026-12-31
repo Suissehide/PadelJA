@@ -2,6 +2,7 @@ import { ConflictException, Injectable, NotFoundException } from '@nestjs/common
 import type { circuitInputSchema } from '@padelja/shared'
 import { generateTournamentCode, printName } from '@padelja/shared'
 import type { z } from 'zod'
+import { isOnline } from '../common/online'
 import { RankingService } from '../draws/ranking.service'
 import type { Circuit } from '../generated/prisma/client'
 import { PrismaService } from '../prisma/prisma.service'
@@ -68,7 +69,7 @@ export class CircuitsService {
   async addStage(clubId: string, id: string, code: string) {
     const c = await this.get(clubId, id)
     const t = await this.prisma.tournament.findUnique({ where: { code: code.toUpperCase() } })
-    if (!t || t.status === 'DRAFT' || t.deletedAt)
+    if (!isOnline(t))
       throw new NotFoundException({
         code: 'NOT_FOUND',
         message: 'Aucun tournoi publié avec ce code',

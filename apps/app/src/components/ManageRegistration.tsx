@@ -15,6 +15,7 @@ import type { AvailabilitySlots, ManagedRegistration, MessageKey } from '@padelj
 import { Link } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
+import { PostponedAnswer } from '@/components/PostponedAnswer'
 import { SharesToPay } from '@/components/SharesToPay'
 import { api, errorMessage } from '@/lib/api'
 import { longDateTime, useT } from '@/lib/i18n'
@@ -127,6 +128,18 @@ export function ManageRegistration({
     } else setError(errorMessage(res.error))
   }
 
+  /** Tournoi reporté : la paire garde sa place à la nouvelle date. */
+  async function keepPostponed() {
+    setError(null)
+    const res = await api.POST('/public/registrations/{token}/postpone/confirm', {
+      params: { path: { token } },
+    })
+    if (res.data) {
+      show(res.data)
+      setMessage(t('postponed.confirmed'))
+    } else setError(errorMessage(res.error))
+  }
+
   async function withdraw() {
     setError(null)
     const res = await api.POST('/public/registrations/{token}/withdraw', {
@@ -147,11 +160,21 @@ export function ManageRegistration({
             {r.tournament.toUpperCase()} · {t.label(r.eventLabel)}
           </Kicker>
           <Text style={styles.title}>
-            {t(`regStatus.${r.status}` as MessageKey)}
+            {r.cancelled ? t('cancelled.entry') : t(`regStatus.${r.status}` as MessageKey)}
             {r.status === 'WAITLIST' && r.waitlistRank
               ? ` ${t('manage.rank', { n: r.waitlistRank })}`
               : ''}
           </Text>
+          {r.cancelled ? <Meta>{t('mail.notice.online')}</Meta> : null}
+          {r.postponed && !r.cancelled ? (
+            <PostponedAnswer
+              postponed={r.postponed}
+              canChange={r.canChange}
+              pair
+              onKeep={keepPostponed}
+              onLeave={withdraw}
+            />
+          ) : null}
           {r.players.map((p) => (
             <Text key={p.licence} style={styles.big}>
               {p.lastName} {p.firstName} <Meta>· {p.licence}</Meta>
@@ -213,27 +236,30 @@ export function ManageRegistration({
                 />
                 <Button label={t('common.save')} variant="contour" onPress={save} />
               </View>
-              <View style={styles.block}>
-                {confirm ? (
-                  <>
-                    <Meta>{t('manage.withdrawHint')}</Meta>
-                    <Button label={t('manage.withdrawConfirm')} onPress={withdraw} />
+              {/* Report sans réponse : le désistement se fait dans l'encadré, remboursé en totalité */}
+              {r.postponed && !r.postponed.confirmed ? null : (
+                <View style={styles.block}>
+                  {confirm ? (
+                    <>
+                      <Meta>{t('manage.withdrawHint')}</Meta>
+                      <Button label={t('manage.withdrawConfirm')} onPress={withdraw} />
+                      <Button
+                        label={t('common.cancel')}
+                        variant="discret"
+                        onPress={() => setConfirm(false)}
+                      />
+                    </>
+                  ) : (
                     <Button
-                      label={t('common.cancel')}
+                      label={t('manage.withdraw')}
                       variant="discret"
-                      onPress={() => setConfirm(false)}
+                      onPress={() => setConfirm(true)}
                     />
-                  </>
-                ) : (
-                  <Button
-                    label={t('manage.withdraw')}
-                    variant="discret"
-                    onPress={() => setConfirm(true)}
-                  />
-                )}
-              </View>
+                  )}
+                </View>
+              )}
             </>
-          ) : r.status !== 'WITHDRAWN' ? (
+          ) : r.status !== 'WITHDRAWN' && !r.postponed ? (
             <Meta>{t('manage.locked')}</Meta>
           ) : null}
           <Link href={{ pathname: '/t/[code]', params: { code: r.code } }} style={styles.link}>

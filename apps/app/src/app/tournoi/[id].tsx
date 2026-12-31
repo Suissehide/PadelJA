@@ -27,6 +27,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { BackButton } from '@/components/BackButton'
+import { CancelOrPostpone } from '@/components/CancelOrPostpone'
 import { FftRulesSettings } from '@/components/FftRulesSettings'
 import { MatchCallSettings } from '@/components/MatchCallSettings'
 import { ShareTournament } from '@/components/ShareTournament'
@@ -184,7 +185,13 @@ export default function TournamentScreen() {
         ) : null}
         <DeskBody desktop={desktop}>
           <Status
-            status={t.status === 'IN_PROGRESS' ? 'direct' : 'appele'}
+            status={
+              t.status === 'IN_PROGRESS'
+                ? 'direct'
+                : t.status === 'CANCELLED'
+                  ? 'forfait'
+                  : 'appele'
+            }
             label={tr.label(STATUS_LABEL[t.status]).toUpperCase()}
           />
           {forward.map((s) => (
@@ -220,6 +227,7 @@ export default function TournamentScreen() {
                 {tr.label(`${e.category} ${GENDER_LABEL[e.gender]}`)}
               </Text>
               <Meta style={styles.grow}>
+                {e.cancelledAt ? `${tr('cancel.eventCancelled')} · ` : ''}
                 {tr('tournoi.formatPairesPaires', {
                   ageGroup: e.ageGroup === 'SENIOR' ? '' : `${e.ageGroup} · `,
                   matchFormat: e.matchFormat,
@@ -241,7 +249,9 @@ export default function TournamentScreen() {
               ) : null}
             </Pressable>
           ))}
-          {!canEditEvents(t.status) ? <Meta>{tr('tournoi.tableauxPubliesEpreuvesNe')}</Meta> : null}
+          {!canEditEvents(t.status) && t.status !== 'CANCELLED' ? (
+            <Meta>{tr('tournoi.tableauxPubliesEpreuvesNe')}</Meta>
+          ) : null}
 
           <Text style={styles.section}>{tr('tournoi.moja')}</Text>
           <LinkRow
@@ -251,8 +261,12 @@ export default function TournamentScreen() {
           />
 
           {/* Page publique, écran TV et affiche : « Partager » ; le reste est dans le menu du tournoi */}
-          <Text style={styles.section}>{tr('tournoi.appelMatchs')}</Text>
-          <MatchCallSettings tournamentId={t.id} />
+          {t.status === 'CANCELLED' ? null : (
+            <>
+              <Text style={styles.section}>{tr('tournoi.appelMatchs')}</Text>
+              <MatchCallSettings tournamentId={t.id} />
+            </>
+          )}
 
           <Text style={styles.section}>{tr('tournoi.reglesFft')}</Text>
           <FftRulesSettings tournamentId={t.id} />
@@ -275,6 +289,8 @@ export default function TournamentScreen() {
             </View>
             <Button label={tr('tournoi.dupliquer2')} variant="contour" onPress={duplicate} />
           </View>
+
+          <CancelOrPostpone t={t} onChange={load} />
 
           <Text style={styles.section}>{tr('tournoi.supprimerTournoi')}</Text>
           <Meta>{tr('tournoi.ilDisparaitPagesPubliques')}</Meta>

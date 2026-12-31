@@ -10,6 +10,7 @@ import {
   tvConfigSchema,
 } from '@padelja/shared'
 import QRCode from 'qrcode'
+import { isOnline } from '../common/online'
 import { loadEnv } from '../config/env'
 import { PrismaService } from '../prisma/prisma.service'
 import { eventLabel } from '../public/registration.mails'
@@ -35,7 +36,7 @@ export class PodiumService {
       where: { code: code.toUpperCase() },
       include: { club: true },
     })
-    if (!t || t.status === 'DRAFT' || t.deletedAt)
+    if (!isOnline(t))
       throw new NotFoundException({ code: 'NOT_FOUND', message: 'Tournoi introuvable' })
     const { events } = await this.ranking.ranking(t.id)
     const event = eventId ? events.find((e) => e.eventId === eventId) : events[0]
@@ -84,7 +85,7 @@ export class PodiumService {
       where: { code: code.toUpperCase() },
       include: { club: true, events: { orderBy: { createdAt: 'asc' } } },
     })
-    if (!t || t.status === 'DRAFT' || t.deletedAt)
+    if (!isOnline(t))
       throw new NotFoundException({ code: 'NOT_FOUND', message: 'Tournoi introuvable' })
     const url = `${loadEnv().APP_URL}/inscription/${t.code}`
     const qr = QRCode.create(url, { errorCorrectionLevel: 'M' }).modules

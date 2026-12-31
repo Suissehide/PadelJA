@@ -47,7 +47,11 @@ const partnerOf = (t: { pair: string; shares: { player: string; mine: boolean }[
   return names.length > 1 ? (names.find((n) => n !== mine) ?? null) : null
 }
 /** « Inscrit, avec Hugo Martin », « Liste d'attente, avec … », « Inscrit, en attente de partenaire ». */
-const statusLine = (tr: T, t: Parameters<typeof partnerOf>[0] & { status: string }) => {
+const statusLine = (
+  tr: T,
+  t: Parameters<typeof partnerOf>[0] & { status: string; cancelled?: boolean },
+) => {
+  if (t.cancelled) return tr('cancelled.entry')
   const status = tr(`mine.status.${t.status}` as MessageKey)
   const partner = t.status === 'SOLO' ? null : partnerOf(t)
   return partner ? tr('mine.with', { status, name: partner }) : status
@@ -85,6 +89,9 @@ function Actions({
         </Meta>
       ))}
       <View style={styles.inline}>
+        {t.postponeToken ? (
+          <Button label={tr('postponed.answer')} onPress={() => onPay(t.postponeToken as string)} />
+        ) : null}
         {mine && mine.remainingCents > 0 ? (
           <Button
             label={tr('mine.payMine', { amount: tr.money(mine.remainingCents) })}
@@ -316,10 +323,14 @@ export default function MyTournamentsScreen() {
                 <ResultRow
                   title={t.name}
                   meta={`${tr.date(t.startsOn, { day: '2-digit', month: '2-digit', timeZone: 'UTC' })} · ${tr.label(t.event)}${partnerOf(t) ? ` · ${tr('mine.withShort', { name: partnerOf(t) ?? '' })}` : ''}`}
-                  value={tr('mine.record', {
-                    won: t.matches.filter((m) => m.won).length,
-                    lost: t.matches.filter((m) => m.won === false).length,
-                  })}
+                  value={
+                    t.cancelled
+                      ? tr('club.public.cancelled')
+                      : tr('mine.record', {
+                          won: t.matches.filter((m) => m.won).length,
+                          lost: t.matches.filter((m) => m.won === false).length,
+                        })
+                  }
                 />
               </Pressable>
             ))}

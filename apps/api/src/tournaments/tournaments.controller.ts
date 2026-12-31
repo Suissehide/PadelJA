@@ -18,7 +18,7 @@ import {
   updateTournamentSchema,
 } from '@padelja/shared'
 import { z } from 'zod'
-import { ClubRoles, CurrentUser, TournamentRoles } from '../auth/auth.decorators'
+import { AllowCancelled, ClubRoles, CurrentUser, TournamentRoles } from '../auth/auth.decorators'
 import type { AuthUser } from '../auth/auth.types'
 import { ZodBody, ZodResponse } from '../common/zod'
 import { TournamentsService } from './tournaments.service'
@@ -133,6 +133,7 @@ export class TournamentsController {
 
   /** Dupliquer (même format la semaine suivante) : le copieur devient JAP du nouveau tournoi. */
   @Post('duplicate')
+  @AllowCancelled()
   @TournamentRoles('JAP')
   @ZodResponse(tournamentDetailSchema, 201)
   duplicate(

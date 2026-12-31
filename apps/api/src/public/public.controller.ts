@@ -21,6 +21,7 @@ import {
   managedRegistrationSchema,
   onlineRegistrationResultSchema,
   onlineRegistrationSchema,
+  postponeAnswerSchema,
   publicConvocationSchema,
   publicLiveSchema,
   publicTournamentSchema,
@@ -305,6 +306,23 @@ export class PublicController {
   @ZodResponse(managedRegistrationSchema, 201)
   withdrawManaged(@Param('token') token: string) {
     return this.registration.withdraw(token)
+  }
+
+  /** Tournoi reporté : la paire confirme la nouvelle date. */
+  @Post('registrations/:token/postpone/confirm')
+  @ZodResponse(managedRegistrationSchema, 201)
+  confirmPostponed(@Param('token') token: string) {
+    return this.registration.confirmPostponed(token)
+  }
+
+  /** Tournoi reporté : ce joueur confirme la nouvelle date, ou désiste sa paire (remboursée). */
+  @Post('shares/:payToken/postpone')
+  @ZodResponse(sharePageSchema, 201)
+  answerPostponed(
+    @Param('payToken') payToken: string,
+    @ZodBody(postponeAnswerSchema) body: z.infer<typeof postponeAnswerSchema>,
+  ) {
+    return this.registration.answerPostponed(payToken, body.keep)
   }
 
   /** Lien de paiement d'un joueur (paiement par joueur) : sa part et celle du partenaire. */

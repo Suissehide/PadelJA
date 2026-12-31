@@ -19,7 +19,12 @@ import { API_URL } from '@/lib/auth'
 import { useT } from '@/lib/i18n'
 
 const STARTED = new Set(['IN_PROGRESS', 'FINISHED', 'WALKOVER'])
-const BEFORE = new Set(['DRAFT', 'REGISTRATION_OPEN', 'REGISTRATION_CLOSED', 'DRAWS_PUBLISHED'])
+export const BEFORE = new Set([
+  'DRAFT',
+  'REGISTRATION_OPEN',
+  'REGISTRATION_CLOSED',
+  'DRAWS_PUBLISHED',
+])
 
 /** Tournoi pas encore commencé : ni match joué ni match en cours (maquette Web · Joueur JV). */
 export function isBefore(view: PublicLive) {
@@ -142,11 +147,13 @@ export function PublicBefore({ view, desktop }: { view: PublicLive; desktop: boo
             <View style={styles.eventHead}>
               <Text style={styles.eventTitle}>{tr.label(e.label)}</Text>
               <Text style={[styles.eventState, (full || !e.open) && styles.bad]}>
-                {(!e.open
-                  ? tr('public.event.closed')
-                  : full
-                    ? tr('public.event.full')
-                    : tr('public.event.open')
+                {(e.cancelled
+                  ? tr('public.event.cancelled')
+                  : !e.open
+                    ? tr('public.event.closed')
+                    : full
+                      ? tr('public.event.full')
+                      : tr('public.event.open')
                 ).toUpperCase()}
               </Text>
             </View>

@@ -7,6 +7,8 @@ import {
 } from '@padelja/shared'
 import { getLocale, tr } from '@/lib/i18n'
 
+const day = (iso = '') => iso && tr.date(iso, { day: 'numeric', month: 'long', timeZone: 'UTC' })
+
 /** Phrase du journal du tournoi : « {qui} {fait quoi} ». */
 export const logText = (l: TournamentLog) => {
   const d = (l.details ?? {}) as Record<string, string>
@@ -51,6 +53,20 @@ export const logText = (l: TournamentLog) => {
         withdrawn: d.withdrawn,
         refunded: d.refunded,
       })
+    case 'tournament.cancelled':
+      return tr('tournamentLog.annuleTournoi', {
+        withdrawn: d.withdrawn,
+        refunded: d.refunded,
+        reason: d.reason,
+      })
+    case 'tournament.postponed':
+      return tr('tournamentLog.reporteTournoi', {
+        from: day(d.from),
+        to: day(d.to),
+        reason: d.reason,
+      })
+    case 'players.notified':
+      return tr('tournamentLog.previentJoueurs', { emails: d.emails, sms: d.sms })
     case 'registration.online':
       return tr('tournamentLog.inscritPaireLigne')
     case 'registration.created':
@@ -94,4 +110,6 @@ export const logText = (l: TournamentLog) => {
 export const logLine = (l: TournamentLog) =>
   !l.userName && l.action === 'registration.online'
     ? tr('tournamentLog.paireEstInscriteLigne')
-    : `${l.userName ?? tr('tournamentLog.quelqu')} ${logText(l)}`
+    : l.action === 'postpone.confirmed'
+      ? tr('tournamentLog.joueurConfirmeDate')
+      : `${l.userName ?? tr('tournamentLog.quelqu')} ${logText(l)}`

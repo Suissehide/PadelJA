@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
 import type { photoInputSchema } from '@padelja/shared'
 import type { z } from 'zod'
+import { isOnline } from '../common/online'
 import type { Photo } from '../generated/prisma/client'
 import { LiveGateway } from '../live/live.gateway'
 import { PrismaService } from '../prisma/prisma.service'
@@ -94,7 +95,7 @@ export class PhotosService {
       where: { code },
       select: { id: true, status: true, deletedAt: true },
     })
-    if (!t || t.status === 'DRAFT' || t.deletedAt)
+    if (!isOnline(t))
       throw new NotFoundException({ code: 'NOT_FOUND', message: 'Aucun tournoi avec ce code' })
     const list = await this.prisma.photo.findMany({
       where: { tournamentId: t.id, hiddenAt: null },

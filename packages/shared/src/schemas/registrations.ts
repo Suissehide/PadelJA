@@ -291,6 +291,7 @@ export const registrationEventSchema = z.object({
   /** Date du cut : sélection des paires au poids (PJA-103). */
   cutAt: z.string().nullable().optional(),
   open: z.boolean(),
+  cancelled: z.boolean().default(false),
 })
 export const registrationPageSchema = z.object({
   tournament: z.object({
@@ -334,6 +335,16 @@ export const publicShareSchema = z.object({
 })
 export type PublicShare = z.infer<typeof publicShareSchema>
 
+/** Report vu par un joueur : ancienne et nouvelle date, réponse déjà donnée. */
+export const postponedSchema = z.object({
+  from: z.iso.date(),
+  startsOn: z.iso.date(),
+  endsOn: z.iso.date(),
+  reason: z.string().nullable(),
+  confirmed: z.boolean(),
+})
+export type Postponed = z.infer<typeof postponedSchema>
+
 /** Page de paiement d'une part, ouverte depuis le lien reçu par le joueur. */
 export const sharePageSchema = z.object({
   tournament: z.string(),
@@ -347,6 +358,11 @@ export const sharePageSchema = z.object({
   /** Paiement en ligne ouvert : place tenue jusqu'à cette date. */
   payBefore: z.string().nullable(),
   payable: z.boolean(),
+  /** Tournoi ou épreuve annulé par l'organisateur. */
+  cancelled: z.boolean(),
+  /** Tournoi reporté : ce joueur confirme la nouvelle date ou se désiste. */
+  postponed: postponedSchema.nullable(),
+  canChange: z.boolean(),
 })
 export type SharePage = z.infer<typeof sharePageSchema>
 /** Paiement en ligne : la part de ce lien, ou celles des deux joueurs. */
@@ -372,6 +388,10 @@ export const managedRegistrationSchema = z.object({
   /** Montant à régler pour garder la place (frais compris), null si rien à payer. */
   amountDueCents: z.number().int().nullable(),
   paid: z.boolean(),
+  /** Tournoi ou épreuve annulé par l'organisateur. */
+  cancelled: z.boolean(),
+  /** Tournoi reporté : la paire confirme la nouvelle date ou se désiste. */
+  postponed: postponedSchema.nullable(),
   /** Modifier ou se désister reste possible tant que les tableaux ne sont pas publiés. */
   canChange: z.boolean(),
 })

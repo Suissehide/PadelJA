@@ -457,14 +457,20 @@ export default function InscriptionPage() {
             options={page.events.map((e) => ({
               value: e.id,
               title: `${t.label(e.label)} · ${
-                e.freeSpots ? t.n('reg.spots', e.freeSpots) : t('reg.full', { n: e.waitlist })
+                e.cancelled
+                  ? t('public.event.cancelled')
+                  : e.freeSpots
+                    ? t.n('reg.spots', e.freeSpots)
+                    : t('reg.full', { n: e.waitlist })
               }`,
               detail: [
-                !e.open
-                  ? t('public.event.closed')
-                  : e.closesAt
-                    ? t('reg.until', { date: day(t, e.closesAt) })
-                    : t('public.event.open'),
+                e.cancelled
+                  ? t('public.event.cancelled')
+                  : !e.open
+                    ? t('public.event.closed')
+                    : e.closesAt
+                      ? t('reg.until', { date: day(t, e.closesAt) })
+                      : t('public.event.open'),
                 e.priceCents && perPlayer(t, e.priceCents),
                 e.cutAt && t('reg.cut', { date: day(t, e.cutAt) }),
               ]

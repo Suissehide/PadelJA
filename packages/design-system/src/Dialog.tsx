@@ -91,6 +91,7 @@ export function ConfirmDialog({
   title,
   message,
   confirmLabel,
+  cancelLabel,
   onConfirm,
   onClose,
   children,
@@ -101,6 +102,8 @@ export function ConfirmDialog({
   title: string
   message?: ReactNode
   confirmLabel: string
+  /** Bouton de retour, « Annuler » par défaut ; à changer quand l'action confirmée est une annulation. */
+  cancelLabel?: string
   onConfirm: () => void
   onClose: () => void
   children?: ReactNode
@@ -118,7 +121,7 @@ export function ConfirmDialog({
       width={520}
       actions={
         <>
-          <Button label={texts.cancel} variant="contour" onPress={onClose} />
+          <Button label={cancelLabel ?? texts.cancel} variant="contour" onPress={onClose} />
           <Button
             label={confirmLabel}
             variant={danger ? 'alerte' : 'noir'}

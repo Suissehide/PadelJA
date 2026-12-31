@@ -22,6 +22,10 @@ export const ALLOW_DELETED = 'allowDeleted'
 /** Route qui agit sur un tournoi de la corbeille (restaurer, consulter) ; les autres répondent 410. */
 export const AllowDeleted = () => SetMetadata(ALLOW_DELETED, true)
 
+export const ALLOW_CANCELLED = 'allowCancelled'
+/** Écriture encore possible sur un tournoi annulé (argent à rendre, corbeille, copie) ; les autres répondent 409. */
+export const AllowCancelled = () => SetMetadata(ALLOW_CANCELLED, true)
+
 /** Utilisateur connecté, posé sur la requête par AuthGuard. */
 export const CurrentUser = createParamDecorator(
   (_data: unknown, context: ExecutionContext) =>

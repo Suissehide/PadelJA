@@ -1,7 +1,8 @@
 import type { INestApplication } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
 import Stripe from 'stripe'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { JobsService } from '../jobs/jobs.service'
 import { hasDatabase, testPrisma } from '../test/db'
 import { PaymentsService } from './payments.service'
 
@@ -49,6 +50,8 @@ describe.skipIf(!hasDatabase)('Paiement des inscriptions (base du seed)', () => 
     app = moduleRef.createNestApplication()
     await app.listen(0)
     base = await app.getUrl()
+    // Tâches lancées à la main : les autres tests partagent la même file
+    vi.spyOn(app.get(JobsService), 'send').mockResolvedValue(null)
     await prisma.club.deleteMany({ where: { id: CLUB } })
     await prisma.club.create({
       data: {
@@ -201,8 +204,10 @@ describe.skipIf(!hasDatabase)('Paiement des inscriptions (base du seed)', () => 
     const cancel = await fetch(`${base}/tournaments/${tournamentId}/events/${eventId}/cancel`, {
       method: 'POST',
       headers: jap,
+      body: JSON.stringify({ reason: 'Pas assez de paires' }),
     })
-    expect(await cancel.json()).toEqual({ withdrawn: 1, refunded: 1 })
+    expect(await cancel.json()).toEqual({ withdrawn: 1, refunding: 1 })
+    expect(await payments.refundMarked(tournamentId, 'jap-demo')).toBe(0)
     expect(refunds[2]).toMatchObject({ amount: 1700, refund_application_fee: true })
     expect(await prisma.payment.findUniqueOrThrow({ where: { id: payment.id } })).toMatchObject({
       status: 'REFUNDED',
@@ -289,11 +294,14 @@ describe.skipIf(!hasDatabase)('Paiement des inscriptions (base du seed)', () => 
   const stubStripe = (stub: object) => {
     ;(app.get(PaymentsService) as unknown as { stripe: unknown }).stripe = stub
   }
-  const reopen = () =>
-    prisma.club.update({
+  /** Épreuve annulée plus haut et compte désactivé : rouverts pour les essais suivants. */
+  const reopen = async () => {
+    await prisma.event.update({ where: { id: eventId }, data: { cancelledAt: null } })
+    await prisma.club.update({
       where: { id: CLUB },
       data: { stripeChargesEnabled: true, refundDeadlineDays: 1, refundRetainedCents: 500 },
     })
+  }
 
   it('carte refusée puis acceptée dans la même session : le paiement compte', async () => {
     await reopen()

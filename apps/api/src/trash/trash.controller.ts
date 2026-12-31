@@ -9,7 +9,13 @@ import {
   trashListSchema,
 } from '@padelja/shared'
 import { z } from 'zod'
-import { AllowDeleted, ClubRoles, CurrentUser, TournamentRoles } from '../auth/auth.decorators'
+import {
+  AllowCancelled,
+  AllowDeleted,
+  ClubRoles,
+  CurrentUser,
+  TournamentRoles,
+} from '../auth/auth.decorators'
 import type { AuthUser } from '../auth/auth.types'
 import { ZodBody, ZodResponse } from '../common/zod'
 import { TrashService } from './trash.service'
@@ -36,6 +42,7 @@ export class TournamentTrashController {
   /** Supprimer : paires désistées et remboursées, page « annulé » pour les joueurs. */
   @Post('trash')
   @TournamentRoles('JAP')
+  @AllowCancelled()
   @ZodResponse(trashItemSchema, 201)
   remove(
     @Param('tournamentId') id: string,

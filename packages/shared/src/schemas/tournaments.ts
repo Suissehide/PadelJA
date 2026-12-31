@@ -21,6 +21,8 @@ export const TOURNAMENT_TRANSITIONS: Record<TournamentStatus, readonly Tournamen
   FINISHED: ['EXPORTED', 'IN_PROGRESS'],
   EXPORTED: ['ARCHIVED'],
   ARCHIVED: [],
+  // Sans retour : les inscrits sont désistés et remboursés
+  CANCELLED: [],
 }
 
 export const STATUS_LABEL: Record<TournamentStatus, string> = {
@@ -32,6 +34,7 @@ export const STATUS_LABEL: Record<TournamentStatus, string> = {
   FINISHED: 'Terminé',
   EXPORTED: 'Exporté vers MOJA',
   ARCHIVED: 'Archivé',
+  CANCELLED: 'Annulé',
 }
 
 export const canTransition = (from: TournamentStatus, to: TournamentStatus) =>
@@ -43,7 +46,26 @@ export const canEditEvents = (status: TournamentStatus) =>
 
 /** Les infos du tournoi (nom, dates, pistes, horaires) se modifient jusqu'à la fin du tournoi. */
 export const canEditTournament = (status: TournamentStatus) =>
-  status !== 'FINISHED' && status !== 'EXPORTED' && status !== 'ARCHIVED'
+  status !== 'FINISHED' && status !== 'EXPORTED' && status !== 'ARCHIVED' && status !== 'CANCELLED'
+
+/** Annulation (PJA-125) : du premier jour des inscriptions à la fin des matchs. Un brouillon se supprime. */
+export const CANCELLABLE = [
+  'REGISTRATION_OPEN',
+  'REGISTRATION_CLOSED',
+  'DRAWS_PUBLISHED',
+  'IN_PROGRESS',
+] as const satisfies readonly TournamentStatus[]
+export const canCancelTournament = (status: TournamentStatus) =>
+  (CANCELLABLE as readonly TournamentStatus[]).includes(status)
+
+/** Report : tant qu'aucun match n'a commencé. */
+export const POSTPONABLE = [
+  'REGISTRATION_OPEN',
+  'REGISTRATION_CLOSED',
+  'DRAWS_PUBLISHED',
+] as const satisfies readonly TournamentStatus[]
+export const canPostponeTournament = (status: TournamentStatus) =>
+  (POSTPONABLE as readonly TournamentStatus[]).includes(status)
 
 // ---------- Saisie ----------
 

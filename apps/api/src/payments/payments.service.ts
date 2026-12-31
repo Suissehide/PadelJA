@@ -16,7 +16,7 @@ import {
 } from '@padelja/shared'
 import Stripe from 'stripe'
 import { loadEnv } from '../config/env'
-import type { Payment, PaymentMethod, PaymentStatus } from '../generated/prisma/client'
+import type { Payment, PaymentMethod, PaymentStatus, Prisma } from '../generated/prisma/client'
 import { JobsService } from '../jobs/jobs.service'
 import { MailService } from '../mail/mail.service'
 import { PrismaService } from '../prisma/prisma.service'
@@ -27,6 +27,9 @@ import { SharesService } from '../registrations/shares.service'
 import { isPayable } from './payable'
 import { disputeMail, REFUND_REASONS, receiptMail, refundMail } from './payments.mails'
 
+const MASS_REFUND_JOB = 'payments.refund-marked'
+/** Paiements encaissés dont il reste quelque chose à rendre. */
+export const REFUNDABLE = ['SUCCEEDED', 'PARTIALLY_REFUNDED'] as const satisfies PaymentStatus[]
 const conflict = (code: string, message: string) => new ConflictException({ code, message })
 
 /**
@@ -49,6 +52,14 @@ export class PaymentsService implements OnModuleInit {
   ) {}
 
   async onModuleInit() {
+    await this.jobs.handle<{ tournamentId: string; userId: string | null }>(
+      MASS_REFUND_JOB,
+      async ({ tournamentId, userId }) => {
+        const left = await this.refundMarked(tournamentId, userId)
+        // Erreur levée : pg-boss réessaie, puis le JAP relance depuis la fiche du tournoi
+        if (left) throw new Error(`${left} remboursement(s) refusé(s)`)
+      },
+    )
     // Inscription retirée (délai de paiement passé) alors qu'une part était réglée : remboursée
     await this.jobs.handle<{ registrationId: string }>(REFUND_JOB, async ({ registrationId }) => {
       const reg = await this.prisma.registration.findUnique({
@@ -216,6 +227,7 @@ export class PaymentsService implements OnModuleInit {
     const p = await this.prisma.payment.findUnique({
       where: { id: paymentId },
       include: {
+        share: { select: { email: true } },
         registration: {
           include: { event: { include: { tournament: { include: { club: true } } } } },
         },
@@ -258,7 +270,9 @@ export class PaymentsService implements OnModuleInit {
       },
       {
         stripeAccount: club.stripeAccountId,
-        idempotencyKey: `refund:${p.id}:${p.refundedCents}:${amount}`,
+        // Stripe rejoue la même réponse pour la même clé : après un refus, il en faut une neuve. Pas
+        // de double remboursement possible, Stripe refuse de rendre plus que le montant payé.
+        idempotencyKey: `refund:${p.id}:${p.refundedCents}:${amount}${p.refundError && amount === left ? `:${Math.floor(Date.now() / 60_000)}` : ''}`,
       },
     )
     const refunded = p.refundedCents + amount
@@ -268,6 +282,7 @@ export class PaymentsService implements OnModuleInit {
       data: {
         refundedCents: refunded,
         status: refundStatus(p.amountCents, refunded),
+        refundError: null,
       },
     })
     if (count) {
@@ -277,11 +292,13 @@ export class PaymentsService implements OnModuleInit {
         amountCents: amount,
         reason: input.reason,
       })
-      if (p.registration.contactEmail)
+      // Le reçu va au joueur qui a payé sa part, à défaut au contact de la paire
+      const to = p.share?.email ?? p.registration.contactEmail
+      if (to)
         await this.mail
           .send(
             refundMail(
-              p.registration.contactEmail,
+              to,
               {
                 club: club.name,
                 tournament: event.tournament.name,
@@ -328,31 +345,61 @@ export class PaymentsService implements OnModuleInit {
     }
   }
 
-  /** Annulation d'une épreuve : toutes les paires retirées, remboursées en totalité et prévenues. */
-  async cancelEvent(tournamentId: string, eventId: string, userId: string) {
-    const regs = await this.prisma.registration.findMany({
-      where: { eventId, event: { tournamentId }, status: { not: 'WITHDRAWN' } },
-      include: { payments: true },
+  // ---------- Remboursement en masse (annulation, report ; PJA-125) ----------
+
+  /**
+   * Marque les paiements en ligne de ces inscriptions « à rembourser en totalité » ; à appeler dans la
+   * transaction qui les désiste, pour qu'aucun ne se perde. `startRefunds` lance ensuite la tâche.
+   * Le sur place n'est jamais rendu d'office : la caisse le signale au JAP.
+   */
+  async markForRefund(tx: Prisma.TransactionClient, registrationIds: string[], reason: string) {
+    const { count } = await tx.payment.updateMany({
+      where: {
+        registrationId: { in: registrationIds },
+        method: 'ONLINE',
+        status: { in: [...REFUNDABLE] },
+      },
+      data: { refundDueAt: new Date(), refundReason: reason, refundError: null },
     })
-    await this.prisma.registration.updateMany({
-      where: { id: { in: regs.map((r) => r.id) } },
-      data: { status: 'WITHDRAWN', offerExpiresAt: null, waitlistRank: null, wildcardNumber: null },
+    return count
+  }
+
+  async startRefunds(tournamentId: string, userId: string | null) {
+    await this.jobs.send(MASS_REFUND_JOB, { tournamentId, userId })
+  }
+
+  /**
+   * Rembourse tout ce qui est marqué, commission comprise (l'organisateur annule ou reporte : voir les
+   * CGU). Rejouable : seuls les paiements encore dus repartent. Un refus est gardé sur le paiement et
+   * n'arrête pas les autres. Renvoie ce qui reste dû.
+   */
+  async refundMarked(tournamentId: string, userId: string | null) {
+    const due = { refundDueAt: { not: null }, status: { in: [...REFUNDABLE] } }
+    const list = await this.prisma.payment.findMany({
+      where: { ...due, registration: { event: { tournamentId } } },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true, refundReason: true },
     })
-    let refunded = 0
-    for (const p of regs.flatMap((r) => r.payments))
-      if (['SUCCEEDED', 'PARTIALLY_REFUNDED'].includes(p.status)) {
-        // Un remboursement en échec n'arrête pas les autres ; le JAP le relance depuis la fiche paire
-        await this.refund(p.id, { reason: REFUND_REASONS.cancelled, refundFee: true }, userId).then(
-          () => refunded++,
-          (error) => this.logger.error('Remboursement en échec', error),
+    let left = 0
+    for (const p of list)
+      try {
+        await this.refund(
+          p.id,
+          { reason: p.refundReason ?? REFUND_REASONS.cancelled, refundFee: true },
+          userId,
         )
+      } catch (error) {
+        // Réponse perdue ou remboursé depuis Stripe : Stripe fait foi avant de parler d'échec
+        await this.syncFromStripe(tournamentId, p.id).catch(() => undefined)
+        const { count } = await this.prisma.payment.updateMany({
+          where: { id: p.id, ...due },
+          data: {
+            refundError: (error instanceof Error ? error.message : String(error)).slice(0, 300),
+          },
+        })
+        left += count
       }
-    await this.registrations.log(tournamentId, userId, 'event.cancelled', {
-      eventId,
-      withdrawn: regs.length,
-      refunded,
-    })
-    return { withdrawn: regs.length, refunded }
+    return left
   }
 
   // ---------- Paiement d'une inscription ----------
@@ -567,23 +614,33 @@ export class PaymentsService implements OnModuleInit {
         await this.confirmSpot(reg.id)
       return
     }
-    if (reg.status === 'CONFIRMED') await this.refundDuplicates(created, session.metadata?.shares)
+    // Relu après l'écriture : une annulation du tournoi a pu désister la paire entre-temps
+    const { status } = await this.prisma.registration.findUniqueOrThrow({
+      where: { id: reg.id },
+      select: { status: true },
+    })
+    if (status === 'CONFIRMED') await this.refundDuplicates(created, session.metadata?.shares)
     const { tournamentId } = reg.event
-    if (reg.status !== 'CONFIRMED')
+    if (status !== 'CONFIRMED')
       // Payée après la libération de sa place : remboursée d'office, commission comprise
       await this.refund(created.id, { reason: REFUND_REASONS.late, refundFee: true }, null).catch(
-        (error) => this.logger.error('Remboursement automatique en échec', error),
+        async (error) => {
+          this.logger.error('Remboursement automatique en échec', error)
+          // Gardé « à rembourser » : relancé avec ceux de l'annulation (PJA-125)
+          await this.markForRefund(this.prisma, [reg.id], REFUND_REASONS.late)
+          await this.startRefunds(tournamentId, null)
+        },
       )
     // La place est confirmée quand toutes les parts sont réglées ; sinon on prévient le partenaire
     const complete = await this.shares.fullyPaid(reg.id)
-    if (reg.status === 'CONFIRMED' && complete) await this.confirmSpot(reg.id)
-    if (reg.status === 'CONFIRMED' && !complete)
+    if (status === 'CONFIRMED' && complete) await this.confirmSpot(reg.id)
+    if (status === 'CONFIRMED' && !complete)
       await this.shares.notify(reg.id, 'PARTNER_PAID', (x) => x.remainingCents > 0)
     // Payée après la libération de sa place : à rembourser par le JAP (PJA-57)
     await this.registrations.log(
       tournamentId,
       null,
-      reg.status === 'CONFIRMED' ? 'payment.succeeded' : 'payment.after_release',
+      status === 'CONFIRMED' ? 'payment.succeeded' : 'payment.after_release',
       { registrationId: reg.id, amountCents: created.amountCents, paymentId: created.id },
     )
     if (reg.contactEmail)

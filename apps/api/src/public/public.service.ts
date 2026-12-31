@@ -9,6 +9,7 @@ import {
   tvConfigSchema,
 } from '@padelja/shared'
 import { brandOf } from '../clubs/clubs.service'
+import { isOnline } from '../common/online'
 import { loadEnv } from '../config/env'
 import { BracketsService } from '../draws/brackets.service'
 import { listPng } from '../draws/podium'
@@ -56,7 +57,7 @@ export class PublicService {
         events: { select: { category: true, gender: true }, orderBy: { createdAt: 'asc' } },
       },
     })
-    if (!t || t.status === 'DRAFT' || t.deletedAt) return null
+    if (!isOnline(t)) return null
     const inTournament = { stage: { event: { tournamentId: t.id } } }
     const [played, total] =
       t.status === 'IN_PROGRESS'

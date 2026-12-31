@@ -98,7 +98,13 @@ export default function TournamentsScreen() {
                 <TableRow key={t.id} columns={COLUMNS} live={live} onPress={() => open(t.id)}>
                   <Tag
                     label={tr.label(STATUS_LABEL[t.status])}
-                    tone={live ? 'live' : t.status === 'FINISHED' ? 'done' : 'plain'}
+                    tone={
+                      live
+                        ? 'live'
+                        : t.status === 'FINISHED' || t.status === 'CANCELLED'
+                          ? 'done'
+                          : 'plain'
+                    }
                   />
                   <Text style={[desk.pair, live && desk.onLive]} numberOfLines={1}>
                     {t.name}
