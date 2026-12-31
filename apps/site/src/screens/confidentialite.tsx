@@ -50,7 +50,7 @@ export default function ConfidentialitePage() {
         <Sub>SPECTATEURS ET JOUEURS QUI SUIVENT UN TOURNOI</Sub>
         <Items
           items={[
-            "Si tu actives les notifications : un identifiant de notification de ton appareil et les paires que tu suis, pour te prévenir à l'appel du match. Base légale : ton consentement, retirable en coupant les notifications.",
+            "Si tu actives les notifications : un identifiant de notification de ton appareil ou de ton navigateur, tes réglages, les paires et les épreuves que tu suis, pour te prévenir d'une place libérée, d'une convocation, de l'appel d'un match ou d'un résultat. Base légale : ton consentement, retirable en coupant les notifications.",
             "Si tu t'abonnes au calendrier de tes matchs : un lien privé, sans autre donnée.",
           ]}
         />
@@ -96,7 +96,7 @@ export default function ConfidentialitePage() {
             'Resend : envoi des e-mails (connexion, convocations, reçus) ;',
             'Stripe : paiement des inscriptions (pour le compte du club) et abonnement Club Pro ;',
             'SMSFactor (France) : envoi des SMS de convocation et d’appel, si le club les utilise ;',
-            'Expo, puis Apple et Google : acheminement des notifications vers ton téléphone ;',
+            'Expo, Apple, Google, Microsoft et Mozilla : acheminement des notifications vers ton téléphone ou ton navigateur ;',
             'Google et Apple : seulement si tu choisis de te connecter avec eux ;',
             <>
               Suivi des erreurs techniques : <ToFill>nom et pays du service</ToFill>.

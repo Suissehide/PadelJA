@@ -110,6 +110,8 @@ model User {
   messages       TournamentMessage[]
   playerProfile  PlayerProfile?
   partners       FavoritePartner[]
+  notificationPreferences NotificationPreferences?
+  spotWatches    SpotWatch[]
 }
 
 /// Profil joueur (espace joueur, 13/12/2026) : saisi une fois, repris à chaque inscription.
@@ -397,6 +399,7 @@ model Tournament {
   photos       Photo[]
   sponsorStats SponsorStat[]
   audienceDays AudienceDay[]
+  notifications Notification[]
 
   @@index([endsOn])
   @@index([clubId, startsOn])
@@ -490,6 +493,7 @@ model Event {
   registrations Registration[]
   stages        Stage[]
   rates         EventRate[]
+  spotWatches   SpotWatch[]
 
   @@index([tournamentId])
 }
@@ -915,19 +919,85 @@ model RegistrationShare {
   @@unique([registrationId, playerId])
 }
 
-/// Jeton d'appareil (push natif). Sans compte : lié à une paire suivie, purgé à la fin du tournoi.
+/// Appareil abonné aux notifications (push natif ou push web). Suit une paire sans compte (`teamId`, purgé
+/// à la fin du tournoi), le compte joueur (`userId`, pour tous ses tournois), ou les deux.
 model PushToken {
   id        String    @id @default(cuid())
+  /// Jeton Expo, ou adresse d'envoi donnée par le navigateur (push web).
   token     String    @unique
   userId    String?
   user      User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// Paire suivie sans compte.
   teamId    String?
+  /// ios, android ou web.
   platform  String
+  /// Push web : clés de chiffrement de l'abonnement du navigateur.
+  p256dh    String?
+  auth      String?
   /// Langue de l'app sur cet appareil.
   locale    String    @default("fr")
   createdAt DateTime  @default(now())
   expiresAt DateTime?
+
+  @@index([teamId])
+  @@index([userId])
+}
+
+/// Notifications voulues par un joueur (PJA-141), par type puis par canal ; absent = réglages par défaut.
+model NotificationPreferences {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// { SPOT: { push, email, sms }, CONVOCATION: {…}, RESULT: {…} } ; tout à false = type coupé.
+  prefs     Json
+  updatedAt DateTime @updatedAt
+}
+
+/// Joueur prévenu quand une place se libère dans une épreuve complète où il n'est pas inscrit (une seule fois).
+model SpotWatch {
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Langue de l'interface au moment de la demande.
+  locale    String   @default("fr")
+  createdAt DateTime @default(now())
+
+  @@id([eventId, userId])
+}
+
+/// Journal des notifications aux joueurs (PJA-141), visible du JAP : une ligne par événement et par paire.
+model Notification {
+  id           String                 @id @default(cuid())
+  tournamentId String
+  tournament   Tournament             @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  /// Paire concernée ; null pour les joueurs qui suivent une épreuve sans y être inscrits.
+  teamId       String?
+  /// SPOT, CONVOCATION, RESULT
+  type         String
+  /// OFFER, CONVOCATION, RESULT… (packages/shared, notificationKindSchema)
+  kind         String
+  /// Un événement n'est notifié qu'une fois, même si la tâche est rejouée.
+  key          String?                @unique
+  createdAt    DateTime               @default(now())
+  deliveries   NotificationDelivery[]
+
+  @@index([tournamentId, createdAt])
+}
+
+/// Qui a été prévenu, par quel canal.
+model NotificationDelivery {
+  id             String       @id @default(cuid())
+  notificationId String
+  notification   Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  /// Nom du joueur ; null : appareil qui suit la paire sans compte, ou joueur non inscrit.
+  recipient      String?
+  /// PUSH, EMAIL, SMS ; NONE si rien n'a pu partir.
+  channel        String
+  /// SENT, FAILED ; OPTED_OUT : type coupé par le joueur ; NO_DEVICE : annoncé en push seulement, sans
+  /// appareil abonné ; UNREACHABLE : ni appareil ni adresse.
+  status         String
+
+  @@index([notificationId])
 }
 
 /// Tournoi lu sur une source externe (connecteur Ten'Up, option désactivée par défaut). Aucun champ joueur.

@@ -151,8 +151,12 @@ export const convocationUpdateSchema = z.object({
   channel: z.enum(['EMAIL', 'SMS', 'WHATSAPP', 'ONSITE', 'PHONE']),
   comment: z.string().trim().max(200).default(''),
 })
-/** Réponse du joueur depuis son lien de convocation. */
-export const convocationResponseSchema = z.object({ response: z.enum(['CONFIRMED', 'DECLINED']) })
+/** Réponse du joueur depuis son lien de convocation ou depuis la notification. */
+export const convocationResponseSchema = z.object({
+  response: z.enum(['CONFIRMED', 'DECLINED']),
+  /** Horaire vu par le joueur : refusé s'il a changé depuis, sinon la réponse vaut pour cet horaire. */
+  at: z.iso.datetime().nullish(),
+})
 
 export const smsSettingsSchema = z.object({ matchCalls: z.boolean() })
 
@@ -374,12 +378,6 @@ export function matchCallSms(
   )
 }
 export type Convocations = z.infer<typeof convocationsSchema>
-
-/** Abonnement push d'un appareil à sa paire (PJA-61), jeton Expo. */
-export const pushSubscriptionSchema = z.object({
-  token: z.string().regex(/^Expo(nent)?PushToken\[.+\]$/),
-  platform: z.enum(['ios', 'android']).default('android'),
-})
 
 /** Suivi des balles (PJA-93) : estimation réglementaire par épreuve, boîtes ouvertes, coût. */
 export const ballsViewSchema = z.object({

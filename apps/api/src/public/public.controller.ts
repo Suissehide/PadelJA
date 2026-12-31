@@ -242,7 +242,7 @@ export class PublicController {
     @Param('id') id: string,
     @ZodBody(convocationResponseSchema) body: z.infer<typeof convocationResponseSchema>,
   ) {
-    return this.convocations.respond(id, body.response)
+    return this.convocations.respond(id, body.response, body.at)
   }
 
   // ---------- Inscription en ligne (PJA-53) ----------

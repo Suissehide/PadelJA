@@ -45,7 +45,7 @@ if (Platform.OS === 'web' && typeof window !== 'undefined') {
   })
 }
 
-function standalone() {
+export function standalone() {
   if (typeof window === 'undefined') return false
   return (
     window.matchMedia?.('(display-mode: standalone)').matches ||
@@ -54,7 +54,7 @@ function standalone() {
 }
 
 /** iPhone, iPad (y compris l'iPad qui se dit Mac) : tous les navigateurs y passent par Safari. */
-function ios() {
+export function ios() {
   if (typeof navigator === 'undefined') return false
   return (
     /iPhone|iPad|iPod/.test(navigator.userAgent) ||

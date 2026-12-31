@@ -23,7 +23,7 @@ import { useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { hourMinute, useT } from '@/lib/i18n'
 import { useLive } from '@/lib/live'
-import { subscribedToken, subscribePush, unsubscribePush } from '@/lib/push'
+import { pairSubscription, subscribePush, unsubscribePush } from '@/lib/push'
 
 /**
  * Page « ma paire » (lien de la convocation, sans compte) : prochain match, piste, heure et adversaires
@@ -34,15 +34,18 @@ export default function MaPairePage() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const [c, setC] = useState<PublicConvocation | null>(null)
   const [, setError] = useToastError()
-  const [pushOn, setPushOn] = useState(false)
+  /** ACCOUNT : l'appareil suit déjà tous les tournois du compte, réglé dans le profil joueur. */
+  const [push, setPush] = useState<'OFF' | 'PAIR' | 'ACCOUNT'>('OFF')
   /** Réponse à la convocation (PJA-120), vue du JA en direct. */
   const respond = async (response: 'CONFIRMED' | 'DECLINED') => {
     const res = await api.POST('/public/convocations/{id}/response', {
       params: { path: { id } },
-      body: { response },
+      // Horaire affiché : s'il vient de changer, la réponse est refusée et la page se met à jour
+      body: { response, at: c?.next?.scheduledAt },
     })
-    if (res.data) setC(res.data)
-    else setError(errorMessage(res.error))
+    if (res.data) return setC(res.data)
+    setError(errorMessage(res.error))
+    load()
   }
   const [pushInfo, setPushInfo] = useState<string | null>(null)
   const load = useCallback(async () => {
@@ -57,17 +60,17 @@ export default function MaPairePage() {
   }, [load])
   useLive(c?.tournamentId, 'public', load)
   useEffect(() => {
-    subscribedToken(id).then((token) => setPushOn(!!token))
+    pairSubscription(id).then(setPush)
   }, [id])
 
   async function togglePush() {
-    if (pushOn) {
+    if (push === 'PAIR') {
       await unsubscribePush(id)
-      setPushOn(false)
+      setPush('OFF')
       return setPushInfo(t('pair.pushOff'))
     }
     const problem = await subscribePush(id)
-    setPushOn(!problem)
+    setPush(problem ? 'OFF' : 'PAIR')
     setPushInfo(problem ?? t('pair.pushOn'))
   }
   const n = c?.next
@@ -116,13 +119,15 @@ export default function MaPairePage() {
                     onPress={() => respond('DECLINED')}
                   />
                 </View>
-                <View style={styles.grow}>
-                  <Button
-                    label={t(pushOn ? 'pair.notifyStop' : 'pair.notify')}
-                    variant="contour"
-                    onPress={togglePush}
-                  />
-                </View>
+                {push === 'ACCOUNT' ? null : (
+                  <View style={styles.grow}>
+                    <Button
+                      label={t(push === 'PAIR' ? 'pair.notifyStop' : 'pair.notify')}
+                      variant="contour"
+                      onPress={togglePush}
+                    />
+                  </View>
+                )}
               </View>
             ) : null}
             {pushInfo ? <Meta>{pushInfo}</Meta> : null}
@@ -223,10 +228,10 @@ export default function MaPairePage() {
                   <Text style={styles.score}>{p.score}</Text>
                 </View>
               ))}
-              {n ? (
+              {n && push !== 'ACCOUNT' ? (
                 <Button
-                  label={t(pushOn ? 'pair.notifyStop' : 'pair.notifyLong')}
-                  variant={pushOn ? 'discret' : 'contour'}
+                  label={t(push === 'PAIR' ? 'pair.notifyStop' : 'pair.notifyLong')}
+                  variant={push === 'PAIR' ? 'discret' : 'contour'}
                   onPress={togglePush}
                 />
               ) : null}

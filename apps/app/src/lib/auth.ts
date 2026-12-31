@@ -53,11 +53,15 @@ export async function storeSessionFromDeepLink(setCookie: string) {
   await authClient.getSession({ query: { disableCookieCache: true } })
 }
 
+/** À faire avant la fin de session, tant que le compte est connu (couper les notifications de l'appareil). */
+export const beforeEndSession = new Set<() => Promise<unknown>>()
+
 /**
  * Fin de session (déconnexion, compte supprimé) : session et cookie effacés côté serveur, cookie et
  * cache de session effacés sur le téléphone même si l'API ne répond pas, compte de dev coupé.
  */
 export async function endSession() {
+  await Promise.all([...beforeEndSession].map((run) => run().catch(() => null)))
   await setDevUser(false)
   await authClient.signOut().catch(() => null)
   if (Platform.OS !== 'web') {

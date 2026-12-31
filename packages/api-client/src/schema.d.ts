@@ -3220,6 +3220,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/push-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PushController_key"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/push/unsubscribe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PushController_forget"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/convocations/{id}/push": {
         parameters: {
             query?: never;
@@ -3246,6 +3278,86 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["PushController_unsubscribe"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MyNotificationsController_mine"];
+        put: operations["MyNotificationsController_save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/push": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MyNotificationsController_subscribe"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/spot-watches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MyNotificationsController_watches"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/spot-watches/{eventId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["MyNotificationsController_watch"];
+        post?: never;
+        delete: operations["MyNotificationsController_unwatch"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tournaments/{tournamentId}/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NotificationLogController_log"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -14281,6 +14393,8 @@ export interface operations {
                 "application/json": {
                     /** @enum {string} */
                     response: "CONFIRMED" | "DECLINED";
+                    /** Format: date-time */
+                    at?: string | null;
                 };
             };
         };
@@ -15460,6 +15574,50 @@ export interface operations {
             };
         };
     };
+    PushController_key: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        key: string | null;
+                    };
+                };
+            };
+        };
+    };
+    PushController_forget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    token: string;
+                };
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     PushController_subscribe: {
         parameters: {
             query?: never;
@@ -15478,6 +15636,14 @@ export interface operations {
                      * @enum {string}
                      */
                     platform?: "ios" | "android";
+                } | {
+                    token: string;
+                    /** @enum {string} */
+                    platform: "web";
+                    keys: {
+                        p256dh: string;
+                        auth: string;
+                    };
                 };
             };
         };
@@ -15503,11 +15669,6 @@ export interface operations {
             content: {
                 "application/json": {
                     token: string;
-                    /**
-                     * @default android
-                     * @enum {string}
-                     */
-                    platform?: "ios" | "android";
                 };
             };
         };
@@ -15517,6 +15678,240 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    MyNotificationsController_mine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        prefs: {
+                            SPOT: {
+                                push: boolean;
+                                email: boolean;
+                                sms: boolean;
+                            };
+                            CONVOCATION: {
+                                push: boolean;
+                                email: boolean;
+                                sms: boolean;
+                            };
+                            RESULT: {
+                                push: boolean;
+                                email: boolean;
+                                sms: boolean;
+                            };
+                        };
+                        devices: number;
+                    };
+                };
+            };
+        };
+    };
+    MyNotificationsController_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    SPOT: {
+                        push: boolean;
+                        email: boolean;
+                        sms: boolean;
+                    };
+                    CONVOCATION: {
+                        push: boolean;
+                        email: boolean;
+                        sms: boolean;
+                    };
+                    RESULT: {
+                        push: boolean;
+                        email: boolean;
+                        sms: boolean;
+                    };
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        prefs: {
+                            SPOT: {
+                                push: boolean;
+                                email: boolean;
+                                sms: boolean;
+                            };
+                            CONVOCATION: {
+                                push: boolean;
+                                email: boolean;
+                                sms: boolean;
+                            };
+                            RESULT: {
+                                push: boolean;
+                                email: boolean;
+                                sms: boolean;
+                            };
+                        };
+                        devices: number;
+                    };
+                };
+            };
+        };
+    };
+    MyNotificationsController_subscribe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    token: string;
+                    /**
+                     * @default android
+                     * @enum {string}
+                     */
+                    platform?: "ios" | "android";
+                } | {
+                    token: string;
+                    /** @enum {string} */
+                    platform: "web";
+                    keys: {
+                        p256dh: string;
+                        auth: string;
+                    };
+                };
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MyNotificationsController_watches: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        eventIds: string[];
+                    };
+                };
+            };
+        };
+    };
+    MyNotificationsController_watch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        eventIds: string[];
+                    };
+                };
+            };
+        };
+    };
+    MyNotificationsController_unwatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        eventIds: string[];
+                    };
+                };
+            };
+        };
+    };
+    NotificationLogController_log: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        /** Format: date-time */
+                        at: string;
+                        /** @enum {string} */
+                        kind: "OFFER" | "PAY" | "PROMOTED" | "EXPIRED" | "OFFER_REMINDER" | "SPOT_OPEN" | "CONVOCATION" | "MOVED" | "CONVOCATION_REMINDER" | "CALL" | "RECALL" | "RESULT" | "RESULT_CORRECTED" | "FINAL";
+                        team: string | null;
+                        deliveries: {
+                            recipient: string | null;
+                            /** @enum {string} */
+                            channel: "PUSH" | "EMAIL" | "SMS" | "NONE";
+                            /** @enum {string} */
+                            status: "SENT" | "FAILED" | "OPTED_OUT" | "NO_DEVICE" | "UNREACHABLE";
+                        }[];
+                    }[];
+                };
             };
         };
     };

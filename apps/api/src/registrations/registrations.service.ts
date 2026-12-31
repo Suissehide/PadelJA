@@ -17,6 +17,8 @@ import {
   pickLocale,
   type REGISTRATION_TAGS,
   type SeedingInput,
+  translate,
+  translateLabel,
   wildcardNumbers,
 } from '@padelja/shared'
 import { loadEnv } from '../config/env'
@@ -24,6 +26,8 @@ import { Prisma, type RegistrationStatus } from '../generated/prisma/client'
 import { JobsService } from '../jobs/jobs.service'
 import { LiveGateway } from '../live/live.gateway'
 import { MailService } from '../mail/mail.service'
+import { type Notice, NotificationsService } from '../notifications/notifications.service'
+import { shortWhen } from '../notifications/notifications.texts'
 import { isPayable, payHours } from '../payments/payable'
 import { PrismaService } from '../prisma/prisma.service'
 import { decisionMail, eventLabel, waitlistMail } from '../public/registration.mails'
@@ -46,6 +50,14 @@ const withPlayers = {
 type Loaded = Prisma.RegistrationGetPayload<{ include: typeof withPlayers }>
 
 const OFFER_JOB = 'waitlist.expire'
+const OFFER_REMINDER_JOB = 'waitlist.reminder'
+const SPOT_TEXTS = {
+  OFFER: ['notif.offer.title', 'notif.offer.body'],
+  PAY: ['notif.offer.title', 'notif.pay.body'],
+  PROMOTED: ['notif.promoted.title', 'notif.promoted.body'],
+  EXPIRED: ['notif.expired.title', 'notif.expired.body'],
+  OFFER_REMINDER: ['notif.offerReminder.title', 'notif.offerReminder.body'],
+} as const
 /** Tâche traitée par les paiements : rembourser ce qui a été réglé sur une inscription retirée. */
 export const REFUND_JOB = 'payments.refund-registration'
 const CUT_JOB = 'registrations.cut'
@@ -99,11 +111,15 @@ export class RegistrationsService implements OnModuleInit {
     private readonly mail: MailService,
     private readonly jobs: JobsService,
     private readonly shares: SharesService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async onModuleInit() {
     await this.jobs.handle<{ registrationId: string }>(OFFER_JOB, (d) =>
       this.expireOffer(d.registrationId),
+    )
+    await this.jobs.handle<{ registrationId: string; expiresAt: string }>(OFFER_REMINDER_JOB, (d) =>
+      this.remindOffer(d.registrationId, d.expiresAt),
     )
     // Toutes les minutes : les cuts arrivés à échéance (une date reportée ou effacée est donc respectée)
     await this.jobs.handle(CUT_JOB, () => this.runDueCuts(), { cron: '* * * * *' })
@@ -465,38 +481,109 @@ export class RegistrationsService implements OnModuleInit {
       )
     })
     for (const r of promoted) {
-      if (r.offerExpiresAt)
+      if (r.offerExpiresAt) {
+        const expiresAt = r.offerExpiresAt.toISOString()
         await this.jobs.send(
           OFFER_JOB,
           { registrationId: r.id },
-          { startAfter: r.offerExpiresAt, key: `${r.id}:${r.offerExpiresAt.toISOString()}` },
+          { startAfter: r.offerExpiresAt, key: `${r.id}:${expiresAt}` },
         )
+        // Relance à mi-délai, sans effet si la paire a répondu entre-temps
+        await this.jobs.send(
+          OFFER_REMINDER_JOB,
+          { registrationId: r.id, expiresAt },
+          {
+            startAfter: new Date((Date.now() + r.offerExpiresAt.getTime()) / 2),
+            key: `${r.id}:${expiresAt}`,
+          },
+        )
+      }
       await this.log(r.event.tournamentId, null, 'waitlist.promoted', {
         registrationId: r.id,
         offerExpiresAt: r.offerExpiresAt?.toISOString() ?? null,
       })
-      if (r.contactEmail)
-        await this.mail
-          .send(
-            waitlistMail(
-              r.contactEmail,
-              {
-                tournament: r.event.tournament.name,
-                event: eventLabel(r.event),
-                kind: !r.offerExpiresAt
-                  ? 'PROMOTED'
-                  : isPayable(r.event, r.event.tournament.club)
-                    ? 'PAY'
-                    : 'OFFER',
-                expiresAt: r.offerExpiresAt,
-                url: r.manageToken ? `${this.appUrl}/inscription/gerer/${r.manageToken}` : null,
-              },
-              pickLocale(r.locale),
-            ),
-          )
-          .catch(() => undefined)
+      const kind = !r.offerExpiresAt
+        ? 'PROMOTED'
+        : isPayable(r.event, r.event.tournament.club)
+          ? 'PAY'
+          : 'OFFER'
+      this.notifications.background(() => this.announceSpot(r, kind))
     }
     return promoted.map((r) => r.id)
+  }
+
+  /** Offre toujours en attente à mi-délai : relance de la paire, ou du seul joueur qui n'a pas payé. */
+  async remindOffer(registrationId: string, expiresAt: string) {
+    const r = await this.prisma.registration.findUnique({
+      where: { id: registrationId },
+      include: { event: { include: { tournament: { include: { club: true } } } } },
+    })
+    if (r?.status !== 'CONFIRMED' || r.offerExpiresAt?.toISOString() !== expiresAt) return
+    const paid = isPayable(r.event, r.event.tournament.club)
+      ? (await this.shares.balances(r.id))
+          .filter((x) => x.remainingCents === 0)
+          .map((x) => x.playerId)
+      : []
+    await this.announceSpot(r, 'OFFER_REMINDER', paid)
+  }
+
+  /**
+   * Annonce une place de la liste d'attente aux deux joueurs. Celui qui a inscrit la paire la confirme par
+   * son lien de gestion ; son partenaire voit l'inscription, et paie sa part, par le sien.
+   */
+  private async announceSpot(
+    r: Prisma.RegistrationGetPayload<{ include: { event: { include: { tournament: true } } } }>,
+    kind: 'OFFER' | 'PAY' | 'PROMOTED' | 'EXPIRED' | 'OFFER_REMINDER',
+    /** Joueurs qui ont déjà payé leur part : rien à leur rappeler. */
+    paid: string[] = [],
+  ) {
+    const { tournament } = r.event
+    const label = eventLabel(r.event)
+    const page = `${this.appUrl}/t/${tournament.code}`
+    const link: (p?: Parameters<Notice['text']>[1]) => string = (p) =>
+      p?.contact && r.manageToken
+        ? `${this.appUrl}/inscription/gerer/${r.manageToken}`
+        : p?.payToken
+          ? `${this.appUrl}/inscription/payer/${p.payToken}`
+          : page
+    const asPartner = (p?: { contact: boolean }) => kind === 'OFFER' && !p?.contact
+    await this.notifications.notify({
+      tournamentId: tournament.id,
+      teamId: r.teamId,
+      type: 'SPOT',
+      kind,
+      key: `spot:${kind}:${r.id}:${r.offerExpiresAt?.toISOString() ?? Date.now()}`,
+      text: (l, person) => {
+        if (person?.playerId && paid.includes(person.playerId)) return null
+        const [title, body] = asPartner(person)
+          ? (['notif.offer.title', 'notif.offer.partner'] as const)
+          : SPOT_TEXTS[kind]
+        return {
+          title: translate(l, title),
+          body: translate(l, body, {
+            event: translateLabel(l, label),
+            when: r.offerExpiresAt ? shortWhen(l, r.offerExpiresAt) : '',
+          }),
+          url: kind === 'EXPIRED' ? page : link(person),
+          tag: `offer:${r.id}`,
+        }
+      },
+      // L'e-mail détaillé existant ; le partenaire d'une offre gratuite n'a rien à confirmer
+      mail: (to, l, person) =>
+        kind === 'OFFER_REMINDER' || asPartner(person)
+          ? null
+          : waitlistMail(
+              to,
+              {
+                tournament: tournament.name,
+                event: label,
+                kind,
+                expiresAt: r.offerExpiresAt,
+                url: kind === 'EXPIRED' ? null : link(person),
+              },
+              l,
+            ),
+    })
   }
 
   /** Aperçu du cut (PJA-103) : paires retenues et en attente si on le lançait maintenant. */
@@ -688,22 +775,7 @@ export class RegistrationsService implements OnModuleInit {
     await this.log(r.event.tournamentId, null, 'waitlist.offer_expired', { registrationId: r.id })
     // Une part avait été réglée : elle est remboursée (paiements, file à part)
     if (someonePaid) await this.jobs.send(REFUND_JOB, { registrationId: r.id })
-    if (r.contactEmail)
-      await this.mail
-        .send(
-          waitlistMail(
-            r.contactEmail,
-            {
-              tournament: r.event.tournament.name,
-              event: eventLabel(r.event),
-              kind: 'EXPIRED',
-              expiresAt: null,
-              url: null,
-            },
-            pickLocale(r.locale),
-          ),
-        )
-        .catch(() => undefined)
+    this.notifications.background(() => this.announceSpot(r, 'EXPIRED'))
     await this.promote(r.eventId)
     await this.renumber(r.eventId)
   }
@@ -828,7 +900,10 @@ export class RegistrationsService implements OnModuleInit {
 
   // ---------- Contrôles et calculs ----------
 
-  /** WC numérotées par poids, liste d'attente renumérotée 1, 2, 3… sans trou. */
+  /**
+   * WC numérotées par poids, liste d'attente renumérotée 1, 2, 3… sans trou ; prévient les joueurs qui
+   * suivent l'épreuve si une place y est libre.
+   */
   async renumber(eventId: string) {
     const [event, regs] = await Promise.all([
       this.prisma.event.findUniqueOrThrow({ where: { id: eventId } }),
@@ -854,6 +929,8 @@ export class RegistrationsService implements OnModuleInit {
         this.prisma.registration.update({ where: { id: r.id }, data: { waitlistRank: i + 1 } }),
       ),
     ])
+    // Dernière étape de tout changement des paires : l'épreuve est peut-être repassée sous son plafond
+    this.notifications.background(() => this.notifications.spotFreed(eventId))
   }
 
   private async assertRoom(tournamentId: string, eventId: string) {

@@ -10,11 +10,13 @@ import {
   type Source,
 } from '@padelja/fft-rules'
 import type { AvailabilitySlots, CourtClosure, ScheduleMatch } from '@padelja/shared'
-import { formatDateTime, printName, translate } from '@padelja/shared'
+import { printName, translate, translateLabel } from '@padelja/shared'
+import { loadEnv } from '../config/env'
 import { Prisma } from '../generated/prisma/client'
 import { LiveGateway } from '../live/live.gateway'
+import { NotificationsService } from '../notifications/notifications.service'
+import { respondFrom, whenWhere } from '../notifications/notifications.texts'
 import { PrismaService } from '../prisma/prisma.service'
-import { PushService } from '../push/push.service'
 import { type BracketLayout, templateKeys } from './brackets.service'
 import { formatOf } from './match-formats'
 import { ORDER_STEP } from './pool-tables'
@@ -25,10 +27,12 @@ const day = (d: Date) => d.toISOString().slice(0, 10)
 /** Données du planning (toutes épreuves) : le calcul se fait côté app avec @padelja/scheduler, hors ligne. */
 @Injectable()
 export class ScheduleService {
+  private readonly env = loadEnv()
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly live: LiveGateway,
-    private readonly push: PushService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /** `pub` : noms de la vue publique (mineurs et joueurs masqués). */
@@ -255,20 +259,51 @@ export class ScheduleService {
         new Date(s.scheduledAt).getTime() !== m.scheduledAt.getTime()
       )
     })
-    for (const m of moved) {
-      const at = new Date(mine.find((x) => x.matchId === m.id)?.scheduledAt ?? '')
-      void this.push
-        .notifyTeams(
-          [m.teamAId, m.teamBId].filter((x): x is string => !!x),
-          (locale) => ({
+    const view = await this.view(tournamentId)
+    if (moved.length)
+      this.notifications.background(() =>
+        this.announceMoved(
+          tournamentId,
+          moved.map((m) => m.id),
+        ),
+      )
+    return view
+  }
+
+  /**
+   * Paires déjà convoquées dont l'horaire vient de changer : « À reconfirmer », avec les réponses dans la
+   * notification si c'est le match de leur convocation. Push seul : un planning retouché dix fois ne
+   * remplit pas les boîtes mail, le rappel de la veille s'en charge.
+   */
+  private async announceMoved(tournamentId: string, matchIds: string[]) {
+    const [view, convocations] = await Promise.all([
+      this.view(tournamentId, true),
+      this.prisma.convocation.findMany({ where: { tournamentId }, orderBy: { createdAt: 'asc' } }),
+    ])
+    const last = new Map(convocations.map((c) => [c.teamId, c]))
+    const courts = new Map(view.courts.map((c) => [c.id, c.name]))
+    for (const m of view.matches.filter((x) => matchIds.includes(x.id)))
+      for (const teamId of [m.teamAId, m.teamBId]) {
+        const c = teamId ? last.get(teamId) : undefined
+        const at = m.scheduledAt
+        if (!teamId || !c || !at) continue
+        await this.notifications.notify({
+          tournamentId,
+          teamId,
+          type: 'CONVOCATION',
+          kind: 'MOVED',
+          channels: ['push'],
+          text: (locale) => ({
             title: translate(locale, 'push.moved.title'),
-            body: translate(locale, 'push.moved.body', {
-              time: formatDateTime(locale, at, { hour: '2-digit', minute: '2-digit' }),
+            body: translate(locale, 'notif.moved.body', {
+              when: whenWhere(locale, at, m.courtId ? courts.get(m.courtId) : null),
+              match: translateLabel(locale, m.label),
             }),
+            url: `${this.env.APP_URL}/c/${c.id}`,
+            tag: `match:${m.id}`,
+            ...(c.matchId === m.id && { respond: respondFrom(this.env, c.id, at, locale) }),
           }),
-        )
-        .catch(() => undefined)
-    }
-    return this.view(tournamentId)
+        })
+      }
   }
 }

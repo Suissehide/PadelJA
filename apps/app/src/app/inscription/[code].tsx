@@ -31,6 +31,7 @@ import { desk } from '@/components/Desk'
 import { LanguagePicker } from '@/components/LanguagePicker'
 import { ManageRegistrationPanel } from '@/components/ManageRegistration'
 import { MeCard, PartnerPicker } from '@/components/RegisterPair'
+import { SpotWatchButton } from '@/components/SpotWatchButton'
 import { TournamentGone, useTournamentGone } from '@/components/TournamentGone'
 import { useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
@@ -170,7 +171,8 @@ function PlayerFields({
  */
 export default function InscriptionPage() {
   const t = useT()
-  const { code } = useLocalSearchParams<{ code: string }>()
+  /** `event` : épreuve d'où vient le joueur (place libérée). */
+  const { code, event: wanted } = useLocalSearchParams<{ code: string; event?: string }>()
   const [page, setPage] = useState<RegistrationPage | null>(null)
   const [eventId, setEventId] = useState<string | null>(null)
   const [players, setPlayers] = useState<[Player, Player]>([empty('M'), empty('M')])
@@ -302,6 +304,23 @@ export default function InscriptionPage() {
     const timer = setInterval(load, 15_000)
     return () => clearInterval(timer)
   }, [load])
+
+  const pickEvent = (id: string) => {
+    const e = page?.events.find((x) => x.id === id)
+    if (!e?.open) return
+    setEventId(e.id)
+    // Sexe proposé selon l'épreuve : Dames, Messieurs, Mixte (un homme, une femme)
+    const a: Sex = e.gender === 'WOMEN' ? 'F' : 'M'
+    const b: Sex = e.gender === 'MEN' ? 'M' : 'F'
+    setPlayers(([p, q]) => [
+      { ...p, sex: a },
+      { ...q, sex: b },
+    ])
+  }
+  // biome-ignore lint/correctness/useExhaustiveDependencies: une fois, au premier chargement des épreuves
+  useEffect(() => {
+    if (wanted && !eventId) pickEvent(wanted)
+  }, [!!page, wanted])
 
   const event = page?.events.find((e) => e.id === eventId)
   const desktop = useDesktop()
@@ -478,22 +497,12 @@ export default function InscriptionPage() {
                 .join(' · '),
             }))}
             value={eventId ?? ''}
-            onChange={(id) => {
-              const e = page.events.find((x) => x.id === id)
-              if (!e?.open) return
-              setEventId(e.id)
-              // Sexe proposé selon l'épreuve : Dames, Messieurs, Mixte (un homme, une femme)
-              const a: Sex = e.gender === 'WOMEN' ? 'F' : 'M'
-              const b: Sex = e.gender === 'MEN' ? 'M' : 'F'
-              setPlayers(([p, q]) => [
-                { ...p, sex: a },
-                { ...q, sex: b },
-              ])
-            }}
+            onChange={pickEvent}
           />
 
           {event ? (
             <>
+              {event.freeSpots ? null : <SpotWatchButton eventId={event.id} />}
               <Text style={styles.section}>{t('reg.section.registration')}</Text>
               <Choices
                 options={MODES.map((m) => ({ ...m, label: t(m.label) }))}

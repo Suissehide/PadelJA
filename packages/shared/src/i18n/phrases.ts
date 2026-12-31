@@ -827,6 +827,22 @@ export const PHRASES: readonly (readonly [string, string, string])[] = [
     'Some refunds aren’t finished: the tournament can’t be erased',
     'Hay reembolsos sin terminar: el torneo no se puede borrar',
   ],
+  // Notifications aux joueurs
+  [
+    'L’horaire a changé entre-temps : ouvre ta convocation',
+    'The time has changed in the meantime: open your call-up',
+    'El horario ha cambiado entretanto: abre tu convocatoria',
+  ],
+  [
+    'Épreuve introuvable ou inscriptions closes',
+    'Event not found or entries closed',
+    'Prueba no encontrada o inscripciones cerradas',
+  ],
+  [
+    'Notifications indisponibles pendant une assistance',
+    'Notifications aren’t available during support access',
+    'Las notificaciones no están disponibles durante la asistencia',
+  ],
   // Statuts d'un tournoi
   ['Brouillon', 'Draft', 'Borrador'],
   ['Inscriptions ouvertes', 'Entries open', 'Inscripciones abiertas'],

@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, type OnModuleInit } from '@nestjs/common'
+import { ConflictException, Injectable, NotFoundException, type OnModuleInit } from '@nestjs/common'
 import {
   type ConvocationTeam,
   convocationSms,
@@ -6,11 +6,15 @@ import {
   DEFAULT_LOCALE,
   pickLocale,
   printName,
+  translate,
+  translateLabel,
 } from '@padelja/shared'
 import { loadEnv } from '../config/env'
 import { JobsService } from '../jobs/jobs.service'
 import { LiveGateway } from '../live/live.gateway'
-import { MailService } from '../mail/mail.service'
+import { NotificationsService } from '../notifications/notifications.service'
+import { respondFrom, shortWhen, whenWhere } from '../notifications/notifications.texts'
+import { emailsOf, teamPeople } from '../notifications/recipients'
 import { PrismaService } from '../prisma/prisma.service'
 import { shareBalances } from '../registrations/shares'
 import { SmsService } from '../sms/sms.service'
@@ -19,10 +23,17 @@ import { ScheduleService } from './schedule.service'
 
 const TO_PLAY = new Set(['PENDING', 'READY', 'CALLED'])
 const DAY = 24 * 3600 * 1000
+const RECENT = 3 * 3600 * 1000
 const SEND_JOB = 'convocations.send'
 const REMINDER_JOB = 'convocations.reminder'
 type Channel = 'EMAIL' | 'SMS' | 'WHATSAPP'
 type Deferred = { tournamentId: string; userId: string; teamIds: string[]; channel?: Channel }
+
+/** Prochain match d'une paire, en cours compris. */
+const nextMatch = <M extends { status: string; scheduledAt: string | null }>(mine: M[]) =>
+  mine
+    .filter((m) => m.status === 'IN_PROGRESS' || TO_PLAY.has(m.status))
+    .sort((a, b) => (a.scheduledAt ?? 'z').localeCompare(b.scheduledAt ?? 'z'))[0]
 
 /** Convocations des paires à leur prochain match : e-mail ou lien WhatsApp, accusé de lecture par lien unique. */
 @Injectable()
@@ -32,7 +43,7 @@ export class ConvocationsService implements OnModuleInit {
     private readonly prisma: PrismaService,
     private readonly schedule: ScheduleService,
     private readonly sms: SmsService,
-    private readonly mail: MailService,
+    private readonly notifications: NotificationsService,
     private readonly live: LiveGateway,
     private readonly jobs: JobsService,
   ) {}
@@ -66,36 +77,82 @@ export class ConvocationsService implements OnModuleInit {
   }
 
   /**
-   * Veille du tournoi : les paires pas encore convoquées (ou dont l'horaire a changé) reçoivent leur
-   * convocation par e-mail, au nom du JAP principal. Rejouer la tâche n'envoie rien de plus.
+   * La veille à 18 h. Veille du tournoi : les paires pas encore convoquées (ou dont l'horaire a changé)
+   * reçoivent leur convocation, au nom du JAP principal. Chaque veille de match, celles qui n'ont pas
+   * répondu reçoivent un rappel. Rejouer la tâche n'envoie rien de plus.
    */
   async remindTomorrow(now = new Date()) {
-    const tomorrow = new Date(
-      `${new Date(now.getTime() + DAY).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' })}T00:00:00Z`,
-    )
+    const paris = (d: Date | string) =>
+      new Date(d).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' })
+    const day = paris(new Date(now.getTime() + DAY))
+    const tomorrow = new Date(`${day}T00:00:00Z`)
     const tournaments = await this.prisma.tournament.findMany({
       where: {
-        startsOn: tomorrow,
+        startsOn: { lte: tomorrow },
+        endsOn: { gte: tomorrow },
         status: { notIn: ['DRAFT', 'ARCHIVED', 'CANCELLED'] },
         deletedAt: null,
       },
-      select: { id: true, referees: { where: { role: 'JAP' }, select: { userId: true } } },
+      select: {
+        id: true,
+        startsOn: true,
+        referees: { where: { role: 'JAP' }, select: { userId: true } },
+      },
     })
     for (const t of tournaments) {
-      const jap = t.referees[0]?.userId
-      if (!jap) continue
       const { teams } = await this.list(t.id)
-      const todo = teams.filter(
-        (x) => (x.status === 'TODO' || x.status === 'STALE') && x.emails.length,
-      )
-      if (todo.length)
+      const jap = t.referees[0]?.userId
+      const convoke =
+        jap && t.startsOn.getTime() === tomorrow.getTime()
+          ? teams.filter((x) => (x.status === 'TODO' || x.status === 'STALE') && x.emails.length)
+          : []
+      if (jap && convoke.length)
         await this.send(
           t.id,
           jap,
-          todo.map((x) => x.teamId),
+          convoke.map((x) => x.teamId),
           'EMAIL',
         )
+      const unanswered = teams.filter(
+        (x) =>
+          x.match &&
+          paris(x.match.scheduledAt) === day &&
+          ['SENT', 'READ', 'STALE'].includes(x.status) &&
+          !convoke.includes(x) &&
+          // Convoquée dans l'après-midi : pas de rappel dans la foulée
+          (!x.sentAt || Date.parse(x.sentAt) < now.getTime() - RECENT),
+      )
+      for (const x of unanswered) await this.remind(t.id, x)
     }
+  }
+
+  /** Rappel de la veille à une paire qui n'a pas répondu à sa convocation. */
+  private async remind(tournamentId: string, tm: ConvocationTeam) {
+    const m = tm.match
+    const c = await this.prisma.convocation.findFirst({
+      where: { tournamentId, teamId: tm.teamId },
+      orderBy: { createdAt: 'desc' },
+    })
+    if (!m || !c) return
+    await this.notifications.notify({
+      tournamentId,
+      teamId: tm.teamId,
+      type: 'CONVOCATION',
+      kind: 'CONVOCATION_REMINDER',
+      key: `convocation-reminder:${c.id}:${m.scheduledAt}`,
+      text: (l) => ({
+        title: translate(l, 'notif.convReminder.title', { when: shortWhen(l, m.scheduledAt) }),
+        body: translate(
+          l,
+          tm.status === 'STALE' ? 'notif.convReminder.moved' : 'notif.convReminder.body',
+          { event: translateLabel(l, tm.eventLabel), match: translateLabel(l, m.label) },
+        ),
+        url: `${this.env.APP_URL}/c/${c.id}`,
+        button: translate(l, 'mail.convocation.confirm'),
+        tag: `match:${m.id}`,
+        respond: respondFrom(this.env, c.id, m.scheduledAt, l),
+      }),
+    })
   }
 
   async list(tournamentId: string) {
@@ -123,7 +180,12 @@ export class ConvocationsService implements OnModuleInit {
           teamId: true,
           checkedInAt: true,
           payments: true,
-          shares: { select: { id: true, priceCents: true } },
+          contactEmail: true,
+          contactPhone: true,
+          locale: true,
+          shares: {
+            select: { id: true, priceCents: true, playerId: true, email: true, payToken: true },
+          },
         },
       }),
     ])
@@ -144,6 +206,10 @@ export class ConvocationsService implements OnModuleInit {
       const any = v.matches.find((x) => x.teamAId === tm.id || x.teamBId === tm.id)
       const c = last.get(tm.id)
       const mine = m?.teamAId === tm.id
+      const people = teamPeople(
+        tm.members,
+        regs.find((r) => r.teamId === tm.id),
+      )
       const status = !m
         ? 'NONE'
         : !c || c.matchId !== m.id
@@ -163,8 +229,8 @@ export class ConvocationsService implements OnModuleInit {
         eventLabel: any?.eventLabel ?? '',
         checkedInAt: checkedIn.get(tm.id)?.toISOString() ?? null,
         dueCents: due.get(tm.id) ?? 0,
-        emails: tm.members.flatMap((x) => (x.player.email ? [x.player.email] : [])),
-        phone: tm.members.find((x) => x.player.phone)?.player.phone ?? null,
+        emails: emailsOf(people),
+        phone: people.find((p) => p.phone)?.phone ?? null,
         match: m?.scheduledAt
           ? {
               id: m.id,
@@ -193,12 +259,12 @@ export class ConvocationsService implements OnModuleInit {
     }
   }
 
-  /** Crée une convocation par paire (lien unique) ; par e-mail, l'envoie aux joueurs qui ont une adresse. */
+  /**
+   * Crée une convocation par paire (lien unique) et prévient les deux joueurs : notification toujours,
+   * e-mail ou SMS selon le moyen choisi par le JAP. Un joueur qui a coupé ce type ne reçoit rien.
+   */
   async send(tournamentId: string, userId: string, teamIds: string[], channel: Channel) {
     const { tournament, teams } = await this.list(tournamentId)
-    const { clubId } = await this.prisma.tournament.findUniqueOrThrow({
-      where: { id: tournamentId },
-    })
     const regs = await this.prisma.registration.findMany({
       where: { teamId: { in: teamIds }, event: { tournamentId } },
       select: { teamId: true, locale: true },
@@ -223,22 +289,35 @@ export class ConvocationsService implements OnModuleInit {
       const url = `${this.env.APP_URL}/c/${c.id}`
       const locale = locales.get(tm.teamId) ?? DEFAULT_LOCALE
       const text = convocationText({ tournament, eventLabel: tm.eventLabel, ...m, url }, locale)
-      let emails = 0
-      if (channel === 'EMAIL')
-        for (const to of tm.emails) {
-          await this.mail.send(
-            convocationMail(to, { tournament, eventLabel: tm.eventLabel, ...m, url, text }, locale),
-          )
-          emails++
-        }
-      let sms = 0
-      if (channel === 'SMS' && !smsIssue) {
-        const r = await this.sms.send(clubId, tournamentId, [
-          { to: tm.phone, text: convocationSms({ tournament, ...m, url }, locale) },
-        ])
-        sms = r.sent
-        smsIssue = r.reason
-      }
+      const r = await this.notifications.notify({
+        tournamentId,
+        teamId: tm.teamId,
+        type: 'CONVOCATION',
+        kind: 'CONVOCATION',
+        channels: channel === 'EMAIL' ? ['push', 'email'] : ['push'],
+        text: (l) => ({
+          title: translate(l, 'notif.convocation.title', {
+            when: whenWhere(l, m.scheduledAt, m.court),
+          }),
+          body: translate(l, m.opponent ? 'notif.convocation.against' : 'notif.convocation.body', {
+            tournament,
+            event: translateLabel(l, tm.eventLabel),
+            match: translateLabel(l, m.label),
+            opponent: m.opponent,
+          }),
+          url,
+          tag: `match:${m.id}`,
+          respond: respondFrom(this.env, c.id, m.scheduledAt, l),
+        }),
+        mail: (to, l) =>
+          convocationMail(to, { tournament, eventLabel: tm.eventLabel, ...m, url, text }, l),
+        ...(channel === 'SMS' &&
+          !smsIssue && {
+            teamSms: (l) => convocationSms({ tournament, ...m, url }, l),
+          }),
+      })
+      if (r.smsIssue === 'NO_CREDITS') smsIssue = r.smsIssue
+      const { email: emails, sms } = r
       sent.push({ teamId: tm.teamId, url, text, phone: tm.phone, emails, sms })
     }
     await this.prisma.tournamentLog.create({
@@ -304,13 +383,29 @@ export class ConvocationsService implements OnModuleInit {
     return this.list(tournamentId)
   }
 
-  /** Réponse du joueur depuis son lien : confirmée ou refusée, visible du JAP en direct. */
-  async respond(id: string, response: 'CONFIRMED' | 'DECLINED') {
+  /**
+   * Réponse du joueur depuis son lien ou la notification, visible du JAP en direct. `at` : horaire qu'il
+   * a sous les yeux ; s'il a changé depuis, la réponse est refusée, sinon elle vaut pour cet horaire.
+   */
+  async respond(id: string, response: 'CONFIRMED' | 'DECLINED', at?: string | null) {
     const c = await this.prisma.convocation.findUnique({ where: { id } })
     if (!c) throw new NotFoundException({ code: 'NOT_FOUND', message: 'Convocation introuvable' })
+    let next: { matchId: string; convokedAt: Date } | null = null
+    if (at) {
+      const view = await this.schedule.view(c.tournamentId, true)
+      const m = nextMatch(
+        view.matches.filter((x) => x.teamAId === c.teamId || x.teamBId === c.teamId),
+      )
+      if (!m?.scheduledAt || Date.parse(m.scheduledAt) !== Date.parse(at))
+        throw new ConflictException({
+          code: 'SCHEDULE_CHANGED',
+          message: 'L’horaire a changé entre-temps : ouvre ta convocation',
+        })
+      next = { matchId: m.id, convokedAt: new Date(m.scheduledAt) }
+    }
     await this.prisma.convocation.update({
       where: { id },
-      data: { response, respondedAt: new Date(), readAt: c.readAt ?? new Date() },
+      data: { response, respondedAt: new Date(), readAt: c.readAt ?? new Date(), ...next },
     })
     this.live.publish(c.tournamentId, 'convocation', undefined, true)
     return this.read(id)
@@ -384,9 +479,7 @@ export class ConvocationsService implements OnModuleInit {
       m.teamAId === c.teamId
         ? { team: m.teamA, opponent: m.teamB }
         : { team: m.teamB, opponent: m.teamA }
-    const next = mine
-      .filter((m) => m.status === 'IN_PROGRESS' || TO_PLAY.has(m.status))
-      .sort((a, b) => (a.scheduledAt ?? 'z').localeCompare(b.scheduledAt ?? 'z'))[0]
+    const next = nextMatch(mine)
     const done = mine.filter((m) => m.status === 'FINISHED' || m.status === 'WALKOVER')
     const scores = new Map(
       (

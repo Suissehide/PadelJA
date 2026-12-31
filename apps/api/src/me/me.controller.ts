@@ -34,6 +34,7 @@ import { ClubRoles, CurrentUser, Public } from '../auth/auth.decorators'
 import type { AuthUser } from '../auth/auth.types'
 import { UrlLocale } from '../common/ui-locale'
 import { ZodBody, ZodResponse, ZodValidationPipe } from '../common/zod'
+import { NotificationsService } from '../notifications/notifications.service'
 import { MeService } from './me.service'
 import { PlayerService } from './player.service'
 import { ProfileService } from './profile.service'
@@ -46,6 +47,7 @@ export class MeController {
     private readonly me: MeService,
     private readonly player: PlayerService,
     private readonly profile: ProfileService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /** Profil joueur, repris à chaque inscription ; à la première visite, une proposition à vérifier. */
@@ -131,6 +133,8 @@ export class MeController {
       ...(await this.me.export(user.id)),
       playerProfile: await this.profile.get(user.id),
       partners: await this.profile.partners(user.id),
+      notifications: (await this.notifications.mine(user.id)).prefs,
+      spotWatches: (await this.notifications.watches(user.id)).eventIds,
       tournaments,
     }
   }

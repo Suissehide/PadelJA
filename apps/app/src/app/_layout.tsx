@@ -19,6 +19,7 @@ import { useLocale } from '@/lib/i18n'
 // Garde l'invite d'installation du navigateur, envoyée une seule fois au chargement
 import '@/lib/install'
 import { useTrackRoute } from '@/lib/loginRedirect'
+import { useNotifications } from '@/lib/push'
 import { Sentry } from '@/lib/sentry'
 import { useHotUpdates } from '@/lib/updates'
 
@@ -32,6 +33,7 @@ function RootLayout() {
   const locale = useLocale()
   useHotUpdates()
   useTrackRoute()
+  useNotifications()
   // Saisons FFT saisies au back-office (PJA-78), ajoutées aux règles du code
   useEffect(() => {
     api

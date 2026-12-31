@@ -669,8 +669,8 @@ export const en = {
   'Photos de matchs ajoutées par l’équipe d’arbitrage, retirables sur simple demande depuis la page du tournoi.':
     'Match photos added by the refereeing team, removed on request from the tournament page.',
   'SPECTATEURS ET JOUEURS QUI SUIVENT UN TOURNOI': 'SPECTATORS AND PLAYERS FOLLOWING A TOURNAMENT',
-  "Si tu actives les notifications : un identifiant de notification de ton appareil et les paires que tu suis, pour te prévenir à l'appel du match. Base légale : ton consentement, retirable en coupant les notifications.":
-    'If you turn on notifications: a notification identifier for your device and the pairs you follow, to alert you when the match is called. Legal basis: your consent, which you withdraw by turning notifications off.',
+  "Si tu actives les notifications : un identifiant de notification de ton appareil ou de ton navigateur, tes réglages, les paires et les épreuves que tu suis, pour te prévenir d'une place libérée, d'une convocation, de l'appel d'un match ou d'un résultat. Base légale : ton consentement, retirable en coupant les notifications.":
+    'If you turn on notifications: a notification identifier for your device or browser, your settings, and the pairs and events you follow, to tell you about a free spot, a call-up, a match being called or a result. Legal basis: your consent, which you withdraw by turning notifications off.',
   "Si tu t'abonnes au calendrier de tes matchs : un lien privé, sans autre donnée.":
     'If you subscribe to the calendar of your matches: a private link, with no other data.',
   'CLUBS ABONNÉS À CLUB PRO': 'CLUBS SUBSCRIBED TO CLUB PRO',
@@ -705,8 +705,8 @@ export const en = {
     'Stripe: entry payments (on behalf of the club) and Club Pro subscription;',
   'SMSFactor (France) : envoi des SMS de convocation et d’appel, si le club les utilise ;':
     'SMSFactor (France): sending call-up and match call SMS, if the club uses them;',
-  'Expo, puis Apple et Google : acheminement des notifications vers ton téléphone ;':
-    'Expo, then Apple and Google: delivering notifications to your phone;',
+  'Expo, Apple, Google, Microsoft et Mozilla : acheminement des notifications vers ton téléphone ou ton navigateur ;':
+    'Expo, Apple, Google, Microsoft and Mozilla: delivering notifications to your phone or browser;',
   'Google et Apple : seulement si tu choisis de te connecter avec eux ;':
     'Google and Apple: only if you choose to sign in with them;',
   'Suivi des erreurs techniques :': 'Technical error tracking:',

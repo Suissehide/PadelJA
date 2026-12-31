@@ -27,6 +27,7 @@ import {
   TableRow,
   Tag,
 } from '@/components/Desk'
+import { NotificationLogList } from '@/components/NotificationLog'
 import { PageHeader, useDesktop, useTournamentDetail } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
 import { localeTag, tr } from '@/lib/i18n'
@@ -416,6 +417,7 @@ export default function ConvocationsScreen() {
                   }
                 />
               </View>
+              <NotificationLogList tournamentId={id} refresh={teams} />
             </ScrollView>
           </View>
         </View>
@@ -554,6 +556,7 @@ export default function ConvocationsScreen() {
             ) : null}
           </View>
         ))}
+        <NotificationLogList tournamentId={id} refresh={teams} />
       </ScrollView>
     </SafeAreaView>
   )

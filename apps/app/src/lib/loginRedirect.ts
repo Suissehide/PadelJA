@@ -47,7 +47,7 @@ export function useTrackRoute() {
   }, [pathname, params])
 }
 
-function currentPath() {
+export function currentPath() {
   return Platform.OS === 'web' ? window.location.pathname + window.location.search : current
 }
 

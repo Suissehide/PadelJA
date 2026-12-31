@@ -37314,6 +37314,12 @@
                       "CONFIRMED",
                       "DECLINED"
                     ]
+                  },
+                  "at": {
+                    "nullable": true,
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                   }
                 },
                 "required": [
@@ -41500,6 +41506,70 @@
         ]
       }
     },
+    "/public/push-key": {
+      "get": {
+        "operationId": "PushController_key",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "nullable": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "key"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/public/push/unsubscribe": {
+      "post": {
+        "operationId": "PushController_forget",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000
+                  }
+                },
+                "required": [
+                  "token"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
     "/public/convocations/{id}/push": {
       "post": {
         "operationId": "PushController_subscribe",
@@ -41518,23 +41588,69 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "token": {
-                    "type": "string",
-                    "pattern": "^Expo(nent)?PushToken\\[.+\\]$"
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "token": {
+                        "type": "string",
+                        "pattern": "^Expo(nent)?PushToken\\[.+\\]$"
+                      },
+                      "platform": {
+                        "default": "android",
+                        "type": "string",
+                        "enum": [
+                          "ios",
+                          "android"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "token"
+                    ]
                   },
-                  "platform": {
-                    "default": "android",
-                    "type": "string",
-                    "enum": [
-                      "ios",
-                      "android"
+                  {
+                    "type": "object",
+                    "properties": {
+                      "token": {
+                        "type": "string",
+                        "maxLength": 1000,
+                        "pattern": "^https:\\/\\/(fcm\\.googleapis\\.com|jmt17\\.google\\.com|([a-z0-9-]+\\.)*(push\\.services\\.mozilla\\.com|push\\.apple\\.com|notify\\.windows\\.com))\\/\\S+$"
+                      },
+                      "platform": {
+                        "type": "string",
+                        "enum": [
+                          "web"
+                        ]
+                      },
+                      "keys": {
+                        "type": "object",
+                        "properties": {
+                          "p256dh": {
+                            "type": "string",
+                            "minLength": 80,
+                            "maxLength": 100,
+                            "pattern": "^[A-Za-z0-9_-]+=*$"
+                          },
+                          "auth": {
+                            "type": "string",
+                            "minLength": 20,
+                            "maxLength": 30,
+                            "pattern": "^[A-Za-z0-9_-]+=*$"
+                          }
+                        },
+                        "required": [
+                          "p256dh",
+                          "auth"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "token",
+                      "platform",
+                      "keys"
                     ]
                   }
-                },
-                "required": [
-                  "token"
                 ]
               }
             }
@@ -41572,15 +41688,8 @@
                 "properties": {
                   "token": {
                     "type": "string",
-                    "pattern": "^Expo(nent)?PushToken\\[.+\\]$"
-                  },
-                  "platform": {
-                    "default": "android",
-                    "type": "string",
-                    "enum": [
-                      "ios",
-                      "android"
-                    ]
+                    "minLength": 1,
+                    "maxLength": 1000
                   }
                 },
                 "required": [
@@ -41597,6 +41706,584 @@
         },
         "tags": [
           "public"
+        ]
+      }
+    },
+    "/me/notifications": {
+      "get": {
+        "operationId": "MyNotificationsController_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "prefs": {
+                      "type": "object",
+                      "properties": {
+                        "SPOT": {
+                          "type": "object",
+                          "properties": {
+                            "push": {
+                              "type": "boolean"
+                            },
+                            "email": {
+                              "type": "boolean"
+                            },
+                            "sms": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "push",
+                            "email",
+                            "sms"
+                          ]
+                        },
+                        "CONVOCATION": {
+                          "type": "object",
+                          "properties": {
+                            "push": {
+                              "type": "boolean"
+                            },
+                            "email": {
+                              "type": "boolean"
+                            },
+                            "sms": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "push",
+                            "email",
+                            "sms"
+                          ]
+                        },
+                        "RESULT": {
+                          "type": "object",
+                          "properties": {
+                            "push": {
+                              "type": "boolean"
+                            },
+                            "email": {
+                              "type": "boolean"
+                            },
+                            "sms": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "push",
+                            "email",
+                            "sms"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "SPOT",
+                        "CONVOCATION",
+                        "RESULT"
+                      ]
+                    },
+                    "devices": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "prefs",
+                    "devices"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "me"
+        ]
+      },
+      "put": {
+        "operationId": "MyNotificationsController_save",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "SPOT": {
+                    "type": "object",
+                    "properties": {
+                      "push": {
+                        "type": "boolean"
+                      },
+                      "email": {
+                        "type": "boolean"
+                      },
+                      "sms": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "push",
+                      "email",
+                      "sms"
+                    ]
+                  },
+                  "CONVOCATION": {
+                    "type": "object",
+                    "properties": {
+                      "push": {
+                        "type": "boolean"
+                      },
+                      "email": {
+                        "type": "boolean"
+                      },
+                      "sms": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "push",
+                      "email",
+                      "sms"
+                    ]
+                  },
+                  "RESULT": {
+                    "type": "object",
+                    "properties": {
+                      "push": {
+                        "type": "boolean"
+                      },
+                      "email": {
+                        "type": "boolean"
+                      },
+                      "sms": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "push",
+                      "email",
+                      "sms"
+                    ]
+                  }
+                },
+                "required": [
+                  "SPOT",
+                  "CONVOCATION",
+                  "RESULT"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "prefs": {
+                      "type": "object",
+                      "properties": {
+                        "SPOT": {
+                          "type": "object",
+                          "properties": {
+                            "push": {
+                              "type": "boolean"
+                            },
+                            "email": {
+                              "type": "boolean"
+                            },
+                            "sms": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "push",
+                            "email",
+                            "sms"
+                          ]
+                        },
+                        "CONVOCATION": {
+                          "type": "object",
+                          "properties": {
+                            "push": {
+                              "type": "boolean"
+                            },
+                            "email": {
+                              "type": "boolean"
+                            },
+                            "sms": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "push",
+                            "email",
+                            "sms"
+                          ]
+                        },
+                        "RESULT": {
+                          "type": "object",
+                          "properties": {
+                            "push": {
+                              "type": "boolean"
+                            },
+                            "email": {
+                              "type": "boolean"
+                            },
+                            "sms": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "push",
+                            "email",
+                            "sms"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "SPOT",
+                        "CONVOCATION",
+                        "RESULT"
+                      ]
+                    },
+                    "devices": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "prefs",
+                    "devices"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/me/push": {
+      "post": {
+        "operationId": "MyNotificationsController_subscribe",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "token": {
+                        "type": "string",
+                        "pattern": "^Expo(nent)?PushToken\\[.+\\]$"
+                      },
+                      "platform": {
+                        "default": "android",
+                        "type": "string",
+                        "enum": [
+                          "ios",
+                          "android"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "token"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "token": {
+                        "type": "string",
+                        "maxLength": 1000,
+                        "pattern": "^https:\\/\\/(fcm\\.googleapis\\.com|jmt17\\.google\\.com|([a-z0-9-]+\\.)*(push\\.services\\.mozilla\\.com|push\\.apple\\.com|notify\\.windows\\.com))\\/\\S+$"
+                      },
+                      "platform": {
+                        "type": "string",
+                        "enum": [
+                          "web"
+                        ]
+                      },
+                      "keys": {
+                        "type": "object",
+                        "properties": {
+                          "p256dh": {
+                            "type": "string",
+                            "minLength": 80,
+                            "maxLength": 100,
+                            "pattern": "^[A-Za-z0-9_-]+=*$"
+                          },
+                          "auth": {
+                            "type": "string",
+                            "minLength": 20,
+                            "maxLength": 30,
+                            "pattern": "^[A-Za-z0-9_-]+=*$"
+                          }
+                        },
+                        "required": [
+                          "p256dh",
+                          "auth"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "token",
+                      "platform",
+                      "keys"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/me/spot-watches": {
+      "get": {
+        "operationId": "MyNotificationsController_watches",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "eventIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "eventIds"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/me/spot-watches/{eventId}": {
+      "put": {
+        "operationId": "MyNotificationsController_watch",
+        "parameters": [
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "eventIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "eventIds"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "me"
+        ]
+      },
+      "delete": {
+        "operationId": "MyNotificationsController_unwatch",
+        "parameters": [
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "eventIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "eventIds"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/tournaments/{tournamentId}/notifications": {
+      "get": {
+        "operationId": "NotificationLogController_log",
+        "parameters": [
+          {
+            "name": "tournamentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "OFFER",
+                          "PAY",
+                          "PROMOTED",
+                          "EXPIRED",
+                          "OFFER_REMINDER",
+                          "SPOT_OPEN",
+                          "CONVOCATION",
+                          "MOVED",
+                          "CONVOCATION_REMINDER",
+                          "CALL",
+                          "RECALL",
+                          "RESULT",
+                          "RESULT_CORRECTED",
+                          "FINAL"
+                        ]
+                      },
+                      "team": {
+                        "nullable": true,
+                        "type": "string"
+                      },
+                      "deliveries": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "recipient": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "channel": {
+                              "type": "string",
+                              "enum": [
+                                "PUSH",
+                                "EMAIL",
+                                "SMS",
+                                "NONE"
+                              ]
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "SENT",
+                                "FAILED",
+                                "OPTED_OUT",
+                                "NO_DEVICE",
+                                "UNREACHABLE"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "recipient",
+                            "channel",
+                            "status"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "at",
+                      "kind",
+                      "team",
+                      "deliveries"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tournaments"
         ]
       }
     }

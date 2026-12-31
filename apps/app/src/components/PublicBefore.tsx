@@ -14,6 +14,7 @@ import type { PublicLive, RegistrationPage } from '@padelja/shared'
 import { router } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Linking, StyleSheet, Text, View } from 'react-native'
+import { SpotWatchButton } from '@/components/SpotWatchButton'
 import { api } from '@/lib/api'
 import { API_URL } from '@/lib/auth'
 import { useT } from '@/lib/i18n'
@@ -102,7 +103,7 @@ export function PublicBefore({ view, desktop }: { view: PublicLive; desktop: boo
     },
   ]
   const calendar = (
-    <View style={styles.col}>
+    <View style={[styles.col, desktop && styles.colDesk]}>
       <Text style={styles.band}>{tr('public.before.calendar').toUpperCase()}</Text>
       {/* Sans espace entre les étapes : le trait de chaque étape rejoint la suivante */}
       <View>
@@ -137,7 +138,7 @@ export function PublicBefore({ view, desktop }: { view: PublicLive; desktop: boo
     </View>
   )
   const events = (
-    <View style={styles.col}>
+    <View style={[styles.col, desktop && styles.colDesk]}>
       <Text style={styles.band}>{tr('public.before.events').toUpperCase()}</Text>
       {(reg?.events ?? []).map((e) => {
         const n = Math.max(0, e.maxTeams - e.freeSpots)
@@ -184,6 +185,7 @@ export function PublicBefore({ view, desktop }: { view: PublicLive; desktop: boo
                     router.push({ pathname: '/inscription/[code]', params: { code: t.code } })
                   }
                 />
+                {full ? <SpotWatchButton eventId={e.id} /> : null}
               </View>
             ) : null}
           </View>
@@ -192,7 +194,7 @@ export function PublicBefore({ view, desktop }: { view: PublicLive; desktop: boo
     </View>
   )
   return (
-    <View style={[styles.wrap, desktop && styles.wrapDesk]}>
+    <View style={[styles.wrap, desktop ? styles.wrapDesk : styles.wrapPhone]}>
       <View style={desktop ? styles.main : null}>
         <View style={styles.head}>
           <Text style={styles.h2}>{tr('public.before.title')}</Text>
@@ -259,6 +261,7 @@ export function PublicSoon({ kind, view }: { kind: 'schedule' | 'draw'; view: Pu
 
 const styles = StyleSheet.create({
   wrap: { gap: 20 },
+  wrapPhone: { marginHorizontal: 20 },
   wrapDesk: { flexDirection: 'row', gap: 0, flexGrow: 1 },
   main: {
     flex: 1,
@@ -275,7 +278,9 @@ const styles = StyleSheet.create({
   band: { fontFamily: fonts.monoBold, fontSize: 11, letterSpacing: 0.7, color: colors.grisTexte },
   cols: { gap: 24 },
   colsDesk: { flexDirection: 'row' },
-  col: { flex: 1, minWidth: 0, gap: 12 },
+  // Sur téléphone les colonnes s'empilent : `flex: 1` les écraserait l'une sur l'autre
+  col: { gap: 12 },
+  colDesk: { flex: 1, minWidth: 0 },
   step: { flexDirection: 'row', gap: 12 },
   rail: { width: 24, alignItems: 'center' },
   dot: {
@@ -323,7 +328,7 @@ const styles = StyleSheet.create({
   bar: { height: 10, borderWidth: rules.ligne, borderColor: colors.encre },
   fill: { height: '100%', backgroundColor: colors.piste },
   eventMeta: { fontFamily: fonts.monoBold, fontSize: 12, color: colors.encre },
-  eventAction: { alignSelf: 'flex-start' },
+  eventAction: { alignItems: 'flex-start', gap: 8 },
   promo: {
     flexDirection: 'row',
     gap: 14,

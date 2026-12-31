@@ -22,6 +22,7 @@ import { MailModule } from './mail/mail.module'
 import { MatchesModule } from './matches/matches.module'
 import { MeModule } from './me/me.module'
 import { MessagesModule } from './messages/messages.module'
+import { NotificationsModule } from './notifications/notifications.module'
 import { PaymentsModule } from './payments/payments.module'
 import { PhotosModule } from './photos/photos.module'
 import { PlatformModule } from './platform/platform.module'
@@ -71,6 +72,7 @@ import { TrashModule } from './trash/trash.module'
     BillingModule,
     SmsModule,
     PushModule,
+    NotificationsModule,
     LiveModule,
     JobsModule,
     AuditModule,

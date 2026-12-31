@@ -9,7 +9,8 @@ const MONTHS = 24
 
 /**
  * Purge RGPD (PJA-48), chaque nuit à 3 h. Tournois archivés depuis plus de 24 mois : résultats gardés
- * (tableaux, poules, scores) mais anonymisés ; contacts, convocations, SMS, incidents et journal effacés ;
+ * (tableaux, poules, scores) mais anonymisés ; contacts, convocations, SMS, notifications, incidents et journal
+ * effacés ;
  * joueurs qui ne figurent que dans ces tournois renommés « Joueur anonymisé », sans licence ni contact.
  * Paires et joueurs rattachés à aucun tournoi sont supprimés.
  */
@@ -53,6 +54,7 @@ export class PurgeService implements OnModuleInit {
       this.prisma.convocation.deleteMany({ where: { tournamentId } }),
       this.prisma.tournamentMessage.deleteMany({ where: { tournamentId } }),
       this.prisma.smsMessage.deleteMany({ where: { tournamentId } }),
+      this.prisma.notification.deleteMany({ where: { tournamentId } }),
       this.prisma.incident.deleteMany({ where: { tournamentId } }),
       this.prisma.invitation.deleteMany({ where: { tournamentId } }),
       this.prisma.importJob.deleteMany({ where: { tournamentId } }),

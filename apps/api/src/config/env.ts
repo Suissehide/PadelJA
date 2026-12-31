@@ -76,6 +76,17 @@ const envSchema = z
     SMS_WEBHOOK_SIGNATURE: z.string().optional(),
     /** Push (PJA-61) : jeton d'accès Expo, facultatif (requis si « Enhanced security » est activé sur le projet EAS). */
     EXPO_ACCESS_TOKEN: z.string().optional(),
+    /**
+     * Push web (PJA-141) : clés VAPID de la plateforme (`npx web-push generate-vapid-keys`). Sans elles, seule
+     * l'app native reçoit des notifications. Les changer oblige chaque navigateur à se réabonner.
+     */
+    VAPID_PUBLIC_KEY: z.string().optional(),
+    VAPID_PRIVATE_KEY: z.string().optional(),
+    /** Contact transmis aux services push : mailto:… ou adresse https ; par défaut l'adresse de MAIL_FROM. */
+    VAPID_SUBJECT: z
+      .string()
+      .regex(/^(mailto:|https:\/\/)/)
+      .optional(),
     /** Connecteur Ten'Up (PJA-84) : lecture nocturne des pages publiques des tournois. Désactivé par défaut. */
     TENUP_CONNECTOR_ENABLED: z
       .enum(['true', 'false'])

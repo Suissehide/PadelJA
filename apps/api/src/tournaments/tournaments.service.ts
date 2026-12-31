@@ -21,7 +21,9 @@ import {
 } from '@padelja/shared'
 import { isOnline } from '../common/online'
 import { syncFormats } from '../draws/match-formats'
+import { ResultsService } from '../draws/results.service'
 import type { Event, Prisma, Tournament } from '../generated/prisma/client'
+import { NotificationsService } from '../notifications/notifications.service'
 import { PrismaService } from '../prisma/prisma.service'
 import { SharesService } from '../registrations/shares.service'
 
@@ -74,6 +76,8 @@ export class TournamentsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly shares: SharesService,
+    private readonly results: ResultsService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async get(id: string) {
@@ -185,6 +189,7 @@ export class TournamentsService {
         logs: { create: { userId, action: 'status', details: { from: t.status, to } } },
       },
     })
+    if (to === 'FINISHED') this.results.finished(id)
     return this.get(id)
   }
 
@@ -213,6 +218,8 @@ export class TournamentsService {
     // Format ou catégorie changés : le minimum FFT de chaque tour est recalculé (PJA-137)
     if (updated.matchFormat !== event.matchFormat || updated.category !== event.category)
       await this.prisma.$transaction((tx) => syncFormats(tx, eventId))
+    // Plafond relevé ou place débloquée : les joueurs qui suivent l'épreuve sont prévenus
+    this.notifications.background(() => this.notifications.spotFreed(eventId))
     // Nouveau prix par joueur : les parts pas encore réglées suivent
     if (input.priceCents !== undefined && input.priceCents !== event.priceCents)
       await this.shares.syncEvent(eventId)

@@ -18,6 +18,7 @@ import { RankingController } from './ranking.controller'
 import { RankingService } from './ranking.service'
 import { ReportController } from './report.controller'
 import { ReportService } from './report.service'
+import { ResultsService } from './results.service'
 import { ScheduleController } from './schedule.controller'
 import { ScheduleService } from './schedule.service'
 import { PlayerScoresController, ScoresController } from './scores.controller'
@@ -44,6 +45,7 @@ import { ScoresService } from './scores.service'
     DrawMovesService,
     BallsService,
     MatchesService,
+    ResultsService,
     RankingService,
     ScheduleService,
     ConvocationsService,
@@ -53,6 +55,7 @@ import { ScoresService } from './scores.service'
   ],
   exports: [
     RankingService,
+    ResultsService,
     ConvocationsService,
     ScheduleService,
     BracketsService,

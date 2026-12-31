@@ -674,8 +674,8 @@ export const es: Record<keyof typeof en, string> = {
   'Photos de matchs ajoutées par l’équipe d’arbitrage, retirables sur simple demande depuis la page du tournoi.':
     'Fotos de partidos añadidas por el equipo arbitral, que se retiran con una simple solicitud desde la página del torneo.',
   'SPECTATEURS ET JOUEURS QUI SUIVENT UN TOURNOI': 'ESPECTADORES Y JUGADORES QUE SIGUEN UN TORNEO',
-  "Si tu actives les notifications : un identifiant de notification de ton appareil et les paires que tu suis, pour te prévenir à l'appel du match. Base légale : ton consentement, retirable en coupant les notifications.":
-    'Si activas las notificaciones: un identificador de notificación de tu dispositivo y las parejas que sigues, para avisarte cuando llamen al partido. Base legal: tu consentimiento, que retiras al desactivar las notificaciones.',
+  "Si tu actives les notifications : un identifiant de notification de ton appareil ou de ton navigateur, tes réglages, les paires et les épreuves que tu suis, pour te prévenir d'une place libérée, d'une convocation, de l'appel d'un match ou d'un résultat. Base légale : ton consentement, retirable en coupant les notifications.":
+    'Si activas las notificaciones: un identificador de notificación de tu dispositivo o navegador, tus ajustes y las parejas y pruebas que sigues, para avisarte de una plaza libre, una convocatoria, la llamada a un partido o un resultado. Base legal: tu consentimiento, que retiras al desactivar las notificaciones.',
   "Si tu t'abonnes au calendrier de tes matchs : un lien privé, sans autre donnée.":
     'Si te suscribes al calendario de tus partidos: un enlace privado, sin más datos.',
   'CLUBS ABONNÉS À CLUB PRO': 'CLUBES SUSCRITOS A CLUB PRO',
@@ -710,8 +710,8 @@ export const es: Record<keyof typeof en, string> = {
     'Stripe: pago de las inscripciones (por cuenta del club) y suscripción Club Pro;',
   'SMSFactor (France) : envoi des SMS de convocation et d’appel, si le club les utilise ;':
     'SMSFactor (Francia): envío de los SMS de convocatoria y de llamada, si el club los usa;',
-  'Expo, puis Apple et Google : acheminement des notifications vers ton téléphone ;':
-    'Expo, y después Apple y Google: entrega de las notificaciones a tu móvil;',
+  'Expo, Apple, Google, Microsoft et Mozilla : acheminement des notifications vers ton téléphone ou ton navigateur ;':
+    'Expo, Apple, Google, Microsoft y Mozilla: entrega de las notificaciones a tu móvil o navegador;',
   'Google et Apple : seulement si tu choisis de te connecter avec eux ;':
     'Google y Apple: solo si eliges entrar con ellos;',
   'Suivi des erreurs techniques :': 'Seguimiento de errores técnicos:',

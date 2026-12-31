@@ -15,6 +15,7 @@ import {
   messageSms,
   messageText,
   messageTitle,
+  pickLocale,
   type SendMessage,
 } from '@padelja/shared'
 import { loadEnv } from '../config/env'
@@ -22,6 +23,7 @@ import type { Prisma } from '../generated/prisma/client'
 import { JobsService } from '../jobs/jobs.service'
 import { LiveGateway } from '../live/live.gateway'
 import { MailService } from '../mail/mail.service'
+import { NotificationsService } from '../notifications/notifications.service'
 import { PrismaService } from '../prisma/prisma.service'
 import { eventLabel } from '../public/registration.mails'
 import { PushService } from '../push/push.service'
@@ -56,6 +58,7 @@ export class MessagesService implements OnModuleInit {
     private readonly mail: MailService,
     private readonly sms: SmsService,
     private readonly push: PushService,
+    private readonly notifications: NotificationsService,
     private readonly live: LiveGateway,
     private readonly jobs: JobsService,
   ) {}
@@ -91,22 +94,14 @@ export class MessagesService implements OnModuleInit {
         take: 50,
       }),
     ])
-    const tokens = await this.prisma.pushToken.groupBy({
-      by: ['teamId'],
-      where: {
-        teamId: { in: regs.map((r) => r.teamId) },
-        OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
-      },
-      _count: true,
-    })
-    const devices = new Map(tokens.map((x) => [x.teamId, x._count]))
+    const devices = await this.notifications.teamDevices(recipientsOf(regs))
     const count = (list: typeof regs) => {
       const to = recipientsOf(list)
       return {
         pairs: to.length,
         emails: to.reduce((n, r) => n + r.emails.length, 0),
         sms: to.filter((r) => r.phone).length,
-        devices: to.reduce((n, r) => n + (devices.get(r.teamId) ?? 0), 0),
+        devices: devices.filter((d) => to.some((r) => r.teamId === d.teamId)).length,
       }
     }
     const none = { eventId: null, eventLabel: null, slotAt: null }
@@ -257,24 +252,29 @@ export class MessagesService implements OnModuleInit {
     const { tournament: t } = m
     const content: MessageContent = publicMessage(m)
     const url = t.status === 'DRAFT' ? null : `${this.env.APP_URL}/t/${t.code}`
-    if (m.channels.includes('PUSH') && m.pushes === null) {
-      const pushes = await this.push
-        .notifyTeams(
-          m.teamIds,
-          (locale) => ({
-            title: `${messageTitle(content.kind, locale)} · ${t.name}`,
-            body: messageText(content, locale),
-          }),
-          url ?? undefined,
-        )
-        .catch(() => 0)
-      await this.prisma.tournamentMessage.update({ where: { id: m.id }, data: { pushes } })
-    }
-    const done = new Set(m.doneTeamIds)
     const regs = await this.registrations({
       event: { tournamentId: t.id },
       teamId: { in: m.teamIds },
     })
+    if (m.channels.includes('PUSH') && m.pushes === null) {
+      const devices = await this.notifications.teamDevices(recipientsOf(regs))
+      const sent = await this.push.send(
+        devices.map(({ device }) => {
+          const locale = pickLocale(device.locale)
+          return {
+            device,
+            note: {
+              title: `${messageTitle(content.kind, locale)} · ${t.name}`,
+              body: messageText(content, locale),
+              ...(url && { url }),
+            },
+          }
+        }),
+      )
+      const pushes = sent.filter(Boolean).length
+      await this.prisma.tournamentMessage.update({ where: { id: m.id }, data: { pushes } })
+    }
+    const done = new Set(m.doneTeamIds)
     let smsIssue = m.smsIssue
     for (const r of recipientsOf(regs)) {
       if (done.has(r.teamId)) continue

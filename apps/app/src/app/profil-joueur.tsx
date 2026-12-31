@@ -26,6 +26,7 @@ import { useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { AvailabilityEditor } from '@/components/AvailabilityEditor'
+import { NotificationSettings } from '@/components/NotificationSettings'
 import { licenceLabel } from '@/components/PlayerPicker'
 import { DeskBody, deskScreen, useDesktop } from '@/components/WebShell'
 import { api, errorMessage } from '@/lib/api'
@@ -259,6 +260,9 @@ export default function PlayerProfileScreen() {
             />
 
             <Button label={t('profile.save')} arrow onPress={save} />
+
+            <SectionTitle>{t('notif.title')}</SectionTitle>
+            <NotificationSettings />
 
             <SectionTitle>{t('profile.partners')}</SectionTitle>
             <Meta>{t('profile.partnersHint')}</Meta>

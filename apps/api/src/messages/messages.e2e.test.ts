@@ -126,6 +126,7 @@ describe.skipIf(!hasDatabase)('Message du JA aux joueurs (base du seed)', () => 
       where: { members: { some: { player: { clubId: CLUB } } } },
     })
     await prisma.club.deleteMany({ where: { id: CLUB } })
+    await prisma.user.deleteMany({ where: { id: CLUB } })
     await prisma.$disconnect()
     await app?.close()
   })
@@ -161,6 +162,14 @@ describe.skipIf(!hasDatabase)('Message du JA aux joueurs (base du seed)', () => 
         locale: 'es',
       },
     })
+    // Deuxième joueur connecté : son appareil est lié à son compte, pas à la paire
+    await prisma.user.create({
+      data: {
+        id: CLUB,
+        email: 'B@example.test',
+        pushTokens: { create: { token: `ExponentPushToken[${CLUB}]`, platform: 'android' } },
+      },
+    })
     expect(await banners()).toEqual([])
     const clientRef = `ref-${id}`
     const body = {
@@ -181,7 +190,7 @@ describe.skipIf(!hasDatabase)('Message du JA aux joueurs (base du seed)', () => 
       pairs: 2,
       emails: 2,
       sms: 1,
-      pushes: 1,
+      pushes: 2,
       failures: 1,
       smsIssue: 'NO_CREDITS',
       bannerOn: true,
@@ -189,7 +198,10 @@ describe.skipIf(!hasDatabase)('Message du JA aux joueurs (base du seed)', () => 
     expect(mails.map((m) => m.to).sort()).toEqual(['a@example.test', 'b@example.test'])
     expect(mails[0]?.subject).toBe('Delay · Open messages')
     expect(mails[0]?.text).toContain(`/t/${code}`)
-    expect(pushed.map((p) => p.title)).toEqual(['Retraso · Open messages'])
+    expect(pushed.map((p) => p.title).sort()).toEqual([
+      'Retard · Open messages',
+      'Retraso · Open messages',
+    ])
 
     // Même envoi demandé deux fois, ou tâche rejouée : rien de plus
     await send(body)

@@ -13,27 +13,23 @@ import type {
   startMatchSchema,
   walkoverSchema,
 } from '@padelja/shared'
-import {
-  type MatchCallResult,
-  matchCallSms,
-  pickLocale,
-  translate,
-  translateLabel,
-} from '@padelja/shared'
+import { type MatchCallResult, matchCallSms, translate, translateLabel } from '@padelja/shared'
 import type { z } from 'zod'
 import { Prisma } from '../generated/prisma/client'
 import { LiveGateway } from '../live/live.gateway'
+import { NotificationsService } from '../notifications/notifications.service'
 import { PrismaService } from '../prisma/prisma.service'
 import { eventLabel } from '../public/registration.mails'
-import { PushService } from '../push/push.service'
-import { SmsService } from '../sms/sms.service'
 import { BracketsService } from './brackets.service'
 import { formatOf } from './match-formats'
 import { parseWalkover } from './pool-tables'
+import { ResultsService } from './results.service'
 
 type Operation = z.infer<typeof matchOperationSchema>
 type Found = Awaited<ReturnType<MatchesService['find']>>
 const OPEN = ['PENDING', 'READY', 'CALLED', 'IN_PROGRESS'] as const
+/** Un appel reçu plus d'une demi-heure après n'a plus de sens (secondes). */
+const CALL_TTL = 1800
 
 /** Résultat d'un match (poule ou tableau) : score, W.O., abandon, non disputé, annulation, forfait. */
 /**
@@ -54,8 +50,8 @@ export class MatchesService {
     private readonly prisma: PrismaService,
     private readonly brackets: BracketsService,
     private readonly live: LiveGateway,
-    private readonly sms: SmsService,
-    private readonly push: PushService,
+    private readonly notifications: NotificationsService,
+    private readonly results: ResultsService,
   ) {}
 
   private async find(tournamentId: string, matchId: string) {
@@ -95,6 +91,7 @@ export class MatchesService {
         message: 'Les deux paires ne sont pas encore connues',
       })
     const update = data(match)
+    const before = await this.results.snapshot(match.stage.eventId)
     await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.match.updateMany({
         where: { id: matchId, version: match.version },
@@ -148,6 +145,7 @@ export class MatchesService {
           : 'match.finished',
       matchId,
     )
+    this.results.changed(tournamentId, match.stage.eventId, before, matchId)
     return this.dto(await this.find(tournamentId, matchId))
   }
 
@@ -244,8 +242,8 @@ export class MatchesService {
         }
       },
     )
-    // Appel par SMS en tâche de fond : le lancement ne dépend pas du fournisseur
-    void this.call(tournamentId, matchId, court.name)
+    // Appel en tâche de fond : le lancement ne dépend pas des services d'envoi
+    this.notifications.background(() => this.call(tournamentId, matchId, court.name))
     return started
   }
 
@@ -263,59 +261,41 @@ export class MatchesService {
     const t = await this.prisma.tournament.findUniqueOrThrow({ where: { id: tournamentId } })
     const m = await this.prisma.match.findUniqueOrThrow({
       where: { id: matchId },
-      include: {
-        stage: { include: { event: true } },
-        teamA: { include: { members: { include: { player: true } } } },
-        teamB: { include: { members: { include: { player: true } } } },
-      },
+      include: { stage: { include: { event: true } } },
     })
     const label = eventLabel(m.stage.event)
-    const teams = [m.teamA, m.teamB].filter(
-      (tm): tm is NonNullable<typeof tm> => !!tm && (!only || only.includes(tm.id)),
+    const teams = [m.teamAId, m.teamBId].filter(
+      (id): id is string => !!id && (!only || only.includes(id)),
     )
     const result: MatchCallResult = { push: 0, sms: 0, smsIssue: null }
-    if (t.pushMatchCalls)
-      result.push = await this.push
-        .notifyTeams(
-          teams.map((tm) => tm.id),
-          (locale) => ({
-            title: translate(locale, recall ? 'push.call.recall' : 'push.call.title'),
-            body: translate(locale, 'push.call.body', {
-              event: translateLabel(locale, label),
-              court: translateLabel(locale, court),
-            }),
-          }),
-        )
-        .catch(() => 0)
-    if (!t.smsMatchCalls) return result
-    // Un SMS par paire, au premier joueur qui a un numéro
-    const phones = teams
-      .map((tm) => ({
-        teamId: tm.id,
-        to: tm.members.find((x) => x.player.phone)?.player.phone ?? null,
-      }))
-      .filter((x): x is { teamId: string; to: string } => !!x.to)
-    if (!phones.length) return { ...result, smsIssue: 'NO_PHONE' }
-    const regs = await this.prisma.registration.findMany({
-      where: { teamId: { in: phones.map((x) => x.teamId) }, eventId: m.stage.eventId },
-      select: { teamId: true, locale: true },
-    })
-    const localeOf = (teamId: string) => pickLocale(regs.find((r) => r.teamId === teamId)?.locale)
-    const sent = await this.sms
-      .send(
-        t.clubId,
+    let phones = 0
+    for (const teamId of teams) {
+      const r = await this.notifications.notify({
         tournamentId,
-        phones.map(({ teamId, to }) => ({
-          to,
-          text: matchCallSms({ tournament: t.name, label, court }, localeOf(teamId)),
-        })),
-      )
-      .catch(() => ({ sent: 0, reason: null }))
-    return {
-      ...result,
-      sms: sent.sent,
-      smsIssue: sent.reason === 'NO_CREDITS' ? 'NO_CREDITS' : null,
+        teamId,
+        type: 'CONVOCATION',
+        kind: recall ? 'RECALL' : 'CALL',
+        channels: t.pushMatchCalls ? ['push'] : [],
+        text: (locale) => ({
+          title: translate(locale, recall ? 'push.call.recall' : 'push.call.title'),
+          body: translate(locale, 'push.call.body', {
+            event: translateLabel(locale, label),
+            court: translateLabel(locale, court),
+          }),
+          tag: `match:${matchId}`,
+          ttl: CALL_TTL,
+        }),
+        ...(t.smsMatchCalls && {
+          teamSms: (locale) => matchCallSms({ tournament: t.name, label, court }, locale),
+        }),
+      })
+      result.push += r.push
+      result.sms += r.sms
+      if (r.smsIssue !== 'NO_PHONE') phones++
+      if (r.smsIssue === 'NO_CREDITS') result.smsIssue = 'NO_CREDITS'
     }
+    if (t.smsMatchCalls && !phones) result.smsIssue = 'NO_PHONE'
+    return result
   }
 
   /** Rappel d'un match appelé ou lancé : même message, aux paires données (absentes) ou aux deux. */
@@ -435,6 +415,7 @@ export class MatchesService {
         },
       })
     const before = await count()
+    const results = await this.results.snapshot(eventId)
     await this.prisma.$transaction(async (tx) => {
       await tx.registration.update({
         where: { id: reg.id },
@@ -492,6 +473,7 @@ export class MatchesService {
       })
     })
     this.live.publish(tournamentId, 'match.finished')
+    this.results.changed(tournamentId, eventId, results)
     return { walkovers: (await count()) - before }
   }
 
