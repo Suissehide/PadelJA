@@ -7,7 +7,7 @@ import {
   registrationsHtml,
   teamLabels,
 } from './print'
-import type { JaReport } from './schemas/draws'
+import type { DrawView, JaReport } from './schemas/draws'
 
 const p = (lastName: string, birthYear: number | null, ranking: number | null = null) => ({
   firstName: 'Léa',
@@ -119,5 +119,20 @@ describe('impression', () => {
     const blank = drawHtml('Open', draw, labels, { ...all, blank: true })
     expect(blank).not.toContain('DURAND')
     expect(blank).not.toContain('9-3')
+  })
+  it('tableau : chaque match relié à ceux qui l’alimentent', () => {
+    const m = (id: string, round: number, order: number, section: string) =>
+      ({ id, round, order, section, label: section }) as DrawView['matches'][number]
+    const draw = {
+      format: 'TMC',
+      size: 4,
+      matches: [m('a', 1, 0, '1-4'), m('b', 1, 1, '1-4'), m('c', 2, 0, '1-2'), m('d', 2, 1, '3-4')],
+    } as DrawView
+    const html = drawHtml('Open', draw, new Map(), all)
+    expect(html.match(/class="f"/g)).toHaveLength(2)
+    expect(html.match(/class="c out"/g)).toHaveLength(2)
+    expect(html.match(/class="c in"/g)).toHaveLength(1)
+    // Le match pour la 3e place forme son propre arbre, sans trait
+    expect(html.match(/class="c"/g)).toHaveLength(1)
   })
 })

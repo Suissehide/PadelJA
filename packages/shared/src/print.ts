@@ -1,3 +1,4 @@
+import { drawTrees } from './draw-trees'
 import {
   formatMoney,
   INTL,
@@ -9,6 +10,7 @@ import {
 } from './i18n'
 import {
   DEFAULT_JA_EXPENSES,
+  type DrawMatch,
   type DrawView,
   type JaReport,
   type TournamentRanking,
@@ -77,7 +79,12 @@ function page(title: string, subtitle: string, body: string, locale: Locale = 'f
 h1{font:700 22px Arial Narrow,Arial,sans-serif;margin:0}h2{font-size:11px;margin:10px 0 4px;letter-spacing:.06em}
 p.sub{margin:2px 0 8px;color:#555}table{width:100%;border-collapse:collapse}
 td,th{border-bottom:1px solid #111;padding:2px 4px;text-align:left;vertical-align:top}th{font-size:9px}
-.r{text-align:right}.cols{display:flex;gap:8px}.cols>div{flex:1}.m{border:1px solid #111;margin:0 0 3px;padding:1px 3px;break-inside:avoid}
+.r{text-align:right}.trees{display:flex;flex-wrap:wrap;gap:4mm 6mm}.trees>div{break-inside:avoid}.heads,.n{display:flex}.n{align-items:center}
+.heads h2{box-sizing:border-box;width:var(--w);padding:0 2mm}
+.c{position:relative;box-sizing:border-box;width:var(--w);padding:1px 2mm}.m{border:1px solid #111;padding:1px 3px;break-inside:avoid}
+.f{position:relative}.f::after{content:"";position:absolute;right:-.5px;border-right:1px solid #111}
+.f:first-child::after{top:50%;bottom:0}.f:last-child::after{top:0;bottom:50%}
+.in::before,.out::after{content:"";position:absolute;top:50%;width:2mm;border-top:1px solid #111;margin-top:-.5px}.in::before{left:0}.out::after{right:0}
 .m div{display:flex;justify-content:space-between;min-height:12px}.w{font-weight:700}</style></head>
 <body><h1>${esc(title)}</h1><p class="sub">${esc(subtitle)}</p>${body}</body></html>`
 }
@@ -117,7 +124,7 @@ export function registrationsHtml(
   )
 }
 
-/** Tableau : une colonne par tour, sections (classement 5-8…) à la suite. */
+/** Tableau : un arbre par série (principal, puis classement 3-4, 5-8…), les matchs reliés d'un tour à l'autre. */
 export function drawHtml(
   title: string,
   draw: DrawView,
@@ -133,23 +140,32 @@ export function drawHtml(
       : bye
         ? translate(locale, 'print.exempt')
         : ''
-  const sections = [...new Set(draw.matches.map((m) => m.section))]
-  const body = sections
-    .map((section) => {
-      const ms = draw.matches.filter((m) => m.section === section)
-      const rounds = [...new Set(ms.map((m) => m.round))].sort((a, b) => a - b)
-      const cols = rounds.map((round) => {
-        const list = ms.filter((m) => m.round === round)
-        return `<div><h2>${esc(translateLabel(locale, list[0]?.label ?? ''))}</h2>${list
-          .map(
-            (m) =>
-              `<div class="m"><div class="${m.winnerId && m.winnerId === m.teamAId ? 'w' : ''}"><span>${esc(name(m.teamAId, m.teamA, m.status === 'NOT_PLAYED' && !!m.teamBId))}</span></div><div class="${m.winnerId && m.winnerId === m.teamBId ? 'w' : ''}"><span>${esc(name(m.teamBId, m.teamB, m.status === 'NOT_PLAYED' && !!m.teamAId))}</span><span>${esc(score(m.score, o))}</span></div></div>`,
-          )
-          .join('')}</div>`
-      })
-      return `<div class="cols">${cols.join('')}</div>`
+  const side = (id: string | null, team: string | null, other: string | null, m: DrawMatch) =>
+    `<div class="${m.winnerId && m.winnerId === id ? 'w' : ''}"><span>${esc(name(id, team, m.status === 'NOT_PLAYED' && !!other))}</span>`
+  const box = (m: DrawMatch) =>
+    `<div class="m">${side(m.teamAId, m.teamA, m.teamBId, m)}</div>${side(m.teamBId, m.teamB, m.teamAId, m)}<span>${esc(score(m.score, o))}</span></div></div>`
+  /** Match `k` du tour `r`, précédé des deux matchs qui l'alimentent. */
+  const node = (tree: DrawMatch[][], r: number, k: number): string => {
+    const m = tree[r]?.[k]
+    if (!m) return ''
+    const feeders = r
+      ? [2 * k, 2 * k + 1].map((i) => `<div class="f">${node(tree, r - 1, i)}</div>`).join('')
+      : ''
+    const links = `${r ? ' in' : ''}${r < tree.length - 1 ? ' out' : ''}`
+    return `<div class="n">${feeders ? `<div>${feeders}</div>` : ''}<div class="c${links}">${box(m)}</div></div>`
+  }
+  const trees = drawTrees(draw.matches)
+  // Même largeur de colonne partout : le plus long arbre tient dans la page (190 mm utiles)
+  const width = Math.min(60, Math.floor(190 / Math.max(1, ...trees.map((t) => t.length))))
+  const body = `<div class="trees" style="--w:${width}mm">${trees
+    .map((tree) => {
+      const heads = tree.map(
+        (list) => `<h2>${esc(translateLabel(locale, list[0]?.label ?? ''))}</h2>`,
+      )
+      const last = tree.length - 1
+      return `<div><div class="heads">${heads.join('')}</div>${(tree[last] ?? []).map((_, k) => node(tree, last, k)).join('')}</div>`
     })
-    .join('')
+    .join('')}</div>`
   return page(
     title,
     translate(locale, 'print.tableau', { format: draw.format, size: draw.size }),
