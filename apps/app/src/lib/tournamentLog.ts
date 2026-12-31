@@ -1,5 +1,11 @@
-import { STATUS_LABEL, type TournamentLog, type TournamentStatus } from '@padelja/shared'
-import { tr } from '@/lib/i18n'
+import {
+  type MessageContent,
+  messageText,
+  STATUS_LABEL,
+  type TournamentLog,
+  type TournamentStatus,
+} from '@padelja/shared'
+import { getLocale, tr } from '@/lib/i18n'
 
 /** Phrase du journal du tournoi : « {qui} {fait quoi} ». */
 export const logText = (l: TournamentLog) => {
@@ -63,6 +69,12 @@ export const logText = (l: TournamentLog) => {
       return tr('tournamentLog.generePoules')
     case 'convocations.sent':
       return tr('tournamentLog.envoyeConvocations')
+    case 'message.sent':
+      return tr('tournamentLog.prevenuJoueurs', {
+        text: messageText(l.details as MessageContent, getLocale()),
+      })
+    case 'message.bannerRemoved':
+      return tr('tournamentLog.retireBandeau')
     case 'ranking.exported':
       return tr('tournamentLog.exporteClassementVersMoja')
     case 'tournament.deleted':

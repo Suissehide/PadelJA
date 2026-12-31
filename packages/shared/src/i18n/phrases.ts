@@ -779,6 +779,17 @@ export const PHRASES: readonly (readonly [string, string, string])[] = [
     'No se puede pasar de «{from}» a «{to}»',
   ],
   ['Piste inconnue pour ce club', 'Unknown court for this club', 'Pista desconocida en este club'],
+  ['Aucune paire à prévenir', 'No pair to notify', 'Ninguna pareja a la que avisar'],
+  [
+    'Message trop long pour un SMS (160 caractères)',
+    'Message too long for a text (160 characters)',
+    'Mensaje demasiado largo para un SMS (160 caracteres)',
+  ],
+  [
+    'Le tournoi est en brouillon : pas encore de page publique pour le bandeau',
+    'The tournament is a draft: no public page for the banner yet',
+    'El torneo es un borrador: aún no hay página pública para el banner',
+  ],
   ['Tournoi déjà supprimé', 'Tournament already deleted', 'Torneo ya eliminado'],
   // Statuts d'un tournoi
   ['Brouillon', 'Draft', 'Borrador'],

@@ -878,6 +878,22 @@ export const fr = {
   'refund.retained': ', {amount} retenus',
   'checkout.entry': 'Inscription {name}',
   'checkout.fee': 'Frais de service Padel JA (par joueur)',
+  // Message du JA aux joueurs (PJA-124)
+  'sms.message': '{tournament} : {text}',
+  'message.title.DELAY': 'Retard',
+  'message.title.RAIN': 'Pluie',
+  'message.title.VENUE': 'Changement de lieu',
+  'message.title.FREE': 'Message du juge-arbitre',
+  'message.text.DELAY': 'Retard de {minutes} min : les matchs commencent plus tard que prévu.',
+  'message.text.RAIN':
+    'Pluie : les matchs sont suspendus. Reste à proximité, on te prévient dès la reprise.',
+  'message.text.VENUE': 'Changement de lieu : rendez-vous à l’adresse suivante, {place}.',
+  'message.scope.SLOT': 'Matchs de {time}',
+  'message.scope.ABSENT': 'Paires pas encore pointées',
+  'message.cta': 'Voir la page du tournoi',
+  'message.link': 'Page du tournoi : {url}',
+  'message.footer':
+    'Tu reçois cet e-mail parce que ta paire est inscrite au tournoi {tournament} sur Padel JA.',
   'push.moved.title': 'Horaire modifié',
   'push.moved.body': 'Votre prochain match passe à {time}.',
   'label.menShort': 'M',

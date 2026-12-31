@@ -1,9 +1,11 @@
 import { z } from 'zod'
 import { DEFAULT_LOCALE, formatDateTime, type Locale, translate, translateLabel } from '../i18n'
+import { gsm } from '../sms'
 import { mapItemSchema } from './clubMap'
 import { publicBrandSchema, tvConfigSchema } from './clubs'
 import { drawViewSchema } from './draws'
 import { matchStatusSchema } from './enums'
+import { publicMessageSchema } from './messages'
 import { matchScoreSchema, publicTournamentSchema } from './models'
 import { poolsViewSchema } from './pools'
 import { availabilitySlotsSchema } from './registrations'
@@ -308,6 +310,8 @@ export const publicLiveSchema = z.object({
     .optional(),
   /** Éléments du club sur le plan (table JA, entrée, buvette…). */
   mapItems: z.array(mapItemSchema).optional(),
+  /** Messages du JA affichés en bandeau (PJA-124), le plus récent d'abord. */
+  messages: z.array(publicMessageSchema).optional(),
   matches: z.array(
     z.object({
       id: z.string(),
@@ -335,10 +339,6 @@ export const publicLiveSchema = z.object({
 })
 export type PublicLive = z.infer<typeof publicLiveSchema>
 export type PublicConvocation = z.infer<typeof publicConvocationSchema>
-
-/** Un seul caractère hors de l'alphabet GSM (á, í, ó, ú en espagnol) ramène le SMS à 70 caractères. */
-const gsm = (text: string) =>
-  text.replace(/[áíóúÁÍÓÚ]/g, (c) => c.normalize('NFD').replace(/\p{M}/gu, ''))
 
 /** SMS de convocation : moins de 160 caractères, sans donnée personnelle, lien vers la convocation. */
 export function convocationSms(

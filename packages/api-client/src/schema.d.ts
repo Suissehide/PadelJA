@@ -2468,6 +2468,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tournaments/{tournamentId}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MessagesController_view"];
+        put?: never;
+        post: operations["MessagesController_send"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tournaments/{tournamentId}/messages/{messageId}/banner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["MessagesController_removeBanner"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tournaments/{tournamentId}/events/{eventId}/imports/preview": {
         parameters: {
             query?: never;
@@ -12462,6 +12494,246 @@ export interface operations {
             };
         };
     };
+    MessagesController_view: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        tournament: string;
+                        published: boolean;
+                        credits: number;
+                        audiences: {
+                            /** @enum {string} */
+                            audience: "ALL" | "EVENT" | "SLOT" | "ABSENT";
+                            /** @default null */
+                            eventId: string | null;
+                            /**
+                             * Format: date-time
+                             * @default null
+                             */
+                            slotAt: string | null;
+                            eventLabel: string | null;
+                            pairs: number;
+                            emails: number;
+                            sms: number;
+                            devices: number;
+                        }[];
+                        messages: {
+                            /** @enum {string} */
+                            kind: "DELAY" | "RAIN" | "VENUE" | "FREE";
+                            /** @default null */
+                            minutes: number | null;
+                            /** @default null */
+                            place: string | null;
+                            /** @default  */
+                            text: string;
+                            id: string;
+                            /** @enum {string} */
+                            audience: "ALL" | "EVENT" | "SLOT" | "ABSENT";
+                            eventLabel: string | null;
+                            /** Format: date-time */
+                            slotAt: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                            author: string | null;
+                            channels: ("EMAIL" | "SMS" | "PUSH" | "BANNER")[];
+                            pairs: number;
+                            emails: number;
+                            sms: number;
+                            pushes: number;
+                            failures: number;
+                            smsIssue: string | null;
+                            /** Format: date-time */
+                            sentAt: string | null;
+                            bannerOn: boolean;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    MessagesController_send: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    kind: "DELAY" | "RAIN" | "VENUE" | "FREE";
+                    /** @default null */
+                    minutes?: number | null;
+                    /** @default null */
+                    place?: string | null;
+                    /** @default  */
+                    text?: string;
+                    /** @enum {string} */
+                    audience: "ALL" | "EVENT" | "SLOT" | "ABSENT";
+                    /** @default null */
+                    eventId?: string | null;
+                    /**
+                     * Format: date-time
+                     * @default null
+                     */
+                    slotAt?: string | null;
+                    channels: ("EMAIL" | "SMS" | "PUSH" | "BANNER")[];
+                    /**
+                     * @default DAY
+                     * @enum {string}
+                     */
+                    bannerFor?: "HOURS" | "DAY" | "TOURNAMENT";
+                    clientRef: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        tournament: string;
+                        published: boolean;
+                        credits: number;
+                        audiences: {
+                            /** @enum {string} */
+                            audience: "ALL" | "EVENT" | "SLOT" | "ABSENT";
+                            /** @default null */
+                            eventId: string | null;
+                            /**
+                             * Format: date-time
+                             * @default null
+                             */
+                            slotAt: string | null;
+                            eventLabel: string | null;
+                            pairs: number;
+                            emails: number;
+                            sms: number;
+                            devices: number;
+                        }[];
+                        messages: {
+                            /** @enum {string} */
+                            kind: "DELAY" | "RAIN" | "VENUE" | "FREE";
+                            /** @default null */
+                            minutes: number | null;
+                            /** @default null */
+                            place: string | null;
+                            /** @default  */
+                            text: string;
+                            id: string;
+                            /** @enum {string} */
+                            audience: "ALL" | "EVENT" | "SLOT" | "ABSENT";
+                            eventLabel: string | null;
+                            /** Format: date-time */
+                            slotAt: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                            author: string | null;
+                            channels: ("EMAIL" | "SMS" | "PUSH" | "BANNER")[];
+                            pairs: number;
+                            emails: number;
+                            sms: number;
+                            pushes: number;
+                            failures: number;
+                            smsIssue: string | null;
+                            /** Format: date-time */
+                            sentAt: string | null;
+                            bannerOn: boolean;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    MessagesController_removeBanner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournamentId: string;
+                messageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        tournament: string;
+                        published: boolean;
+                        credits: number;
+                        audiences: {
+                            /** @enum {string} */
+                            audience: "ALL" | "EVENT" | "SLOT" | "ABSENT";
+                            /** @default null */
+                            eventId: string | null;
+                            /**
+                             * Format: date-time
+                             * @default null
+                             */
+                            slotAt: string | null;
+                            eventLabel: string | null;
+                            pairs: number;
+                            emails: number;
+                            sms: number;
+                            devices: number;
+                        }[];
+                        messages: {
+                            /** @enum {string} */
+                            kind: "DELAY" | "RAIN" | "VENUE" | "FREE";
+                            /** @default null */
+                            minutes: number | null;
+                            /** @default null */
+                            place: string | null;
+                            /** @default  */
+                            text: string;
+                            id: string;
+                            /** @enum {string} */
+                            audience: "ALL" | "EVENT" | "SLOT" | "ABSENT";
+                            eventLabel: string | null;
+                            /** Format: date-time */
+                            slotAt: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                            author: string | null;
+                            channels: ("EMAIL" | "SMS" | "PUSH" | "BANNER")[];
+                            pairs: number;
+                            emails: number;
+                            sms: number;
+                            pushes: number;
+                            failures: number;
+                            smsIssue: string | null;
+                            /** Format: date-time */
+                            sentAt: string | null;
+                            bannerOn: boolean;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
     ImportsController_preview: {
         parameters: {
             query?: never;
@@ -13294,6 +13566,24 @@ export interface operations {
                             y: number;
                             /** @default false */
                             vertical: boolean;
+                        }[];
+                        messages?: {
+                            /** @enum {string} */
+                            kind: "DELAY" | "RAIN" | "VENUE" | "FREE";
+                            /** @default null */
+                            minutes: number | null;
+                            /** @default null */
+                            place: string | null;
+                            /** @default  */
+                            text: string;
+                            id: string;
+                            /** @enum {string} */
+                            audience: "ALL" | "EVENT" | "SLOT" | "ABSENT";
+                            eventLabel: string | null;
+                            /** Format: date-time */
+                            slotAt: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
                         }[];
                         matches: {
                             id: string;
@@ -14174,6 +14464,24 @@ export interface operations {
                             y: number;
                             /** @default false */
                             vertical: boolean;
+                        }[];
+                        messages?: {
+                            /** @enum {string} */
+                            kind: "DELAY" | "RAIN" | "VENUE" | "FREE";
+                            /** @default null */
+                            minutes: number | null;
+                            /** @default null */
+                            place: string | null;
+                            /** @default  */
+                            text: string;
+                            id: string;
+                            /** @enum {string} */
+                            audience: "ALL" | "EVENT" | "SLOT" | "ABSENT";
+                            eventLabel: string | null;
+                            /** Format: date-time */
+                            slotAt: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
                         }[];
                         matches: {
                             id: string;

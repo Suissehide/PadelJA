@@ -22,6 +22,7 @@ import { liveCourts } from '@/components/CourtMap'
 import { desk } from '@/components/Desk'
 import { DrawBracket } from '@/components/DrawBracket'
 import { LanguagePicker } from '@/components/LanguagePicker'
+import { MessageBanner } from '@/components/MessageBanner'
 import { PhotoGallery } from '@/components/PhotoGallery'
 import { PUBLIC_TABS, PublicBand, type PublicTab, usePublicLive } from '@/components/PublicBand'
 import { isBefore, PublicBefore, PublicSoon } from '@/components/PublicBefore'
@@ -137,6 +138,9 @@ export default function PublicTournamentScreen() {
               {tr('public.simulators')}
             </Link>
           </View>
+          {view?.messages?.map((m) => (
+            <MessageBanner key={m.id} message={m} />
+          ))}
           {error ? <Text style={styles.error}>{error}</Text> : null}
           <View style={styles.tabs}>
             <BottomNav
@@ -498,6 +502,9 @@ function PublicDesk({
             : setTab(x)
         }
       />
+      {view.messages?.map((m) => (
+        <MessageBanner key={m.id} message={m} />
+      ))}
       {tab === 'live' && isBefore(view) ? <PublicBefore view={view} desktop /> : null}
       {tab === 'live' && !isBefore(view) ? (
         <View style={desk.columns}>

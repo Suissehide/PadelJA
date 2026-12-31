@@ -16,6 +16,8 @@ export const liveEventTypeSchema = z.enum([
   'photos.changed',
   /** Paire rappelée sur sa piste : elle clignote sur l'écran TV. */
   'match.recalled',
+  /** Message du JA envoyé, ou bandeau retiré (PJA-124). */
+  'message',
 ])
 
 /**

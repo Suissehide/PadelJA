@@ -12,6 +12,7 @@ import { useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { Image, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { CourtMap } from '@/components/CourtMap'
+import { MessageBanner } from '@/components/MessageBanner'
 import { api } from '@/lib/api'
 import { API_URL } from '@/lib/auth'
 import { hourMinute, useT } from '@/lib/i18n'
@@ -212,6 +213,7 @@ export default function TvScreen() {
           }
         />
       ) : null}
+      {view.messages?.[0] ? <MessageBanner message={view.messages[0]} scale={k} /> : null}
       <View style={styles.body}>
         {drawLive?.draw?.reveal ? (
           // Tirage en direct (PJA-90) : prend l'écran tant que le JAP révèle les paires

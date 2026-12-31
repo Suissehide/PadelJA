@@ -874,6 +874,22 @@ export const es: Messages = {
   'refund.retained': ', {amount} retenidos',
   'checkout.entry': 'Inscripción {name}',
   'checkout.fee': 'Gastos de servicio Padel JA (por jugador)',
+  // Message du JA aux joueurs (PJA-124)
+  'sms.message': '{tournament}: {text}',
+  'message.title.DELAY': 'Retraso',
+  'message.title.RAIN': 'Lluvia',
+  'message.title.VENUE': 'Cambio de lugar',
+  'message.title.FREE': 'Mensaje del juez árbitro',
+  'message.text.DELAY': 'Retraso de {minutes} min: los partidos empiezan más tarde de lo previsto.',
+  'message.text.RAIN':
+    'Lluvia: los partidos están suspendidos. Quédate cerca, te avisaremos en cuanto se reanuden.',
+  'message.text.VENUE': 'Cambio de lugar: acude a la siguiente dirección, {place}.',
+  'message.scope.SLOT': 'Partidos de {time}',
+  'message.scope.ABSENT': 'Parejas aún sin registrar en recepción',
+  'message.cta': 'Ver la página del torneo',
+  'message.link': 'Página del torneo: {url}',
+  'message.footer':
+    'Recibes este e-mail porque tu pareja está inscrita en el torneo {tournament} en Padel JA.',
   'push.moved.title': 'Horario modificado',
   'push.moved.body': 'Tu próximo partido pasa a las {time}.',
   'label.menShort': 'M',

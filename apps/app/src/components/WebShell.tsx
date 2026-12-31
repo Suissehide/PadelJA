@@ -22,6 +22,7 @@ const TOURNAMENT_ROUTES = new Set([
   'planning',
   'caisse',
   'convocations',
+  'messages',
   'classement',
   'rapport',
   'bilan',
@@ -129,6 +130,7 @@ const menuOrder = () => [
   tr('ja.pointage'),
   tr('ja.terrains'),
   tr('ja.planning'),
+  tr('ja.prevenirJoueurs'),
   tr('public.tab.results'),
   tr('ja.exportMoja'),
   tr('ja.rapport'),
@@ -172,6 +174,14 @@ const ITEMS: Item[] = [
     group: 'day',
     route: 'planning',
     href: (t) => ({ pathname: '/planning/[id]', params: { id: t } }),
+  },
+  {
+    get label() {
+      return tr('ja.prevenirJoueurs')
+    },
+    group: 'day',
+    route: 'messages',
+    href: (t) => ({ pathname: '/messages/[id]', params: { id: t } }),
   },
   {
     // Poules et tableau final d'une épreuve, réunis : bascule en tête de page (ResultsTabs)

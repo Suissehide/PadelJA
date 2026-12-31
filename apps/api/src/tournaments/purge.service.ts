@@ -51,6 +51,7 @@ export class PurgeService implements OnModuleInit {
     })
     await this.prisma.$transaction([
       this.prisma.convocation.deleteMany({ where: { tournamentId } }),
+      this.prisma.tournamentMessage.deleteMany({ where: { tournamentId } }),
       this.prisma.smsMessage.deleteMany({ where: { tournamentId } }),
       this.prisma.incident.deleteMany({ where: { tournamentId } }),
       this.prisma.invitation.deleteMany({ where: { tournamentId } }),

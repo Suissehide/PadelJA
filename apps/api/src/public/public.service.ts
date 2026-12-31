@@ -15,6 +15,7 @@ import { listPng } from '../draws/podium'
 import { PoolsService } from '../draws/pools.service'
 import { ScheduleService } from '../draws/schedule.service'
 import { LiveGateway } from '../live/live.gateway'
+import { activeBanners } from '../messages/banners'
 import { PrismaService } from '../prisma/prisma.service'
 import { TournamentsService } from '../tournaments/tournaments.service'
 import { type OgTournament, ogCardPng } from './og'
@@ -164,6 +165,7 @@ export class PublicService {
               },
             ],
       ),
+      messages: await activeBanners(this.prisma, t.id),
       mapItems: mapItemSchema.array().safeParse(t.club.mapItems).data ?? [],
       matches: plan.matches
         .filter((m) => m.status !== 'NOT_PLAYED')

@@ -107,6 +107,7 @@ model User {
   pushTokens     PushToken[]
   matchEvents    MatchEvent[]
   tournamentLogs TournamentLog[]
+  messages       TournamentMessage[]
   playerProfile  PlayerProfile?
   partners       FavoritePartner[]
 }
@@ -375,6 +376,7 @@ model Tournament {
   referees     TournamentReferee[]
   importJobs   ImportJob[]
   convocations Convocation[]
+  messages     TournamentMessage[]
   external     ExternalTournament?
   /// Pistes du club utilisées par le tournoi.
   courts       Court[]
@@ -758,6 +760,43 @@ model Convocation {
   createdAt    DateTime           @default(now())
 
   @@index([tournamentId, convokedAt])
+}
+
+/// Message du JA aux joueurs (PJA-124) : contenu, destinataires figés à l'envoi, avancement de l'envoi.
+model TournamentMessage {
+  id           String     @id @default(cuid())
+  tournamentId String
+  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  userId       String?
+  user         User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
+  /// DELAY, RAIN, VENUE (modèles traduits) ou FREE (texte libre).
+  kind         String
+  minutes      Int?
+  place        String?
+  text         String     @default("")
+  /// ALL, EVENT, SLOT ou ABSENT ; eventLabel et slotAt gardent la cible lisible dans l'historique.
+  audience     String
+  eventLabel   String?
+  slotAt       DateTime?
+  /// EMAIL, SMS, PUSH, BANNER.
+  channels     String[]
+  /// Fin d'affichage du bandeau sur la page publique et la TV ; null = pas de bandeau.
+  bannerUntil  DateTime?
+  /// Référence de l'app : le même envoi demandé deux fois ne part qu'une fois.
+  clientRef    String     @unique
+  /// Paires visées, et paires déjà traitées (une tâche relancée reprend où elle s'est arrêtée).
+  teamIds      String[]
+  doneTeamIds  String[]
+  emails       Int        @default(0)
+  sms          Int        @default(0)
+  /// null = notifications pas encore envoyées.
+  pushes       Int?
+  failures     Int        @default(0)
+  smsIssue     String?
+  sentAt       DateTime?
+  createdAt    DateTime   @default(now())
+
+  @@index([tournamentId, createdAt])
 }
 
 enum PaymentStatus {
